@@ -4245,8 +4245,12 @@ export function mountApp(
     pararEventosDoGrupo = ouvirEventosDoGrupo(g, (lista) => {
       eventosDoGrupo = lista;
       const op = opcoesDosEventos(store.getState());
-      if (op !== null) atualizarEventosAbertos(op);
-      bolinhasMudaram();
+      if (op !== null) {
+        atualizarEventosAbertos(op);
+        // Só a faixa muda: redesenhar tudo soltava os botões da tela no meio de um clique.
+        const velha = document.querySelector('.evg-faixa');
+        velha?.replaceWith(faixaDosEventos(op));
+      }
     });
   });
 

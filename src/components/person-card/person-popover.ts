@@ -147,7 +147,10 @@ export function openPersonPopover(options: PersonPopoverOptions): void {
     return caixa;
   }
 
+  let caixaDasAcoesFeita: HTMLElement | null = null;
   function desenhar(dados: Parameters<typeof renderPersonCard>[0], jogos?: JogosDoPerfil): void {
+    caixaDasAcoesFeita ??= el('div', { class: 'person-popover__actions' }, acoes());
+    const caixaDasAcoes = caixaDasAcoesFeita;
     // 0.12.0: jogando agora, favorito e "jogando ultimamente".
     const jogo = jogandoDe(uid);
     const ver =
@@ -161,15 +164,20 @@ export function openPersonPopover(options: PersonPopoverOptions): void {
             });
             return [b];
           })();
+    // O perfil chega depois e redesenha: as AÇÕES ficam as mesmas (o "Pedido
+    // enviado." e o status escolhido não podem voltar ao começo).
+    const menuAberto = pop.querySelector<HTMLElement>(':scope > .cg-escolha');
     pop.replaceChildren(
       renderPersonCard(dados, [
         ...(jogo === null ? [] : [blocoJogandoAgora(jogo)]),
         ...blocosDosJogos(jogos, false),
         ...ver,
         ...(options.noServidor === undefined ? [] : [options.noServidor]),
-        el('div', { class: 'person-popover__actions' }, acoes()),
+        caixaDasAcoes,
       ]),
     );
+    // A lista do "+" dos cargos, se estava aberta, continua aberta.
+    if (menuAberto !== null) pop.append(menuAberto);
     // 0.14.5: a bolinha de status na foto grande.
     const foto = pop.querySelector<HTMLElement>('.avatar--xl');
     if (foto !== null && foto.parentElement?.classList.contains('presenca-caixa') !== true) {
