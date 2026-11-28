@@ -381,15 +381,19 @@ export function mostrarAvisoDeInsignia(ins: Insignia, opcoes: { mais?: number; o
  */
 export function ligarAvisosDeInsignias(uid: string, onVer: () => void): () => void {
   let primeira = true;
+  // 0.17.5: as que já apareceram nesta sessão (uma atualização chegando antes
+  // de o "avisado até" gravar mostrava o mesmo aviso duas vezes).
+  const jaMostradas = new Set<string>();
   return ouvirInsignias(uid, (dados) => {
     const ate = dados.avisadoAte;
     const novas = [...dados.tem.entries()]
-      .filter(([, quando]) => quando > ate)
+      .filter(([id, quando]) => quando > ate && !jaMostradas.has(id))
       .map(([id]) => POR_ID.get(id))
       // 0.12.5: a Exclusiva chega como presente (a tela de abrir já é a festa).
       .filter((i): i is Insignia => i !== undefined && i.raridade !== 'exclusiva');
     // Documento sem `avisadoAte` = primeira vez (as do histórico): marca sem avisar uma por uma.
     if (novas.length === 0) return;
+    for (const ins of novas) jaMostradas.add(ins.id);
     const ordem = ['mitica', 'lendaria', 'epica', 'rara', 'incomum', 'comum'];
     novas.sort((a, b) => ordem.indexOf(a.raridade) - ordem.indexOf(b.raridade));
     const mostrar = ate === '' && primeira ? novas.slice(0, 1) : novas.slice(0, 3);
