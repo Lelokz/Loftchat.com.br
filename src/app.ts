@@ -1893,7 +1893,7 @@ export function mountApp(
     if (voice === null) return 'Entre numa chamada para ligar a câmera.';
     if (navigator.mediaDevices?.getUserMedia === undefined) return 'Este aparelho não deixa usar a câmera.';
     if (!state.voiceReady) return 'Conectando à sala…';
-    if (voice.pv === undefined && !posso(state, 'camera', voice.channelId)) return 'Seu cargo não deixa ligar a câmera nesta sala.';
+    if (!possoNaChamada(state, 'camera')) return 'Seu cargo não deixa ligar a câmera nesta sala.';
     const ligadas = state.voiceParticipants.filter((p) => p.channelId === voice.channelId && p.camera && p.uid !== user.uid).length;
     if (!state.cameraOn && ligadas >= MAX_CAMERAS) {
       return `Já tem ${MAX_CAMERAS} câmeras ligadas nesta sala. Espere alguém desligar a dele.`;
@@ -3603,10 +3603,22 @@ export function mountApp(
     }
   }
 
+  /**
+   * Permissão DENTRO da chamada: no privado não tem cargo (vale tudo); num
+   * grupo que não está aberto na tela, os cargos dele não estão carregados —
+   * quem já entrou na sala segue com o que tinha (a entrada já conferiu).
+   */
+  function possoNaChamada(st: AppState, perm: string): boolean {
+    const v = st.voice;
+    if (v === null || v.pv !== undefined || v.groupId.startsWith('pv_')) return true;
+    if (st.view !== 'group' || st.activeGroupId !== v.groupId) return true;
+    return posso(st, perm, v.channelId);
+  }
+
   /** 0.8.5: ligar o microfone pede "Falar" na sala. */
   const alternarMicrofone = (): void => {
     const st = store.getState();
-    if (st.voiceMuted && st.voice !== null && !posso(st, 'falar', st.voice.channelId)) {
+    if (st.voiceMuted && !possoNaChamada(st, 'falar')) {
       showToast('Você não tem permissão para falar nesta sala.');
       return;
     }
@@ -3615,7 +3627,7 @@ export function mountApp(
 
   const handleToggleScreenShare = (): void => {
     const st = store.getState();
-    if (!st.screenSharing && st.voice !== null && !posso(st, 'transmitir', st.voice.channelId)) {
+    if (!st.screenSharing && !possoNaChamada(st, 'transmitir')) {
       showToast('Você não tem permissão para transmitir a tela nesta sala.');
       return;
     }

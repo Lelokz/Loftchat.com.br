@@ -86,6 +86,33 @@ test('ligação no PV: com câmera, atender, desligar (registro), recusar (perdi
   await expect.poll(() => temImagem(pB, `.room__person[data-uid="${a.uid}"] video`), { timeout: 30_000 }).toBe(true);
   await pB.screenshot({ path: 'test-results/ligacao/2-na-ligacao.png' });
 
+  // 28/11 (bug do Léo): no privado, mutar e DESMUTAR (sem "não tem permissão").
+  const controlesB = pB.locator('.room__controls');
+  await controlesB.getByRole('button', { name: 'Desativar microfone' }).click();
+  await controlesB.getByRole('button', { name: 'Ativar microfone' }).click();
+  await expect(controlesB.getByRole('button', { name: 'Desativar microfone' })).toBeVisible();
+  // E TODO o resto da chamada no privado: câmera, mesa de sons e transmitir.
+  const avisosB: string[] = [];
+  await pB.exposeFunction('__avisoB', (t: string) => avisosB.push(t));
+  await pB.evaluate(() => {
+    new MutationObserver(() => {
+      for (const t of document.querySelectorAll('.toast')) (window as unknown as { __avisoB: (t: string) => void }).__avisoB(t.textContent ?? '');
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await controlesB.getByRole('button', { name: 'Ligar câmera' }).click();
+  const previaB = pB.getByRole('dialog', { name: 'Ligar câmera' });
+  if (await previaB.isVisible().catch(() => false)) await previaB.getByRole('button', { name: 'Ligar câmera' }).click();
+  await expect(controlesB.getByRole('button', { name: 'Desligar câmera' })).toBeVisible({ timeout: 20_000 });
+  await controlesB.getByRole('button', { name: 'Desligar câmera' }).click();
+  await expect(controlesB.getByRole('button', { name: 'Ligar câmera' })).toBeVisible({ timeout: 20_000 });
+  await controlesB.getByRole('button', { name: 'Mesa de sons' }).click();
+  await pB.locator('.mesa-sons__som[data-som="badumtss"]').click();
+  await expect(pA.locator('.toast', { hasText: 'tocou Ba-dum-tss' })).toBeVisible({ timeout: 20_000 });
+  await pB.keyboard.press('Escape');
+  await controlesB.getByRole('button', { name: 'Compartilhar tela' }).click();
+  await pB.waitForTimeout(3000);
+  expect(avisosB.filter((t) => /permiss|cargo/i.test(t))).toEqual([]);
+
   // 4) A desliga: os dois saem, e o chat do PV ganha o registro "Ligação".
   await pA.locator('.room__controls').getByRole('button', { name: 'Sair da chamada' }).click();
   await expect(pA.locator('.room')).toHaveCount(0, { timeout: 30_000 });
