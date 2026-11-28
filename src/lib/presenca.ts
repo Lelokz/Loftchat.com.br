@@ -107,11 +107,14 @@ export function ligarMinhaPresenca(uid: string): () => void {
     },
     () => undefined,
   );
-  void bater();
-  batida = window.setInterval(() => void bater(), BATIDA_MS);
+  // A primeira batida sai quando o status chega (senão quem está invisível
+  // apareceria online por um instante).
+  batida = window.setInterval(() => {
+    if (!primeiro) void bater();
+  }, BATIDA_MS);
   // Voltou para o app (celular saiu do fundo): bate na hora.
   const voltou = (): void => {
-    if (document.visibilityState === 'visible') void bater();
+    if (document.visibilityState === 'visible' && !primeiro) void bater();
   };
   document.addEventListener('visibilitychange', voltou);
   // Fechou a janela: tenta sair na hora (se não der, o relógio vence em 4 min).
