@@ -89,6 +89,10 @@ test('0.16.0: foguinho, reacender e aniversário', async ({ browser }) => {
   await comoDono(`foguinhos/${par}`, { members: par.split('_'), dias: 5, ultimoDia: dia(-1), hoje: dia(-1), recorde: 5 });
   await mandar(ana, 'bom dia');
   await expect.poll(async () => JSON.stringify(await lerComoDono(`foguinhos/${par}`)), { timeout: 15_000 }).toContain(`u${ana.uid}`);
+  // A primeira mensagem dá a insígnia "Primeira mensagem" (+10): a conta parte daqui.
+  await expect.poll(async () => JSON.stringify(await lerComoDono(`insignias/${ana.uid}`)), { timeout: 15_000 }).toContain('primeira');
+  await pa.waitForTimeout(800);
+  const baseAna = numero(await lerComoDono(`moedas/${ana.uid}`), 'saldo');
   const cron = await fetch(`${CARTEIRO}/teste/cron?hora=20`, { method: 'POST' });
   expect(cron.ok).toBe(true);
   const avisosFogo = (await envios()).filter((e) => (e['mensagem'] ?? '').startsWith(`foguinho-${par}`));
@@ -99,7 +103,7 @@ test('0.16.0: foguinho, reacender e aniversário', async ({ browser }) => {
   // O Beto responde → o dia fecha: 6 dias, +2 moedas para cada.
   await mandar(beto, 'bom dia!');
   await expect.poll(async () => numero(await lerComoDono(`foguinhos/${par}`), 'dias'), { timeout: 15_000 }).toBe(6);
-  await expect.poll(async () => numero(await lerComoDono(`moedas/${ana.uid}`), 'saldo')).toBe(102);
+  await expect.poll(async () => numero(await lerComoDono(`moedas/${ana.uid}`), 'saldo')).toBe(baseAna + 2);
   await pa.getByRole('button', { name: /^Privado/ }).first().click();
   const linhaBeto = pa.locator(`.home-column__dm[data-friend-uid="${beto.uid}"]`);
   await expect(linhaBeto.locator('.foguinho')).toHaveText('🔥6', { timeout: 30_000 });
@@ -112,7 +116,7 @@ test('0.16.0: foguinho, reacender e aniversário', async ({ browser }) => {
   await expect(faixa).toContainText('10 dias apagou ontem');
   await pa.screenshot({ path: `${PASTA}/2-apagou.png` });
   await faixa.getByRole('button', { name: /Reacender/ }).click();
-  await expect.poll(async () => numero(await lerComoDono(`moedas/${ana.uid}`), 'saldo')).toBe(52);
+  await expect.poll(async () => numero(await lerComoDono(`moedas/${ana.uid}`), 'saldo')).toBe(baseAna + 2 - 50);
   await expect.poll(async () => JSON.stringify(await lerComoDono(`foguinhos/${par}`))).toContain(dia(-1));
   await expect(faixa).toHaveCount(0);
 

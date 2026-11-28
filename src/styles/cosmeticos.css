@@ -142,3 +142,27 @@
 
 .cos-moldura--aro-bengala-2026 { --aro: 7px; --aro-fundo: repeating-conic-gradient(#e11d2e 0 12deg, #ffffff 12deg 24deg); }
 .cos-moldura--aro-bengala-2026::after { filter: drop-shadow(0 0 5px rgb(255 80 80 / 60%)); }
+
+/*
+ * 0.15.0/0.14.5: a caixa da foto (moldura, aura, bolinha de status) no cartão
+ * e no perfil completo. A caixa fica do TAMANHO da foto (não estica na
+ * coluna) e leva o "sobe por cima da capa" que antes era da foto.
+ */
+.person-card__body > :is(.cos, .presenca-caixa) {
+  align-self: flex-start;
+  margin-top: calc(var(--avatar-xl) / -2);
+}
+
+.person-card__body > :is(.cos, .presenca-caixa) .person-card__avatar {
+  margin-top: 0;
+}
+
+.pfc__quem > :is(.cos, .presenca-caixa) {
+  align-self: flex-start;
+}
+
+/* A bolinha grande fica na borda da foto (a foto do cartão tem 4px de borda). */
+.person-card__body .presenca--lg {
+  right: 2px;
+  bottom: 2px;
+}

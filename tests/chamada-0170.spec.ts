@@ -86,7 +86,8 @@ test('0.17.0: sala de espera, mesa de sons e filtro da câmera', async ({ browse
   await expect(pb.locator('.toast', { hasText: 'um som a cada 3 segundos' })).toBeVisible();
 
   // FILTRO: a Ana liga a câmera e escolhe Preto e branco.
-  await pa.getByRole('button', { name: 'Ligar câmera' }).click();
+  await pa.locator('.room__controls').getByRole('button', { name: 'Ligar câmera' }).click();
+  await pa.getByRole('dialog', { name: 'Ligar câmera' }).getByRole('button', { name: 'Ligar câmera' }).click();
   await expect(pa.getByRole('button', { name: 'Desligar câmera' })).toBeVisible({ timeout: 20_000 });
   await pa.getByRole('button', { name: 'Filtros da câmera' }).click();
   await pa.getByRole('menuitem', { name: 'Preto e branco' }).click();

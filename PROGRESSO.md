@@ -2,6 +2,47 @@
 
 Estado em 15/11/2026.
 
+## Do 0.14.5 ao 0.17.5 (28/11/2026) — publicado junto como 0.17.5
+
+O plano inteiro (Arquivo/Loft-desktop/Plano do Loft - 0.14.0 em diante). O Léo
+pediu para fazer tudo sem parar; cada versão tem o próprio teste.
+
+- **0.14.5** `lib/presenca.ts` (+ `styles/presenca.css`): status escolhido em
+  `silencios/{uid}.status` (o carteiro já lê esse doc: não perturbe = nada
+  avisa; só importantes = grupo não avisa); `presenca/{uid}` com batida de
+  90 s, vence em 4 min. Bloquear no grupo (`message-list.ts`, menu do
+  membro). Modo daltônico (`Appearance.daltonico`, Okabe-Ito). Retrospectiva
+  `carteiro/src/retrospectiva.ts` (`retrospectiva/{uid}_{ano}`, conta desde
+  2027-01-01; nos testes `RETRO_DESDE`). Teste: `patch-0145.spec.ts`.
+- **0.15.0** nomes por nível nas séries e raridade `mitica`; `lib/cosmeticos.ts`
+  (molduras, auras, adesivos; loja/insígnia/evento), `carteiro/src/moedas.ts`
+  (`moedas/{uid}`, `cosmeticos/{uid}`, POST /loja, moedas iniciais das
+  insígnias que já tinha), `users.visual` (regra confere o que tem),
+  Configurações → Loja. Teste: `loja-0150.spec.ts`.
+- **0.15.5** `lib/eventos.ts` (NATAL_2026: 15–31/12, caixinhas, 4 missões,
+  Pega-presente, insígnia `natal2026`), `carteiro/src/eventos.ts` (POST
+  /eventos; missões contadas nas insígnias; `EVENTO_TESTE`), tela
+  `components/evento/`, tema `natal2026` só para quem ganhou. Teste:
+  `evento-natal.spec.ts`.
+- **0.16.0** `carteiro/src/foguinho.ts` (`foguinhos/{par}`, +2 moedas/dia,
+  insígnias 7/30/100/365, reacender 50 moedas 1×/mês, aviso das 20h),
+  `carteiro/src/aniversarios.ts` (aviso 9h, presente 100 moedas, insígnia
+  secreta). Cron virou UM só de hora em hora (a hora BRT decide). Teste:
+  `amizade-0160.spec.ts` (rota de teste `/teste/cron?hora=`).
+- **0.16.5** `carteiro/src/promocoes.ts` (10h: IGDB → Steam appdetails cc=br,
+  `promocoes/atual`, `jogosCatalogo/`), `PluginDoCompartilhar.java` (SEND /
+  SEND_MULTIPLE + atalhos diretos) e "Mandar para…" (a tela do Encaminhar).
+  Teste: `jogos-celular-0165.spec.ts`.
+- **0.17.0** `lib/soundboard.ts` (sons sintetizados; `sonsDaSala`),
+  `lib/sala-de-espera.ts` (`esperas/`, `channels.espera`),
+  `lib/filtros-camera.ts` (MediaStreamTrackProcessor ou canvas). Teste:
+  `chamada-0170.spec.ts`.
+- **0.17.5** editar em cartão, procurar grupo, 3 favoritos
+  (`jogos.maisFavoritos`), Roblox (`?fonte=roblox`, capa tr.rbxcdn.com), tema
+  livre (`Appearance.fundoLivre`, `coresDoFundo`), `lib/sons-do-loft.ts`,
+  eventos de grupo (`eventosDoGrupo/`, `carteiro/src/eventos-grupo.ts`).
+  Teste: `ideias-0175.spec.ts`.
+
 ## Arrumação (28/11/2026) — versão 0.14.0
 
 Plano em Arquivo/Loft-desktop/Plano do Loft - 0.14.0 em diante (28-11-2026).md.

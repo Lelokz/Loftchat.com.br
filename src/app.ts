@@ -3028,6 +3028,8 @@ export function mountApp(
 
     const friendsChanged =
       prev === null ||
+      // 0.14.5/0.16.0: bolinha de status, foguinho e aniversário também estão na tela de Amigos.
+      bolinhasMudaram ||
       prev.friendships !== state.friendships ||
       prev.blockedUids !== state.blockedUids ||
       prev.friendProfiles !== state.friendProfiles ||

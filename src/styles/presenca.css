@@ -240,3 +240,8 @@
   --cor-jogando: #009e73;
   --cor-ok: #009e73;
 }
+
+/* 0.14.5: no meu cartão, o seletor de status fica numa linha só, e o Editar embaixo. */
+.person-popover__actions:has(.person-popover__status) {
+  flex-direction: column;
+}

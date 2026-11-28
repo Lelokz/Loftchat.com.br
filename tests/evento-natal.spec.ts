@@ -62,6 +62,10 @@ test('0.15.5: Natal no Loft — caixinhas, missões, jogo, insígnia e tema', as
   expect(escrita.ok).toBe(true);
   expect((await avisar(ana.idToken!, { tipo: 'grupo', id })).status).toBe(202);
   await expect.poll(async () => JSON.stringify(await lerComoDono(doc)), { timeout: 15_000 }).toContain('felizNatal');
+  // A mensagem também deu a insígnia "Primeira mensagem" (+10): a conta parte daqui.
+  await expect.poll(async () => JSON.stringify(await lerComoDono(`insignias/${ana.uid}`)), { timeout: 15_000 }).toContain('primeira');
+  await page.waitForTimeout(800);
+  const base = numero(await lerComoDono(`moedas/${ana.uid}`), 'saldo');
 
   // O botão do evento abre a tela.
   await page.locator('.ev-pilula').click();
@@ -73,7 +77,7 @@ test('0.15.5: Natal no Loft — caixinhas, missões, jogo, insígnia e tema', as
   const c15 = tela.locator('.ev-caixa[data-dia="2026-12-15"]');
   await c15.click();
   await expect(c15).toHaveClass(/is-aberta/);
-  await expect.poll(async () => numero(await lerComoDono(`moedas/${ana.uid}`), 'saldo')).toBe(20);
+  await expect.poll(async () => numero(await lerComoDono(`moedas/${ana.uid}`), 'saldo')).toBe(base + 20);
   const deNovo = await fetch(`${CARTEIRO}/eventos`, {
     method: 'POST',
     headers: { authorization: `Bearer ${ana.idToken}`, 'content-type': 'application/json' },
