@@ -114,3 +114,11 @@
 .voz__volume-sons {
   width: min(260px, 100%);
 }
+
+/* 0.17.0: com a mesa de sons e os filtros, a barra da chamada cabe no celular. */
+@media (max-width: 720px) {
+  .room__controls {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
