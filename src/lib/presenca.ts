@@ -19,8 +19,8 @@ import { db } from './firebase';
  *
  * O que os OUTROS veem mora em `presenca/{uid}`: o estado, onde (pc ou
  * celular — o verde do celular tem o desenho do celular) e um `visto` que se
- * renova a cada 90 s enquanto o app está aberto. Quem lê ignora o que ficou
- * sem renovar por 4 min (app fechado, PC desligado, internet caiu) — o
+ * renova a cada 5 min enquanto o app está aberto. Quem lê ignora o que ficou
+ * sem renovar por 12 min (app fechado, PC desligado, internet caiu) — o
  * Firestore não avisa quando alguém some, então é o relógio que decide.
  * Invisível não escreve nada (e apaga o que tinha).
  */
@@ -45,8 +45,13 @@ export const NOMES_DO_ESTADO: Record<EstadoVisto, string> = {
   offline: 'Offline',
 };
 
-const BATIDA_MS = 90_000;
-const VENCE_MS = 4 * 60_000;
+/*
+ * A batida é espaçada de propósito (Firestore grátis): cada batida é uma
+ * leitura para cada amigo olhando. Fechar o app normalmente apaga na hora;
+ * fechado à força, some em até 12 min.
+ */
+const BATIDA_MS = 5 * 60_000;
+const VENCE_MS = 12 * 60_000;
 const EVENTO = 'loft:presenca-mudou';
 
 function avisar(): void {
@@ -187,7 +192,7 @@ export function acompanharPresenca(uids: Iterable<string>): void {
         item.onde = lido.onde;
         item.visto = lido.visto;
         const agora = presencaDe(uid);
-        // Só a TROCA redesenha (a batida de 90 s não mexe na tela).
+        // Só a TROCA redesenha (a batida não mexe na tela).
         if (antes.estado !== agora.estado || antes.onde !== agora.onde) avisar();
       },
       () => undefined,
