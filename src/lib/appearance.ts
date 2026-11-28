@@ -12,7 +12,7 @@
  * Este arquivo só escolhe qual vale e calcula as variantes da cor livre.
  */
 
-export const THEME_IDS = ['noite', 'breu', 'oceano', 'floresta', 'claro'] as const;
+export const THEME_IDS = ['noite', 'breu', 'oceano', 'floresta', 'claro', 'natal2026'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
 export const THEME_LABELS: Record<ThemeId, string> = {
@@ -21,7 +21,11 @@ export const THEME_LABELS: Record<ThemeId, string> = {
   oceano: 'Oceano',
   floresta: 'Floresta',
   claro: 'Claro',
+  natal2026: 'Noite de Natal 2026',
 };
+
+/** 0.15.5: temas que são prêmio de evento (só aparecem para quem ganhou) → o cosmético. */
+export const TEMAS_DE_EVENTO: Partial<Record<ThemeId, string>> = { natal2026: 'tema-natal-2026' };
 
 /**
  * O fundo do chat de cada tema — o mesmo de tokens.css. Só serve para medir
@@ -33,6 +37,7 @@ const CHAT_DE: Record<ThemeId, string> = {
   oceano: '#0b1825',
   floresta: '#0c1a15',
   claro: '#faf9fd',
+  natal2026: '#0c1914',
 };
 
 /** Cores de destaque prontas (além de "a do tema" e da livre). */
@@ -91,7 +96,14 @@ export interface Appearance {
   roomChat: boolean;
   /** 0.14.0: barras de rolagem à vista (padrão: escondidas — rola com a roda, o touchpad ou o dedo). */
   scrollbars: boolean;
+  /** 0.14.5: modo daltônico (troca as cores que se confundem; as bolinhas já têm forma). */
+  daltonico: Daltonico;
+  /** 0.17.5 TEMA LIVRE (ideia do Lucas): a cor do FUNDO que a pessoa quiser ('' = a do tema). */
+  fundoLivre: string;
 }
+
+export const DALTONICOS = ['nao', 'vermelhoVerde', 'azulAmarelo'] as const;
+export type Daltonico = (typeof DALTONICOS)[number];
 
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: 'noite',
@@ -106,6 +118,8 @@ export const DEFAULT_APPEARANCE: Appearance = {
   panelFirst: 'membros',
   roomChat: true,
   scrollbars: false,
+  daltonico: 'nao',
+  fundoLivre: '',
 };
 
 const HEX_RE = /^#[0-9a-f]{6}$/;
@@ -127,6 +141,8 @@ export function parseAppearance(raw: unknown): Appearance {
     ...painel(r),
     roomChat: r['roomChat'] !== false,
     scrollbars: r['scrollbars'] === true,
+    daltonico: DALTONICOS.includes(r['daltonico'] as Daltonico) ? (r['daltonico'] as Daltonico) : 'nao',
+    fundoLivre: typeof r['fundoLivre'] === 'string' && HEX_RE.test(r['fundoLivre'].toLowerCase()) ? r['fundoLivre'].toLowerCase() : '',
   };
 }
 
@@ -159,7 +175,9 @@ export function sameAppearance(a: Appearance, b: Appearance): boolean {
     a.panelTabs.join() === b.panelTabs.join() &&
     a.panelFirst === b.panelFirst &&
     a.roomChat === b.roomChat &&
-    a.scrollbars === b.scrollbars
+    a.scrollbars === b.scrollbars &&
+    a.daltonico === b.daltonico &&
+    a.fundoLivre === b.fundoLivre
   );
 }
 
@@ -228,11 +246,69 @@ export function accentVariants(cor: string, theme: ThemeId): { accent: string; h
 
 const CHAVE_LOCAL = 'loft.aparencia';
 
+/**
+ * 0.17.5 TEMA LIVRE: as cores das superfícies a partir de UMA cor de fundo.
+ * Fundo escuro → texto claro; fundo claro → texto escuro. As bordas e o
+ * "passar o mouse" são a mesma cor um pouco mais clara (ou escura); o texto
+ * apagado é puxado até ler bem (4.5:1) sobre o balão.
+ */
+export const TOKENS_DO_FUNDO = [
+  '--surface-rail', '--surface-side', '--surface-chat', '--surface-raised', '--surface-bubble', '--surface-sunken',
+  '--video-letterbox', '--surface-hover', '--border', '--border-strong', '--text-primary', '--text-secondary',
+  '--text-muted', '--danger-on', '--card-veu-claro', '--card-veu-escuro', '--backdrop',
+] as const;
+
+export function coresDoFundo(base: string): { escuro: boolean; cores: Record<(typeof TOKENS_DO_FUNDO)[number], string> } {
+  const escuro = luminance(base) < 0.3;
+  const longe = escuro ? BRANCO : '#000000';
+  const fundo = escuro ? '#000000' : BRANCO;
+  const bubble = mix(base, longe, escuro ? 0.1 : 0.06);
+  let muted = mix(base, longe, escuro ? 0.6 : 0.58);
+  for (let i = 0; i < 20 && contrast(muted, bubble) < 4.5; i++) muted = mix(muted, longe, 0.12);
+  let secondary = mix(base, longe, escuro ? 0.7 : 0.68);
+  for (let i = 0; i < 20 && contrast(secondary, base) < 5.5; i++) secondary = mix(secondary, longe, 0.12);
+  const rail = mix(base, escuro ? '#000000' : '#000000', escuro ? 0.35 : 0.07);
+  return {
+    escuro,
+    cores: {
+      '--surface-rail': rail,
+      '--surface-side': mix(base, longe, escuro ? 0.04 : 0.03),
+      '--surface-chat': base,
+      '--surface-raised': mix(base, longe, escuro ? 0.05 : 0.02),
+      '--surface-bubble': bubble,
+      '--surface-sunken': mix(base, fundo === BRANCO ? '#000000' : '#000000', escuro ? 0.5 : 0.1),
+      '--video-letterbox': mix(base, '#000000', 0.6),
+      '--surface-hover': mix(base, longe, escuro ? 0.09 : 0.08),
+      '--border': mix(base, longe, escuro ? 0.15 : 0.14),
+      '--border-strong': mix(base, longe, escuro ? 0.26 : 0.26),
+      '--text-primary': escuro ? '#f3f0fa' : '#17121f',
+      '--text-secondary': secondary,
+      '--text-muted': muted,
+      '--danger-on': base,
+      '--card-veu-claro': `${base}99`,
+      '--card-veu-escuro': `${base}dd`,
+      '--backdrop': `${rail}99`,
+    },
+  };
+}
+
 /** Põe a aparência na página inteira (o `<html>`). */
 export function applyAppearance(a: Appearance): void {
   const raiz = document.documentElement;
   if (a.theme === 'noite') delete raiz.dataset['tema'];
   else raiz.dataset['tema'] = a.theme;
+  // 0.17.5 TEMA LIVRE: o fundo escolhido passa por cima das cores do tema.
+  if (a.fundoLivre !== '') {
+    const { escuro, cores } = coresDoFundo(a.fundoLivre);
+    // As cores dos nomes e o perigo do tema claro valem para fundo claro.
+    if (escuro) delete raiz.dataset['tema'];
+    else raiz.dataset['tema'] = 'claro';
+    for (const [k, v] of Object.entries(cores)) raiz.style.setProperty(k, v);
+    raiz.dataset['fundoLivre'] = 'sim';
+  } else if (raiz.dataset['fundoLivre'] !== undefined) {
+    for (const k of TOKENS_DO_FUNDO) raiz.style.removeProperty(k);
+    delete raiz.dataset['fundoLivre'];
+  }
 
   const props = ['--accent', '--accent-hover', '--accent-on', '--accent-text', '--accent-soft', '--accent-gradient'];
   if (a.accent === '') {
@@ -265,6 +341,7 @@ export function applyAppearance(a: Appearance): void {
   marcar('densidade', a.density, 'confortavel');
   marcar('painel', a.panelHidden ? 'escondido' : 'visivel', 'visivel');
   marcar('barras', a.scrollbars ? 'sim' : 'nao', 'nao');
+  marcar('daltonico', a.daltonico, 'nao');
 }
 
 /** O que vai para o banco e para o aparelho: a aparência + a marca de que as abas já conhecem a Mídia. */

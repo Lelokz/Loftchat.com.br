@@ -88,12 +88,14 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
     const ate = METAS[nivel] ?? METAS.at(-1)!;
     const frac = nivel >= METAS.length ? 1 : n / ate;
     const conta = n === 0 ? 'Nenhum bug confirmado ainda' : `${n} ${n === 1 ? 'bug confirmado' : 'bugs confirmados'}`;
-    const falta = nivel >= METAS.length ? 'série completa' : `${nivel === 0 ? 'falta' : 'faltam'} ${ate - n} para o ${ROMANOS[nivel]}`;
+    // 0.15.0: cada nível tem nome próprio (Caçador de Bugs → Exterminador → Dedetizador Lendário).
+    const proximo = POR_ID.get(`bug${nivel + 1}`)?.nome ?? ROMANOS[nivel];
+    const falta = nivel >= METAS.length ? 'série completa' : `${ate - n === 1 ? 'falta' : 'faltam'} ${ate - n} para ${proximo}`;
     const barra = el('div', { class: 'rbg-cacador__barra' }, [el('i', { style: `width:${Math.round(frac * 100)}%` })]);
     cacador.replaceChildren(
       ins === undefined ? el('span') : medalha(ins, 46, nivel === 0 ? 'falta' : 'tem'),
       el('div', {}, [
-        el('b', {}, [`Caçador de bugs ${ROMANOS[Math.max(0, nivel - 1)]}`]),
+        el('b', {}, [ins?.nome ?? 'Caçador de Bugs']),
         el('small', {}, [`${conta} · ${falta}`]),
         barra,
       ]),

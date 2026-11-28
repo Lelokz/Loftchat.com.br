@@ -1,0 +1,169 @@
+/* 0.17.5 Eventos de grupo. */
+
+.evg-faixa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 16px);
+  margin: 8px 8px 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  text-align: left;
+}
+
+.evg-faixa:hover,
+.evg-faixa:focus-visible {
+  background: var(--surface-hover);
+}
+
+.evg-faixa__icone {
+  font-size: 18px;
+}
+
+.evg-faixa__txt {
+  display: grid;
+  min-width: 0;
+}
+
+.evg-faixa__txt b,
+.evg-faixa__txt small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.evg-faixa__txt b {
+  font-size: var(--font-size-sm);
+}
+
+.evg-faixa__txt small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.evg {
+  display: grid;
+  gap: 10px;
+}
+
+.evg-marcar {
+  justify-self: start;
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  color: var(--accent-on);
+  background: var(--accent);
+  font-weight: 800;
+}
+
+.evg-lista {
+  display: grid;
+  gap: 8px;
+  max-height: 60vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.evg-vazio {
+  padding: 16px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.evg-item {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.evg-item__topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.evg-item__quando {
+  color: var(--accent-text);
+  font-weight: 800;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.evg-item__onde,
+.evg-item__quem {
+  color: var(--text-secondary);
+}
+
+.evg-item__desc {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+}
+
+.evg-item__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.evg-resp,
+.evg-entrar,
+.evg-apagar {
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  background: var(--surface-hover);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.evg-resp.is-on {
+  color: var(--accent-on);
+  background: var(--accent);
+}
+
+.evg-entrar {
+  color: var(--accent-on);
+  background: #1f7a4a;
+}
+
+.evg-apagar {
+  margin-left: auto;
+  color: var(--danger);
+  background: transparent;
+}
+
+.evg-form {
+  display: grid;
+  gap: 10px;
+}
+
+.evg-form label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.evg-form__linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.evg-campo {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-chat);
+  color: var(--text-primary);
+  font: inherit;
+}

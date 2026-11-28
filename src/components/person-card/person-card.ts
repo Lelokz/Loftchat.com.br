@@ -2,6 +2,8 @@ import type { Brilho } from '../../lib/brilho';
 import './person-card.css';
 
 import { avatarEl, el } from '../../lib/dom';
+import { comVisual, adesivosNaCapa } from '../../lib/cosmeticos-ui';
+import type { Visual } from '../../lib/cosmeticos';
 import { applyPersonLook } from '../../lib/person-theme';
 import { activeStatus, linkLabel } from '../../lib/profile-extras';
 import type { CustomStatus } from '../../lib/profile-extras';
@@ -26,6 +28,8 @@ export interface PersonCardData {
   insignias?: HTMLElement | false | undefined;
   /** 0.12.5: o nome que brilha (insígnia especial). */
   brilho?: Brilho | undefined;
+  /** 0.15.0: moldura, aura e adesivos em uso. */
+  visual?: Visual | undefined;
 }
 
 /** "😴 dormindo" — a linha do status, ou null se não há (ou venceu). */
@@ -56,11 +60,13 @@ export function renderPersonCard(
 
   const banner = el('div', { class: 'person-card__banner', 'aria-hidden': 'true' });
   if (data.banner) banner.style.backgroundImage = `url("${data.banner}")`;
+  // 0.15.0: os adesivos colados na capa.
+  banner.append(...adesivosNaCapa(data.visual));
 
   const card = el('div', { class: `person-card${data.cardBg ? ' person-card--fundo' : ''}` }, [
     banner,
     el('div', { class: 'person-card__body' }, [
-      avatarEl(data.initials, 'xl', `${avatarClass}${data.brilho === 'roxo' ? ' avatar--criador' : ''}`, data.photo),
+      comVisual(avatarEl(data.initials, 'xl', `${avatarClass}${data.brilho === 'roxo' ? ' avatar--criador' : ''}`, data.photo), data.visual),
       el('div', { class: 'person-card__identity' }, [
         nome,
         data.username !== undefined &&

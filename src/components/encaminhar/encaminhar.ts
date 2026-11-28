@@ -26,17 +26,28 @@ export interface EncaminharProps {
   canais: Destino[];
   /** Manda; devolve os destinos em que NÃO deu (para avisar). */
   aoEncaminhar: (destinos: Destino[], comentario: string) => Promise<string[]>;
+  /** 0.16.5 "Mandar para…" (o Compartilhar do Android): outro título, botão e prévia. */
+  titulo?: string;
+  botao?: string;
+  botaoOcupado?: string;
+  previa?: HTMLElement;
+  /** Já marcados (o atalho direto escolhido no Android). */
+  marcados?: string[];
+  /** O texto que já vem na mensagem junto (o link compartilhado). */
+  comentarioInicial?: string;
 }
 
 export const MAX_DESTINOS = 5;
 
 export function abrirEncaminhar(p: EncaminharProps): void {
-  const escolhidos = new Set<string>();
+  const escolhidos = new Set<string>(p.marcados ?? []);
+  const textoInicial = p.comentarioInicial ?? '';
   const busca = el('input', { class: 'encaminhar__busca', type: 'search', placeholder: 'Buscar pessoa ou canal', 'aria-label': 'Buscar pessoa ou canal' }) as HTMLInputElement;
   const lista = el('div', { class: 'encaminhar__lista scroll-area', role: 'group', 'aria-label': 'Destinos' });
   const contagem = el('small', { class: 'encaminhar__contagem' });
   const comentario = el('input', { class: 'encaminhar__comentario', type: 'text', maxlength: '2000', placeholder: 'Mensagem junto (opcional)', 'aria-label': 'Mensagem junto' }) as HTMLInputElement;
 
+  comentario.value = textoInicial;
   let controle: { setConfirmEnabled(v: boolean): void } | null = null;
   const atualizar = (): void => {
     contagem.textContent = `${escolhidos.size} ${escolhidos.size === 1 ? 'escolhido' : 'escolhidos'} · até ${MAX_DESTINOS}`;
@@ -79,17 +90,17 @@ export function abrirEncaminhar(p: EncaminharProps): void {
   busca.addEventListener('input', desenhar);
 
   controle = openModal({
-    title: 'Encaminhar',
+    title: p.titulo ?? 'Encaminhar',
     body: el('div', { class: 'encaminhar' }, [
-      el('div', { class: 'encaminhar__previa' }, [el('b', {}, [p.autor]), el('span', {}, [p.resumo])]),
+      p.previa ?? el('div', { class: 'encaminhar__previa' }, [el('b', {}, [p.autor]), el('span', {}, [p.resumo])]),
       busca,
       lista,
       comentario,
       contagem,
     ]),
-    confirmLabel: 'Encaminhar',
-    busyLabel: 'Encaminhando…',
-    confirmDisabled: true,
+    confirmLabel: p.botao ?? 'Encaminhar',
+    busyLabel: p.botaoOcupado ?? 'Encaminhando…',
+    confirmDisabled: (p.marcados ?? []).length === 0,
     initialFocus: busca,
     async onConfirm(c) {
       const todos = [...p.recentes, ...p.canais];

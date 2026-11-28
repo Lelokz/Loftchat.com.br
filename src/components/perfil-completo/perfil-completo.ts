@@ -1,4 +1,5 @@
 import { abaDoServidor } from '../insignias-servidor/perfil';
+import { adesivosNaCapa, comVisual } from '../../lib/cosmeticos-ui';
 import { doMembro, insigniasDoGrupoUmaVez } from '../../lib/insignias-servidor';
 import type { DoMembro } from '../../lib/insignias-servidor';
 import type { Extras, InsigniaDoGrupo } from '../../lib/insignias-grupo';
@@ -112,7 +113,8 @@ export function abrirPerfilCompleto(opcoes: PerfilCompletoOptions): void {
             return b;
           })();
     esquerda.replaceChildren(
-      avatarEl(perfil?.initials ?? opcoes.fallback.initials, 'xl', 'pfc__foto', perfil?.photo ?? opcoes.fallback.photo, opcoes.uid),
+      // 0.15.0: moldura e aura.
+      comVisual(avatarEl(perfil?.initials ?? opcoes.fallback.initials, 'xl', 'pfc__foto', perfil?.photo ?? opcoes.fallback.photo, opcoes.uid), perfil?.visual),
       nome,
       ...(perfil?.username ? [el('span', { class: 'pfc__arroba' }, [`@${perfil.username}`])] : []),
       ...[filaDeInsignias(insigniasDoCartao(perfil?.insigniasNoCartao, dados), celular ? 32 : 34, () => dados)].filter((x): x is HTMLElement => x !== false),
@@ -283,6 +285,8 @@ export function abrirPerfilCompleto(opcoes: PerfilCompletoOptions): void {
     if (!caixa.isConnected) return;
     perfil = p;
     if ('banner' in art && art.banner) banner.style.backgroundImage = `url("${art.banner}")`;
+    // 0.15.0: os adesivos na capa.
+    banner.replaceChildren(...adesivosNaCapa(p?.visual));
     desenharQuem();
     desenharCorpo();
   });

@@ -26,6 +26,43 @@ const DE_TESTE: Jogo[] = [
   { id: 'igdb:121', nome: 'Minecraft', ano: 2011, lojas: 'PC' },
 ];
 
+/** 0.17.5: o catálogo de mentira do Roblox (teste). */
+const ROBLOX_DE_TESTE: Jogo[] = [
+  { id: 'roblox:2440500124', nome: 'DOORS', capa: 'https://tr.rbxcdn.com/180DAY-162de85b0d395c94c02f367b52dc5ddd/512/512/Image/Png/noFilter', lojas: 'Roblox' },
+  { id: 'roblox:1390601379', nome: 'Piggy', lojas: 'Roblox' },
+];
+
+/**
+ * 0.17.5 JOGOS DO ROBLOX (ideia do Lucas): a busca pública do Roblox (sem
+ * chave) e as capas (ícones) de cada jogo. O id é o do "universo" do jogo.
+ */
+async function buscarNoRoblox(q: string): Promise<Jogo[]> {
+  const r = await fetch(`https://apis.roblox.com/search-api/omni-search?searchQuery=${encodeURIComponent(q)}&sessionId=loftchat&pageType=all`);
+  if (!r.ok) throw new Error(`Roblox ${r.status}`);
+  const d = (await r.json()) as { searchResults?: { contents?: { contentType?: string; universeId?: number; name?: string }[] }[] };
+  const jogos = (d.searchResults ?? [])
+    .flatMap((s) => s.contents ?? [])
+    .filter((c) => c.contentType === 'Game' && typeof c.universeId === 'number' && typeof c.name === 'string')
+    .slice(0, 8);
+  if (jogos.length === 0) return [];
+  const capas = new Map<number, string>();
+  const t = await fetch(`https://thumbnails.roblox.com/v1/games/icons?universeIds=${jogos.map((j) => j.universeId).join(',')}&size=512x512&format=Png&isCircular=false`).catch(() => null);
+  if (t !== null && t.ok) {
+    const lista = ((await t.json()) as { data?: { targetId?: number; imageUrl?: string }[] }).data ?? [];
+    for (const i of lista) if (typeof i.targetId === 'number' && typeof i.imageUrl === 'string') capas.set(i.targetId, i.imageUrl);
+  }
+  return jogos.map((j) => {
+    const capa = capas.get(j.universeId!);
+    return {
+      id: `roblox:${j.universeId}`,
+      // Sem os enfeites de emoji do nome ("DOORS 👁️" → "DOORS").
+      nome: j.name!.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 80) || j.name!.slice(0, 80),
+      ...(capa !== undefined && /^https:\/\/tr\.rbxcdn\.com\//.test(capa) && capa.length <= 200 ? { capa } : {}),
+      lojas: 'Roblox',
+    };
+  });
+}
+
 interface Jogo {
   id: string;
   nome: string;
@@ -47,6 +84,9 @@ async function tokenDaTwitch(env: EnvJogos): Promise<string> {
   tokenTwitch = { valor: t.access_token, ate: Date.now() + t.expires_in * 1000 };
   return tokenTwitch.valor;
 }
+
+/** 0.16.5: o token da IGDB para os outros módulos (promoções). */
+export const tokenParaIgdb = tokenDaTwitch;
 
 /** Os nomes das lojas como a gente fala. */
 const LOJAS: Array<[RegExp, string]> = [
@@ -188,6 +228,16 @@ async function buscarNaSteam(q: string): Promise<Jogo[]> {
 export async function buscarJogos(req: Request, env: EnvJogos): Promise<Response> {
   const q = (new URL(req.url).searchParams.get('q') ?? '').trim().slice(0, 60);
   if (q.length < 2) return json({ jogos: [] });
+  // 0.17.5: os jogos de dentro do Roblox.
+  if (new URL(req.url).searchParams.get('fonte') === 'roblox') {
+    if (env.EMULADOR !== undefined) return json({ jogos: ROBLOX_DE_TESTE.filter((j) => j.nome.toLowerCase().includes(q.toLowerCase())), fonte: 'roblox' });
+    try {
+      return json({ jogos: await buscarNoRoblox(q), fonte: 'roblox' });
+    } catch (e) {
+      console.log(`Roblox falhou: ${String(e)}`);
+      return json({ jogos: [] }, 502);
+    }
+  }
   if (env.EMULADOR !== undefined) {
     return json({ jogos: DE_TESTE.filter((j) => j.nome.toLowerCase().includes(q.toLowerCase())), fonte: 'teste' });
   }

@@ -167,8 +167,8 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   expect(confirmou[id]).toContain('bug1');
   expect((await marcar('confirmar', [id]))['feito']).toEqual({ [id]: 'nada a mudar' });
   await expect(cartao.locator('.rbg-ponto')).toContainText('Bug confirmado');
-  await expect(cfg.locator('.rbg-cacador')).toContainText('Caçador de bugs I');
-  await expect(cfg.locator('.rbg-cacador')).toContainText('1 bug confirmado · faltam 4 para o II');
+  await expect(cfg.locator('.rbg-cacador')).toContainText('Caçador de Bugs');
+  await expect(cfg.locator('.rbg-cacador')).toContainText('1 bug confirmado · faltam 4 para Exterminador');
   expect(await marcar('consertado', [id], 'x')).toEqual({ erro: 'versao (ex.: 0.13.5)' });
   await marcar('consertado', [id], '0.13.0');
   await expect(cartao.locator('.rbg-est')).toHaveText('Consertado na 0.13.0');

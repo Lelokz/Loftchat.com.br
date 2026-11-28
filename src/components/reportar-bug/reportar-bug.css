@@ -708,12 +708,12 @@
 }
 
 .rbg-passo--verde::before {
-  background: #22c55e;
+  background: var(--cor-ok, #22c55e);
 }
 
 .rbg-passo--verde .rbg-passo__b {
-  border-color: #22c55e;
-  background: #22c55e;
+  border-color: var(--cor-ok, #22c55e);
+  background: var(--cor-ok, #22c55e);
 }
 
 .rbg-passo small {

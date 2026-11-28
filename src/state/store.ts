@@ -353,6 +353,8 @@ export interface Store {
   stopCamera(): Promise<void>;
   /** Pausa/retoma a câmera sem desligar (app do celular foi para trás). */
   setCameraPaused(paused: boolean): Promise<void>;
+  /** 0.17.0: o filtro da câmera mudou (com ela ligada, religa com o filtro). */
+  reaplicarFiltroDaCamera(): Promise<void>;
   /** O <video> da câmera de outra pessoa na chamada — ou null. */
   cameraElementOf(uid: string): HTMLVideoElement | null;
   /** A minha câmera, para o meu próprio bloco. */
@@ -1773,6 +1775,11 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       await engine.setCameraPaused(paused);
       patch({ cameraPaused: paused });
       await presence?.setCamera(true, paused).catch(() => {});
+    },
+
+    async reaplicarFiltroDaCamera() {
+      if (engine === null || !state.cameraOn) return;
+      await engine.reaplicarFiltro().catch((e: unknown) => console.error('Filtro da câmera.', e));
     },
 
     cameraElementOf: (uid) => engine?.cameraElementOf(uid) ?? null,

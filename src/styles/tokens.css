@@ -296,3 +296,34 @@
   --meu-balao: linear-gradient(135deg, color-mix(in srgb, var(--accent), #fff 12%), color-mix(in srgb, var(--accent), #000 14%));
   --meu-brilho: 0 10px 28px color-mix(in srgb, var(--accent) 35%, transparent);
 }
+
+/*
+ * 0.15.5 NOITE DE NATAL 2026 — o tema do evento (só para quem ganhou a caixinha
+ * do dia 25). Verde-pinheiro com destaque vermelho e um dourado de pisca-pisca.
+ */
+:root[data-tema='natal2026'],
+.tema-amostra[data-tema='natal2026'] {
+  --surface-rail: #0a1511;
+  --surface-side: #102019;
+  --surface-chat: #0c1914;
+  --surface-raised: #13251d;
+  --surface-bubble: #1a3127;
+  --surface-sunken: #06100c;
+  --video-letterbox: #06100c;
+  --surface-hover: #1b3329;
+  --border: #23402f;
+  --border-strong: #375f48;
+  --text-primary: #f3efe4;
+  --text-secondary: #c9c2a8;
+  --text-muted: #b5ae95;
+  --accent: #c8323e;
+  --accent-hover: #a82833;
+  --accent-on: #ffffff;
+  --accent-soft: #3a2027;
+  --accent-text: #ff9aa1;
+  --accent-gradient: linear-gradient(180deg, #e04551, #c8323e);
+  --danger-on: #0c1914;
+  --card-veu-claro: #0c191499;
+  --card-veu-escuro: #0c1914dd;
+  --backdrop: #0a151199;
+}

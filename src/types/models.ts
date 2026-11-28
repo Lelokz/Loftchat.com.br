@@ -54,6 +54,10 @@ export interface UserProfile {
   initials: string;
   /** 0.12.5: o nome que brilha (insígnia especial). Só o carteiro grava. */
   brilho?: 'roxo' | 'ouro' | 'prata';
+  /** 0.15.0: os cosméticos em uso (moldura, aura, adesivos) — ver lib/cosmeticos.ts. */
+  visual?: { moldura?: string; aura?: string; adesivos?: string[] };
+  /** 0.16.0: o aniversário (só dia e mês, 'MM-DD'). */
+  aniversario?: string;
   /** O `@`, sem a arroba. Ausente até a pessoa escolher. */
   username?: string;
   /**
@@ -195,6 +199,8 @@ export interface Channel {
   permissoes?: RegrasDoCanal;
   /** 0.8.5: modo lento, em segundos (ausente/0 = desligado). */
   lento?: number;
+  /** 0.17.0: sala de voz com SALA DE ESPERA (quem chega espera alguém de dentro deixar). */
+  espera?: boolean;
 }
 
 /**

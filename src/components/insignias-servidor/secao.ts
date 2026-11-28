@@ -18,7 +18,7 @@ import { showToast } from '../toast/toast';
  * tela cheia), com a prévia ao vivo da medalha e do aviso.
  */
 
-const COR_DA_RARIDADE: Record<string, string> = { comum: '#c3cad6', incomum: '#6ee7a0', rara: '#7cb8ff', epica: '#e2c4ff', lendaria: '#ffd75e' };
+const COR_DA_RARIDADE: Record<string, string> = { comum: '#c3cad6', incomum: '#6ee7a0', rara: '#7cb8ff', epica: '#e2c4ff', lendaria: '#ffd75e', mitica: '#ff8aa6' };
 
 const icone = (k: string, t = 22): HTMLElement => {
   const s = el('span', { class: 'isv-ic', 'aria-hidden': 'true' });

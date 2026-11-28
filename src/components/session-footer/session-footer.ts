@@ -2,6 +2,7 @@ import './session-footer.css';
 
 import { avatarEl, corDoCargo, el, iconEl } from '../../lib/dom';
 import { gearIcon } from '../../lib/icons';
+import { comPresenca } from '../../lib/presenca';
 import type { Member } from '../../types/models';
 import { showToast } from '../toast/toast';
 
@@ -63,7 +64,7 @@ export function renderSessionFooter(member: Member, onOpenSettings: () => void):
   const meuPerfil = el(
     'button',
     { class: 'session-footer__eu', type: 'button', title: 'Meu perfil', 'aria-label': 'Meu perfil', 'data-profile-uid': member.id },
-    [avatarEl(member.initials, 'sm', '', member.photo, member.id)],
+    [comPresenca(avatarEl(member.initials, 'sm', '', member.photo, member.id), member.id)],
   );
 
   return el('footer', { class: 'session-footer' }, [

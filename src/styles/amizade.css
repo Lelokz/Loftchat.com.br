@@ -1,0 +1,128 @@
+/* 0.16.0 Foguinho e aniversários (lib/foguinho.ts, lib/aniversario.ts). */
+
+.home-column__dm-linha,
+.dm-chat__linha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.home-column__dm-linha > .home-column__dm-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-chat__selos {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.foguinho {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, #ff7a18 18%, transparent);
+  color: #ffb067;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.foguinho--risco {
+  animation: foguinho-pisca 1.4s ease-in-out infinite;
+}
+
+@keyframes foguinho-pisca {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.aniversario-selo {
+  flex: none;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.pv-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 8px 16px 0;
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.pv-faixa--aniversario {
+  background: linear-gradient(110deg, color-mix(in srgb, #ff6ad5 22%, var(--surface-raised)), color-mix(in srgb, #ffd76a 18%, var(--surface-raised)));
+}
+
+.pv-faixa--fogo {
+  background: color-mix(in srgb, #ff7a18 20%, var(--surface-raised));
+  color: #ffd2a8;
+}
+
+.pv-faixa--apagou {
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+}
+
+.pv-faixa__botao {
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  color: var(--accent-on);
+  background: var(--accent);
+  font-weight: 800;
+}
+
+.pv-faixa__botao:disabled {
+  opacity: 0.6;
+}
+
+/* Próximos aniversários (tela de Amigos). */
+.aniversarios {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.aniversarios h3 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.aniversarios ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aniversarios li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--font-size-sm);
+}
+
+.aniversarios small {
+  color: var(--text-muted);
+}
+
+.settings-aniversario {
+  display: flex;
+  gap: 8px;
+  max-width: 320px;
+}

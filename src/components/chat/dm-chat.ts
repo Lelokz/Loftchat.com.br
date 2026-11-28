@@ -48,6 +48,10 @@ export interface DmChatProps {
 export interface DmChatParts {
   element: HTMLElement;
   messagesSlot: HTMLElement;
+  /** 0.16.0: o 🔥/🎂 ao lado do nome (o app preenche e troca). */
+  seloSlot: HTMLElement;
+  /** 0.16.0: a faixa embaixo do cabeçalho (aniversário, foguinho em risco, reacender). */
+  faixaSlot: HTMLElement;
   /**
    * Recebe a faixa de chamada de GRUPO em andamento, só no mobile — mesma
    * regra de `chat.ts`: no desktop ela já mora na coluna 2 (home-column),
@@ -71,6 +75,8 @@ export function renderDmChat(props: DmChatProps): DmChatParts {
   const callBarSlot = el('div', { class: 'chat__callbar-slot' });
   const replySlot = el('div', { class: 'chat__reply-slot' });
   const composerSlot = el('div', { class: 'dm-chat__composer-slot' });
+  const seloSlot = el('span', { class: 'dm-chat__selos' });
+  const faixaSlot = el('div', { class: 'dm-chat__faixa-slot' });
 
   const backButton = el(
     'button',
@@ -98,7 +104,7 @@ export function renderDmChat(props: DmChatProps): DmChatParts {
     backButton,
     avatarEl(friend.initials, 'sm', 'dm-chat__avatar', friend.photo, friend.uid),
     el('div', { class: 'dm-chat__identity' }, [
-      corDoCargo(el('h1', { class: 'chat__title dm-chat__name' }, [friend.displayName]), { brilho: friend.brilho }),
+      el('div', { class: 'dm-chat__linha' }, [corDoCargo(el('h1', { class: 'chat__title dm-chat__name' }, [friend.displayName]), { brilho: friend.brilho }), seloSlot]),
       friend.username === undefined || friend.username === ''
         ? false
         : el('span', { class: 'dm-chat__handle' }, [`@${friend.username}`]),
@@ -109,8 +115,10 @@ export function renderDmChat(props: DmChatProps): DmChatParts {
   ]);
 
   return {
-    element: el('main', { class: 'chat' }, [header, messagesSlot, callBarSlot, replySlot, composerSlot]),
+    element: el('main', { class: 'chat' }, [header, faixaSlot, messagesSlot, callBarSlot, replySlot, composerSlot]),
     messagesSlot,
+    seloSlot,
+    faixaSlot,
     callBarSlot,
     replySlot,
     composerSlot,

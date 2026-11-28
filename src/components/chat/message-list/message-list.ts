@@ -67,7 +67,15 @@ export interface MessageListProps {
   editingId: MessageId | null;
   /** Sai do modo de edição sem salvar. */
   onCancelEdit: () => void;
+  /**
+   * 0.14.5: quem EU bloqueei. No grupo, as mensagens dessas pessoas viram
+   * "Mensagem de pessoa bloqueada · Mostrar" (várias seguidas viram uma linha).
+   */
+  bloqueados?: ReadonlySet<MemberId>;
 }
+
+/** 0.14.5: as mensagens de bloqueado que a pessoa pediu para ver (valem até fechar o app). */
+const reveladas = new Set<MessageId>();
 
 /** A que distância do topo o histórico começa a carregar. */
 const LOAD_MORE_MARGIN_PX = 200;
@@ -398,10 +406,57 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
       ],
     );
 
+    // 0.14.5: mensagem de quem eu bloqueei (no grupo) — escondida atrás de uma linha.
+    const escondida = (m: MessageBase | undefined): boolean =>
+      m !== undefined && props.bloqueados?.has(m.authorId) === true && m.authorId !== currentMemberId && !reveladas.has(m.id);
+    const extras: HTMLElement[] = [];
+    if (escondida(message)) {
+      bubble.hidden = true;
+      // O trecho: começa na primeira escondida de uma sequência (o dia novo também quebra).
+      const novoDia = startsNewDay(message, previous);
+      const inicio = novoDia || !escondida(previous) ? message.id : null;
+      let grupoId = inicio;
+      if (grupoId === null) {
+        for (let i = index - 1; i >= 0; i--) {
+          const m = messages[i]!;
+          const anterior = i > 0 ? messages[i - 1] : undefined;
+          if (startsNewDay(m, anterior) || !escondida(anterior)) {
+            grupoId = m.id;
+            break;
+          }
+        }
+      }
+      bubble.dataset["bloqueio"] = grupoId ?? message.id;
+      if (inicio !== null) {
+        let quantas = 0;
+        for (let i = index; i < messages.length; i++) {
+          const m = messages[i]!;
+          if (i > index && (startsNewDay(m, messages[i - 1]) || !escondida(m))) break;
+          if (escondida(m)) quantas++;
+        }
+        const mostrar = el("button", { class: "message-bloqueada__mostrar", type: "button" }, ["Mostrar"]);
+        const linha = el("li", { class: "message-bloqueada" }, [
+          el("span", {}, [quantas === 1 ? "Mensagem de pessoa bloqueada" : `${quantas} mensagens de pessoa bloqueada`]),
+          el("span", { "aria-hidden": "true" }, ["·"]),
+          mostrar,
+        ]);
+        mostrar.addEventListener("click", () => {
+          const lista = linha.parentElement;
+          for (const li of lista?.querySelectorAll<HTMLElement>(`[data-bloqueio="${message.id}"]`) ?? []) {
+            li.hidden = false;
+            const id = li.dataset["messageId"];
+            if (id !== undefined) reveladas.add(id as MessageId);
+          }
+          linha.remove();
+        });
+        extras.push(linha);
+      }
+    }
+
     // O separador entra ANTES da mensagem que abre o dia.
     return startsNewDay(message, previous)
-      ? [dayDivider(message.sentAt), bubble]
-      : [bubble];
+      ? [dayDivider(message.sentAt), ...extras, bubble]
+      : [...extras, bubble];
   });
 
   const topo = historyTop(props);
@@ -496,12 +551,24 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
  * tem caminho próprio no menu, e um Enter distraído não pode virar exclusão.
  */
 function editor(message: MessageBase, props: MessageListProps): HTMLElement {
+  /*
+   * 0.17.5 EDITAR NO JEITO DO WHATSAPP (ideia do Arthur: "está difícil de ver
+   * e editar"): um cartão claro no lugar do balão — "Editando mensagem", o
+   * texto antigo embaixo, a caixa que cresce com o texto e os botões Cancelar
+   * e Salvar (Enter salva, Esc cancela, como antes).
+   */
   const campo = el("textarea", {
     class: "message__editor",
     rows: "1",
     "aria-label": "Editar mensagem",
   }) as HTMLTextAreaElement;
   campo.value = message.body;
+
+  const crescer = (): void => {
+    campo.style.height = "auto";
+    campo.style.height = `${Math.min(220, campo.scrollHeight)}px`;
+  };
+  campo.addEventListener("input", crescer);
 
   const salvar = (): void => {
     const texto = campo.value.trim();
@@ -524,19 +591,36 @@ function editor(message: MessageBase, props: MessageListProps): HTMLElement {
     }
   });
 
+  const cancelar = el("button", { class: "message__editor-cancelar", type: "button" }, ["Cancelar"]);
+  cancelar.addEventListener("click", () => props.onCancelEdit());
+  const salvarBtn = el("button", { class: "message__editor-salvar", type: "button" }, ["Salvar"]);
+  salvarBtn.addEventListener("click", salvar);
+
+  const cartao = el("div", { class: "message__editando" }, [
+    el("div", { class: "message__editando-topo" }, [
+      el("span", { class: "message__editando-titulo" }, ["✏️ Editando mensagem"]),
+      el("small", {}, ["Enter salva · Esc cancela"]),
+    ]),
+    el("p", { class: "message__editando-antes" }, [message.body]),
+    campo,
+    el("div", { class: "message__editando-acoes" }, [cancelar, salvarBtn]),
+  ]);
+
   /*
    * O foco vai para o fim do texto, e não para o começo: quem edita quase sempre
    * quer continuar escrevendo ou corrigir o final.
    *
    * Num microtask porque o elemento ainda não está no documento — `focus()` num
-   * nó solto não faz nada.
+   * nó solto não faz nada. 0.17.5: e o cartão aparece inteiro na tela.
    */
   queueMicrotask(() => {
+    crescer();
     campo.focus();
     campo.setSelectionRange(campo.value.length, campo.value.length);
+    cartao.scrollIntoView({ block: "nearest" });
   });
 
-  return campo;
+  return cartao;
 }
 
 /**

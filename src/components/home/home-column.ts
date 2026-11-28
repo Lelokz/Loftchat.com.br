@@ -3,6 +3,9 @@ import './home-column.css';
 import { avatarEl, corDoCargo, el, iconEl } from '../../lib/dom';
 import { bellOffIcon, peopleIcon, pinIcon } from '../../lib/icons';
 import { comFixadasNoTopo, estaFixada } from '../../lib/fixadas';
+import { comPresenca } from '../../lib/presenca';
+import { seloDoFoguinho } from '../../lib/foguinho';
+import { seloDeAniversario } from '../../lib/aniversario';
 import type { DmThread, MemberId, UserProfile } from '../../types/models';
 import { bolinha } from '../bolinha/bolinha';
 
@@ -117,9 +120,14 @@ function buildDmSection(props: HomeColumnProps): HTMLElement {
         'data-friend-uid': friendUid,
       },
       [
-        avatarEl(profile?.initials ?? '?', 'sm', '', profile?.photo, friendUid),
+        comPresenca(avatarEl(profile?.initials ?? '?', 'sm', '', profile?.photo, friendUid), friendUid),
         el('span', { class: 'home-column__dm-text' }, [
-          corDoCargo(el('span', { class: 'home-column__dm-name' }, [profile?.displayName ?? 'Usuário']), { brilho: profile?.brilho }),
+          el('span', { class: 'home-column__dm-linha' }, [
+            corDoCargo(el('span', { class: 'home-column__dm-name' }, [profile?.displayName ?? 'Usuário']), { brilho: profile?.brilho }),
+            // 0.16.0: o foguinho e o bolo de aniversário.
+            seloDoFoguinho(friendUid),
+            seloDeAniversario(profile?.aniversario),
+          ]),
           el('span', { class: 'home-column__dm-preview' }, [
             thread.lastMessage.body === '' ? '—' : thread.lastMessage.body,
           ]),

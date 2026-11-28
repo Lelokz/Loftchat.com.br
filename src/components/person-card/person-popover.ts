@@ -11,6 +11,8 @@ import { db } from '../../lib/firebase';
 import { filaDeInsignias, lerDadosDeInsignias } from '../insignias/insignias-ui';
 import type { DadosDeInsignias } from '../insignias/insignias-ui';
 import { insigniasDoCartao } from '../perfil-completo/perfil-completo';
+import { bolinhaDePresenca, bolinhaDoStatus, comPresenca, meuStatusAgora, mudarMeuStatus, NOMES_DO_STATUS, STATUS_ESCOLHIDOS } from '../../lib/presenca';
+import { showToast } from '../toast/toast';
 
 /** Em que pé eu estou com a pessoa — decide o botão do cartão. */
 export type Vinculo = 'eu' | 'amigo' | 'pedido' | 'bloqueado' | 'nada';
@@ -68,7 +70,7 @@ export function openPersonPopover(options: PersonPopoverOptions): void {
         fechar();
         options.onEditProfile();
       });
-      return [editar];
+      return [seletorDeStatus(), editar];
     }
     if (vinculo === 'amigo') {
       const msg = el('button', { class: 'person-popover__main', type: 'button' }, ['Enviar mensagem']);
@@ -101,6 +103,50 @@ export function openPersonPopover(options: PersonPopoverOptions): void {
     return [add];
   }
 
+  /*
+   * 0.14.5 O MEU STATUS: a bolinha que os outros veem. Um botão com o status
+   * de agora; tocar abre as 4 opções ali mesmo (com o que cada uma faz).
+   */
+  function seletorDeStatus(): HTMLElement {
+    const caixa = el('div', { class: 'person-popover__status' });
+    const desenharStatus = (aberta: boolean): void => {
+      const atual = meuStatusAgora();
+      const botao = el('button', { class: 'person-popover__status-botao', type: 'button', 'aria-expanded': String(aberta) }, [
+        bolinhaDoStatus(atual),
+        el('span', {}, [NOMES_DO_STATUS[atual].nome]),
+        el('span', { class: 'person-popover__status-seta', 'aria-hidden': 'true' }, [aberta ? '▴' : '▾']),
+      ]);
+      botao.addEventListener('click', () => {
+        desenharStatus(!aberta);
+        posicionar();
+      });
+      const lista = aberta
+        ? el(
+            'div',
+            { class: 'status-escolha', role: 'menu', 'aria-label': 'Status' },
+            STATUS_ESCOLHIDOS.map((s) => {
+              const item = el('button', { class: `status-escolha__item${s === atual ? ' is-on' : ''}`, type: 'button', role: 'menuitemradio', 'aria-checked': String(s === atual) }, [
+                bolinhaDoStatus(s),
+                el('span', { class: 'status-escolha__nome' }, [NOMES_DO_STATUS[s].nome]),
+                el('span', { class: 'status-escolha__desc' }, [NOMES_DO_STATUS[s].desc]),
+              ]);
+              item.addEventListener('click', () => {
+                void mudarMeuStatus(s).catch(() => showToast('Não deu para mudar o status. Confira a internet.'));
+                desenharStatus(false);
+                // A bolinha da minha foto no cartão também muda.
+                pop.querySelector('.presenca-caixa .presenca')?.replaceWith(bolinhaDePresenca(uid, 'lg'));
+                posicionar();
+              });
+              return item;
+            }),
+          )
+        : null;
+      caixa.replaceChildren(botao, ...(lista === null ? [] : [lista]));
+    };
+    desenharStatus(false);
+    return caixa;
+  }
+
   function desenhar(dados: Parameters<typeof renderPersonCard>[0], jogos?: JogosDoPerfil): void {
     // 0.12.0: jogando agora, favorito e "jogando ultimamente".
     const jogo = jogandoDe(uid);
@@ -124,6 +170,13 @@ export function openPersonPopover(options: PersonPopoverOptions): void {
         el('div', { class: 'person-popover__actions' }, acoes()),
       ]),
     );
+    // 0.14.5: a bolinha de status na foto grande.
+    const foto = pop.querySelector<HTMLElement>('.avatar--xl');
+    if (foto !== null && foto.parentElement?.classList.contains('presenca-caixa') !== true) {
+      const lugar = document.createComment('');
+      foto.replaceWith(lugar);
+      lugar.replaceWith(comPresenca(foto, uid, 'lg'));
+    }
     posicionar();
   }
 
@@ -211,6 +264,7 @@ export function openPersonPopover(options: PersonPopoverOptions): void {
         photo: perfil.photo,
         banner: 'banner' in art ? art.banner : undefined,
         cardBg: 'cardBg' in art ? art.cardBg : undefined,
+        visual: perfil.visual,
         customStatus: perfil.customStatus,
         links: perfil.links,
         insignias: options.insigniasDoServidor ?? filaDeInsignias(insigniasDoCartao(perfil.insigniasNoCartao, insignias), 22, () => insignias),

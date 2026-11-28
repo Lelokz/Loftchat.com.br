@@ -172,6 +172,7 @@ function toChannel(id: string, data: DocumentData): Channel {
     ...(typeof data['categoryId'] === 'string' && data['categoryId'] !== '' ? { categoryId: data['categoryId'] } : {}),
     ...(typeof data['permissoes'] === 'object' && data['permissoes'] !== null ? { permissoes: lerRegras(data['permissoes']) } : {}),
     ...(typeof data['lento'] === 'number' && data['lento'] > 0 ? { lento: data['lento'] } : {}),
+    ...(data['espera'] === true ? { espera: true } : {}),
   };
 }
 
@@ -811,6 +812,11 @@ let aoMandarNoCanal: (channelId: string) => void = () => undefined;
 export function ligarModoLento(precisa: (channelId: string) => boolean, mandou: (channelId: string) => void): void {
   marcarLento = precisa;
   aoMandarNoCanal = mandou;
+}
+
+/** 0.17.0: liga/desliga a sala de espera de um canal de voz (permissão "Editar canais"). */
+export async function mudarSalaDeEspera(channelId: string, ligar: boolean): Promise<void> {
+  await withTimeout(updateDoc(doc(db, 'channels', channelId), { espera: ligar }));
 }
 
 /** Liga/desliga o modo lento de um canal (permissão "Editar canais"). */

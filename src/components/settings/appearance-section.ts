@@ -1,8 +1,12 @@
 import { avatarEl, el } from '../../lib/dom';
+import { tenhoCosmetico } from '../../lib/loja';
 import {
   ACCENT_PRESETS,
   APP_FONT_IDS,
   APP_FONTS,
+  DALTONICOS,
+  coresDoFundo,
+  TEMAS_DE_EVENTO,
   DEFAULT_TEXT_SIZE,
   DENSITIES,
   MESSAGE_STYLES,
@@ -79,6 +83,9 @@ function marcar(grupo: HTMLElement, escolhido: Element): void {
 function blocoDoTema(atual: Appearance, onChange: () => void): HTMLElement {
   const grupo = el('div', { class: 'aparencia-temas', role: 'radiogroup', 'aria-label': 'Tema' });
   for (const id of THEME_IDS) {
+    // 0.15.5: tema de evento só para quem ganhou (ou já está usando).
+    const premio = TEMAS_DE_EVENTO[id];
+    if (premio !== undefined && !tenhoCosmetico(premio) && atual.theme !== id) continue;
     // A miniatura usa as cores DO PRÓPRIO tema (tokens.css, .tema-amostra).
     const mini = el('span', { class: 'tema-amostra aparencia-temas__mini', 'data-tema': id, 'aria-hidden': 'true' }, [
       el('span', { class: 'aparencia-temas__trilho' }),
@@ -90,17 +97,46 @@ function blocoDoTema(atual: Appearance, onChange: () => void): HTMLElement {
     ]);
     const botao = el(
       'button',
-      { class: 'aparencia-temas__opcao', type: 'button', role: 'radio', 'aria-checked': String(atual.theme === id) },
+      { class: 'aparencia-temas__opcao', type: 'button', role: 'radio', 'aria-checked': String(atual.theme === id && atual.fundoLivre === '') },
       [mini, el('span', { class: 'aparencia-temas__nome' }, [THEME_LABELS[id]])],
     );
     botao.addEventListener('click', () => {
       atual.theme = id;
+      atual.fundoLivre = '';
       marcar(grupo, botao);
       onChange();
     });
     grupo.append(botao);
   }
-  return el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Tema']), grupo]);
+
+  /*
+   * 0.17.5 TEMA LIVRE (ideia do Lucas): a cor do fundo que a pessoa quiser.
+   * O Loft monta o resto (colunas, balões, bordas, texto) a partir dela.
+   */
+  const entrada = el('input', { class: 'aparencia-temas__cor', type: 'color', 'aria-label': 'Cor do fundo do tema livre', value: atual.fundoLivre || '#1b2a3a' }) as HTMLInputElement;
+  const miniLivre = el('span', { class: 'aparencia-temas__mini aparencia-temas__mini--livre', 'aria-hidden': 'true' });
+  const pintarMini = (): void => {
+    const { cores } = coresDoFundo(entrada.value);
+    miniLivre.style.background = `linear-gradient(90deg, ${cores['--surface-rail']} 0 18%, ${cores['--surface-side']} 18% 42%, ${cores['--surface-chat']} 42%)`;
+  };
+  pintarMini();
+  const livre = el(
+    'label',
+    { class: 'aparencia-temas__opcao aparencia-temas__opcao--livre', role: 'radio', 'aria-checked': String(atual.fundoLivre !== ''), title: 'Escolha a cor do fundo' },
+    [miniLivre, el('span', { class: 'aparencia-temas__nome' }, ['Livre 🎨']), entrada],
+  );
+  entrada.addEventListener('input', () => {
+    atual.fundoLivre = entrada.value.toLowerCase();
+    pintarMini();
+    marcar(grupo, livre);
+    onChange();
+  });
+  grupo.append(livre);
+  return el('div', { class: 'settings__field' }, [
+    el('span', { class: 'settings__label' }, ['Tema']),
+    grupo,
+    el('p', { class: 'settings__help' }, ['"Livre": toque e escolha a cor do fundo; o Loft monta o resto. Combine com a cor de destaque logo abaixo.']),
+  ]);
 }
 
 /* --- cor de destaque ----------------------------------------------------- */
@@ -345,6 +381,23 @@ function blocoDasMensagens(atual: Appearance, onChange: () => void): HTMLElement
         },
       ),
       el('p', { class: 'settings__help' }, ['A tela rola do mesmo jeito com a roda do mouse, o touchpad ou o dedo. Mostrar deixa as barras finas, na cor do Loft.']),
+    ]),
+    // 0.14.5: modo daltônico (ideia do Arthur).
+    el('div', { class: 'settings__field' }, [
+      el('span', { class: 'settings__label' }, ['Modo daltônico']),
+      opcoes(
+        'Modo daltônico',
+        DALTONICOS,
+        { nao: 'Desligado', vermelhoVerde: 'Vermelho e verde', azulAmarelo: 'Azul e amarelo' },
+        () => atual.daltonico,
+        (id) => {
+          atual.daltonico = id;
+          onChange();
+        },
+      ),
+      el('p', { class: 'settings__help' }, [
+        'Troca as cores que se confundem (status, "Jogando agora", avisos de certo e errado) por cores fáceis de separar. "Vermelho e verde" serve para protanopia e deuteranopia; "Azul e amarelo", para tritanopia. As bolinhas de status também têm formatos diferentes.',
+      ]),
     ]),
   ]);
 }

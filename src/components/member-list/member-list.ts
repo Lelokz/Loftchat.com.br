@@ -1,3 +1,4 @@
+import { comPresenca } from '../../lib/presenca';
 import './member-list.css';
 
 import { avatarEl, corDoCargo, el, iconeDoCargo } from '../../lib/dom';
@@ -92,7 +93,7 @@ function bloco_(titulo: string, people: Member[]): HTMLElement {
             tabindex: 0,
           },
           [
-            avatarEl(member.initials, 'sm', '', member.photo, member.id),
+            comPresenca(avatarEl(member.initials, 'sm', '', member.photo, member.id), member.id),
             el('span', { class: 'member__text' }, [
               el('span', { class: 'member__linha' }, [
                 corDoCargo(el('span', { class: 'member__name', title: member.displayName }, [member.displayName]), member),

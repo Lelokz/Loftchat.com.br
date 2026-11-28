@@ -663,7 +663,7 @@
 }
 
 .isv-ed__sw.is-on {
-  background: #22c55e;
+  background: var(--cor-ok, #22c55e);
 }
 
 .isv-ed__sw.is-on::after {

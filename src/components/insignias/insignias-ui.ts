@@ -1,5 +1,6 @@
 import './insignias.css';
 
+import { MOEDAS_POR_RARIDADE, NOME_DA_MOEDA } from '../../lib/cosmeticos';
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
 
 import { el, iconEl } from '../../lib/dom';
@@ -66,7 +67,7 @@ export function medalha(ins: Insignia, tamanho: number, estado: EstadoDaMedalha 
   const cores = apagada ? ['#3a3350', '#221d33'] : cromo !== null ? cromo.cores : [r.a, r.b];
   const borda = apagada ? '#4b4466' : (cromo?.borda ?? r.borda);
   const cor = apagada ? '#8a83a3' : (cromo?.glifo ?? r.glifo);
-  const brilho = !apagada && (ins.raridade === 'epica' || ins.raridade === 'lendaria' || cromo !== null);
+  const brilho = !apagada && (ins.raridade === 'epica' || ins.raridade === 'lendaria' || ins.raridade === 'mitica' || cromo !== null);
   const escudo = 'M32 3.5 55 12.5c1.3.5 2 1.6 2 3v15.2C57 45 46.3 55.3 33.2 60.2a3.4 3.4 0 0 1-2.4 0C17.7 55.3 7 45 7 30.7V15.5c0-1.4.7-2.5 2-3z';
   /*
    * CROMADA (0.12.5): o metal tem vários pontos de cor (o reflexo), uma
@@ -301,9 +302,9 @@ function pilhaDosAvisos(): HTMLElement {
 /** O aviso temático de "insígnia nova", no canto escolhido (padrão: inferior direito). */
 export function mostrarAvisoDeInsignia(ins: Insignia, opcoes: { mais?: number; onVer?: () => void; grupo?: string } = {}): void {
   const r = RARIDADES[ins.raridade];
-  const especial = ins.raridade === 'epica' || ins.raridade === 'lendaria';
+  const especial = ins.raridade === 'epica' || ins.raridade === 'lendaria' || ins.raridade === 'mitica';
   const confete =
-    ins.raridade === 'lendaria'
+    ins.raridade === 'lendaria' || ins.raridade === 'mitica'
       ? Array.from({ length: 18 }, (_, i) =>
           el('span', {
             class: 'ins-aviso__confete',
@@ -320,7 +321,7 @@ export function mostrarAvisoDeInsignia(ins: Insignia, opcoes: { mais?: number; o
     {
       class: `ins-aviso ins-aviso--${ins.raridade}`,
       role: 'status',
-      style: `--c1:${r.a};--c2:${r.b};--borda:${r.a}99;--tc:${ins.raridade === 'lendaria' ? '#3a2300' : '#0b0814'}`,
+      style: `--c1:${r.a};--c2:${r.b};--borda:${r.a}99;--tc:${ins.raridade === 'lendaria' ? '#3a2300' : ins.raridade === 'mitica' ? '#fff' : '#0b0814'}`,
     },
     [
       el('div', { class: 'ins-aviso__fundo' }),
@@ -335,6 +336,8 @@ export function mostrarAvisoDeInsignia(ins: Insignia, opcoes: { mais?: number; o
           el('span', { class: 'ins-aviso__tag' }, [`Insígnia nova · ${opcoes.grupo ?? r.nome}`]),
           el('b', {}, [ins.nome]),
           el('p', {}, [ins.desc]),
+          // 0.15.0: as moedas que a insígnia deu (as do servidor não dão).
+          opcoes.grupo === undefined && MOEDAS_POR_RARIDADE[ins.raridade] > 0 && el('p', { class: 'ins-aviso__moedas' }, [`+${MOEDAS_POR_RARIDADE[ins.raridade]} ${NOME_DA_MOEDA.varios} ${NOME_DA_MOEDA.simbolo}`]),
           (opcoes.mais ?? 0) > 0 && el('p', { class: 'ins-aviso__mais' }, [`e mais ${opcoes.mais} ${opcoes.mais === 1 ? 'insígnia' : 'insígnias'}`]),
           opcoes.onVer !== undefined && el('div', { class: 'ins-aviso__acoes' }, [ver]),
         ]),
@@ -354,7 +357,7 @@ export function mostrarAvisoDeInsignia(ins: Insignia, opcoes: { mais?: number; o
     opcoes.onVer?.();
   });
   // Some sozinho (a lendária fica mais); passar o mouse segura.
-  const duracao = ins.raridade === 'lendaria' ? 12_000 : 8_000;
+  const duracao = ins.raridade === 'lendaria' || ins.raridade === 'mitica' ? 12_000 : 8_000;
   aviso.style.setProperty('--duracao', `${duracao}ms`);
   const contar = (): void => {
     tempo = window.setTimeout(fechar, duracao);
@@ -387,7 +390,7 @@ export function ligarAvisosDeInsignias(uid: string, onVer: () => void): () => vo
       .filter((i): i is Insignia => i !== undefined && i.raridade !== 'exclusiva');
     // Documento sem `avisadoAte` = primeira vez (as do histórico): marca sem avisar uma por uma.
     if (novas.length === 0) return;
-    const ordem = ['lendaria', 'epica', 'rara', 'incomum', 'comum'];
+    const ordem = ['mitica', 'lendaria', 'epica', 'rara', 'incomum', 'comum'];
     novas.sort((a, b) => ordem.indexOf(a.raridade) - ordem.indexOf(b.raridade));
     const mostrar = ate === '' && primeira ? novas.slice(0, 1) : novas.slice(0, 3);
     const resto = novas.length - mostrar.length;

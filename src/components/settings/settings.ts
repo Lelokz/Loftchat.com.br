@@ -4,13 +4,16 @@ import type { SecaoDeBug } from '../reportar-bug/reportar-bug';
 import './settings.css';
 
 import { sendPasswordResetEmail } from 'firebase/auth';
+import { deleteField, doc, updateDoc } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 
-import { auth } from '../../lib/firebase';
+import { auth, db } from '../../lib/firebase';
 import { avatarEl, el, iconEl } from '../../lib/dom';
-import { bugIcon, controllerIcon, medalIcon, sparkleIcon, arrowLeftIcon, bellIcon, closeIcon, faceIcon, logoIcon, logoutIcon, micIcon, paletteIcon, peopleIcon, shieldIcon, windowIcon } from '../../lib/icons';
+import { bugIcon, controllerIcon, lojaIcon, medalIcon, sparkleIcon, arrowLeftIcon, bellIcon, closeIcon, faceIcon, logoIcon, logoutIcon, micIcon, paletteIcon, peopleIcon, shieldIcon, windowIcon } from '../../lib/icons';
 import { renderJanelaSection, temSecaoJanela } from './janela-section';
 import { renderInsigniasSection } from './insignias-section';
+import { renderLojaSection } from './loja-section';
+import type { SecaoDaLoja } from './loja-section';
 import type { SecaoDeInsignias } from './insignias-section';
 import { openConfirmDialog } from '../modal/dialogs';
 import { renderNotificacoesSection } from './notificacoes-section';
@@ -93,13 +96,15 @@ export interface SettingsOptions {
   folders: GroupFolder[];
   /** Abrir direto numa seção (o menu do grupo abre em "Grupos"). */
   section?: Secao;
+  /** 0.16.5: os amigos que também querem um jogo (o "Quero jogar" deles). */
+  amigosQueQuerem?: (jogoId: string) => string[];
   /** Etapa 5c: veio de "Fundo deste canal" — a Aparência já abre apontando para ele. */
   fundoCanal?: { id: string; label: string };
   /** 0.12.5: sou o criador do Loftchat → aparece a seção Criador. */
   criador?: boolean;
 }
 
-export type Secao = 'criador' | 'perfil' | 'jogos' | 'insignias' | 'conta' | 'grupos' | 'aparencia' | 'voz' | 'notificacoes' | 'janela' | 'bug' | 'sobre';
+export type Secao = 'criador' | 'perfil' | 'jogos' | 'insignias' | 'loja' | 'conta' | 'grupos' | 'aparencia' | 'voz' | 'notificacoes' | 'janela' | 'bug' | 'sobre';
 
 /** Os valores editáveis do Perfil — o "antes" e o "agora" da barra de salvar. */
 interface Rascunho {
@@ -258,6 +263,8 @@ export function openSettings(options: SettingsOptions): void {
   let atual: Rascunho = copia(salvo);
   let trocasFeitas = 0;
   let carregado = false;
+  /** 0.16.0: o aniversário ('MM-DD' ou ''), salvo na hora em que muda. */
+  let aniversarioSalvo = '';
   let salvando = false;
 
   /* --- menu da esquerda --------------------------------------------------- */
@@ -307,6 +314,7 @@ export function openSettings(options: SettingsOptions): void {
     itemDoMenu('perfil', 'Perfil', faceIcon(18)),
     itemDoMenu('jogos', 'Jogos', controllerIcon(18)),
     itemDoMenu('insignias', 'Insígnias', medalIcon(18)),
+    itemDoMenu('loja', 'Loja', lojaIcon(18)),
     itemDoMenu('conta', 'Conta e segurança', shieldIcon(18)),
     itemDoMenu('grupos', 'Grupos', peopleIcon(18)),
     itemDoMenu('aparencia', 'Aparência', paletteIcon(18)),
@@ -657,6 +665,7 @@ export function openSettings(options: SettingsOptions): void {
       ]),
       campo('Bio', 'settings-bio', bio, el('p', { class: 'settings__help' }, [`Até ${MAX_BIO} caracteres. `, contador])),
       blocoDoStatus(),
+      blocoDoAniversario(),
       blocoDosLinks(),
       el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Cor do cartão']), cores]),
       el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Fonte do nome']), fontes]),
@@ -754,6 +763,52 @@ export function openSettings(options: SettingsOptions): void {
   }
 
   /* --- links (etapa 2d) -------------------------------------------------- */
+
+  /**
+   * 0.16.0 ANIVERSÁRIO: dia e mês (o ano não entra). Salva na hora — no dia,
+   * os amigos veem o 🎂 e recebem o aviso, e você ganha um presente do Loft.
+   */
+  function blocoDoAniversario(): HTMLElement {
+    const [mm, dd] = aniversarioSalvo === '' ? ['', ''] : aniversarioSalvo.split('-');
+    const dia = el('select', { class: 'settings__input settings-aniversario__dia', 'aria-label': 'Dia do aniversário' }, [
+      el('option', { value: '' }, ['Dia']),
+      ...Array.from({ length: 31 }, (_, i) => el('option', { value: String(i + 1).padStart(2, '0') }, [String(i + 1)])),
+    ]) as HTMLSelectElement;
+    const mes = el('select', { class: 'settings__input settings-aniversario__mes', 'aria-label': 'Mês do aniversário' }, [
+      el('option', { value: '' }, ['Mês']),
+      ...['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'].map((n, i) =>
+        el('option', { value: String(i + 1).padStart(2, '0') }, [n]),
+      ),
+    ]) as HTMLSelectElement;
+    dia.value = dd ?? '';
+    mes.value = mm ?? '';
+    const aviso = el('p', { class: 'settings__help' }, ['Só o dia e o mês. No dia, seus amigos veem o 🎂 e recebem um aviso.']);
+    const salvar = (): void => {
+      const valor = dia.value !== '' && mes.value !== '' ? `${mes.value}-${dia.value}` : '';
+      if (valor === aniversarioSalvo || ((dia.value === '') !== (mes.value === ''))) return;
+      // Dia que não existe no mês (31 de abril…).
+      if (valor !== '' && new Date(Date.UTC(2024, Number(mes.value) - 1, Number(dia.value))).getUTCMonth() !== Number(mes.value) - 1) {
+        aviso.textContent = 'Esse dia não existe nesse mês.';
+        return;
+      }
+      void updateDoc(doc(db, 'users', user.uid), { aniversario: valor === '' ? deleteField() : valor }).then(
+        () => {
+          aniversarioSalvo = valor;
+          aviso.textContent = valor === '' ? 'Aniversário tirado do perfil.' : 'Aniversário salvo.';
+        },
+        () => {
+          aviso.textContent = 'Não deu para salvar. Confira a internet.';
+        },
+      );
+    };
+    dia.addEventListener('change', salvar);
+    mes.addEventListener('change', salvar);
+    return el('div', { class: 'settings__field' }, [
+      el('span', { class: 'settings__label' }, ['Aniversário']),
+      el('div', { class: 'settings-aniversario' }, [dia, mes]),
+      aviso,
+    ]);
+  }
 
   function blocoDosLinks(): HTMLElement {
     const linhas = atual.links.map((valor, i) => {
@@ -959,6 +1014,7 @@ export function openSettings(options: SettingsOptions): void {
   /** 0.13.0: a seção Reportar bug aberta (para o gravador e a lista ao sair). */
   let secaoBug: SecaoDeBug | null = null;
   let secaoInsignias: SecaoDeInsignias | null = null;
+  let secaoLoja: SecaoDaLoja | null = null;
 
   function mostrar(secao: Secao): void {
     secaoDeVoz?.parar();
@@ -969,6 +1025,8 @@ export function openSettings(options: SettingsOptions): void {
     secaoBug = null;
     secaoInsignias?.parar();
     secaoInsignias = null;
+    secaoLoja?.parar();
+    secaoLoja = null;
     secaoAtual = secao;
     for (const [qual, botao] of botoesDoMenu) {
       botao.classList.toggle('is-active', qual === secao);
@@ -990,12 +1048,19 @@ export function openSettings(options: SettingsOptions): void {
       desenharPrevia();
     } else if (secao === 'jogos') {
       conteudo.replaceChildren(
-        ...renderJogosSection(user.uid, (jogos) => {
-          jogosDaPrevia = jogos;
-          if (secaoAtual === 'jogos') desenharPrevia();
-        }),
+        ...renderJogosSection(
+          user.uid,
+          (jogos) => {
+            jogosDaPrevia = jogos;
+            if (secaoAtual === 'jogos') desenharPrevia();
+          },
+          options.amigosQueQuerem,
+        ),
       );
       desenharPrevia();
+    } else if (secao === 'loja') {
+      secaoLoja = renderLojaSection(user.uid);
+      conteudo.replaceChildren(...secaoLoja.elementos);
     } else if (secao === 'insignias') {
       secaoInsignias = renderInsigniasSection(user.uid);
       conteudo.replaceChildren(...secaoInsignias.elementos);
@@ -1311,6 +1376,7 @@ export function openSettings(options: SettingsOptions): void {
     secaoSobre = null;
     secaoBug?.parar();
     secaoInsignias?.parar();
+    secaoLoja?.parar();
     secaoBug = null;
     // Saiu sem salvar (sair da conta fecha à força): a prévia não fica.
     previewAppearance(null);
@@ -1349,6 +1415,7 @@ export function openSettings(options: SettingsOptions): void {
       salvo = rascunhoDe(perfil, art, user);
       atual = copia(salvo);
       trocasFeitas = perfil?.usernameChanges ?? 0;
+      aniversarioSalvo = perfil?.aniversario ?? '';
       carregado = true;
       if (secaoAtual === 'perfil') {
         const naLista = !dialog.classList.contains('settings--secao-aberta');

@@ -28,7 +28,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PluginDaTransmissao.class);
         registerPlugin(PluginDoAtualizador.class);
         registerPlugin(PluginDosAvisos.class);
+        registerPlugin(PluginDoCompartilhar.class);
         super.onCreate(savedInstanceState);
+        // 0.16.5: abriu pelo "Compartilhar" de outro app.
+        PluginDoCompartilhar.receber(this, getIntent());
 
         // Foto e vídeo da galeria (25/11/2026): o seletor de fotos do sistema,
         // com cópia estável para o WebView conseguir ler (ver SeletorDeMidia).
@@ -71,6 +74,13 @@ public class MainActivity extends BridgeActivity {
      * de novo. A barra de gestos de baixo continua (não é tela cheia).
      * O Android às vezes devolve a barra (teclado, voltar ao app): reaplica.
      */
+    /** 0.16.5: compartilhou com o app já aberto. */
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        PluginDoCompartilhar.receber(this, intent);
+    }
+
     private void esconderBarraDeCima() {
         WindowInsetsControllerCompat barras =
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());

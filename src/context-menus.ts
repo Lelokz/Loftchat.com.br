@@ -82,6 +82,11 @@ export interface ContextMenuActions {
   markRead?(conversa: string): void;
   /** 0.11.0: "Ver perfil" no menu da conversa do privado. */
   openProfile?(uid: string, anchor: HTMLElement): void;
+  /** 0.17.0: liga/desliga a sala de espera de um canal de voz. */
+  channelWaitingRoom?(channelId: string, ligar: boolean): void;
+  /** 0.14.5: bloquear/desbloquear pelo grupo (as mensagens dela ficam escondidas). */
+  bloquear?(uid: string): void;
+  desbloquear?(uid: string): void;
   /** Abre o PV com este amigo — item "Enviar mensagem" do menu de contexto dele. */
   openDm(friendUid: MemberId): void;
   /**
@@ -484,6 +489,10 @@ function channelItems(
   if (channel.kind === 'text' && pode(ctxDoMenu(state, group), actions.uid, 'editar-canais', channelId)) {
     items.push({ label: channel.lento ? `Modo lento (${channel.lento} s)…` : 'Modo lento…', onSelect: () => actions.channelSlowMode(channelId) });
   }
+  // 0.17.0: sala de espera (canal de voz).
+  if (channel.kind === 'voice' && actions.channelWaitingRoom !== undefined && pode(ctxDoMenu(state, group), actions.uid, 'editar-canais', channelId)) {
+    items.push({ label: channel.espera === true ? 'Desligar sala de espera' : 'Ligar sala de espera', onSelect: () => actions.channelWaitingRoom!(channelId, channel.espera !== true) });
+  }
 
   if (owner) {
     // Um grupo sem canal de texto não tem onde conversar, e não há tela para
@@ -543,6 +552,15 @@ function memberItems(
   }
   if (memberId !== actions.uid && isOwner(group, actions.uid)) {
     items.push({ label: `Passar o grupo para ${member.displayName}`, danger: true, separatorBefore: true, onSelect: () => actions.transferOwnership(memberId) });
+  }
+
+  // 0.14.5: bloquear pelo grupo (as mensagens dela viram "pessoa bloqueada").
+  if (memberId !== actions.uid) {
+    if (state.blockedUids.includes(memberId)) {
+      if (actions.desbloquear !== undefined) items.push({ label: 'Desbloquear', separatorBefore: true, onSelect: () => actions.desbloquear!(memberId) });
+    } else if (actions.bloquear !== undefined) {
+      items.push({ label: 'Bloquear', separatorBefore: true, danger: true, onSelect: () => actions.bloquear!(memberId) });
+    }
   }
 
   // Nem em mim mesmo: "remover" a si próprio é sair do grupo, e isso tem o item

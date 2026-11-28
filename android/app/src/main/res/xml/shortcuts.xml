@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.16.5: os atalhos diretos do Compartilhar (as conversas mais usadas). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="br.com.loftchat.MainActivity">
+        <data android:mimeType="text/*" />
+        <data android:mimeType="image/*" />
+        <data android:mimeType="video/*" />
+        <category android:name="br.com.loftchat.category.CONVERSA" />
+    </share-target>
+</shortcuts>

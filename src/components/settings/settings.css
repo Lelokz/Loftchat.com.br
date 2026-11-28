@@ -1455,3 +1455,22 @@
 .settings__reiniciar .settings__button {
   align-self: center;
 }
+
+/* 0.17.5 Tema livre: a miniatura pinta com a cor escolhida; o seletor fica por cima. */
+.aparencia-temas__opcao--livre {
+  position: relative;
+  cursor: pointer;
+}
+
+.aparencia-temas__mini--livre {
+  display: block;
+}
+
+.aparencia-temas__cor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}

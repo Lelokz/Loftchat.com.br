@@ -1,0 +1,116 @@
+/* 0.17.0: mesa de sons, filtros e sala de espera. */
+
+.mesa-sons {
+  position: fixed;
+  z-index: 940;
+  display: grid;
+  gap: 8px;
+  width: min(340px, calc(100vw - 16px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  -webkit-app-region: no-drag;
+}
+
+.mesa-sons__grade {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.mesa-sons__som {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  background: var(--surface-hover);
+  font-size: 22px;
+}
+
+.mesa-sons__som small {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.mesa-sons__som:hover,
+.mesa-sons__som:focus-visible {
+  background: var(--accent-soft);
+}
+
+.mesa-sons__som:active {
+  transform: scale(0.95);
+}
+
+.mesa-sons__dica {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.espera-faixa {
+  position: fixed;
+  z-index: 930;
+  left: 50%;
+  top: 70px;
+  display: grid;
+  gap: 6px;
+  transform: translateX(-50%);
+  -webkit-app-region: no-drag;
+}
+
+.espera-faixa__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  font-weight: 700;
+}
+
+.espera-faixa__sim,
+.espera-faixa__nao {
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-weight: 800;
+}
+
+.espera-faixa__sim {
+  color: var(--accent-on);
+  background: var(--accent);
+}
+
+.espera-faixa__nao {
+  color: var(--text-secondary);
+  background: var(--surface-hover);
+}
+
+.espera-modal {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.espera-modal__pontos {
+  font-size: 22px;
+  letter-spacing: 6px;
+  animation: espera-pisca 1.2s ease-in-out infinite;
+}
+
+@keyframes espera-pisca {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.voz__volume-sons {
+  width: min(260px, 100%);
+}

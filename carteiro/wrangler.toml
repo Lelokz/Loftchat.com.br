@@ -24,7 +24,9 @@ bucket_name = "loftchat-arquivos"
 
 # A limpeza de todo dia (03:17 em Brasília).
 [triggers]
-crons = ["17 6 * * *"]
+# 0.16.0: de hora em hora (um cron só, o plano grátis tem poucos). O carteiro
+# escolhe pela hora: 03:17 limpeza, 09:17 aniversários, 20:17 foguinho (Brasília).
+crons = ["17 * * * *"]
 
 # 0.10.5: transcrição das mensagens de voz (Whisper large-v3-turbo, grátis até
 # 10.000 neurons por dia; passou disso dá erro, não cobra).

@@ -19,6 +19,8 @@
  *    que sempre chega tarde numa corrida.
  */
 
+import { lerVisual } from './cosmeticos';
+import { ANIVERSARIO_RE } from './aniversario';
 import { notarBrilho } from './brilho';
 import {
   collection,
@@ -341,14 +343,15 @@ export function subscribeBlocks(
  * está bloqueada e ainda amiga — e é justamente nesse instante que ela apareceria
  * na lista de amigos de quem acabou de bloqueá-la.
  */
-export async function blockUser(me: MemberId, other: MemberId): Promise<void> {
+export async function blockUser(me: MemberId, other: MemberId, temAmizade = true): Promise<void> {
   const batch = writeBatch(db);
   batch.set(doc(db, 'blocks', blockId(me, other)), {
     uid: me,
     blockedUid: other,
     createdAt: new Date().toISOString(),
   });
-  batch.delete(doc(db, 'friendships', pairId(me, other)));
+  // 0.14.5: dá para bloquear quem NÃO é amigo (pelo grupo) — aí não há amizade para apagar.
+  if (temAmizade) batch.delete(doc(db, 'friendships', pairId(me, other)));
   await batch.commit();
 }
 
@@ -395,6 +398,11 @@ export function perfilDosDados(uid: MemberId, data: Record<string, unknown>): Us
   if (links.length > 0) Object.assign(perfil, { links });
   const jogos = parseJogos(data['jogos']);
   if (jogos !== undefined) Object.assign(perfil, { jogos });
+  // 0.16.0: o aniversário.
+  if (typeof data['aniversario'] === 'string' && ANIVERSARIO_RE.test(data['aniversario'])) Object.assign(perfil, { aniversario: data['aniversario'] });
+  // 0.15.0: os cosméticos em uso.
+  const visual = lerVisual(data['visual']);
+  if (Object.keys(visual).length > 0) Object.assign(perfil, { visual });
   if (Array.isArray(data['insigniasNoCartao'])) {
     const ids = data['insigniasNoCartao'].filter((i): i is string => typeof i === 'string' && /^[a-z0-9]{1,24}$/.test(i)).slice(0, 5);
     if (ids.length > 0) Object.assign(perfil, { insigniasNoCartao: ids });

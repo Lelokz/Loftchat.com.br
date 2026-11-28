@@ -1,4 +1,6 @@
 import { el } from '../../lib/dom';
+import { mudarVolumeDosSons, tocarSom, volumeDosSons } from '../../lib/soundboard';
+import { FILTRO_IDS, FILTROS, filtroAtual, mudarFiltro } from '../../lib/filtros-camera';
 import {
   loadVoiceSettings,
   micConstraints,
@@ -233,6 +235,7 @@ export function renderVoiceSection(): VoiceSection {
       ),
     ]),
     ...video.elementos,
+    ...blocosDa0170(),
   ];
 
   return {
@@ -244,6 +247,53 @@ export function renderVoiceSection(): VoiceSection {
       navigator.mediaDevices?.removeEventListener('devicechange', aoTrocarAparelhos);
     },
   };
+}
+
+/**
+ * 0.17.0: o volume da mesa de sons (0 = não toca os sons dos outros) e o
+ * filtro da câmera (vale na próxima vez que ligar; com ela ligada, muda na hora
+ * pelo botão ✨ da sala).
+ */
+function blocosDa0170(): HTMLElement[] {
+  const volume = el('input', { class: 'voz__volume-sons', type: 'range', min: '0', max: '100', step: '5', 'aria-label': 'Volume da mesa de sons' }) as HTMLInputElement;
+  volume.value = String(volumeDosSons());
+  const valor = el('span', { class: 'settings__help' }, [`${volume.value}%`]);
+  volume.addEventListener('input', () => {
+    mudarVolumeDosSons(Number(volume.value));
+    valor.textContent = Number(volume.value) === 0 ? 'Desligado: você não ouve os sons da mesa.' : `${volume.value}%`;
+  });
+  const testar = el('button', { class: 'settings__button', type: 'button' }, ['Ouvir um som']);
+  testar.addEventListener('click', () => tocarSom('plim', Number(volume.value)));
+  const filtros = el('div', { class: 'voz__filtro', role: 'radiogroup', 'aria-label': 'Filtro da câmera' });
+  const desenharFiltros = (): void => {
+    const atual = filtroAtual();
+    filtros.replaceChildren(
+      ...FILTRO_IDS.map((id) => {
+        const b = el('button', { class: 'settings__font aparencia-aba', type: 'button', role: 'radio', 'aria-checked': String(id === atual) }, [
+          el('span', { class: 'aparencia-aba__caixa', 'aria-hidden': 'true' }, [id === atual ? '✓' : '']),
+          FILTROS[id].nome,
+        ]);
+        b.addEventListener('click', () => {
+          mudarFiltro(id);
+          desenharFiltros();
+        });
+        return b;
+      }),
+    );
+  };
+  desenharFiltros();
+  return [
+    el('div', { class: 'settings__field' }, [
+      el('span', { class: 'settings__label' }, ['Mesa de sons']),
+      el('div', { class: 'voz__teste' }, [volume, testar]),
+      valor,
+    ]),
+    el('div', { class: 'settings__field' }, [
+      el('span', { class: 'settings__label' }, ['Filtro da câmera']),
+      filtros,
+      el('p', { class: 'settings__help' }, ['Na chamada, o botão ✨ (com a câmera ligada) troca o filtro na hora.']),
+    ]),
+  ];
 }
 
 /**

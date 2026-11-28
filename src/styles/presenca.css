@@ -1,0 +1,242 @@
+/*
+ * 0.14.5 BOLINHAS DE STATUS (lib/presenca.ts). Cada estado tem cor E forma —
+ * dá para ler mesmo sem distinguir as cores (modo daltônico troca as cores,
+ * as formas ficam):
+ *   online        verde cheia (celular: o desenho do celular)
+ *   ocupado       amarela com a lua
+ *   naoPerturbe   vermelha com o traço
+ *   offline       cinza vazada
+ */
+:root {
+  --presenca-online: #3fb96b;
+  --presenca-ocupado: #f0b232;
+  --presenca-nao-perturbe: #ef4b4f;
+  --presenca-offline: #80848e;
+}
+
+.presenca-caixa {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.presenca {
+  --tam: 11px;
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: var(--tam);
+  height: var(--tam);
+  border-radius: 50%;
+  background-color: var(--presenca-offline);
+  box-shadow: 0 0 0 2.5px var(--presenca-fundo, var(--surface-side));
+  pointer-events: none;
+}
+
+.presenca--md {
+  --tam: 13px;
+}
+
+.presenca--lg {
+  --tam: 18px;
+  right: 0;
+  bottom: 0;
+  box-shadow: 0 0 0 4px var(--presenca-fundo, var(--surface-raised));
+}
+
+.presenca::before {
+  content: '';
+  position: absolute;
+  background-color: var(--presenca-fundo, var(--surface-side));
+}
+
+/* online: cheia, sem nada dentro. */
+.presenca--online {
+  background-color: var(--presenca-online);
+}
+
+.presenca--online::before {
+  display: none;
+}
+
+/* online no celular: o celular de pé. */
+.presenca--online.presenca--celular {
+  width: calc(var(--tam) * 0.72);
+  height: calc(var(--tam) * 1.1);
+  border-radius: calc(var(--tam) * 0.2);
+}
+
+.presenca--online.presenca--celular::before {
+  display: block;
+  left: 22%;
+  right: 22%;
+  top: 16%;
+  bottom: 28%;
+  border-radius: 1px;
+}
+
+/* ocupado (só importantes): a lua. */
+.presenca--ocupado {
+  background-color: var(--presenca-ocupado);
+}
+
+.presenca--ocupado::before {
+  top: -8%;
+  left: -8%;
+  width: 62%;
+  height: 62%;
+  border-radius: 50%;
+}
+
+/* não perturbe: o traço. */
+.presenca--naoPerturbe {
+  background-color: var(--presenca-nao-perturbe);
+}
+
+.presenca--naoPerturbe::before {
+  left: 22%;
+  right: 22%;
+  top: 50%;
+  height: 22%;
+  border-radius: 2px;
+  transform: translateY(-50%);
+}
+
+/* offline (ou invisível para os outros): vazada. */
+.presenca--offline::before {
+  inset: 26%;
+  border-radius: 50%;
+}
+
+/* O seletor de status (Meu perfil). */
+.status-escolha {
+  display: grid;
+  gap: 2px;
+}
+
+.status-escolha__item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.status-escolha__item:hover,
+.status-escolha__item:focus-visible {
+  background-color: var(--surface-hover);
+}
+
+.status-escolha__item.is-on {
+  background-color: var(--accent-soft);
+}
+
+.status-escolha__item .presenca {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  --presenca-fundo: var(--surface-raised);
+  box-shadow: none;
+  justify-self: center;
+}
+
+.status-escolha__nome {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.status-escolha__desc {
+  grid-column: 2;
+  font-size: var(--font-size-xs, 12px);
+  color: var(--text-muted);
+}
+
+/* A bolinha "solta" do seletor (sem foto). */
+.presenca--solta {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  display: inline-block;
+  box-shadow: none;
+  --presenca-fundo: var(--surface-raised);
+}
+
+.person-popover {
+  --presenca-fundo: var(--surface-raised);
+}
+
+.person-popover__status {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.person-popover__status-botao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  background: transparent;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.person-popover__status-botao:hover,
+.person-popover__status-botao:focus-visible {
+  background-color: var(--surface-hover);
+}
+
+.person-popover__status-seta {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+/* O fundo atrás da foto (a borda da bolinha "recorta" a foto nessa cor). */
+.session-footer {
+  --presenca-fundo: var(--surface-side);
+}
+
+.friends {
+  --presenca-fundo: var(--surface-chat);
+}
+
+.member:hover,
+.home-column__dm:hover {
+  --presenca-fundo: var(--surface-hover);
+}
+
+.home-column__dm.is-active {
+  --presenca-fundo: var(--accent-soft);
+}
+
+/*
+ * 0.14.5 MODO DALTÔNICO (Aparência). Cores da paleta Okabe-Ito, feitas para
+ * quem confunde vermelho/verde (protanopia, deuteranopia) ou azul/amarelo
+ * (tritanopia). As formas das bolinhas continuam as mesmas.
+ */
+:root[data-daltonico='vermelhoVerde'] {
+  --presenca-online: #56b4e9;
+  --presenca-ocupado: #f0e442;
+  --presenca-nao-perturbe: #d55e00;
+  --cor-jogando: #56b4e9;
+  --cor-ok: #56b4e9;
+  --danger: #e69f00;
+  --danger-hover: #f2b53a;
+}
+
+:root[data-daltonico='azulAmarelo'] {
+  --presenca-online: #009e73;
+  --presenca-ocupado: #ff7a59;
+  --presenca-nao-perturbe: #cc2a6b;
+  --cor-jogando: #009e73;
+  --cor-ok: #009e73;
+}

@@ -20,6 +20,10 @@
   filter: drop-shadow(0 0 10px rgb(253 224 71 / 60%)) drop-shadow(0 3px 6px rgb(0 0 0 / 45%));
 }
 
+.ins-med--mitica {
+  filter: drop-shadow(0 0 11px rgb(255 70 110 / 65%)) drop-shadow(0 3px 6px rgb(0 0 0 / 45%));
+}
+
 .ins-med--cromo-roxo {
   filter: drop-shadow(0 0 10px rgb(150 70 255 / 70%)) drop-shadow(0 3px 6px rgb(0 0 0 / 45%));
 }
@@ -970,4 +974,16 @@
   .ab__conf {
     display: none;
   }
+}
+
+/* 0.15.0: as moedas que a insígnia nova deu. */
+.ins-aviso__moedas {
+  margin-top: 2px;
+  font-weight: 800;
+  color: #ffd76a;
+}
+
+/* 0.15.0 Mítica: o aviso em rubi. */
+.ins-aviso--mitica .ins-aviso__fundo {
+  background: radial-gradient(120% 140% at 0% 0%, rgb(255 80 120 / 35%), transparent 60%), var(--surface-raised);
 }

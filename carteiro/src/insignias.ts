@@ -18,6 +18,9 @@ import { novasInsignias } from '../../src/lib/insignias';
 import { firestore, json, ler, lerCampos, lerVarios, nomeCompleto, quemChamou, raiz } from './index';
 import type { Env } from './index';
 import { lancamentoDoJogo } from './jogos';
+import { retroDaMensagem, retroDaReacao, retroDaVoz, retroDoJogo } from './retrospectiva';
+import { moedasDasInsignias, moedasIniciais } from './moedas';
+import { eventoDaMensagem, eventoDaReacao, eventoDaVoz } from './eventos';
 import { criadorDe } from './especiais';
 import { conferirNosGrupos, contarJogoNoGrupo, contarMensagemNoGrupo, contarReacaoNoGrupo, contarVozNoGrupo } from './insignias-grupo';
 
@@ -90,6 +93,8 @@ export interface Escrita {
   somar?: Record<string, number>;
   /** Só cria se não existir (a marca de "já contado"). */
   soSeNaoExiste?: boolean;
+  /** 0.15.0: só grava se o documento não mudou desde esta hora (a compra da lojinha). */
+  precondicao?: string;
 }
 
 /** Grava tudo de uma vez. false = alguma marca já existia (já contado). */
@@ -100,7 +105,7 @@ export async function gravarTudo(env: Env, escritas: Escrita[]): Promise<boolean
     ...(e.somar === undefined || Object.keys(e.somar).length === 0
       ? {}
       : { updateTransforms: Object.entries(e.somar).map(([fieldPath, n]) => ({ fieldPath, increment: { integerValue: String(n) } })) }),
-    ...(e.soSeNaoExiste === true ? { currentDocument: { exists: false } } : {}),
+    ...(e.soSeNaoExiste === true ? { currentDocument: { exists: false } } : e.precondicao !== undefined ? { currentDocument: { updateTime: e.precondicao } } : {}),
   }));
   const r = await firestore(env, `${raiz(env)}:commit`, { method: 'POST', body: JSON.stringify({ writes }) });
   if (r.ok) return true;
@@ -193,7 +198,9 @@ export async function contarPara(env: Env, uid: string, conta: Conta, doc?: Dado
   definir['atualizadoEm'] = agora;
   const somar: Record<string, number> = {};
   for (const [k, v] of Object.entries(conta.somar ?? {})) if (v !== 0) somar[`n.${k}`] = v;
-  const ok = await gravarTudo(env, [...extras, { caminho: `insignias/${uid}`, definir, somar }]);
+  // 0.15.0: cada insígnia nova dá moedas (pela raridade), na mesma escrita.
+  const moedas = moedasDasInsignias(uid, novas);
+  const ok = await gravarTudo(env, [...extras, { caminho: `insignias/${uid}`, definir, somar }, ...(moedas === null ? [] : [moedas])]);
   return ok ? novas : null;
 }
 
@@ -249,7 +256,11 @@ export async function contarMensagem(env: Env, uid: string, tipo: 'grupo' | 'pv'
     maximo['diasSeguidos'] = seguidos;
     definir['ultimoDia'] = hoje;
   }
-  await contarPara(env, uid, { somar, maximo, definir }, doc);
+  // 0.14.5: a retrospectiva conta junto (só a partir de 2027), na mesma escrita.
+  const retro = retroDaMensagem(env, uid, tipo, msg);
+  // 0.15.5: a missão do evento sazonal ("feliz natal").
+  const doEvento = eventoDaMensagem(env, uid, corpo);
+  await contarPara(env, uid, { somar, maximo, definir }, doc, [retro, doEvento].filter((x): x is Escrita => x !== null));
   // 0.12.5: as insígnias do servidor também contam.
   if (tipo === 'grupo') await contarMensagemNoGrupo(env, uid, msg).catch(grupoFalhou);
 }
@@ -290,7 +301,9 @@ async function reagir(env: Env, uid: string, corpo: Dados): Promise<string[]> {
     definirMeu['emojis'] = [...emojis];
     maximoMeu['emojisDiferentes'] = emojis.size;
   }
-  const minhasNovas = await contarPara(env, uid, { somar: { reacoesDadas: 1 }, maximo: maximoMeu, definir: definirMeu }, meu, [marca]);
+  const retroMinha = retroDaReacao(env, uid, emoji, false);
+  const reacaoDoEvento = eventoDaReacao(env, uid, emoji);
+  const minhasNovas = await contarPara(env, uid, { somar: { reacoesDadas: 1 }, maximo: maximoMeu, definir: definirMeu }, meu, [marca, retroMinha, reacaoDoEvento].filter((x): x is Escrita => x !== null));
   if (minhasNovas === null) return [];
 
   if (autor !== '' && autor !== uid && ID.test(autor)) {
@@ -304,7 +317,8 @@ async function reagir(env: Env, uid: string, corpo: Dados): Promise<string[]> {
         if (membros >= 5 && quem >= membros - 1) maximo['unanimidade'] = 1;
       }
     }
-    await contarPara(env, autor, { somar: { reacoesRecebidas: 1 }, maximo }, dele);
+    const retroDele = retroDaReacao(env, autor, emoji, true);
+    await contarPara(env, autor, { somar: { reacoesRecebidas: 1 }, maximo }, dele, retroDele === null ? [] : [retroDele]);
     if (tipo === 'grupo') await contarReacaoNoGrupo(env, autor, String(msg['groupId'] ?? '')).catch(grupoFalhou);
   }
   return minhasNovas;
@@ -365,6 +379,12 @@ async function voz(env: Env, uid: string): Promise<string[]> {
   const extras: Escrita[] = [
     { caminho: `insigniasInterno/${uid}`, definir: { voz: { canal, entrou, ultima: agora, inicio, tela: transmitindo } } },
   ];
+  // 0.14.5: retrospectiva (a partir de 2027).
+  const retroVoz = retroDaVoz(env, uid, minutos, somar['minutosCamera'] ?? 0, '');
+  if (retroVoz !== null) extras.push(retroVoz);
+  // 0.15.5: os minutos de chamada no evento sazonal.
+  const vozDoEvento = minutos > 0 ? eventoDaVoz(env, uid, minutos) : null;
+  if (vozDoEvento !== null) extras.push(vozDoEvento);
   const novas = (await contarPara(env, uid, { somar, maximo }, undefined, extras)) ?? [];
   await contarVozNoGrupo(env, uid, canal, minutos).catch(grupoFalhou);
   return novas;
@@ -445,14 +465,17 @@ async function jogo(env: Env, uid: string): Promise<string[]> {
     if ([...porGrupo.values()].some((q) => q >= 3)) maximo['esquadrao'] = 1;
   }
 
-  const novas = (await contarPara(env, uid, { somar, maximo }, undefined, [{ caminho: `insigniasInterno/${uid}`, definir: definirInterno }])) ?? [];
+  const retroJogo = retroDoJogo(env, uid, nome, minutos);
+  const extrasJogo: Escrita[] = [{ caminho: `insigniasInterno/${uid}`, definir: definirInterno }];
+  if (retroJogo !== null) extrasJogo.push(retroJogo);
+  const novas = (await contarPara(env, uid, { somar, maximo }, undefined, extrasJogo)) ?? [];
   await contarJogoNoGrupo(env, uid, nome, outros.map((o) => o.id), minutos).catch(grupoFalhou);
   return novas;
 }
 
 /** Ao abrir o app (e depois de criar grupo, aceitar amigo, salvar o perfil): amigos, grupos, convites, cargo, tempo de conta, perfil. */
 async function conferir(env: Env, uid: string): Promise<string[]> {
-  const [doc, interno, usuario, arte] = await lerVarios(env, [`insignias/${uid}`, `insigniasInterno/${uid}`, `users/${uid}`, `profileArt/${uid}`]);
+  const [doc, interno, usuario, arte, docDeMoedas] = await lerVarios(env, [`insignias/${uid}`, `insigniasInterno/${uid}`, `users/${uid}`, `profileArt/${uid}`, `moedas/${uid}`]);
   const agora = Date.now();
   // No máximo uma vez a cada 10 s por pessoa (são umas 20 leituras).
   if (agora - Number(interno?.['conferidoEm'] ?? 0) < 10_000 && doc !== null) return [];
@@ -535,6 +558,9 @@ async function conferir(env: Env, uid: string): Promise<string[]> {
     console.log('ESPECIAIS não é um JSON');
   }
   const extras: Escrita[] = [{ caminho: `insigniasInterno/${uid}`, definir: { conferidoEm: agora } }];
+  // 0.15.0: a primeira vez depois das moedas — as das insígnias que já tinha.
+  const iniciais = moedasIniciais(uid, Object.keys((doc?.['tem'] ?? {}) as Dados), docDeMoedas ?? null);
+  if (iniciais !== null) extras.push(iniciais);
   if (typeof usuario?.['username'] === 'string' && usuario['username'].toLowerCase() === criadorDe(env)) {
     maximo['esp_criador'] = 1;
     // O nome roxo cromado do criador.

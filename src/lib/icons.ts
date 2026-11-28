@@ -61,6 +61,14 @@ export const cameraOffIcon = (size?: number): string =>
 export const flipCameraIcon = (size?: number): string =>
   svg('<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>', size);
 
+/** 0.17.0: a mesa de sons (alto-falante com notinhas). */
+export const soundboardIcon = (size?: number): string =>
+  svg('<path d="M4 10v4h3l4 3.5v-11L7 10z"/><path d="M15 8.5a4 4 0 0 1 0 7"/><path d="M18.5 4.5v6.2a1.6 1.6 0 1 1-1.2-1.5"/><path d="M18.5 4.5 21 4"/>', size);
+
+/** 0.15.0: a sacolinha da Loja. */
+export const lojaIcon = (size?: number): string =>
+  svg('<path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>', size);
+
 /** Olho aberto: mostrar (a senha, 0.14.0). */
 export const eyeIcon = (size?: number): string =>
   svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>', size);

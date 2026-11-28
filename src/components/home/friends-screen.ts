@@ -1,3 +1,6 @@
+import { comPresenca } from '../../lib/presenca';
+import { diasAte, seloDeAniversario, textoDoAniversario } from '../../lib/aniversario';
+import { seloDoFoguinho } from '../../lib/foguinho';
 import './friends-screen.css';
 
 import { avatarEl, corDoCargo, el, iconEl } from '../../lib/dom';
@@ -70,9 +73,15 @@ function personRow(
       ...(clickable ? { 'data-context': 'friend', 'data-friend-uid': uid } : {}),
     },
     [
-      avatarEl(profile?.initials ?? '?', 'sm', '', profile?.photo, uid),
+      // 0.14.5: a bolinha de status (só dos amigos).
+      clickable ? comPresenca(avatarEl(profile?.initials ?? '?', 'sm', '', profile?.photo, uid), uid) : avatarEl(profile?.initials ?? '?', 'sm', '', profile?.photo, uid),
       el('div', { class: 'friends__identity' }, [
-        corDoCargo(el('span', { class: 'friends__name' }, [nome]), { brilho: profile?.brilho }),
+        el('span', { class: 'home-column__dm-linha' }, [
+          corDoCargo(el('span', { class: 'friends__name' }, [nome]), { brilho: profile?.brilho }),
+          // 0.16.0: o foguinho e o bolo (só dos amigos).
+          clickable ? seloDoFoguinho(uid) : null,
+          seloDeAniversario(profile?.aniversario),
+        ]),
         // Sem `@` a pessoa é inencontrável — e mostrar o uid cru não ajudaria
         // ninguém, então some.
         arroba === undefined || arroba === ''
@@ -272,7 +281,17 @@ function corpo(
     return emptyNote('Você ainda não tem amigos aqui. Use a aba Adicionar.');
   }
 
-  return el(
+  // 0.16.0: os próximos aniversários (30 dias), em cima da lista.
+  const proximos = listas.aceitos
+    .map((f) => {
+      const outro = otherOf(f, me);
+      const p = profiles.get(outro);
+      return p?.aniversario === undefined ? null : { uid: outro, nome: p.displayName, aniv: p.aniversario, dias: diasAte(p.aniversario) };
+    })
+    .filter((x): x is { uid: string; nome: string; aniv: string; dias: number } => x !== null && x.dias <= 30)
+    .sort((a, b) => a.dias - b.dias)
+    .slice(0, 6);
+  const lista = el(
     'ul',
     { class: 'friends__list' },
     listas.aceitos.map((f) => {
@@ -288,6 +307,20 @@ function corpo(
       );
     }),
   );
+  if (proximos.length === 0) return lista;
+  return el('div', {}, [
+    el('section', { class: 'aniversarios', 'aria-label': 'Próximos aniversários' }, [
+      el('h3', {}, ['🎂 Próximos aniversários']),
+      el(
+        'ul',
+        {},
+        proximos.map((a) =>
+          el('li', {}, [el('span', {}, [a.nome]), el('small', {}, [a.dias === 0 ? 'Hoje! 🎉' : a.dias === 1 ? `Amanhã · ${textoDoAniversario(a.aniv)}` : `Em ${a.dias} dias · ${textoDoAniversario(a.aniv)}`])]),
+        ),
+      ),
+    ]),
+    lista,
+  ]);
 }
 
 /** A aba Adicionar: busca por `@` EXATA. */

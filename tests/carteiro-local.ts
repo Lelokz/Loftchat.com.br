@@ -34,6 +34,12 @@ export async function ligarCarteiroLocal(): Promise<() => void> {
       '--var', 'CRIADOR:criadorteste',
       // 0.13.0: a chave de ler os reportes nos testes.
       '--var', `CHAVE_REPORTES:${CHAVE_REPORTES_DE_TESTE}`,
+      // 0.14.5: a retrospectiva conta desde já nos testes (de verdade, só em 2027).
+      '--var', 'RETRO_DESDE:2026-01-01',
+      // 0.15.5: os eventos sazonais estão sempre no ar nos testes.
+      '--var', 'EVENTO_TESTE:1',
+      // 0.16.5: preços de mentira para as promoções.
+      '--var', 'PROMO_TESTE:1',
       '--persist-to', `${HD}/estado-dev`,
       '--log-level', process.env['LOFT_CARTEIRO_LOG'] ? 'log' : 'warn',
     ],
@@ -52,19 +58,19 @@ export async function ligarCarteiroLocal(): Promise<() => void> {
   throw new Error('o carteiro local não ligou');
 }
 
-type Valor = string | number | Record<string, unknown>;
+type Valor = string | number | boolean | Valor[] | Record<string, unknown>;
+
+/** 0.16.0: também listas e verdadeiro/falso. */
+function umValor(v: Valor): Record<string, unknown> {
+  if (typeof v === 'string') return { stringValue: v };
+  if (typeof v === 'number') return { integerValue: String(v) };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(umValor) } };
+  return { mapValue: { fields: campos(v as Record<string, Valor>) } };
+}
 
 export function campos(dados: Record<string, Valor>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(dados).map(([k, v]) => [
-      k,
-      typeof v === 'string'
-        ? { stringValue: v }
-        : typeof v === 'number'
-          ? { integerValue: String(v) }
-          : { mapValue: { fields: campos(v as Record<string, Valor>) } },
-    ]),
-  );
+  return Object.fromEntries(Object.entries(dados).map(([k, v]) => [k, umValor(v)]));
 }
 
 /** Escreve como DONO do projeto (passa por cima das regras), como o carteiro faz. */

@@ -16,6 +16,12 @@
  * POST /transcrever: transcrição das mensagens de voz, ver transcricao.ts (0.10.5).
  */
 
+import { rotaLoja } from './moedas';
+import { rotaEventos } from './eventos';
+import { avisarFoguinhos, contarFoguinho, rotaFoguinho } from './foguinho';
+import { avisarAniversarios } from './aniversarios';
+import { conferirPromocoes } from './promocoes';
+import { lembrarEventosDoGrupo, rotaEventosDoGrupo } from './eventos-grupo';
 import { entregarArquivo, limpar, receberArquivo } from './arquivos';
 import { quemVeOCanal, rotaCargos } from './cargos';
 import { abrirUnica } from './unica';
@@ -45,6 +51,12 @@ export interface Env extends EnvJogos {
   CRIADOR?: string;
   /** 0.13.0: a chave de quem lê os reportes de bug (segredo; ver reportes.ts). */
   CHAVE_REPORTES?: string;
+  /** 0.14.5: só no teste — a retrospectiva conta desde este dia (padrão 2027-01-01). */
+  RETRO_DESDE?: string;
+  /** 0.15.5: só no teste — qualquer evento sazonal está no ar. */
+  EVENTO_TESTE?: string;
+  /** 0.16.5: só no teste — preços de mentira (50% off) para as promoções. */
+  PROMO_TESTE?: string;
 }
 
 const TEXTO_MAX = 180;
@@ -440,6 +452,8 @@ async function avisar(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
   ctx.waitUntil(entregar(env, origem, tipo, id, uid, msg).catch((e: unknown) => console.log(String(e))));
   // 0.12.0: a mesma mensagem conta para as insígnias (ver insignias.ts).
   ctx.waitUntil(contarMensagem(env, uid, tipo, msg).catch((e: unknown) => console.log(`insígnias: ${String(e)}`)));
+  // 0.16.0: no privado, o foguinho da amizade.
+  if (tipo === 'pv') ctx.waitUntil(contarFoguinho(env, uid, String(msg['threadId'] ?? '')).catch((e: unknown) => console.log(`foguinho: ${String(e)}`)));
   return json({ ok: true }, 202);
 }
 
@@ -502,10 +516,18 @@ async function entregar(env: Env, origem: string, tipo: 'grupo' | 'pv', id: stri
       return v === 'sempre' || (typeof v === 'string' && Date.parse(v) > agora);
     });
   };
+  /*
+   * 0.14.5 STATUS (mora no mesmo silencios/{uid}): "Não perturbe" não avisa
+   * nada; "Só importantes" não avisa mensagem de grupo (o privado avisa).
+   */
+  const statusNaoDeixa = (i: number): boolean => {
+    const status = silencios[i]?.['status'];
+    return status === 'naoPerturbe' || (status === 'ocupado' && tipo === 'grupo');
+  };
   const envios: Promise<void>[] = [];
   para.forEach((pessoa, i) => {
     // Silenciou esta conversa (canal, grupo ou o PV com quem mandou): não avisa.
-    if (silenciou(i)) return;
+    if (silenciou(i) || statusNaoDeixa(i)) return;
     const lista = (aparelhos[i]?.['lista'] ?? {}) as Record<string, Aparelho>;
     let temPc = false;
     for (const [aparelho, a] of Object.entries(lista)) {
@@ -548,7 +570,9 @@ async function entregarChamada(env: Env, origem: string, uid: string, chamada: D
     abrir: `pv/${uid}`,
     foto: typeof foto === 'string' && foto.startsWith('data:image/') ? await enderecoDaFoto(env, origem, uid, foto) : '',
   };
-  const [aparelhos] = await lerVarios(env, [`aparelhos/${para}`]);
+  const [aparelhos, silencio] = await lerVarios(env, [`aparelhos/${para}`, `silencios/${para}`]);
+  // 0.14.5: "Não perturbe" — a ligação não toca (fica a chamada perdida no privado).
+  if (silencio?.['status'] === 'naoPerturbe') return;
   const lista = (aparelhos?.['lista'] ?? {}) as Record<string, Aparelho>;
   const envios: Promise<void>[] = [];
   let temPc = false;
@@ -560,6 +584,27 @@ async function entregarChamada(env: Env, origem: string, uid: string, chamada: D
     }
   }
   if (temPc) envios.push(gravar(env, `avisos/${para}`, { ultimo: { mapValue: { fields: camposDeTexto(dados) } } }));
+  await Promise.all(envios);
+}
+
+/**
+ * 0.16.0: um aviso SIMPLES para uma pessoa (foguinho, aniversário): pelo
+ * mesmo caminho das mensagens (celular pelo Google, PC pelo avisos/{uid}).
+ * Respeita o "Não perturbe".
+ */
+export async function avisarPessoa(env: Env, para: string, dados: Record<string, string>): Promise<void> {
+  if (!/^[A-Za-z0-9]{1,40}$/.test(para)) return;
+  const [aparelhos, silencio] = await lerVarios(env, [`aparelhos/${para}`, `silencios/${para}`]);
+  if (silencio?.['status'] === 'naoPerturbe') return;
+  const lista = (aparelhos?.['lista'] ?? {}) as Record<string, Aparelho>;
+  const completos: Record<string, string> = { deUid: '', foto: '', quando: new Date().toISOString(), ...dados };
+  const envios: Promise<void>[] = [];
+  let temPc = false;
+  for (const [aparelho, a] of Object.entries(lista)) {
+    if (a.tipo === 'android' && typeof a.token === 'string' && a.token.length < 4096) envios.push(mandarPeloGoogle(env, para, aparelho, a.token, completos));
+    else if (a.tipo === 'pc') temPc = true;
+  }
+  if (temPc) envios.push(gravar(env, `avisos/${para}`, { ultimo: { mapValue: { fields: camposDeTexto(completos) } } }));
   await Promise.all(envios);
 }
 
@@ -582,6 +627,14 @@ export default {
       if (req.method === 'GET' && url.pathname === '/jogos/busca') return await buscarJogos(req, env);
       // 0.8.5: cargos, permissões e moderação (ver cargos.ts).
       if (req.method === 'POST' && url.pathname === '/cargos') return await rotaCargos(req, env);
+      // 0.15.0: a lojinha de cosméticos (moedas).
+      if (req.method === 'POST' && url.pathname === '/loja') return await rotaLoja(req, env);
+      // 0.17.5: eventos de grupo (avisar o grupo do evento novo).
+      if (req.method === 'POST' && url.pathname === '/eventos-grupo') return await rotaEventosDoGrupo(req, env);
+      // 0.16.0: reacender o foguinho.
+      if (req.method === 'POST' && url.pathname === '/foguinho') return await rotaFoguinho(req, env);
+      // 0.15.5: eventos sazonais (caixinhas, mini-jogo, missões).
+      if (req.method === 'POST' && url.pathname === '/eventos') return await rotaEventos(req, env);
       const foto = /^\/foto\/([^/]+)$/.exec(url.pathname);
       if (req.method === 'GET' && foto !== null) return await servirFoto(req, env, foto[1]!);
       if (url.pathname === '/arquivo' || url.pathname.startsWith('/arquivo/')) {
@@ -604,6 +657,12 @@ export default {
         return await transcrever(req, env, env.ARQUIVOS);
       }
       // Só no teste local: roda a limpeza como se fosse "agora".
+      // 0.16.0: só no teste — roda a tarefa do cron de uma hora (20 = foguinho, 9 = aniversários).
+      if (env.EMULADOR !== undefined && req.method === 'POST' && url.pathname === '/teste/cron') {
+        const hora = Number(url.searchParams.get('hora'));
+        const n = hora === 20 ? await avisarFoguinhos(env) : hora === 9 ? await avisarAniversarios(env) : hora === 10 ? await conferirPromocoes(env) : hora === -1 ? await lembrarEventosDoGrupo(env) : 0;
+        return json({ ok: true, avisos: n });
+      }
       if (env.EMULADOR !== undefined && req.method === 'POST' && url.pathname === '/teste/limpar' && env.ARQUIVOS !== undefined) {
         const agora = Number(url.searchParams.get('agora') ?? Date.now());
         return json(await limpar(env.ARQUIVOS, agora));
@@ -617,7 +676,19 @@ export default {
   },
 
   /** A limpeza de todo dia (wrangler.toml → crons). */
-  async scheduled(_evento: unknown, env: Env, ctx: ExecutionContext): Promise<void> {
-    if (env.ARQUIVOS !== undefined) ctx.waitUntil(limpar(env.ARQUIVOS).then((r) => console.log('limpeza', JSON.stringify(r))));
+  async scheduled(evento: { cron?: string; scheduledTime?: number } | undefined, env: Env, ctx: ExecutionContext): Promise<void> {
+    // 0.16.0: o cron roda de hora em hora; a hora (de Brasília) diz o que fazer.
+    const quando = (evento as { scheduledTime?: number } | undefined)?.scheduledTime ?? Date.now();
+    const hora = new Date(quando - 3 * 3600_000).getUTCHours();
+    // 20h: o foguinho que apaga hoje.
+    if (hora === 20) ctx.waitUntil(avisarFoguinhos(env).then((n) => console.log('foguinho: avisos', n)));
+    // 9h: os aniversários do dia.
+    if (hora === 9) ctx.waitUntil(avisarAniversarios(env).then((n) => console.log('aniversários: avisos', n)));
+    // 10h: promoções e lançamentos do "Quero jogar".
+    if (hora === 10) ctx.waitUntil(conferirPromocoes(env).then((n) => console.log('promoções: avisos', n)));
+    // Toda hora: o lembrete dos eventos de grupo que começam na próxima hora.
+    ctx.waitUntil(lembrarEventosDoGrupo(env).then((n) => (n > 0 ? console.log('eventos de grupo: lembretes', n) : undefined)));
+    // 3h: a limpeza dos arquivos vencidos (como antes).
+    if (hora === 3 && env.ARQUIVOS !== undefined) ctx.waitUntil(limpar(env.ARQUIVOS).then((r) => console.log('limpeza', JSON.stringify(r))));
   },
 };

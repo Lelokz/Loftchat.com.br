@@ -1,0 +1,80 @@
+import { deleteField, doc, onSnapshot, updateDoc } from 'firebase/firestore';
+import type { Unsubscribe } from 'firebase/firestore';
+
+import { CARTEIRO } from './avisos';
+import { auth, db } from './firebase';
+import type { Visual } from './cosmeticos';
+
+/**
+ * 0.15.0 O LADO DO APP DAS MOEDAS E DA LOJINHA. Quem dá e vende é o carteiro
+ * (carteiro/src/moedas.ts); aqui só se ouve o saldo e o que tem, se pede a
+ * compra e se escolhe o que usar (`users/{uid}.visual`, a regra confere).
+ */
+
+export interface MinhasMoedas {
+  saldo: number;
+  ultimo: { q: number; motivo: string; em: string } | null;
+}
+
+export function ouvirMoedas(uid: string, aoMudar: (m: MinhasMoedas) => void): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'moedas', uid),
+    (snap) => {
+      const d = snap.data() ?? {};
+      const u = d['ultimo'] as Record<string, unknown> | undefined;
+      aoMudar({
+        saldo: typeof d['saldo'] === 'number' ? d['saldo'] : 0,
+        ultimo:
+          u !== undefined && typeof u['q'] === 'number'
+            ? { q: u['q'], motivo: String(u['motivo'] ?? ''), em: String(u['em'] ?? '') }
+            : null,
+      });
+    },
+    () => aoMudar({ saldo: 0, ultimo: null }),
+  );
+}
+
+export function ouvirCosmeticos(uid: string, aoMudar: (tem: Set<string>) => void): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'cosmeticos', uid),
+    (snap) => aoMudar(new Set(Object.keys((snap.data()?.['tem'] ?? {}) as Record<string, unknown>))),
+    () => aoMudar(new Set()),
+  );
+}
+
+/* 0.15.5: o que EU tenho, à mão (o tema do evento só aparece para quem ganhou). */
+let meus = new Set<string>();
+export function ligarMeusCosmeticos(uid: string): Unsubscribe {
+  return ouvirCosmeticos(uid, (t) => {
+    meus = t;
+  });
+}
+export function tenhoCosmetico(id: string): boolean {
+  return meus.has(id);
+}
+
+/** Compra (ou pega o de insígnia). Erro = a frase para mostrar. */
+export async function comprar(item: string): Promise<number> {
+  const usuario = auth.currentUser;
+  if (usuario === null) throw new Error('Entre de novo para comprar.');
+  const token = await usuario.getIdToken();
+  const r = await fetch(`${CARTEIRO}/loja`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ acao: 'comprar', item }),
+  }).catch(() => null);
+  if (r === null) throw new Error('Sem internet. Tente de novo.');
+  const corpo = (await r.json().catch(() => ({}))) as { saldo?: number; erro?: string };
+  if (!r.ok) throw new Error(corpo.erro ?? 'Não deu para comprar agora.');
+  return corpo.saldo ?? 0;
+}
+
+/** O que usar (vazio = tira tudo). */
+export async function usarVisual(uid: string, visual: Visual): Promise<void> {
+  const limpo: Visual = {
+    ...(visual.moldura === undefined ? {} : { moldura: visual.moldura }),
+    ...(visual.aura === undefined ? {} : { aura: visual.aura }),
+    ...((visual.adesivos?.length ?? 0) > 0 ? { adesivos: visual.adesivos!.slice(0, 3) } : {}),
+  };
+  await updateDoc(doc(db, 'users', uid), { visual: Object.keys(limpo).length === 0 ? deleteField() : limpo });
+}

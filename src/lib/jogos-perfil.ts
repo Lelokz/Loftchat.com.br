@@ -10,6 +10,8 @@ export const MAX_NOME_JOGO = 80;
 export const MAX_NOTA = 100;
 export const MAX_ULTIMAMENTE = 5;
 export const MAX_QUERO = 20;
+/** 0.17.5: além do favorito principal, mais 2. */
+export const MAX_MAIS_FAVORITOS = 2;
 export const MAX_ETIQUETAS = 2;
 export const ETIQUETAS = ['Casual', 'Competitivo', 'Com amigos', 'Zerando', '100%'] as const;
 
@@ -31,12 +33,14 @@ export interface FavoritoDoPerfil extends JogoDoPerfil {
 
 export interface JogosDoPerfil {
   favorito?: FavoritoDoPerfil;
+  /** 0.17.5 (ideia do Lucas): mais 2 favoritos (até 3 no total). */
+  maisFavoritos?: FavoritoDoPerfil[];
   ultimamente: JogoDoPerfil[];
   quero: JogoDoPerfil[];
 }
 
 const CAPA_RE =
-  /^https:\/\/(cdn\.cloudflare\.steamstatic\.com\/steam\/apps\/\d+\/[a-z0-9_]+\.jpg|images\.igdb\.com\/igdb\/image\/upload\/t_[a-z0-9_]+\/[a-z0-9]+\.(jpg|png))$/;
+  /^https:\/\/(cdn\.cloudflare\.steamstatic\.com\/steam\/apps\/\d+\/[a-z0-9_]+\.jpg|images\.igdb\.com\/igdb\/image\/upload\/t_[a-z0-9_]+\/[a-z0-9]+\.(jpg|png)|tr\.rbxcdn\.com\/[A-Za-z0-9-]+\/\d+\/\d+\/Image\/(Png|Webp|Jpeg)\/[A-Za-z]+)$/;
 
 export function capaValida(capa: unknown): capa is string {
   return typeof capa === 'string' && capa.length <= 200 && CAPA_RE.test(capa);
@@ -75,6 +79,16 @@ export function parseJogos(raw: unknown): JogosDoPerfil | undefined {
       .slice(0, MAX_QUERO),
   };
   if (fav !== null) jogos.favorito = { ...fav, nota: typeof favRaw['nota'] === 'string' ? favRaw['nota'].slice(0, MAX_NOTA) : '' };
+  const mais = (Array.isArray(r['maisFavoritos']) ? r['maisFavoritos'] : [])
+    .map((j): FavoritoDoPerfil | null => {
+      const lido = lerJogo(j, false);
+      if (lido === null) return null;
+      const nota = (j as Record<string, unknown>)['nota'];
+      return { ...lido, nota: typeof nota === 'string' ? nota.slice(0, MAX_NOTA) : '' };
+    })
+    .filter((j): j is FavoritoDoPerfil => j !== null)
+    .slice(0, MAX_MAIS_FAVORITOS);
+  if (mais.length > 0) jogos.maisFavoritos = mais;
   if (jogos.favorito === undefined && jogos.ultimamente.length === 0 && jogos.quero.length === 0) return undefined;
   return jogos;
 }
@@ -90,6 +104,9 @@ export function paraGravar(jogos: JogosDoPerfil): Record<string, unknown> {
   });
   return {
     ...(jogos.favorito === undefined ? {} : { favorito: { ...limpo(jogos.favorito, false), nota: jogos.favorito.nota.trim().slice(0, MAX_NOTA) } }),
+    ...(jogos.favorito === undefined || (jogos.maisFavoritos?.length ?? 0) === 0
+      ? {}
+      : { maisFavoritos: jogos.maisFavoritos!.slice(0, MAX_MAIS_FAVORITOS).map((f) => ({ ...limpo(f, false), nota: f.nota.trim().slice(0, MAX_NOTA) })) }),
     ultimamente: jogos.ultimamente.slice(0, MAX_ULTIMAMENTE).map((j) => limpo(j, true)),
     quero: jogos.quero.slice(0, MAX_QUERO).map((j) => limpo(j, false)),
   };

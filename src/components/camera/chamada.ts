@@ -1,5 +1,6 @@
 import './camera.css';
 
+import { tocarSomDoLoft } from '../../lib/sons-do-loft';
 import { avatarEl, el, iconEl } from '../../lib/dom';
 import { cameraIcon, hangupIcon, phoneIcon } from '../../lib/icons';
 
@@ -80,11 +81,9 @@ export function tocarChamada(): void {
     osc.start(quando);
     osc.stop(quando + 0.3);
   };
-  const tocar = (): void => {
-    const agora = contexto.currentTime;
-    bipe(agora);
-    bipe(agora + 0.4);
-  };
+  // 0.17.5: o toque do pacote de sons escolhido (Configurações → Notificações).
+  void bipe;
+  const tocar = (): void => tocarSomDoLoft('ligacao');
   void contexto.resume().catch(() => {});
   tocar();
   toque = { contexto, timer: window.setInterval(tocar, 2500) };

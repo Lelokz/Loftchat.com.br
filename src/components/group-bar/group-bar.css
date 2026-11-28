@@ -234,3 +234,84 @@ body.is-drag-sorting * {
 .group-bar__folder-groups > li.is-dragging {
   opacity: 0.75;
 }
+
+/* 0.17.5 Procurar grupo: a lista de cima para baixo com busca. */
+.procurar-grupo {
+  position: fixed;
+  z-index: 935;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  width: min(340px, calc(100vw - 16px));
+  max-height: min(70vh, 560px);
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  -webkit-app-region: no-drag;
+}
+
+.procurar-grupo__busca {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-chat);
+  color: var(--text-primary);
+}
+
+.procurar-grupo__lista {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.procurar-grupo__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  background: transparent;
+  text-align: left;
+}
+
+.procurar-grupo__item:hover,
+.procurar-grupo__item:focus-visible {
+  background: var(--surface-hover);
+}
+
+.procurar-grupo__item.is-ativo {
+  background: var(--accent-soft);
+}
+
+.procurar-grupo__nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.procurar-grupo__n {
+  padding: 1px 7px;
+  border-radius: 99px;
+  color: #fff;
+  background: var(--danger);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.procurar-grupo__vazio {
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}

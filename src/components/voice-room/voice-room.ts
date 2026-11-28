@@ -18,6 +18,8 @@ import {
   screenShareIcon,
   shrinkIcon,
   speakerIcon,
+  soundboardIcon,
+  sparkleIcon,
 } from '../../lib/icons';
 import type { Member } from '../../types/models';
 
@@ -142,6 +144,9 @@ export interface VoiceRoomProps {
   onToggleEsconderSemCamera: () => void;
   /** 0.9.5: ligação no PV ainda tocando — "Chamando Fulano…". */
   chamando?: string | null;
+  /** 0.17.0: a mesa de sons e os filtros da câmera (abrem ao lado do botão). */
+  onSons?: (botao: HTMLElement) => void;
+  onFiltros?: (botao: HTMLElement) => void;
 }
 
 export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
@@ -416,9 +421,23 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
   // Microfone aberto = botão roxo cheio (desenho a-sala); mudo = apagado.
   if (!props.muted) microfone.classList.add('room__btn--on');
 
+  // 0.17.0: a mesa de sons e (com a câmera ligada) os filtros.
+  const extras: HTMLElement[] = [];
+  if (props.onSons !== undefined) {
+    const sons: HTMLElement = controlButton(soundboardIcon(19), 'Mesa de sons', false, () => props.onSons!(sons));
+    sons.classList.add('room__btn--sons');
+    extras.push(sons);
+  }
+  if (props.onFiltros !== undefined && props.camera.ligada) {
+    const filtros: HTMLElement = controlButton(sparkleIcon(19), 'Filtros da câmera', false, () => props.onFiltros!(filtros));
+    filtros.classList.add('room__btn--filtros');
+    extras.push(filtros);
+  }
+
   const controls = el('div', { class: 'room__controls' }, [
     microfone,
     ...botoesDaCamera(props),
+    ...extras,
     screenButton(props),
     controlButton(hangupIcon(19), 'Sair da chamada', false, props.onLeave, true),
   ]);

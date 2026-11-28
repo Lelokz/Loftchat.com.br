@@ -25,7 +25,7 @@ function lerLista(raw: unknown): JogoDoCatalogo[] {
   for (const j of raw) {
     if (typeof j !== 'object' || j === null) continue;
     const r = j as Record<string, unknown>;
-    if (typeof r['id'] !== 'string' || !/^(igdb|steam):\d{1,12}$/.test(r['id'])) continue;
+    if (typeof r['id'] !== 'string' || !/^(igdb|steam|roblox):\d{1,12}$/.test(r['id'])) continue;
     if (typeof r['nome'] !== 'string' || r['nome'].trim() === '') continue;
     saida.push({
       id: r['id'],
@@ -38,15 +38,15 @@ function lerLista(raw: unknown): JogoDoCatalogo[] {
   return saida.slice(0, 8);
 }
 
-/** Procura jogos pelo nome (até 8). Sem internet ou erro: lista vazia. */
-export async function buscarJogos(texto: string): Promise<JogoDoCatalogo[]> {
+/** Procura jogos pelo nome (até 8). Sem internet ou erro: lista vazia. 0.17.5: `roblox` = os jogos de dentro do Roblox. */
+export async function buscarJogos(texto: string, fonte: 'jogos' | 'roblox' = 'jogos'): Promise<JogoDoCatalogo[]> {
   const q = texto.trim().slice(0, 60);
   if (q.length < 2) return [];
-  const chave = q.toLowerCase();
+  const chave = `${fonte}:${q.toLowerCase()}`;
   const antes = guardadas.get(chave);
   if (antes !== undefined) return antes;
   try {
-    const r = await fetch(`${CARTEIRO}/jogos/busca?q=${encodeURIComponent(q)}`);
+    const r = await fetch(`${CARTEIRO}/jogos/busca?q=${encodeURIComponent(q)}${fonte === 'roblox' ? '&fonte=roblox' : ''}`);
     if (!r.ok) return [];
     const lista = lerLista(((await r.json()) as { jogos?: unknown }).jogos);
     if (guardadas.size > 200) guardadas.clear();

@@ -1,0 +1,144 @@
+/*
+ * 0.15.0 COSMÉTICOS (lib/cosmeticos.ts): moldura (aro da foto), aura (luz
+ * atrás da foto) e adesivos (na capa do cartão).
+ */
+
+.cos {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  border-radius: 50%;
+  isolation: isolate;
+}
+
+/* --- aura: a luz atrás --------------------------------------------------- */
+.cos--aura::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -22%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--aura-1) 0%, var(--aura-2) 45%, transparent 72%);
+  filter: blur(4px);
+  animation: cos-respira 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes cos-respira {
+  50% {
+    transform: scale(1.08);
+    opacity: 0.85;
+  }
+}
+
+.cos-aura--aura-roxa { --aura-1: rgb(160 100 255 / 95%); --aura-2: rgb(123 63 228 / 55%); }
+.cos-aura--aura-azul { --aura-1: rgb(110 180 255 / 95%); --aura-2: rgb(40 110 230 / 55%); }
+.cos-aura--aura-rosa { --aura-1: rgb(255 140 200 / 95%); --aura-2: rgb(230 60 150 / 50%); }
+.cos-aura--aura-verde { --aura-1: rgb(120 240 170 / 90%); --aura-2: rgb(20 160 90 / 50%); }
+.cos-aura--aura-dourada { --aura-1: rgb(255 230 120 / 100%); --aura-2: rgb(220 150 20 / 60%); }
+.cos-aura--aura-fogo { --aura-1: rgb(255 210 90 / 100%); --aura-2: rgb(255 80 20 / 65%); }
+.cos-aura--aura-amigos { --aura-1: rgb(255 170 120 / 95%); --aura-2: rgb(200 80 220 / 55%); }
+.cos-aura--aura-gamer { --aura-1: rgb(120 255 200 / 95%); --aura-2: rgb(60 90 255 / 60%); }
+
+.cos-aura--aura-arcoiris::before {
+  inset: -26%;
+  background: conic-gradient(from 0deg, #ff5f6d, #ffc371, #f9f871, #5ef1a1, #57c7ff, #a17bff, #ff5f6d);
+  filter: blur(10px);
+  opacity: 0.85;
+  animation: cos-gira 6s linear infinite;
+}
+
+/* --- moldura: o aro ------------------------------------------------------- */
+.cos--moldura::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: calc(var(--aro, 5px) * -1);
+  border-radius: 50%;
+  background: var(--aro-fundo);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--aro, 5px)), #000 calc(100% - var(--aro, 5px) + 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--aro, 5px)), #000 calc(100% - var(--aro, 5px) + 1px));
+  pointer-events: none;
+}
+
+@keyframes cos-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cos-moldura--aro-neon { --aro-fundo: #b47bff; }
+.cos-moldura--aro-neon::after { box-shadow: 0 0 10px #a66bff; filter: drop-shadow(0 0 6px #a66bff); }
+.cos-moldura--aro-menta { --aro-fundo: linear-gradient(135deg, #9ff5d2, #2fbf8f); }
+.cos-moldura--aro-pixel { --aro: 6px; --aro-fundo: repeating-conic-gradient(#7b3fe4 0 10deg, #e9e3ff 10deg 20deg); }
+.cos-moldura--aro-folhas { --aro: 6px; --aro-fundo: repeating-conic-gradient(#2f9e5b 0 14deg, #8ae29a 14deg 22deg, #1f6e3f 22deg 30deg); }
+.cos-moldura--aro-gelo { --aro-fundo: conic-gradient(#e8f6ff, #7cc6ff, #ffffff, #4aa3f0, #e8f6ff); }
+.cos-moldura--aro-ouro { --aro-fundo: conic-gradient(#7a4d00, #ffd76a, #fff6d5, #c58a10, #7a4d00); }
+.cos-moldura--aro-fogo { --aro: 6px; --aro-fundo: conic-gradient(#ff3d00, #ffb300, #ff6a00, #ffe066, #ff3d00); }
+.cos-moldura--aro-fogo::after { animation: cos-gira 3s linear infinite; filter: drop-shadow(0 0 6px #ff7a00); }
+.cos-moldura--aro-arcoiris { --aro: 6px; --aro-fundo: conic-gradient(#ff5f6d, #ffc371, #f9f871, #5ef1a1, #57c7ff, #a17bff, #ff5f6d); }
+.cos-moldura--aro-arcoiris::after { animation: cos-gira 5s linear infinite; }
+.cos-moldura--aro-galaxia { --aro: 7px; --aro-fundo: conic-gradient(#120338, #6a12e8, #ff6ad5, #120338, #3b82f6, #e7d2ff, #120338); }
+.cos-moldura--aro-galaxia::after { animation: cos-gira 8s linear infinite; filter: drop-shadow(0 0 8px #9a3dff); }
+.cos-moldura--aro-cacador { --aro-fundo: repeating-conic-gradient(#e11d48 0 15deg, #111827 15deg 30deg); }
+.cos-moldura--aro-lenda { --aro: 7px; --aro-fundo: conic-gradient(#a3123d, #ff9eb4, #ffe4ea, #ff4d7a, #a3123d); }
+.cos-moldura--aro-lenda::after { animation: cos-gira 6s linear infinite; filter: drop-shadow(0 0 8px #ff4d7a); }
+
+/* --- adesivos ----------------------------------------------------------------- */
+.cos-adesivo {
+  position: absolute;
+  z-index: 1;
+  font-size: 30px;
+  line-height: 1;
+  transform: rotate(var(--giro, 0deg));
+  /* O contorno branco de adesivo. */
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)
+    drop-shadow(0 3px 4px rgb(0 0 0 / 40%));
+  pointer-events: auto;
+  user-select: none;
+}
+
+.cos-adesivo--solto {
+  position: static;
+  font-size: 34px;
+}
+
+.person-card__banner {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cos--aura::before,
+  .cos--moldura::after {
+    animation: none !important;
+  }
+}
+
+.pfc__banner {
+  position: relative;
+}
+
+/* --- 0.15.5 Natal no Loft 2026 ----------------------------------------------- */
+.cos-aura--aura-neve-2026 { --aura-1: rgb(255 255 255 / 95%); --aura-2: rgb(150 210 255 / 60%); }
+.cos-aura--aura-pisca-2026::before {
+  inset: -24%;
+  background:
+    radial-gradient(circle at 20% 20%, #ff3b3b 0 6%, transparent 7%),
+    radial-gradient(circle at 80% 25%, #ffd23b 0 6%, transparent 7%),
+    radial-gradient(circle at 85% 75%, #3bff7a 0 6%, transparent 7%),
+    radial-gradient(circle at 20% 80%, #3bb5ff 0 6%, transparent 7%),
+    radial-gradient(circle at 50% 5%, #ff6ad5 0 5%, transparent 6%),
+    radial-gradient(circle at 50% 95%, #ffd23b 0 5%, transparent 6%),
+    radial-gradient(circle, rgb(255 230 160 / 45%) 0%, transparent 70%);
+  filter: blur(1px);
+  animation: cos-pisca 1.2s steps(2) infinite;
+}
+
+@keyframes cos-pisca {
+  50% {
+    filter: blur(1px) hue-rotate(120deg) brightness(1.3);
+  }
+}
+
+.cos-moldura--aro-bengala-2026 { --aro: 7px; --aro-fundo: repeating-conic-gradient(#e11d2e 0 12deg, #ffffff 12deg 24deg); }
+.cos-moldura--aro-bengala-2026::after { filter: drop-shadow(0 0 5px rgb(255 80 80 / 60%)); }

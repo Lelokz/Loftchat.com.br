@@ -269,7 +269,22 @@ service cloud.firestore {
           && (!('customStatus' in m) || !('customStatus' in d) || statusOk(d.customStatus))
           && (!('links' in m) || !('links' in d) || linksOk(d.links))
           && (!('jogos' in m) || !('jogos' in d) || jogosOk(d.jogos))
-          && (!('insigniasNoCartao' in m) || !('insigniasNoCartao' in d) || insigniasNoCartaoOk(d.insigniasNoCartao));
+          && (!('insigniasNoCartao' in m) || !('insigniasNoCartao' in d) || insigniasNoCartaoOk(d.insigniasNoCartao))
+          && (!('visual' in m) || !('visual' in d) || visualOk(d.visual))
+          // 0.16.0: o aniversário (só dia e mês).
+          && (!('aniversario' in m) || !('aniversario' in d) || (d.aniversario is string && d.aniversario.matches('^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')));
+      }
+
+      /*
+       * 0.15.0 COSMÉTICOS EM USO: moldura, aura e até 3 adesivos — só o que a
+       * pessoa TEM (cosmeticos/{uid}.tem, que só o carteiro escreve).
+       */
+      function visualOk(v) {
+        let tem = get(/databases/$(database)/documents/cosmeticos/$(uid())).data.tem.keys();
+        return v is map && v.keys().hasOnly(['moldura', 'aura', 'adesivos'])
+          && (!('moldura' in v) || (v.moldura is string && v.moldura in tem))
+          && (!('aura' in v) || (v.aura is string && v.aura in tem))
+          && (!('adesivos' in v) || (v.adesivos is list && v.adesivos.size() <= 3 && tem.hasAll(v.adesivos)));
       }
 
       /*
@@ -297,9 +312,14 @@ service cloud.firestore {
       function jogosOk(g) {
         let u = g.get('ultimamente', []);
         let q = g.get('quero', []);
+        let mf = g.get('maisFavoritos', []);
         return g is map
-          && g.keys().hasOnly(['favorito', 'ultimamente', 'quero'])
+          && g.keys().hasOnly(['favorito', 'ultimamente', 'quero', 'maisFavoritos'])
           && (!('favorito' in g) || jogoOk(g.favorito))
+          // 0.17.5: até 3 favoritos (o principal + 2).
+          && mf is list && mf.size() <= 2
+          && (mf.size() < 1 || jogoOk(mf[0]))
+          && (mf.size() < 2 || jogoOk(mf[1]))
           && u is list && u.size() <= 5
           && q is list && q.size() <= 20
           && (u.size() < 1 || jogoOk(u[0]))
@@ -873,8 +893,9 @@ service cloud.firestore {
         && request.resource.data.groupId == resource.data.groupId
         && request.resource.data.kind == resource.data.kind
         && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['name', 'emoji', 'categoryId', 'position', 'lento'])
-        && ((!channelChanged('name') && !channelChanged('emoji') && !channelChanged('lento'))
+              .hasOnly(['name', 'emoji', 'categoryId', 'position', 'lento', 'espera'])
+        && (!channelChanged('espera') || request.resource.data.espera is bool)
+        && ((!channelChanged('name') && !channelChanged('emoji') && !channelChanged('lento') && !channelChanged('espera'))
               || podeNoCanal(resource.data.groupId, channelId, 'editar-canais'))
         && ((!channelChanged('categoryId') && !channelChanged('position'))
               || pode(resource.data.groupId, 'ordenar-canais')
@@ -982,9 +1003,16 @@ service cloud.firestore {
     match /silencios/{userId} {
       allow read, delete: if signedIn() && userId == uid();
       allow create, update: if signedIn() && userId == uid()
-        && request.resource.data.keys().hasOnly(['mapa'])
-        && request.resource.data.mapa is map
-        && request.resource.data.mapa.size() <= 500;
+        && request.resource.data.keys().hasOnly(['mapa', 'status', 'avisoFoguinho', 'avisoAniversario', 'avisoPromocao', 'avisoLancamento'])
+        && (!('avisoPromocao' in request.resource.data) || request.resource.data.avisoPromocao is bool)
+        && (!('avisoLancamento' in request.resource.data) || request.resource.data.avisoLancamento is bool)
+        && (!('avisoFoguinho' in request.resource.data) || request.resource.data.avisoFoguinho is bool)
+        && (!('avisoAniversario' in request.resource.data) || request.resource.data.avisoAniversario is bool)
+        && (!('mapa' in request.resource.data) || (request.resource.data.mapa is map
+              && request.resource.data.mapa.size() <= 500))
+        // 0.14.5: o status escolhido (lib/presenca.ts) — o carteiro lê daqui.
+        && (!('status' in request.resource.data)
+              || request.resource.data.status in ['online', 'ocupado', 'naoPerturbe', 'invisivel']);
     }
 
     /*
@@ -1002,6 +1030,96 @@ service cloud.firestore {
     // O que é só do carteiro (sessão de chamada, jogo aberto) e as marcas de "já contado".
     match /insigniasInterno/{userId} {
       allow read, write: if false;
+    }
+
+    /*
+     * 0.14.5 RETROSPECTIVA: os contadores do ano (a partir de 2027). Só o
+     * carteiro escreve; a pessoa lê só a dela (o id é `{uid}_{ano}`).
+     */
+    /*
+     * 0.15.0 MOEDAS E COSMÉTICOS: só o carteiro escreve (carteiro/src/moedas.ts).
+     * As moedas, só a pessoa vê; o que ela tem, todo mundo (o perfil mostra).
+     */
+    match /moedas/{userId} {
+      allow read: if signedIn() && userId == uid();
+      allow write: if false;
+    }
+    match /cosmeticos/{userId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    /*
+     * 0.15.5 EVENTOS SAZONAIS: o progresso de cada um (caixinhas, missões,
+     * recorde do mini-jogo). Só o carteiro escreve; todo mundo com conta lê (o
+     * placar entre amigos).
+     */
+    /*
+     * 0.16.0 FOGUINHO: só os dois da amizade leem; só o carteiro escreve.
+     */
+    match /foguinhos/{par} {
+      allow read: if signedIn() && uid() in resource.data.members;
+      allow write: if false;
+    }
+
+    /*
+     * 0.16.5 PROMOÇÕES do "Quero jogar": a lista do dia (o carteiro grava).
+     * O catálogo (Steam e lançamento de cada jogo) é só do carteiro.
+     */
+    match /promocoes/{docId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /jogosCatalogo/{docId} {
+      allow read, write: if false;
+    }
+
+    /*
+     * 0.17.5 EVENTOS DE GRUPO: quem é do grupo lê, marca e responde (só a
+     * própria resposta); quem marcou edita e apaga; o dono também apaga.
+     */
+    match /eventosDoGrupo/{id} {
+      allow read: if signedIn() && isMember(resource.data.groupId);
+      allow create: if signedIn() && isMember(request.resource.data.groupId)
+        && request.resource.data.keys().hasOnly(['groupId', 'criador', 'titulo', 'quando', 'descricao', 'jogo', 'canal', 'respostas', 'criadoEm'])
+        && request.resource.data.criador == uid()
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() >= 1 && request.resource.data.titulo.size() <= 60
+        && request.resource.data.quando is string && request.resource.data.quando.size() <= 30
+        && request.resource.data.descricao is string && request.resource.data.descricao.size() <= 300
+        && (!('jogo' in request.resource.data) || (request.resource.data.jogo is string && request.resource.data.jogo.size() <= 80))
+        && (!('canal' in request.resource.data) || (request.resource.data.canal is string && request.resource.data.canal.size() <= 40))
+        && request.resource.data.respostas is map && request.resource.data.respostas.keys().hasOnly([uid()]);
+      // Responder: só a minha resposta muda.
+      allow update: if signedIn() && isMember(resource.data.groupId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['respostas'])
+        && request.resource.data.respostas.diff(resource.data.respostas).affectedKeys().hasOnly([uid()])
+        && (!(uid() in request.resource.data.respostas) || request.resource.data.respostas[uid()] in ['vou', 'talvez', 'nao']);
+      allow delete: if signedIn() && (resource.data.criador == uid() || isOwner(resource.data.groupId));
+    }
+
+    match /eventos/{docId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /retrospectiva/{docId} {
+      allow read: if signedIn() && docId.split('_')[0] == uid();
+      allow write: if false;
+    }
+
+    /*
+     * 0.14.5 BOLINHAS DE STATUS: o que os outros veem (lib/presenca.ts). Todo
+     * mundo com conta lê; só a própria pessoa escreve, e só estes campos. O
+     * `visto` é sempre a hora do servidor (ninguém fica "online" no futuro).
+     */
+    match /presenca/{userId} {
+      allow read: if signedIn();
+      allow delete: if signedIn() && userId == uid();
+      allow create, update: if signedIn() && userId == uid()
+        && request.resource.data.keys().hasOnly(['estado', 'onde', 'visto'])
+        && request.resource.data.estado in ['online', 'ocupado', 'naoPerturbe']
+        && request.resource.data.onde in ['pc', 'celular']
+        && request.resource.data.visto == request.time;
     }
     match /marcasDeConquista/{chave} {
       allow read, write: if false;
@@ -1069,7 +1187,9 @@ service cloud.firestore {
     function capaOk(c) {
       return c is string && c.size() <= 200
         && (c.matches('https://cdn[.]cloudflare[.]steamstatic[.]com/steam/apps/[0-9]+/[a-z0-9_]+[.]jpg')
-            || c.matches('https://images[.]igdb[.]com/igdb/image/upload/t_[a-z0-9_]+/[a-z0-9]+[.](jpg|png)'));
+            || c.matches('https://images[.]igdb[.]com/igdb/image/upload/t_[a-z0-9_]+/[a-z0-9]+[.](jpg|png)')
+            // 0.17.5: os jogos do Roblox (a capa vem do Roblox).
+            || c.matches('https://tr[.]rbxcdn[.]com/[A-Za-z0-9-]+/[0-9]+/[0-9]+/Image/(Png|Webp|Jpeg)/[A-Za-z]+'));
     }
 
     match /avisos/{userId} {
@@ -1192,6 +1312,44 @@ service cloud.firestore {
     // `groupId` está no documento por causa DESTA regra: toda consulta precisa
     // restringir groupId para ser provável, senão é recusada inteira. Ver a
     // observação sobre "as regras não filtram" no topo deste arquivo.
+
+    /*
+     * 0.17.0 MESA DE SONS: o aviso "toca o som X" na sala (cada um toca na
+     * própria máquina). Lê quem pode estar na voz do grupo (ou do PV); manda
+     * quem pode ENTRAR no canal; some em 30 s (quem mandou apaga).
+     */
+    match /sonsDaSala/{id} {
+      allow read: if naVoz(resource.data.groupId);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['groupId', 'canal', 'uid', 'som', 'em'])
+        && request.resource.data.uid == uid()
+        && request.resource.data.em == request.time
+        && request.resource.data.som in ['buzina', 'badumtss', 'triste', 'boing', 'plim', 'aplausos', 'suspense', 'vitoria', 'grilos', 'tambor', 'laser', 'errou']
+        && (podeNoCanal(request.resource.data.groupId, request.resource.data.canal, 'entrar')
+            || (ehDoPv(request.resource.data.groupId) && request.resource.data.canal == request.resource.data.groupId));
+      allow delete: if signedIn() && resource.data.uid == uid();
+      allow update: if false;
+    }
+
+    /*
+     * 0.17.0 SALA DE ESPERA: quem quer entrar numa sala com espera fica aqui
+     * até alguém de dentro deixar (liberado) ou recusar (apaga).
+     */
+    match /esperas/{id} {
+      allow read: if signedIn() && isMember(resource.data.groupId);
+      allow create: if signedIn()
+        && id == request.resource.data.canal + '_' + uid()
+        && request.resource.data.keys().hasOnly(['groupId', 'canal', 'uid', 'nome', 'em'])
+        && request.resource.data.uid == uid()
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 40
+        && request.resource.data.em == request.time
+        && podeNoCanal(request.resource.data.groupId, request.resource.data.canal, 'entrar');
+      // Quem está no grupo libera (deixar entrar) — só os campos de liberar.
+      allow update: if signedIn() && isMember(resource.data.groupId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['liberado', 'por'])
+        && request.resource.data.liberado == true && request.resource.data.por == uid();
+      allow delete: if signedIn() && (resource.data.uid == uid() || isMember(resource.data.groupId));
+    }
 
     match /voiceParticipants/{participantId} {
       allow read: if naVoz(resource.data.groupId);

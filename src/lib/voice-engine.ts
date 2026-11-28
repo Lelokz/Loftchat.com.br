@@ -31,6 +31,7 @@ import {
 import type { SignalDoc } from './voice-signaling';
 import { isPermissionDenied } from './firestore-errors';
 import { ICE_SERVERS, iceErrorMeaning } from './ice-servers';
+import { pintarCamera } from './filtros-camera';
 import { loadVoiceSettings, micConstraints, onVoiceSettings, outputChoiceSupported, sameMic } from './voice-settings';
 
 /**
@@ -263,6 +264,8 @@ export interface VoiceEngine {
   /** Pausa sem desligar (app do celular foi para trás): para de mandar quadros. */
   setCameraPaused(paused: boolean): Promise<void>;
   localCamera(): MediaStream | null;
+  /** 0.17.0: o filtro da câmera mudou — com a câmera ligada, religa com o filtro novo. */
+  reaplicarFiltro(): Promise<void>;
   /** O <video> da câmera daquela pessoa. Vive fora da árvore de componentes. */
   cameraElementOf(uid: string): HTMLVideoElement | null;
 
@@ -426,6 +429,9 @@ export async function startVoiceEngine(options: VoiceEngineOptions): Promise<Voi
   let cameraPausada = false;
   /** O último pedido de câmera, para pedir de novo ao voltar de uma pausa. */
   let pedidoDaCamera: MediaTrackConstraints = { ...CAMERA_QUALITY };
+  /** 0.17.0: o pintor do filtro (null = câmera direta) e com que câmera ligou. */
+  let pintorDaCamera: { stream: MediaStream; original: MediaStreamTrack; parar(): void } | null = null;
+  let ultimaCamera: { deviceId: string; frente: boolean | undefined } = { deviceId: '', frente: undefined };
   let denied = false;
   // Etapa 8c: o microfone, a saída e os filtros escolhidos em Voz e áudio.
   let ajustes = loadVoiceSettings();
@@ -1441,15 +1447,26 @@ export async function startVoiceEngine(options: VoiceEngineOptions): Promise<Voi
       // Diz ao codificador que é ROSTO em movimento, não tela com texto.
       faixa.contentHint = 'motion';
       pedidoDaCamera = video;
+      ultimaCamera = { deviceId, frente };
       vigiarFim(faixa);
       const velho = cameraStream;
-      cameraStream = novo;
+      const pintorVelho = pintorDaCamera;
+      // 0.17.0: com filtro, o que vai para as conexões é a imagem pintada.
+      pintorDaCamera = pintarCamera(novo);
+      cameraStream = pintorDaCamera?.stream ?? novo;
+      cameraStream.getVideoTracks()[0]!.contentHint = 'motion';
       for (const peer of peers.values()) {
         peer.queue = peer.queue.then(() => attachCamera(peer)).catch(onError);
       }
       await Promise.all([...peers.values()].map((p) => p.queue));
       velho?.getTracks().forEach((t) => t.stop());
-      return novo;
+      pintorVelho?.parar();
+      return cameraStream;
+    },
+
+    async reaplicarFiltro() {
+      if (cameraStream === null || destroyed) return;
+      await (this as VoiceEngine).startCamera(ultimaCamera.deviceId, ultimaCamera.frente);
     },
 
     async stopCamera() {
@@ -1457,18 +1474,21 @@ export async function startVoiceEngine(options: VoiceEngineOptions): Promise<Voi
       if (velho === null) return;
       cameraStream = null;
       cameraPausada = false;
+      const pintorVelho = pintorDaCamera;
+      pintorDaCamera = null;
       for (const peer of peers.values()) {
         peer.queue = peer.queue.then(() => attachCamera(peer)).catch(onError);
       }
       await Promise.all([...peers.values()].map((p) => p.queue));
       velho.getTracks().forEach((t) => t.stop());
+      pintorVelho?.parar();
     },
 
     async setCameraPaused(paused) {
       if (cameraPausada === paused) return;
       // Voltando: o Android pode ter encerrado a câmera com o app atrás —
       // aí pede de novo, do mesmo jeito.
-      const atual = cameraStream?.getVideoTracks()[0];
+      const atual = pintorDaCamera?.original ?? cameraStream?.getVideoTracks()[0];
       if (!paused && cameraStream !== null && (atual === undefined || atual.readyState === 'ended')) {
         try {
           const novo = await navigator.mediaDevices.getUserMedia({ video: pedidoDaCamera });
@@ -1478,7 +1498,10 @@ export async function startVoiceEngine(options: VoiceEngineOptions): Promise<Voi
             vigiarFim(faixa);
           }
           cameraStream.getTracks().forEach((t) => t.stop());
-          cameraStream = novo;
+          pintorDaCamera?.parar();
+          // 0.17.0: o filtro volta junto.
+          pintorDaCamera = pintarCamera(novo);
+          cameraStream = pintorDaCamera?.stream ?? novo;
         } catch (error) {
           console.error('[voz] a câmera não voltou depois da pausa.', error);
         }

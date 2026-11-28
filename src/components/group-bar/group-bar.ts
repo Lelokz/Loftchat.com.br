@@ -1,7 +1,7 @@
 import './group-bar.css';
 
 import { avatarEl, el, iconEl } from '../../lib/dom';
-import { bellOffIcon, chatsIcon, logoIcon, plusIcon } from '../../lib/icons';
+import { bellOffIcon, chatsIcon, logoIcon, plusIcon, searchIcon } from '../../lib/icons';
 import { CARD_COLORS, cardColorId } from '../../lib/person-theme';
 import { barItems, tabLabel } from '../../lib/private-prefs';
 import type { GroupFolder, TabMode } from '../../lib/private-prefs';
@@ -48,6 +48,8 @@ export interface GroupBarProps {
   cartao?: boolean;
   /** Os botões da janela (minimizar, maximizar, fechar), no fim da barra. */
   botoesDaJanela?: HTMLElement | null;
+  /** 0.15.5: o botão do evento sazonal (só enquanto está no ar). */
+  evento?: HTMLElement | null;
 }
 
 /**
@@ -182,10 +184,23 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
   );
   addButton.addEventListener('click', () => onCreateGroup(addButton));
 
+  /*
+   * 0.17.5 PROCURAR GRUPO (ideia do Arthur): uma lista de cima para baixo com
+   * todos os meus grupos e uma busca — na barra de abas, com muitos grupos,
+   * achar um era rolar de lado.
+   */
+  const procurar = el(
+    'button',
+    { class: 'group-bar__add group-bar__procurar', type: 'button', title: 'Procurar grupo' },
+    [iconEl(searchIcon(17)), el('span', { class: 'sr-only' }, ['Procurar grupo'])],
+  );
+  procurar.addEventListener('click', () => abrirProcurarGrupo(procurar, groups, activeGroupId, onSelectGroup, props.naoLidas));
+
   const lista = el('ul', { class: `group-bar__tabs group-bar__tabs--${props.tabMode}` }, [
     el('li', {}, [privado]),
     ...tabs,
     el('li', {}, [addButton]),
+    el('li', {}, [procurar]),
   ]);
   // Arrastar as abas para mudar a ordem (etapa 4a). Só mouse e só depois de
   // andar 8px: um clique continua sendo clique, e no celular a faixa rola com
@@ -202,9 +217,71 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
   return el('nav', { class: 'group-bar', 'aria-label': 'Grupos' }, [
     brand,
     lista,
+    props.evento ?? null,
     props.cartao !== false && renderSessionFooter(me, onOpenSettings),
     props.botoesDaJanela ?? null,
   ]);
+}
+
+/** 0.17.5: a lista vertical com busca (abre embaixo do botão; no celular, tela cheia). */
+function abrirProcurarGrupo(
+  botao: HTMLElement,
+  grupos: Group[],
+  ativo: GroupId | null,
+  escolher: (id: GroupId) => void,
+  naoLidas: GroupBarProps['naoLidas'],
+): void {
+  document.querySelector('.procurar-grupo')?.remove();
+  const busca = el('input', { class: 'procurar-grupo__busca', type: 'search', placeholder: 'Procurar grupo', 'aria-label': 'Procurar grupo' }) as HTMLInputElement;
+  const lista = el('ul', { class: 'procurar-grupo__lista', role: 'listbox', 'aria-label': 'Seus grupos' });
+  const caixa = el('div', { class: 'procurar-grupo', role: 'dialog', 'aria-label': 'Procurar grupo' }, [busca, lista]);
+  const semAcento = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function desenhar(): void {
+    const termo = semAcento(busca.value.trim());
+    const achados = grupos.filter((g) => termo === '' || semAcento(g.name).includes(termo));
+    lista.replaceChildren(
+      ...(achados.length === 0
+        ? [el('li', { class: 'procurar-grupo__vazio' }, ['Nenhum grupo com esse nome.'])]
+        : achados.map((g) => {
+            const n = naoLidas?.grupo(g.id) ?? 0;
+            const b = el('button', { class: `procurar-grupo__item${g.id === ativo ? ' is-ativo' : ''}`, type: 'button', role: 'option', 'aria-selected': String(g.id === ativo) }, [
+              grupoAvatar(g, 'sm', 'procurar-grupo__avatar'),
+              el('span', { class: 'procurar-grupo__nome' }, [g.name]),
+              n > 0 ? el('span', { class: 'procurar-grupo__n' }, [n > 99 ? '99+' : String(n)]) : null,
+            ]);
+            b.addEventListener('click', () => {
+              fechar();
+              escolher(g.id);
+            });
+            return el('li', {}, [b]);
+          })),
+    );
+  }
+  busca.addEventListener('input', desenhar);
+  busca.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') lista.querySelector<HTMLButtonElement>('.procurar-grupo__item')?.click();
+  });
+  desenhar();
+  document.body.append(caixa);
+  const r = botao.getBoundingClientRect();
+  caixa.style.top = `${r.bottom + 8}px`;
+  caixa.style.left = `${Math.max(8, Math.min(window.innerWidth - caixa.offsetWidth - 8, r.left))}px`;
+  busca.focus();
+  const fora = (e: PointerEvent): void => {
+    if (!caixa.contains(e.target as Node) && !botao.contains(e.target as Node)) fechar();
+  };
+  const tecla = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') fechar();
+  };
+  function fechar(): void {
+    caixa.remove();
+    document.removeEventListener('pointerdown', fora, true);
+    document.removeEventListener('keydown', tecla, true);
+  }
+  requestAnimationFrame(() => {
+    document.addEventListener('pointerdown', fora, true);
+    document.addEventListener('keydown', tecla, true);
+  });
 }
 
 /**

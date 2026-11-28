@@ -15,6 +15,8 @@
  * reporte conta uma vez só (marcasDeConquista/bug_<id>).
  */
 
+import { escritaDeMoedas } from './moedas';
+import { MOEDAS_POR_BUG } from '../../src/lib/cosmeticos';
 import { CATEGORIAS_DE_BUG, LIMITE_DE_REPORTES_POR_DIA, lerReporte } from '../../src/lib/reportes-comum';
 import type { Anexo } from '../../src/lib/reportes-comum';
 import { firestore, json, ler, lerCampos, lerVarios, quemChamou, raiz } from './index';
@@ -172,6 +174,8 @@ async function marcar(req: Request, env: Env): Promise<Response> {
       const extras = [
         { caminho: `marcasDeConquista/bug_${id}`, definir: { em: agora }, soSeNaoExiste: true },
         { caminho: `reportes/${id}`, definir: mudar },
+        // 0.15.0: bug confirmado dá moedas.
+        escritaDeMoedas(r.uid, MOEDAS_POR_BUG, 'Bug confirmado'),
       ];
       const novas = await contarPara(env, r.uid, { somar: { bugs: 1 } }, undefined, extras);
       feito[id] = novas === null ? 'já contado' : `confirmado${novas.length > 0 ? ` (ganhou ${novas.join(', ')})` : ''}`;

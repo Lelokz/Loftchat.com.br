@@ -10,6 +10,27 @@ import { definirPermissaoDeTranscrever } from './components/voz/transcricao';
 import { definirPermissaoDeReagir } from './components/reacoes/reacoes';
 import { abrirEncaminhar } from './components/encaminhar/encaminhar';
 import { ligarFixadas, ouvirFixadas } from './lib/fixadas';
+import { ligarMeusCosmeticos } from './lib/loja';
+import { ligarPromocoes } from './lib/promocoes';
+import { openMenu } from './components/context-menu/context-menu';
+import { openModal } from './components/modal/modal';
+import { SONS, ouvirSonsDaSala, tocarNaSala, tocarSom } from './lib/soundboard';
+import { ajustesDosSons, tocarSomDoLoft } from './lib/sons-do-loft';
+import { ouvirEventosDoGrupo } from './lib/eventos-grupo';
+import type { EventoDoGrupo } from './lib/eventos-grupo';
+import { atualizarEventosAbertos, faixaDosEventos } from './components/eventos-grupo/eventos-grupo';
+import type { OpcoesDosEventos } from './components/eventos-grupo/eventos-grupo';
+import { FILTRO_IDS, FILTROS, filtroAtual, mudarFiltro } from './lib/filtros-camera';
+import { deixarEntrar, ouvirQuemEspera, pedirParaEntrar, recusarEntrada } from './lib/sala-de-espera';
+import type { Esperando } from './lib/sala-de-espera';
+import { USING_EMULATOR } from './lib/firebase';
+import { atualizarAtalhos, ouvirCompartilhado } from './lib/compartilhar';
+import type { Compartilhado } from './lib/compartilhar';
+import { aoMudarFoguinho, foguinhoCom, ligarFoguinhos, PRECO_REACENDER, reacender, seloDoFoguinho } from './lib/foguinho';
+import { ehAniversarioHoje, seloDeAniversario } from './lib/aniversario';
+import { eventoNoAr } from './lib/eventos-app';
+import { abrirEvento, botaoDoEvento } from './components/evento/evento';
+import { acompanharPresenca, aoMudarPresenca, ligarMinhaPresenca, pararPresenca } from './lib/presenca';
 import { estaSilenciado, ligarSilencios, ouvirSilencios, reativar, silenciadoAte, textoDoSilencio } from './lib/silencios';
 import type { Alvo } from './lib/silencios';
 import { bellOffIcon } from './lib/icons';
@@ -121,7 +142,7 @@ import {
 import { formatBytes, initials } from './lib/format';
 import { aoMudarVerComo, canLeaveGroup, isOwner, meuCastigo, meuTopo, OWNER_CANNOT_LEAVE, pode, vendoComoAgora, verComo } from './lib/permissions';
 import { limitarComposer } from './components/chat/composer/composer';
-import { ligarModoLento, mudarModoLento } from './lib/firestore';
+import { ligarModoLento, mudarModoLento, mudarSalaDeEspera } from './lib/firestore';
 import type { LimitesDoComposer } from './components/chat/composer/composer';
 import type { ContextoDePermissao } from './lib/permissions';
 import { PERMS_DAS_CONFIGURACOES } from './lib/permissoes';
@@ -188,6 +209,9 @@ function sessionMember(user: User, username: string): Member {
     ...(username === '' ? {} : { username }),
   };
 }
+
+/** 0.17.5: os eventos do grupo aberto (fora do mountApp: a coluna de canais lê já no primeiro desenho). */
+let eventosDoGrupo: EventoDoGrupo[] = [];
 
 export function mountApp(
   user: User,
@@ -553,16 +577,21 @@ export function mountApp(
   };
 
   const handleBlock = (uid: MemberId): void => {
+    const st = store.getState();
+    const amigo = st.friendships.some((f) => f.members.includes(uid) && f.members.includes(user.uid));
+    const nome = amigo ? nomeDoAmigo(uid) : (st.members.find((m) => m.id === uid)?.displayName ?? 'essa pessoa');
     openConfirmDialog({
       title: 'Bloquear',
       description:
-        `${nomeDoAmigo(uid)} deixa de ser seu amigo e não consegue mais te mandar pedido nem falar com você no privado. ` +
-        'Dá para desbloquear depois.',
+        (amigo
+          ? `${nome} deixa de ser seu amigo e não consegue mais te mandar pedido nem falar com você no privado. `
+          : `${nome} não consegue te mandar pedido nem falar com você no privado. `) +
+        'Nos grupos, as mensagens dela ficam escondidas para você. Dá para desbloquear depois.',
       confirmLabel: 'Bloquear',
       busyLabel: 'Bloqueando…',
       failureMessage: 'Não foi possível bloquear.',
       async onConfirm(controller) {
-        await blockUser(user.uid, uid);
+        await blockUser(user.uid, uid, amigo);
         controller.close();
       },
     });
@@ -778,11 +807,113 @@ export function mountApp(
    * já conectada. O store devolve o motivo e a recusa aparece na tela; entrar
    * num canal e não acontecer nada seria o pior desfecho possível.
    */
+  /**
+   * 0.17.0 MESA DE SONS: os 12 sons num quadrinho ao lado do botão. Tocar
+   * manda o aviso para a sala (cada um toca na própria máquina) e toca aqui.
+   */
+  const abrirMesaDeSons = (botao: HTMLElement): void => {
+    document.querySelector('.mesa-sons')?.remove();
+    const st = store.getState();
+    const voz = st.voice;
+    if (voz === null) return;
+    const mesa = el('div', { class: 'mesa-sons', role: 'dialog', 'aria-label': 'Mesa de sons' }, [
+      el('div', { class: 'mesa-sons__grade' }, SONS.map((som) => {
+        const b = el('button', { class: 'mesa-sons__som', type: 'button', 'data-som': som.id }, [el('span', { 'aria-hidden': 'true' }, [som.emoji]), el('small', {}, [som.nome])]);
+        b.addEventListener('click', () => {
+          void tocarNaSala(voz.groupId, voz.channelId, user.uid, som.id).then(
+            (foi) => {
+              if (!foi) showToast('Calma: um som a cada 3 segundos.');
+              else tocarSom(som.id);
+            },
+            () => showToast('Não deu para tocar o som.'),
+          );
+        });
+        return b;
+      })),
+      el('small', { class: 'mesa-sons__dica' }, ['Todo mundo da sala ouve. O volume fica em Configurações → Voz e vídeo.']),
+    ]);
+    document.body.append(mesa);
+    const r = botao.getBoundingClientRect();
+    mesa.style.left = `${Math.max(8, Math.min(window.innerWidth - mesa.offsetWidth - 8, r.left + r.width / 2 - mesa.offsetWidth / 2))}px`;
+    mesa.style.top = `${Math.max(8, r.top - mesa.offsetHeight - 10)}px`;
+    const fora = (e: PointerEvent): void => {
+      if (!mesa.contains(e.target as Node) && e.target !== botao && !botao.contains(e.target as Node)) fechar();
+    };
+    const tecla = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') fechar();
+    };
+    function fechar(): void {
+      mesa.remove();
+      document.removeEventListener('pointerdown', fora, true);
+      document.removeEventListener('keydown', tecla, true);
+    }
+    requestAnimationFrame(() => {
+      document.addEventListener('pointerdown', fora, true);
+      document.addEventListener('keydown', tecla, true);
+    });
+  };
+
+  /** 0.17.0 FILTROS DA CÂMERA: escolher muda na hora (a câmera religa com o filtro). */
+  const abrirFiltros = (botao: HTMLElement): void => {
+    const atual = filtroAtual();
+    openMenu(
+      { rect: botao.getBoundingClientRect() },
+      FILTRO_IDS.map((id) => ({
+        label: `${id === atual ? '✓ ' : ''}${FILTROS[id].nome}`,
+        onSelect: () => {
+          mudarFiltro(id);
+          void store.reaplicarFiltroDaCamera();
+        },
+      })),
+      { titulo: 'Filtro da câmera' },
+    );
+  };
+
+  /*
+   * 0.17.0 SALA DE ESPERA: na sala com espera e gente dentro, quem chega
+   * pede para entrar e espera; quem pode editar o canal entra direto.
+   */
+  let cancelarEspera: (() => void) | null = null;
+  const esperarParaEntrar = (channelId: string, nomeDaSala: string): void => {
+    const st = store.getState();
+    if (st.activeGroupId === null) return;
+    cancelarEspera?.();
+    const modal = openModal({
+      title: 'Sala de espera',
+      description: `Esperando alguém em ${nomeDaSala} deixar você entrar…`,
+      body: el('div', { class: 'espera-modal' }, [el('span', { class: 'espera-modal__pontos', 'aria-hidden': 'true' }, ['• • •'])]),
+      confirmLabel: 'Desistir',
+      // Fechar de qualquer jeito (Desistir, Esc, fora) cancela o pedido.
+      onClose: () => {
+        cancelarEspera?.();
+        cancelarEspera = null;
+      },
+    });
+    cancelarEspera = pedirParaEntrar(st.activeGroupId, channelId, user.uid, me.displayName, (deixou) => {
+      cancelarEspera = null;
+      modal.close();
+      if (!deixou) {
+        showToast('Não deixaram você entrar agora.');
+        return;
+      }
+      void store.enterVoice(channelId).then((refusal) => {
+        if (refusal !== null) showToast(refusal);
+      });
+    });
+  };
+
   const handleEnterVoice = (channelId: string): void => {
     // 0.8.5: "Entrar" na sala; sem "Falar", entra com o microfone desligado.
     const agora = store.getState();
     if (!posso(agora, 'entrar', channelId)) {
       showToast('Você não tem permissão para entrar nesta sala.');
+      return;
+    }
+    // 0.17.0: sala de espera (com gente dentro; quem edita o canal passa direto).
+    const canalDaSala = agora.channels.find((c) => c.id === channelId);
+    const temGente = agora.voiceParticipants.some((p) => p.channelId === channelId && p.uid !== user.uid);
+    if (canalDaSala?.espera === true && temGente && agora.voice?.channelId !== channelId && !posso(agora, 'editar-canais', channelId)) {
+      esperarParaEntrar(channelId, canalDaSala.name);
       return;
     }
     if (!posso(agora, 'falar', channelId) && !agora.voiceMuted) store.toggleMute();
@@ -854,6 +985,114 @@ export function mountApp(
           }
         }
         if (falhas.length === 0) showToast(destinos.length === 1 ? `Encaminhada para ${destinos[0]!.nome}.` : `Encaminhada para ${destinos.length} conversas.`);
+        return falhas;
+      },
+    });
+  };
+
+  /**
+   * 0.16.5 MANDAR PARA O LOFT: chegou algo pelo "Compartilhar" do Android
+   * (foto, vídeo, link, texto). Abre a escolha de destinos (até 5, a mesma
+   * tela do Encaminhar) com a prévia, e manda pelos envios de sempre.
+   */
+  const destinosParaMandar = async (): Promise<{ recentes: Destino[]; canais: Destino[] }> => {
+    const state = store.getState();
+    const recentes: Destino[] = [...state.dmThreads]
+      .sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''))
+      .map((t) => t.members.find((m) => m !== user.uid) ?? '')
+      .filter((uid) => uid !== '' && state.friendProfiles.has(uid) && !state.blockedUids.includes(uid))
+      .slice(0, 12)
+      .map((uid) => {
+        const p = state.friendProfiles.get(uid)!;
+        return { chave: `pv:${uid}`, nome: p.displayName, sub: 'Privado', pessoa: { uid, initials: p.initials, photo: p.photo } };
+      });
+    const porGrupo = await Promise.all(
+      state.groups.map(async (g) => {
+        const canais = g.id === state.activeGroupId ? state.channels : await loadChannels(g.id).catch(() => []);
+        return canais.filter((c) => c.kind === 'text').map((c): Destino => ({ chave: `canal:${g.id}/${c.id}`, nome: `#${c.name}`, sub: g.name }));
+      }),
+    );
+    return { recentes, canais: porGrupo.flat() };
+  };
+
+  const handleCompartilhado = async (c: Compartilhado): Promise<void> => {
+    const { recentes, canais } = await destinosParaMandar();
+    const midias = c.arquivos.filter((a) => /^(image|video)\//.test(a.type));
+    const documentos = c.arquivos.filter((a) => !/^(image|video)\//.test(a.type));
+    const urls: string[] = [];
+    const previa = el('div', { class: 'compartilhado' }, [
+      el('b', {}, [c.arquivos.length === 0 ? 'Mandar para…' : `${c.arquivos.length} ${c.arquivos.length === 1 ? 'arquivo' : 'arquivos'}`]),
+      el(
+        'div',
+        { class: 'compartilhado__fila' },
+        c.arquivos.slice(0, 6).map((a) => {
+          if (a.type.startsWith('image/')) {
+            const u = URL.createObjectURL(a);
+            urls.push(u);
+            return el('img', { class: 'compartilhado__img', src: u, alt: a.name });
+          }
+          return el('span', { class: 'compartilhado__arquivo' }, [a.type.startsWith('video/') ? `🎬 ${a.name}` : `📄 ${a.name}`]);
+        }),
+      ),
+    ]);
+    abrirEncaminhar({
+      autor: '',
+      resumo: '',
+      titulo: 'Mandar para…',
+      botao: 'Enviar',
+      botaoOcupado: 'Enviando…',
+      previa,
+      recentes,
+      canais,
+      marcados: c.destino !== '' && [...recentes, ...canais].some((d) => d.chave === c.destino) ? [c.destino] : [],
+      comentarioInicial: c.texto,
+      aoEncaminhar: async (destinos, comentario) => {
+        const falhas: string[] = [];
+        for (const d of destinos) {
+          let deuErro = false;
+          const erro = (texto: string): void => {
+            deuErro = true;
+            showToast(texto);
+          };
+          try {
+            const enviar = d.chave.startsWith('pv:')
+              ? (midia: Midia | undefined, texto: string): Promise<void> => sendDmMessage(user.uid, d.chave.slice(3), texto, undefined, midia)
+              : (midia: Midia | undefined, texto: string): Promise<void> => {
+                  const [g, ch] = d.chave.slice(6).split('/') as [string, string];
+                  return sendMessage(g, ch, user.uid, texto, undefined, midia);
+                };
+            const alvo = d.chave.startsWith('pv:') ? d.chave : `canal:${d.chave.split('/')[1] ?? ''}`;
+            let legenda = comentario;
+            if (midias.length > 0) {
+              await mandarArquivos(alvo, midias, legenda, (m, t) => enviar(m, t), erro);
+              legenda = '';
+            }
+            if (documentos.length > 0) {
+              await mandarDocumentos(alvo, documentos, legenda, (m, t) => enviar(m, t), erro);
+              legenda = '';
+            }
+            if (legenda.trim() !== '') await enviar(undefined, legenda);
+          } catch {
+            deuErro = true;
+          }
+          if (deuErro) falhas.push(d.nome);
+        }
+        if (falhas.length === 0) {
+          for (const u of urls) URL.revokeObjectURL(u);
+          showToast(destinos.length === 1 ? `Enviado para ${destinos[0]!.nome}.` : `Enviado para ${destinos.length} conversas.`);
+          // Uma conversa só: abre ela.
+          if (destinos.length === 1) {
+            const d = destinos[0]!;
+            if (d.chave.startsWith('pv:')) {
+              store.setView('home');
+              store.openDm(d.chave.slice(3));
+            } else {
+              const [g, ch] = d.chave.slice(6).split('/') as [string, string];
+              store.setView('group');
+              store.focusGroup(g, ch);
+            }
+          }
+        }
         return falhas;
       },
     });
@@ -1254,6 +1493,16 @@ export function mountApp(
       user,
       // 0.12.5: o Painel do Criador (só aparece para o criador; quem barra é o carteiro).
       criador: souCriador(me.username),
+      // 0.16.5: quem também quer o jogo (para a faixa "Em promoção").
+      amigosQueQuerem: (jogoId) => {
+        const st = store.getState();
+        return st.friendships
+          .filter((f) => f.status === 'accepted')
+          .map((f) => f.members.find((u) => u !== user.uid) ?? '')
+          .map((u) => st.friendProfiles.get(u))
+          .filter((p) => p?.jogos?.quero.some((j) => j.id === jogoId) === true)
+          .map((p) => p!.displayName);
+      },
       onSignOut,
       groups: sortGroups(state.groups, ordemDosGrupos),
       groupLabels: rotulosDosGrupos,
@@ -1311,6 +1560,24 @@ export function mountApp(
       onOpenSettings: () => handleOpenSettings(),
       cartao: isMobileLayout(),
       botoesDaJanela: botoesDaJanela(),
+      // 0.15.5: o evento sazonal no ar (Natal no Loft).
+      evento: (() => {
+        const ev = eventoNoAr();
+        return ev === null
+          ? null
+          : botaoDoEvento(ev, () => {
+              const st = store.getState();
+              const amigos = st.friendships
+                .filter((f) => f.status === 'accepted')
+                .map((f) => f.members.find((u) => u !== user.uid) ?? '')
+                .filter((u) => u !== '')
+                .map((u) => {
+                  const p = st.friendProfiles.get(u);
+                  return { uid: u, nome: p?.displayName ?? 'Amigo', initials: p?.initials ?? '?', photo: p?.photo };
+                });
+              abrirEvento({ uid: user.uid, evento: ev, amigos, meuNome: me.displayName });
+            });
+      })(),
     });
   }
 
@@ -1504,6 +1771,11 @@ export function mountApp(
         setDrawer(null);
         handleEnterVoice(channelId);
       },
+      // 0.17.5: eventos do grupo (marcar jogatina).
+      eventos: (() => {
+        const op = opcoesDosEventos(state);
+        return op === null ? null : faixaDosEventos(op);
+      })(),
       onOpenGroupMenu: handleOpenGroupMenu,
       ...(state.membersLoaded ? { memberCount: state.members.length } : {}),
       voiceRosters: voiceRosters(state),
@@ -1807,6 +2079,9 @@ export function mountApp(
       },
       onToggleCamera: alternarCamera,
       onVirarCamera: virarCamera,
+      // 0.17.0: mesa de sons e filtros da câmera.
+      onSons: (botao) => abrirMesaDeSons(botao),
+      onFiltros: (botao) => abrirFiltros(botao),
       onFoco: focarCamera,
       onToggleEsconderSemCamera: alternarEsconderSemCamera,
       chamando: state.chamandoPv === null ? null : voice.channelName,
@@ -1974,6 +2249,7 @@ export function mountApp(
       channelName: nome,
       startLabel: `Começo do chat de ${nome}`,
       dataContext: 'room-message',
+      bloqueados: new Set(state.blockedUids),
       onReachTop: () => store.loadOlderRoomMessages(),
       onJumpTo: jumpToMessage,
       editingId,
@@ -2119,6 +2395,8 @@ export function mountApp(
       atStart: state.messagesAtStart,
       atPageCap: state.messagesAtPageCap,
       channelName: activeChannelName(state),
+      // 0.14.5: as de quem eu bloqueei ficam escondidas.
+      bloqueados: new Set(state.blockedUids),
       onReachTop: () => store.loadOlderMessages(),
       onJumpTo: jumpToMessage,
       editingId,
@@ -2143,6 +2421,49 @@ export function mountApp(
   }
 
   /** O cabeçalho do PV — o que `dm-chat.ts` conhece, sem saber de `UserProfile`. */
+  /**
+   * 0.16.0: o 🔥 e o 🎂 ao lado do nome no privado, e a faixa embaixo do
+   * cabeçalho: aniversário (com "Mandar parabéns"), foguinho apagando hoje,
+   * ou o foguinho que apagou ontem (reacender por 50 moedas).
+   */
+  let faixaDesenhada = '';
+  function desenharExtrasDoPv(parts: DmChatParts, state: AppState, friendUid: MemberId): void {
+    const perfil = state.friendProfiles.get(friendUid);
+    const nome = perfil?.displayName ?? 'seu amigo';
+    parts.seloSlot.replaceChildren(...[seloDoFoguinho(friendUid), seloDeAniversario(perfil?.aniversario)].filter((x): x is HTMLElement => x !== null));
+    const fogo = foguinhoCom(friendUid);
+    const aniversario = ehAniversarioHoje(perfil?.aniversario);
+    const chave = `${friendUid}|${fogo.tipo}|${fogo.tipo === 'vivo' ? `${fogo.dias}${fogo.risco}${fogo.hojeEu}` : fogo.tipo === 'apagou' ? fogo.dias : ''}|${aniversario}`;
+    if (chave === faixaDesenhada && parts.faixaSlot.isConnected) return;
+    faixaDesenhada = chave;
+    const faixas: HTMLElement[] = [];
+    if (aniversario && !state.blockedUids.includes(friendUid)) {
+      const parabens = el('button', { class: 'pv-faixa__botao', type: 'button' }, ['Mandar parabéns 🎉']);
+      parabens.addEventListener('click', () => {
+        parabens.setAttribute('disabled', '');
+        void handleSend('Feliz aniversário! 🎂🎉').finally(() => parabens.removeAttribute('disabled'));
+      });
+      faixas.push(el('div', { class: 'pv-faixa pv-faixa--aniversario' }, [el('span', {}, [`🎂 Hoje é aniversário de ${nome}!`]), parabens]));
+    }
+    if (fogo.tipo === 'vivo' && fogo.risco && !fogo.hojeEu) {
+      faixas.push(el('div', { class: 'pv-faixa pv-faixa--fogo' }, [`🔥 O foguinho de ${fogo.dias} dias apaga hoje! Mande uma mensagem.`]));
+    }
+    if (fogo.tipo === 'apagou') {
+      const reacenderBtn = el('button', { class: 'pv-faixa__botao', type: 'button' }, [`Reacender · 🪙 ${PRECO_REACENDER}`]);
+      reacenderBtn.addEventListener('click', () => {
+        reacenderBtn.setAttribute('disabled', '');
+        void reacender(friendUid)
+          .then(() => showToast('Foguinho reacendido! Conversem hoje para ele continuar.'))
+          .catch((e: unknown) => {
+            reacenderBtn.removeAttribute('disabled');
+            showToast(e instanceof Error ? e.message : 'Não deu para reacender.');
+          });
+      });
+      faixas.push(el('div', { class: 'pv-faixa pv-faixa--apagou' }, [el('span', {}, [`💨 O foguinho de ${fogo.dias} dias apagou ontem.`]), reacenderBtn]));
+    }
+    parts.faixaSlot.replaceChildren(...faixas);
+  }
+
   function friendView(state: AppState, uid: MemberId): DmFriendView {
     const profile = state.friendProfiles.get(uid);
     return {
@@ -2863,6 +3184,8 @@ export function mountApp(
         } else {
           parts = dmChat!;
         }
+        // 0.16.0: o foguinho e o aniversário no cabeçalho e na faixa.
+        desenharExtrasDoPv(parts, state, friendUid);
 
         const editingChanged = renderedEditingId !== editingId;
         renderedEditingId = editingId;
@@ -3063,6 +3386,8 @@ export function mountApp(
         prev.messagesAtStart !== state.messagesAtStart ||
         prev.messagesError !== state.messagesError ||
         prev.members !== state.members ||
+        // 0.14.5: bloqueou/desbloqueou alguém — as mensagens dela somem/voltam.
+        prev.blockedUids !== state.blockedUids ||
         editingChanged;
 
       if (messagesChanged) {
@@ -3419,6 +3744,12 @@ export function mountApp(
     groupNickname: () => handleOpenSettings('grupos'),
     channelBackground: handleChannelBackground,
     channelPermissions: (channelId) => abrirPermissoes({ canal: channelId }),
+    channelWaitingRoom: (channelId, ligar) => {
+      void mudarSalaDeEspera(channelId, ligar).then(
+        () => showToast(ligar ? 'Sala de espera ligada: quem chegar espera alguém de dentro deixar entrar.' : 'Sala de espera desligada.'),
+        () => showToast('Não deu para mudar a sala de espera.'),
+      );
+    },
     channelSlowMode: (channelId) => {
       const canal = store.getState().channels.find((c) => c.id === channelId);
       if (canal === undefined) return;
@@ -3440,6 +3771,13 @@ export function mountApp(
     replyToMessage: handleReplyToMessage,
     forwardMessage: (id, tipo, sala) => void handleForwardMessage(id, tipo, sala),
     markRead: (conversa) => naoLidas.marcarLida(conversa),
+    bloquear: (uid) => handleBlock(uid),
+    desbloquear: (uid) => {
+      void unblockUser(user.uid, uid).then(
+        () => showToast('Desbloqueado.'),
+        () => showToast('Não foi possível desbloquear.'),
+      );
+    },
     openProfile: (uid, anchor) => {
       // O cartão abre colado na linha da conversa.
       anchor.dataset['profileUid'] = uid;
@@ -3772,14 +4110,16 @@ export function mountApp(
   const batidaDaVoz = window.setInterval(() => {
     if (store.getState().voice !== null) contarConquista({ evento: 'voz' });
   }, 5 * 60_000);
-  const acompanharQuemJoga = (state: AppState): void =>
-    acompanharJogando(
-      new Set([
-        user.uid,
-        ...state.members.map((m) => m.id),
-        ...state.friendships.filter((f) => f.status === 'accepted').flatMap((f) => f.members),
-      ]),
-    );
+  const acompanharQuemJoga = (state: AppState): void => {
+    const uids = new Set([
+      user.uid,
+      ...state.members.map((m) => m.id),
+      ...state.friendships.filter((f) => f.status === 'accepted').flatMap((f) => f.members),
+    ]);
+    acompanharJogando(uids);
+    // 0.14.5: a mesma gente tem bolinha de status.
+    acompanharPresenca(uids);
+  };
   const pararOuvirJogando = aoMudarJogando(() => {
     const st = store.getState();
     if (st.view !== 'group' || memberListEl === null || painelDaSalaNaTela(st)) return;
@@ -3795,11 +4135,16 @@ export function mountApp(
   let versaoDasBolinhas = 0;
   let bolinhasDesenhadas = 0;
   let desenhoMarcado = false;
+  let naoLidasAntes = -1;
   const bolinhasMudaram = (): void => {
     versaoDasBolinhas += 1;
     // Bolinha vermelha no ícone da bandeja (PC): tem alguma não lida?
     const st = store.getState();
     avisarBandeja(naoLidas.privado() > 0 || st.groups.some((g) => naoLidas.grupo(g.id) > 0));
+    // 0.17.5: som de mensagem nova com o Loft aberto (se ligado).
+    const total = naoLidas.privado() + st.groups.reduce((s, g) => s + naoLidas.grupo(g.id), 0);
+    if (naoLidasAntes >= 0 && total > naoLidasAntes && document.hasFocus() && ajustesDosSons().mensagem) tocarSomDoLoft('mensagem');
+    naoLidasAntes = total;
     if (desenhoMarcado) return;
     desenhoMarcado = true;
     setTimeout(() => {
@@ -3814,6 +4159,137 @@ export function mountApp(
   // 0.14.0: conversas fixadas — mudou, redesenha a lista do privado.
   const pararFixadas = ligarFixadas(user.uid);
   const pararOuvirFixadas = ouvirFixadas(() => bolinhasMudaram());
+  // 0.14.5: as bolinhas de status — a minha (bate a cada 90 s) e a dos outros.
+  const pararMinhaPresenca = ligarMinhaPresenca(user.uid);
+  // 0.15.5: o que eu tenho da loja (o tema do evento aparece em Aparência).
+  const pararMeusCosmeticos = ligarMeusCosmeticos(user.uid);
+  // 0.16.0: os meus foguinhos (uma consulta só) — mudou, redesenha.
+  const pararFoguinhos = ligarFoguinhos(user.uid);
+  // 0.16.5: as promoções do dia (uma leitura).
+  const pararPromocoes = ligarPromocoes();
+  // 0.16.5: o que chega pelo "Compartilhar" do Android abre o "Mandar para…".
+  const pararCompartilhado = ouvirCompartilhado((c) => void handleCompartilhado(c));
+  /*
+   * 0.17.0 NA CHAMADA: os sons da mesa (cada um toca aqui) e quem está na
+   * sala de espera (a faixa "Fulano quer entrar"). Liga ao entrar numa sala,
+   * desliga ao sair.
+   */
+  let salaOuvida = '';
+  let pararSonsDaSala: (() => void) | null = null;
+  let pararEsperas: (() => void) | null = null;
+  const faixaDeEspera = el('div', { class: 'espera-faixa', role: 'status', 'aria-live': 'polite' });
+  const desenharEsperas = (lista: Esperando[], canal: string): void => {
+    faixaDeEspera.replaceChildren(
+      ...lista.slice(0, 4).map((p) => {
+        const deixar = el('button', { class: 'espera-faixa__sim', type: 'button' }, ['Deixar entrar']);
+        const nao = el('button', { class: 'espera-faixa__nao', type: 'button' }, ['Agora não']);
+        deixar.addEventListener('click', () => void deixarEntrar(canal, p.uid, user.uid).catch(() => showToast('Não deu agora.')));
+        nao.addEventListener('click', () => void recusarEntrada(canal, p.uid).catch(() => showToast('Não deu agora.')));
+        return el('div', { class: 'espera-faixa__item' }, [el('span', {}, [`🚪 ${p.nome} quer entrar`]), deixar, nao]);
+      }),
+    );
+    if (lista.length > 0 && !faixaDeEspera.isConnected) document.body.append(faixaDeEspera);
+    if (lista.length === 0) faixaDeEspera.remove();
+  };
+  /*
+   * 0.17.5 SONS DO LOFT: alguém entrou ou saiu da MINHA chamada, e mensagem
+   * nova com o Loft aberto (as não lidas subiram com a janela em foco).
+   */
+  let naSalaAntes: Set<string> | null = null;
+  let salaDosSons = '';
+  const pararSonsDaChamada = store.subscribe((st) => {
+    const sala = st.voice === null ? '' : st.voice.channelId;
+    const agora = new Set(st.voiceParticipants.filter((p) => p.channelId === sala && p.uid !== user.uid).map((p) => p.uid));
+    if (sala !== salaDosSons) {
+      if (sala !== '' && ajustesDosSons().entrouSaiu) tocarSomDoLoft('entrou');
+      salaDosSons = sala;
+      naSalaAntes = sala === '' ? null : agora;
+      return;
+    }
+    if (naSalaAntes === null || sala === '') return;
+    if (ajustesDosSons().entrouSaiu) {
+      if ([...agora].some((u) => !naSalaAntes!.has(u))) tocarSomDoLoft('entrou');
+      else if ([...naSalaAntes].some((u) => !agora.has(u))) tocarSomDoLoft('saiu');
+    }
+    naSalaAntes = agora;
+  });
+
+  /*
+   * 0.17.5 EVENTOS DE GRUPO: os do grupo aberto, ao vivo (a faixa na coluna
+   * de canais e a janela, se estiver aberta).
+   */
+  let grupoDosEventos = '';
+  let pararEventosDoGrupo: (() => void) | null = null;
+  function opcoesDosEventos(st: AppState): OpcoesDosEventos | null {
+    const g = st.view === 'group' ? activeGroup(st) : undefined;
+    if (g === undefined) return null;
+    return {
+      groupId: g.id,
+      eu: user.uid,
+      souDono: isOwner(g, user.uid),
+      eventos: eventosDoGrupo,
+      salas: st.channels.filter((c) => c.kind === 'voice').map((c) => ({ id: c.id, nome: c.name })),
+      nomeDe: (uid) => (uid === user.uid ? 'você' : (st.members.find((m) => m.id === uid)?.displayName ?? 'Alguém')),
+      entrarNaSala: (canal) => handleEnterVoice(canal),
+    };
+  }
+  const pararOuvirEventos = store.subscribe((st) => {
+    const g = st.activeGroupId ?? '';
+    if (g === grupoDosEventos) return;
+    grupoDosEventos = g;
+    pararEventosDoGrupo?.();
+    eventosDoGrupo = [];
+    if (g === '') return;
+    pararEventosDoGrupo = ouvirEventosDoGrupo(g, (lista) => {
+      eventosDoGrupo = lista;
+      const op = opcoesDosEventos(store.getState());
+      if (op !== null) atualizarEventosAbertos(op);
+      bolinhasMudaram();
+    });
+  });
+
+  const pararSalaAoVivo = store.subscribe((st) => {
+    const chave = st.voice === null ? '' : `${st.voice.groupId}/${st.voice.channelId}`;
+    if (chave === salaOuvida) return;
+    salaOuvida = chave;
+    pararSonsDaSala?.();
+    pararEsperas?.();
+    pararSonsDaSala = null;
+    pararEsperas = null;
+    faixaDeEspera.remove();
+    if (st.voice === null) return;
+    const { groupId, channelId } = st.voice;
+    pararSonsDaSala = ouvirSonsDaSala(groupId, channelId, (quem, som) => {
+      if (quem === user.uid) return; // o meu já tocou aqui
+      tocarSom(som);
+      const nome = store.getState().members.find((m) => m.id === quem)?.displayName ?? store.getState().friendProfiles.get(quem)?.displayName ?? 'Alguém';
+      const s = SONS.find((x) => x.id === som);
+      if (s !== undefined) showToast(`${s.emoji} ${nome} tocou ${s.nome}`);
+    });
+    // Sala de espera só em canal de grupo.
+    if (!groupId.startsWith('pv_')) pararEsperas = ouvirQuemEspera(groupId, channelId, (lista) => desenharEsperas(lista, channelId));
+  });
+
+  // Só nos testes (emulador): simula algo chegando pelo Compartilhar.
+  if (USING_EMULATOR) {
+    (window as unknown as { __loftCompartilhar?: (c: Compartilhado) => void }).__loftCompartilhar = (c) => void handleCompartilhado(c);
+  }
+  // E as conversas mais usadas viram atalhos no Compartilhar (quando mudam).
+  let atalhosFeitos = '';
+  const pararAtalhos = store.subscribe((st) => {
+    const conversas = [...st.dmThreads]
+      .sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''))
+      .map((t) => t.members.find((m) => m !== user.uid) ?? '')
+      .filter((u) => u !== '' && st.friendProfiles.has(u))
+      .slice(0, 4)
+      .map((u) => ({ id: `pv:${u}`, nome: st.friendProfiles.get(u)!.displayName }));
+    const chave = conversas.map((c) => `${c.id}=${c.nome}`).join('|');
+    if (chave === atalhosFeitos || conversas.length === 0) return;
+    atalhosFeitos = chave;
+    atualizarAtalhos(conversas);
+  });
+  const pararOuvirFoguinho = aoMudarFoguinho(() => bolinhasMudaram());
+  const pararOuvirPresenca = aoMudarPresenca(() => bolinhasMudaram());
   const sincronizarNaoLidas = (state: AppState): void =>
     naoLidas.sincronizar(
       state.groups.map((g) => g.id),
@@ -3871,6 +4347,23 @@ export function mountApp(
       pararFigurinhas();
       pararMeuJogo();
       pararOuvirJogando();
+      pararOuvirPresenca();
+      pararMinhaPresenca();
+      pararMeusCosmeticos();
+      pararFoguinhos();
+      pararPromocoes();
+      pararCompartilhado();
+      pararSalaAoVivo();
+      pararOuvirEventos();
+      pararEventosDoGrupo?.();
+      pararSonsDaChamada();
+      pararSonsDaSala?.();
+      pararEsperas?.();
+      faixaDeEspera.remove();
+      cancelarEspera?.();
+      pararAtalhos();
+      pararOuvirFoguinho();
+      pararPresenca();
       pararAvisosDeInsignias();
       pararAvisosDosGrupos();
       window.clearInterval(batidaDaVoz);

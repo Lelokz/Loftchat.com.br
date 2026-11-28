@@ -156,3 +156,33 @@
   margin-right: 6px;
   vertical-align: -3px;
 }
+
+/* 0.16.5 "Mandar para…" (o Compartilhar do Android): a prévia do que chegou. */
+.compartilhado {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.compartilhado__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.compartilhado__img {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.compartilhado__arquivo {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}

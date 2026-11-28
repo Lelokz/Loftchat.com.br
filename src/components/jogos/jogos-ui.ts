@@ -1,5 +1,6 @@
 import './jogos.css';
 
+import { promocaoDe } from '../../lib/promocoes';
 import { avatarEl, el, iconEl } from '../../lib/dom';
 import { controllerIcon, cubeIcon } from '../../lib/icons';
 import { haQuantoTempo } from '../../lib/jogando';
@@ -24,6 +25,16 @@ export function capaDoJogo(jogo: { nome: string; capa?: string | undefined }, la
     iconEl(cubeIcon(Math.round(largura * 0.4)), 'jg-capa__cubo'),
     // O nome só cabe nas capas maiores (nas pequenas quebrava no meio da palavra).
     largura >= 60 && el('b', {}, [jogo.nome]),
+  ]);
+}
+
+/** 0.16.5: o selo "−50%" no jogo do "Quero jogar" em promoção na Steam. */
+export function comPromocao(capa: HTMLElement, id: string | undefined): HTMLElement {
+  const p = promocaoDe(id);
+  if (p === undefined) return capa;
+  return el('span', { class: 'jg-promo', title: `${p.desconto}% off na Steam: ${p.preco} (era ${p.de})` }, [
+    capa,
+    el('span', { class: 'jg-promo__selo' }, [`−${p.desconto}%`]),
   ]);
 }
 
@@ -58,13 +69,17 @@ export function blocosDosJogos(jogos: JogosDoPerfil | undefined, completo: boole
   const blocos: HTMLElement[] = [];
   const fav = jogos.favorito;
   if (fav !== undefined) {
+    // 0.17.5: até 3 favoritos (o principal grande, os outros ao lado).
+    const todos = [fav, ...(jogos.maisFavoritos ?? [])];
     blocos.push(
       el('div', { class: `jg-sec${completo ? ' jg-sec--grande' : ''}` }, [
-        el('h4', { class: 'jg-sec__titulo' }, ['Jogo favorito']),
-        el('div', { class: 'jg-fav' }, [
-          capaDoJogo(fav, completo ? (celular ? 76 : 96) : 58, completo ? (celular ? 102 : 130) : 78),
-          el('div', {}, [el('b', {}, [fav.nome]), fav.nota !== '' && el('q', {}, [fav.nota])]),
-        ]),
+        el('h4', { class: 'jg-sec__titulo' }, [todos.length === 1 ? 'Jogo favorito' : 'Jogos favoritos']),
+        ...todos.map((f, i) =>
+          el('div', { class: `jg-fav${i > 0 ? ' jg-fav--mais' : ''}` }, [
+            capaDoJogo(f, completo ? (celular ? 76 : 96) : i === 0 ? 58 : 42, completo ? (celular ? 102 : 130) : i === 0 ? 78 : 56),
+            el('div', {}, [el('b', {}, [f.nome]), f.nota !== '' && el('q', {}, [f.nota])]),
+          ]),
+        ),
       ]),
     );
   }
@@ -84,7 +99,7 @@ export function blocosDosJogos(jogos: JogosDoPerfil | undefined, completo: boole
     blocos.push(
       el('div', { class: 'jg-sec jg-sec--grande' }, [
         el('h4', { class: 'jg-sec__titulo' }, [`Quero jogar · ${jogos.quero.length}`]),
-        el('div', { class: 'jg-fila jg-fila--quero' }, jogos.quero.map((j) => capaDoJogo(j, celular ? 50 : 60, celular ? 68 : 82))),
+        el('div', { class: 'jg-fila jg-fila--quero' }, jogos.quero.map((j) => comPromocao(capaDoJogo(j, celular ? 50 : 60, celular ? 68 : 82), j.id))),
       ]),
     );
   }
