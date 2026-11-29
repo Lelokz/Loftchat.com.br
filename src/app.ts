@@ -3540,9 +3540,12 @@ export function mountApp(
   function aplicarLimitesDoCargo(state: AppState): void {
     if (state.view !== 'group') return;
     // 0.10.5: "Usar transcrição" — o botão do balão de voz segue o cargo.
-    definirPermissaoDeTranscrever((canal) => posso(store.getState(), 'transcricao', canal));
+    // 28/11: canal que não é do grupo aberto (a sala de outro grupo, a
+    // ligação do privado) não usa os cargos daqui — o servidor confere.
+    const doGrupoAberto = (canal: string): boolean => store.getState().channels.some((c) => c.id === canal);
+    definirPermissaoDeTranscrever((canal) => !doGrupoAberto(canal) || posso(store.getState(), 'transcricao', canal));
     // 0.11.0: "Reagir".
-    definirPermissaoDeReagir((canal) => posso(store.getState(), 'reagir', canal));
+    definirPermissaoDeReagir((canal) => !doGrupoAberto(canal) || posso(store.getState(), 'reagir', canal));
     const castigo = meuCastigo(ctxPerm(state), user.uid);
     const ate = castigo === null ? '' : new Date(castigo).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const limites = (canal: string, escrever: string): LimitesDoComposer => ({
@@ -3574,7 +3577,12 @@ export function mountApp(
       limitarComposer(root.querySelector<HTMLElement>('main.chat .composer'), l);
     }
     if (state.voice !== null) {
-      limitarComposer(root.querySelector<HTMLElement>('.room-panel__chat .composer'), limites(state.voice.channelId, 'escrever-chat-sala'));
+      // 28/11: chamada do privado ou de outro grupo: sem os cargos daqui.
+      const daqui = state.voice.groupId === state.activeGroupId && !state.voice.groupId.startsWith('pv_');
+      limitarComposer(
+        root.querySelector<HTMLElement>('.room-panel__chat .composer'),
+        daqui ? limites(state.voice.channelId, 'escrever-chat-sala') : { motivo: null, fotos: true, gifs: true, videos: true, audio: true, figurinhas: true, unica: true, arquivos: true },
+      );
     }
   }
 
