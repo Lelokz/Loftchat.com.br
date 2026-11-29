@@ -72,10 +72,8 @@ export function renderHomeColumn(props: HomeColumnProps): HomeColumnParts {
    * com a lista de conversas, em vez de fixo como no grupo.
    */
   const element = el('nav', { class: 'home-column', 'aria-label': 'Privado' }, [
-    el('div', { class: 'home-column__header' }, [
-      el('h2', { class: 'home-column__title' }, ['Privado']),
-    ]),
-
+    // (29/11: sem o título "Privado" — o botão Privado no alto já diz onde
+    // você está, e a primeira tela aqui é o Início.)
     el('div', { class: 'home-column__body column-scroll scroll-area' }, [
       props.menu ?? el('div', { class: 'home-column__nav' }, [amigos]),
       dmSection,

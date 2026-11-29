@@ -106,7 +106,7 @@ function desenhar(): void {
     confirmandoReset,
     aoDia: (d) => escolherDia(d),
     aoFlocos: (n) => {
-      if (e !== null) flocosNoTeste(e, n);
+      if (e !== null) flocosNoTeste(n);
     },
     aoCompletar: (id) => {
       for (const m of lista) if (!m.feita && (id === null || m.id === id)) m.completar();

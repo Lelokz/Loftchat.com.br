@@ -151,17 +151,17 @@ function darPremio(p: Premio): void {
   if (ins !== undefined) aoGanharInsignia(ins);
 }
 
-/** A trilha: dá os degraus que os flocos já alcançaram. */
-function conferirTrilhaAqui(ev: Evento): number[] {
+/** Resgata um degrau da trilha (os flocos liberam; a pessoa clica) — a mesma regra do carteiro. */
+export function resgatarNoTeste(ev: Evento, i: number): Premio {
+  const degrau = ev.trilha[i];
+  if (degrau === undefined) throw new Error('Esse prêmio não existe.');
   const meu = e().evento;
-  const novos: number[] = [];
-  for (const [i, degrau] of ev.trilha.entries()) {
-    if (degrau.flocos > meu.flocos || meu.trilha.has(`t${i}`)) continue;
-    meu.trilha.add(`t${i}`);
-    darPremio({ ...degrau.premio, flocos: 0 });
-    novos.push(i);
-  }
-  return novos;
+  if (meu.flocos < degrau.flocos) throw new Error(`Faltam ${degrau.flocos - meu.flocos} flocos para esse prêmio.`);
+  if (meu.trilha.has(`t${i}`)) throw new Error('Esse você já pegou.');
+  meu.trilha.add(`t${i}`);
+  darPremio({ ...degrau.premio, flocos: 0 });
+  avisarTeste();
+  return degrau.premio;
 }
 
 /** As missões do evento que completaram e ainda não foram pagas. */
@@ -174,13 +174,9 @@ function pagarMissoesAqui(ev: Evento): string[] {
     darPremio(m.premio);
     pagas.push(m.id);
   }
-  if (pagas.length > 0) conferirTrilhaAqui(ev);
   return pagas;
 }
 
-export function conferirTrilhaNoTeste(ev: Evento): void {
-  if (conferirTrilhaAqui(ev).length > 0) avisarTeste();
-}
 
 export function abrirCaixaNoTeste(ev: Evento, dia: string): Premio {
   const caixa = caixasDo(ev).find((c) => c.dia === dia);
@@ -191,14 +187,12 @@ export function abrirCaixaNoTeste(ev: Evento, dia: string): Premio {
   if (e().evento.caixas.has(chave)) throw new Error('Essa você já abriu.');
   e().evento.caixas.add(chave);
   darPremio(caixa.premio);
-  conferirTrilhaAqui(ev);
   avisarTeste();
   return caixa.premio;
 }
 
-export function flocosNoTeste(ev: Evento, n: number): void {
+export function flocosNoTeste(n: number): void {
   e().evento.flocos += n;
-  conferirTrilhaAqui(ev);
   avisarTeste();
 }
 
@@ -234,7 +228,6 @@ export function mandarPartidaNoTeste(ev: Evento, jogo: JogoDoEvento, partida: st
     meu.partida = null;
   }
   const missoes = novoRecorde ? pagarMissoesAqui(ev) : [];
-  if (flocos > 0) conferirTrilhaAqui(ev);
   avisarTeste();
   return { recorde: Math.max(pontos, antes), novo: novoRecorde, moedas, flocos, moedasHoje: meu.moedasHoje, tetoMoedas: ev.tetoMoedasDosJogos, flocosTotal: meu.flocos, missoes };
 }

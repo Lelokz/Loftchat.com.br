@@ -23,3 +23,29 @@
   /* Não intercepta clique: é um aviso, não um alvo. */
   pointer-events: none;
 }
+
+/* Na camada de cima (popover): tira o estilo padrão do popover. */
+.toast[popover] {
+  inset: auto;
+  bottom: var(--space-5);
+  left: 50%;
+  margin: 0;
+  overflow: visible;
+}
+
+/* Sobre uma janela aberta: o fundo está embaçado, então o aviso precisa
+   de mais contraste e fica mais perto do meio, junto da janela. */
+.toast--sobre-janela {
+  z-index: 2147483000;
+  bottom: 12vh;
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--font-size-md, 15px);
+  font-weight: 700;
+  background-color: var(--surface-raised);
+  border-color: var(--accent, #7b3fe4);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 6%);
+}
+
+.toast[popover].toast--sobre-janela {
+  bottom: 12vh;
+}

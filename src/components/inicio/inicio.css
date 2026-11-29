@@ -993,30 +993,77 @@ button.in-it:hover {
 }
 
 .in-no__bola {
-  width: 64px;
-  height: 64px;
+  width: 68px;
+  height: 68px;
   border-radius: 16px;
   display: grid;
   place-items: center;
   font-size: 28px;
   background: #1d1740;
   border: 2px solid rgb(255 255 255 / 14%);
+  overflow: hidden;
+  transition: transform 0.2s;
 }
 
-.in-no.is-ok .in-no__bola {
+/* Pego: o prêmio já é seu (selo PEGO, sem brilho). */
+.in-no.is-pego .in-no__bola {
   background: #2a1d5c;
-  border-color: #7be38a;
-  box-shadow: 0 0 0 3px rgb(123 227 138 / 18%);
+  border-color: rgb(123 227 138 / 70%);
 }
 
-.in-no.is-agora .in-no__bola {
+/* Liberado: os flocos chegaram, falta clicar em Resgatar (brilha e pulsa). */
+.in-no.is-liberado .in-no__bola {
   border-color: #ffd25e;
-  box-shadow: 0 0 22px rgb(255 205 60 / 45%);
-  transform: scale(1.08);
+  box-shadow: 0 0 24px rgb(255 205 60 / 50%);
+  animation: in-liberado 1.4s ease-in-out infinite;
 }
 
-.in-no.is-trancado .in-no__bola {
-  opacity: 0.55;
+@keyframes in-liberado {
+  50% {
+    transform: translateY(-3px) scale(1.06);
+    box-shadow: 0 0 34px rgb(255 205 60 / 70%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .in-no.is-liberado .in-no__bola {
+    animation: none;
+  }
+}
+
+/* Trancado: faltam flocos (o prêmio aparece, mais apagado). */
+.in-no.is-trancado .in-no__bola > * {
+  opacity: 0.5;
+  filter: saturate(0.6);
+}
+
+.in-no .in-btn--peq {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.in-no__pego,
+.in-cx__pego {
+  font: 400 10px Silkscreen, monospace;
+  color: #7be38a !important;
+}
+
+/* As peças desenhadas (caixinhas, floco, medalha, moeda): pixel nítido. */
+.in-peca {
+  image-rendering: pixelated;
+  height: auto;
+  vertical-align: -0.15em;
+  display: inline-block;
+}
+
+.in-no__bola .in-peca,
+.in-premio__ic .in-peca {
+  vertical-align: middle;
+}
+
+.in-card__nota--quente {
+  color: #ffd25e !important;
+  font-weight: 800;
 }
 
 .in-no b {
@@ -1129,46 +1176,122 @@ button.in-it:hover {
   gap: 8px;
 }
 
+/* Uma caixinha: o prêmio (o que tem dentro) em cima, a caixa desenhada, o dia e o nome. */
 .in-cx {
-  aspect-ratio: 1;
+  position: relative;
   border-radius: 12px;
   display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 2px;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  padding: 10px 4px 9px;
   background: #1d1740;
   border: 1px solid rgb(255 255 255 / 10%);
-  font: 400 11px Silkscreen, monospace;
   color: #b9c5ee;
+  font: inherit;
+  text-align: center;
+  min-width: 0;
 }
 
-.in-cx span {
-  font-size: 24px;
+.in-cx__dentro {
+  height: 42px;
+  display: grid;
+  place-items: center;
+  margin-bottom: -6px;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 45%));
+}
+
+.in-cx__dia {
+  font: 400 11px Silkscreen, monospace;
+  color: #fff;
+  margin-top: 2px;
+}
+
+.in-cx__nome {
+  font: 700 11px/1.2 var(--font-sans);
+  color: var(--text-secondary, #b9c5ee);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+  min-height: 2.4em;
+  padding: 0 2px;
+}
+
+.in-cx__abrir {
+  font: 400 10px Silkscreen, monospace;
+  color: #ffd25e;
+}
+
+.in-cx--fechada .in-cx__dentro {
+  opacity: 0.75;
 }
 
 .in-cx--aberta {
   background: #16122e;
-  opacity: 0.75;
+}
+
+.in-cx--aberta .in-peca {
+  filter: drop-shadow(0 0 8px rgb(255 220 120 / 55%));
+}
+
+button.in-cx {
+  cursor: pointer;
 }
 
 button.in-cx--hoje,
 button.in-cx--atrasada {
-  background: linear-gradient(160deg, #e43b44, #9e2438);
+  background: linear-gradient(160deg, #3a1d4f, #5a1f3a);
   border-color: #ffd25e;
   color: #fff;
-  box-shadow: 0 0 22px rgb(228 59 68 / 45%);
+  box-shadow: 0 0 22px rgb(228 59 68 / 40%);
+}
+
+button.in-cx--hoje > .in-peca {
+  animation: in-chacoalha 1.6s ease-in-out infinite;
+}
+
+@keyframes in-chacoalha {
+  0%, 70%, 100% { transform: rotate(0); }
+  75% { transform: rotate(-8deg); }
+  80% { transform: rotate(7deg); }
+  85% { transform: rotate(-5deg); }
+  90% { transform: rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.in-cx--hoje > .in-peca {
+    animation: none;
+  }
 }
 
 button.in-cx--atrasada {
   box-shadow: none;
-  opacity: 0.9;
+}
+
+button.in-cx:hover {
+  filter: brightness(1.12);
 }
 
 .in-cx--grande {
   grid-column: span 2;
-  aspect-ratio: auto;
   background: linear-gradient(160deg, #2a1d5c, #3a2468);
   border-color: #ffd25e;
+}
+
+.in-cx-hoje {
+  width: 64px;
+  flex: none;
+  display: grid;
+  justify-items: center;
+}
+
+.in-cx-hoje .in-cx__dentro {
+  height: 36px;
+  transform: scale(0.85);
 }
 
 /* A trilha inteira (janela). */
@@ -1189,9 +1312,6 @@ button.in-cx--atrasada {
   text-align: center;
 }
 
-.in-premio__ic {
-  font-size: 34px;
-}
 
 .in-premio b {
   font: 800 13.5px var(--font-sans);
@@ -1202,12 +1322,29 @@ button.in-cx--atrasada {
   color: #b9c5ee;
 }
 
-.in-premio.is-ok {
+.in-premio__ic {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+}
+
+.in-premio__tipo {
+  font: 600 12px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.in-premio.is-pego {
   border-color: rgb(123 227 138 / 45%);
 }
 
-.in-premio.is-trancado {
-  opacity: 0.6;
+.in-premio.is-liberado {
+  border-color: #ffd25e;
+  box-shadow: 0 0 22px rgb(255 205 60 / 30%);
+}
+
+.in-premio.is-trancado .in-premio__ic > * {
+  opacity: 0.5;
+  filter: saturate(0.6);
 }
 
 /* A caixinha abrindo. */
@@ -1830,6 +1967,9 @@ button.in-cx--atrasada {
   /* Os botões do alto encostam no topo da tela (a área que rola tem respiro). */
   .in__rolar > .in-chips {
     margin: -12px -14px 12px;
+    /* Gruda no topo de verdade (a área que rola tem 12px de respiro em cima):
+       sem isto o conteúdo aparecia no vão acima dos botões ao rolar. */
+    top: -12px;
   }
 
   .in-topo {
@@ -1881,11 +2021,6 @@ button.in-cx--atrasada {
   }
 }
 
-.in-cx--hoje-fixa {
-  background: linear-gradient(160deg, #e43b44, #9e2438);
-  border-color: #ffd25e;
-  box-shadow: 0 0 22px rgb(228 59 68 / 45%);
-}
 
 @media (max-width: 720px) {
   .in--eventos .in__rolar > .in-card {
@@ -1918,4 +2053,223 @@ button.in-cx--atrasada {
   .in-topo__dir {
     margin-left: auto;
   }
+}
+
+/* Loja: item que vem com uma insígnia (sem botão de pegar: chega sozinho). */
+.in-vem-com {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+  margin: 4px 0 10px;
+}
+
+.in-vem-com b {
+  display: block;
+  font: 800 14px var(--font-sans);
+}
+
+.in-vem-com small {
+  display: block;
+  font: 600 12.5px var(--font-sans);
+  color: var(--text-muted);
+  white-space: normal;
+}
+
+.in-vem-com__barra {
+  margin-top: 6px;
+  display: grid;
+  gap: 3px;
+}
+
+.in-vem-com__trilho {
+  height: 6px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 10%);
+  overflow: hidden;
+}
+
+.in-vem-com__trilho > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7b3fe4, #a77bff);
+}
+
+/* ------------------------- Início do celular (29/11) ------------------------- */
+.in-coluna--celular {
+  gap: 22px;
+}
+
+.in-cel-sec__topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px 10px;
+}
+
+.in-cel-sec__topo h3 {
+  margin: 0;
+  font: 800 17px var(--font-sans);
+  color: var(--text-primary);
+}
+
+.in-cel-sec__n {
+  font: 800 12px var(--font-sans);
+  color: #7be38a;
+  background: rgb(123 227 138 / 14%);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.in-cel-sec__topo .in-card__link {
+  margin-left: auto;
+}
+
+/* As pessoas online: uma fileira que rola de lado (sem caixa em volta). */
+.in-cel-pessoas {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  margin: 0 -16px;
+  padding-left: 16px;
+  padding-right: 16px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.in-cel-pessoas::-webkit-scrollbar {
+  display: none;
+}
+
+.in-cel-pessoa {
+  flex: none;
+  width: 72px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+
+.in-cel-pessoa b {
+  font: 700 12.5px var(--font-sans);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.in-cel-pessoa small {
+  font: 600 11px var(--font-sans);
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.in-cel-pessoa small.is-jogando {
+  color: #7be38a;
+}
+
+.in-cel-lista {
+  border-radius: 16px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+  overflow: hidden;
+}
+
+.in-cel-lista .in-lin {
+  padding: 12px 14px;
+  border-radius: 0;
+}
+
+.in-cel-lista .in-lin + .in-lin {
+  border-top: 1px solid var(--vidro-traco, var(--border));
+}
+
+/* Missões: um cartão só, toca e abre a tela Missões. */
+.in-cel-missoes {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgb(123 63 228 / 22%), rgb(123 63 228 / 8%));
+  border: 1px solid rgb(167 123 255 / 30%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.in-cel-missoes__topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.in-cel-missoes__topo b {
+  font: 800 16px var(--font-sans);
+}
+
+.in-cel-missoes__topo span {
+  font: 800 13px var(--font-sans);
+  color: #a77bff;
+}
+
+.in-cel-missoes__barras {
+  display: flex;
+  gap: 6px;
+}
+
+.in-cel-missoes__barras > span {
+  flex: 1;
+  height: 6px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 10%);
+  overflow: hidden;
+}
+
+.in-cel-missoes__barras i {
+  display: block;
+  height: 100%;
+  background: #a77bff;
+}
+
+.in-cel-missoes__barras .is-feita i {
+  background: #7be38a;
+}
+
+.in-cel-missoes small {
+  font: 600 12.5px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.in-cel-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+  color: inherit;
+  font: 700 14px var(--font-sans);
+  cursor: pointer;
+}
+
+.in-cel-linha span {
+  font-size: 20px;
+  color: var(--text-muted);
 }

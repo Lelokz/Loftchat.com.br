@@ -9,6 +9,8 @@ import { POR_ID, RARIDADES, ORDEM_DAS_RARIDADES } from '../../lib/insignias';
 import { loadProfileArt } from '../../lib/profile';
 import { renderPersonCard } from '../person-card/person-card';
 import { showToast } from '../toast/toast';
+import { medalha, ouvirInsignias } from '../insignias/insignias-ui';
+import type { DadosDeInsignias } from '../insignias/insignias-ui';
 import { abas, abrirJanela, amostra, botao, moeda, NOME_DO_TIPO, numero, raridade } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { emTeste } from '../../lib/modo-teste';
@@ -39,6 +41,26 @@ const TIPOS: Array<{ id: TipoDeCosmetico; nome: string }> = [
 function semana(): number {
   const ms = Date.now() - 3 * 3600_000;
   return Math.floor((ms / 86_400_000 + 3) / 7);
+}
+
+let minhasInsignias: DadosDeInsignias | null = null;
+
+/** Item que vem com uma insígnia: o desenho dela, como ganha e quanto falta (sem botão: vem sozinho). */
+function quadroDaInsignia(id: string): HTMLElement | false {
+  const ins = POR_ID.get(id);
+  if (ins === undefined) return false;
+  const tem = minhasInsignias?.tem.has(id) === true;
+  const feito = Math.min(ins.alvo, minhasInsignias?.n[ins.conta] ?? 0);
+  return el('div', { class: 'in-vem-com' }, [
+    medalha(ins, 44, tem ? 'tem' : 'falta'),
+    el('div', {}, [
+      el('b', {}, [`Vem com a insígnia ${ins.nome}`]),
+      el('small', {}, [tem ? 'Você já tem a insígnia: o item chega nos seus itens sozinho.' : ins.desc]),
+      !tem && ins.alvo > 1
+        ? el('div', { class: 'in-vem-com__barra' }, [el('div', { class: 'in-vem-com__trilho' }, [el('span', { style: `width:${Math.round((feito / ins.alvo) * 100)}%` })]), el('small', {}, [`${numero(feito)} de ${numero(ins.alvo)}`])])
+        : false,
+    ]),
+  ]);
 }
 
 export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
@@ -129,6 +151,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
         el('span', { class: 'in-rar', style: `--rar:${RARIDADES[c.raridade].b};width:fit-content` }, [tenho ? 'Prévia · já é sua' : 'Prévia · ainda não é sua']),
         el('h2', {}, [`${NOME_DO_TIPO[c.tipo]} ${c.nome} no seu perfil`]),
         el('p', {}, [c.tipo === 'som' ? 'Esse é o som que você vai ouvir quando chegar mensagem (só você ouve).' : 'Assim os seus amigos vão ver você no cartão e no perfil.']),
+        c.como.tipo === 'insignia' && !tenho ? quadroDaInsignia(c.como.insignia) : false,
         el('div', { class: 'in-caixa__acoes', style: 'justify-content:flex-start' }, [
           ...(c.como.tipo === 'loja' && !tenho && aVenda(c, hoje(), testeDeEvento())
             ? [
@@ -141,26 +164,12 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
           // Modo de teste: qualquer item que só se ganha (evento, insígnia) dá para pegar direto.
           ...(emTeste() && !tenho && c.como.tipo !== 'loja'
             ? [
-                botao(['🧪 Pegar no teste'], 'in-btn--teste', () => {
+                botao(['Experimentar no teste'], 'in-btn--teste', () => {
                   void comprar(c.id).then(() => {
                     fechar();
                     showToast(`${c.nome} é seu (só no teste).`);
                     void alternarUso(ctx.uid, c);
                   });
-                }),
-              ]
-            : []),
-          // O das insígnias é de graça para quem tem a insígnia (o carteiro confere).
-          ...(!emTeste() && c.como.tipo === 'insignia' && !tenho
-            ? [
-                botao([`Pegar (vem com a insígnia ${POR_ID.get(c.como.insignia)?.nome ?? ''})`], '', () => {
-                  void comprar(c.id)
-                    .then(() => {
-                      fechar();
-                      showToast(`${c.nome} é seu!`);
-                      void alternarUso(ctx.uid, c);
-                    })
-                    .catch((e: unknown) => showToast(e instanceof Error ? e.message : 'Não deu agora.'));
                 }),
               ]
             : []),
@@ -210,7 +219,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     if (dadosDoPrivado.tem(c.id)) return el('span', { class: 'in-preco', style: 'color:var(--in-verde)' }, ['✓ É seu']);
     if (c.como.tipo === 'loja') return el('span', { class: 'in-preco' }, [moeda(), numero(c.como.preco)]);
     if (c.como.tipo === 'insignia') return el('span', { class: 'in-preco in-preco--evento' }, [`com a insígnia ${POR_ID.get(c.como.insignia)?.nome ?? ''}`]);
-    if (emTeste()) return el('span', { class: 'in-preco in-preco--teste' }, ['🧪 pegar no teste']);
+    if (emTeste()) return el('span', { class: 'in-preco in-preco--teste' }, ['experimentar no teste']);
     return el('span', { class: 'in-preco in-preco--evento' }, ['ganha no evento']);
   }
 
@@ -376,6 +385,21 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   }
 
   desenhar();
-  const parar = aoMudarPrivado(desenhar);
+  const pararPrivado = aoMudarPrivado(desenhar);
+  // Item de insígnia: quem tem a insígnia recebe o item sozinho (sem botão). O carteiro confere.
+  const jaPedidos = new Set<string>();
+  const pararInsignias = ouvirInsignias(ctx.uid, (dados) => {
+    minhasInsignias = dados;
+    if (emTeste()) return;
+    for (const c of COSMETICOS) {
+      if (c.como.tipo !== 'insignia' || !dados.tem.has(c.como.insignia) || dadosDoPrivado.tem(c.id) || jaPedidos.has(c.id)) continue;
+      jaPedidos.add(c.id);
+      void comprar(c.id).catch(() => undefined);
+    }
+  });
+  const parar = (): void => {
+    pararPrivado();
+    pararInsignias();
+  };
   return { element, atualizar: desenhar, parar };
 }

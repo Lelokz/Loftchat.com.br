@@ -1,3 +1,4 @@
+import * as S from './sprites';
 /**
  * NATAL NO LOFT (0.19.5) — a arte em PIXEL ART dos mini-jogos.
  *
@@ -431,4 +432,84 @@ export function placaLoft(): Desenho {
     return null;
   });
   return contornar(d);
+}
+
+/* ------------------------------------------------------------------ */
+/* DESENHOS NOVOS (29/11): grades desenhadas à mão (sprites.ts)        */
+/* ------------------------------------------------------------------ */
+
+/** As letras das grades → cores. Cada desenho usa um pedaço desta tabela. */
+const LETRAS: Record<string, string> = {
+  R: '#d8323c', r: '#8e1f33', Q: '#ff6b5e',
+  G: '#f3b62c', g: '#b06a16', Y: '#fff0a0', y: '#d48a1c',
+  W: '#ffffff', w: '#c4cdf0',
+  B: '#a5482f', b: '#6b2a22', N: '#cf6b45', n: '#8f3e28',
+  P: '#2fa84f', p: '#1d6b3c', V: '#6fdc84',
+  C: '#3f86e8', c: '#25509c', D: '#86b4ff',
+  H: '#8a5a34', h: '#5a3820', J: '#c08a56',
+  O: '#3d3650', o: '#211c2e', i: '#6f6788', e: '#ff4d2e', E: '#ffb03a',
+};
+
+function daGrade(linhas: string[], troca: Record<string, string> = {}): Desenho {
+  return contornar(deTexto(linhas, { ...LETRAS, ...troca }));
+}
+
+export type CorDoPresenteNovo = 'vermelho' | 'verde' | 'azul' | 'roxo' | 'dourado';
+
+/** Presente 16×16 desenhado à mão; a cor troca a caixa e a fita. */
+export function presenteNovo(cor: CorDoPresenteNovo): Desenho {
+  const caixa: Record<CorDoPresenteNovo, [string, string, string]> = {
+    vermelho: ['#d8323c', '#8e1f33', '#ff6b5e'],
+    verde: ['#2fa84f', '#1d6b3c', '#6fdc84'],
+    azul: ['#3f86e8', '#25509c', '#86b4ff'],
+    roxo: ['#7b3fe4', '#4a2296', '#a77bff'],
+    dourado: ['#f3b62c', '#b06a16', '#fff0a0'],
+  };
+  const fita: Record<CorDoPresenteNovo, [string, string, string]> = {
+    vermelho: ['#f3b62c', '#b06a16', '#fff0a0'],
+    verde: ['#d8323c', '#8e1f33', '#ff8a7e'],
+    azul: ['#ffffff', '#a9b4dc', '#ffffff'],
+    roxo: ['#f3b62c', '#b06a16', '#fff0a0'],
+    dourado: ['#d8323c', '#8e1f33', '#ff8a7e'],
+  };
+  const [a, A, z] = caixa[cor];
+  const [f, F, s] = fita[cor];
+  return daGrade(S.PRESENTE, { R: a, r: A, Q: z, G: f, g: F, Y: s });
+}
+
+/** A pedra de carvão com brasas (o que NÃO pode pegar). */
+export function carvaoNovo(): Desenho {
+  // Contorno escuro e, por fora, um anel de brasa: a pedra salta do céu escuro.
+  return contornar(daGrade(S.CARVAO), '#b2392a');
+}
+
+/** O trenó de lado (Pega-presente), desenhado à mão. */
+export function trenoDeLadoNovo(): Desenho {
+  return daGrade(S.TRENODELADO);
+}
+
+/** O trenó de costas com as renas (Corrida); `cor` muda o trenó dos rivais. */
+export function trenoDeCostasNovo(cor: 'vermelho' | 'verde' | 'azul' = 'vermelho'): Desenho {
+  const t: Record<string, Record<string, string>> = {
+    vermelho: {},
+    verde: { R: '#2fa84f', r: '#1d6b3c', Q: '#6fdc84' },
+    azul: { R: '#3f86e8', r: '#25509c', Q: '#86b4ff' },
+  };
+  return daGrade(S.TRENODECOSTAS, t[cor]);
+}
+
+/** As peças desenhadas das telas do evento (caixinhas, floco, medalha, moeda). */
+export type PecaDoEvento = 'caixaFechada' | 'caixaAberta' | 'floco' | 'medalha' | 'moeda';
+
+const urlsDasPecas = new Map<string, string>();
+
+/** A peça como imagem (data URL) para usar na tela, com `image-rendering: pixelated`. */
+export function imagemDaPeca(peca: PecaDoEvento, troca: Record<string, string> = {}): string {
+  const chave = peca + JSON.stringify(troca);
+  const pronta = urlsDasPecas.get(chave);
+  if (pronta !== undefined) return pronta;
+  const grades: Record<PecaDoEvento, string[]> = { caixaFechada: S.CAIXAFECHADA, caixaAberta: S.CAIXAABERTA, floco: S.FLOCO, medalha: S.MEDALHA, moeda: S.MOEDA };
+  const url = daGrade(grades[peca], troca).toDataURL();
+  urlsDasPecas.set(chave, url);
+  return url;
 }

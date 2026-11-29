@@ -7,7 +7,7 @@ import { diasAte, textoDoAniversario } from '../../lib/aniversario';
 import { chaveDaCaixa, comecoDe, diaDoEvento } from '../../lib/eventos';
 import type { Evento } from '../../lib/eventos';
 import { agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvento, pedirLembrete } from '../../lib/eventos-app';
-import { deJogoDe, diaDeHoje, diariasDe, jogosDasMissoes } from '../../lib/missoes';
+import { deJogoDe, diaDeHoje, diariasDe, feitoDe, jogosDasMissoes, pega } from '../../lib/missoes';
 import { aoMudarMissoes, progressoDasMissoes } from '../../lib/missoes-app';
 import { showToast } from '../toast/toast';
 import { botao, card, cenaDaCorrida, imagemDaCena, linhaDeMissao, linkDoCard } from './comum';
@@ -249,17 +249,104 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
     return card(['🎂 Do seu círculo'], [linhas.length === 0 ? el('p', { class: 'in-vazio' }, ['Nenhum aniversário nem foguinho apagando por agora.']) : el('div', { class: 'in-lista' }, linhas.slice(0, 4))]);
   }
 
+  /* ------------------------------- o celular ------------------------------- */
+  // 29/11: o Início do celular NÃO é o do PC espremido. Como os apps de
+  // conversa fazem no celular: as pessoas numa fileira que rola de lado (só a
+  // foto, o nome e o que está fazendo), depois as conversas, as missões num
+  // resumo só e o resto só quando tem algo para mostrar.
+
+  function onlineCelular(): HTMLElement | false {
+    const ordem = { online: 0, ocupado: 1, naoPerturbe: 2, offline: 3 } as const;
+    const quem = ctx
+      .amigos()
+      .map((uid) => ({ uid, p: presencaDe(uid) }))
+      .filter((x) => x.p.estado !== 'offline')
+      .sort((a, b) => ordem[a.p.estado] - ordem[b.p.estado] || (jogandoDe(b.uid) === null ? 0 : 1) - (jogandoDe(a.uid) === null ? 0 : 1));
+    const pessoas = quem.map(({ uid, p }) => {
+      const perfil = ctx.perfil(uid);
+      const jogo = jogandoDe(uid);
+      const sub = jogo !== null ? jogo.nome : p.estado === 'naoPerturbe' ? 'não perturbe' : p.onde === 'celular' ? 'celular' : 'no PC';
+      const b = el('button', { class: 'in-cel-pessoa', type: 'button', 'data-amigo': uid, 'aria-label': `${perfil?.displayName ?? 'Amigo'}: ${sub}` }, [
+        comPresenca(avatarEl(perfil?.initials ?? '?', 'lg', '', perfil?.photo, uid), uid, 'md'),
+        el('b', {}, [perfil?.displayName ?? 'Amigo']),
+        el('small', { class: jogo !== null ? 'is-jogando' : '' }, [sub]),
+      ]);
+      b.addEventListener('click', () => ctx.abrirDm(uid));
+      return b;
+    });
+    return el('section', { class: 'in-cel-sec', 'aria-label': 'Online agora' }, [
+      el('div', { class: 'in-cel-sec__topo' }, [el('h3', {}, ['Online agora']), quem.length > 0 ? el('span', { class: 'in-cel-sec__n' }, [String(quem.length)]) : false, linkDoCard('Amigos', () => ctx.abrirTela('amigos'))]),
+      pessoas.length === 0 ? el('p', { class: 'in-vazio' }, ['Ninguém online agora.']) : el('div', { class: 'in-cel-pessoas' }, pessoas),
+    ]);
+  }
+
+  function conversasCelular(): HTMLElement {
+    const threads = ctx.conversas().slice(0, 4);
+    return el('section', { class: 'in-cel-sec', 'aria-label': 'Conversas' }, [
+      el('div', { class: 'in-cel-sec__topo' }, [el('h3', {}, ['Conversas'])]),
+      threads.length === 0
+        ? el('p', { class: 'in-vazio' }, ['Suas conversas privadas aparecem aqui.'])
+        : el(
+            'div',
+            { class: 'in-lista in-cel-lista' },
+            threads.map((t) => {
+              const outro = t.members.find((m) => m !== ctx.uid) ?? '';
+              const p = ctx.perfil(outro);
+              const linha = el('button', { class: 'in-lin', type: 'button' }, [
+                comPresenca(avatarEl(p?.initials ?? '?', 'md', '', p?.photo, outro), outro),
+                el('span', { class: 'in-lin__t' }, [el('b', {}, [p?.displayName ?? 'Amigo']), el('small', {}, [t.lastMessage.body === '' ? '—' : t.lastMessage.body])]),
+                el('span', { class: 'in-lin__q' }, [haQuanto(t.lastMessageAt)]),
+              ]);
+              linha.addEventListener('click', () => ctx.abrirDm(outro));
+              return linha;
+            }),
+          ),
+    ]);
+  }
+
+  /** As missões num cartão só: quantas feitas e a barrinha de cada uma (o detalhe fica na tela Missões). */
+  function missoesCelular(): HTMLElement {
+    const p = progressoDasMissoes();
+    const jogos = jogosDasMissoes(dadosDoPrivado.perfil()?.jogos);
+    const lista = [...diariasDe(ctx.uid, diaDeHoje()), deJogoDe(jogos)[0]!];
+    const feitas = lista.filter((m) => pega(m, p)).length;
+    const b = el('button', { class: 'in-cel-missoes', type: 'button', 'aria-label': `Missões de hoje: ${feitas} de ${lista.length} feitas` }, [
+      el('div', { class: 'in-cel-missoes__topo' }, [el('b', {}, ['Missões de hoje']), el('span', {}, [`${feitas} de ${lista.length}`])]),
+      el(
+        'div',
+        { class: 'in-cel-missoes__barras' },
+        lista.map((m) => el('span', { class: pega(m, p) ? 'is-feita' : '' }, [el('i', { style: `width:${Math.round(Math.min(1, feitoDe(m, p) / m.alvo) * 100)}%` })])),
+      ),
+      el('small', {}, [lista.find((m) => !pega(m, p))?.nome ?? 'Todas feitas hoje!']),
+    ]);
+    b.addEventListener('click', () => ctx.abrirTela('missoes'));
+    return el('section', { class: 'in-cel-sec', 'aria-label': 'Missões de hoje' }, [b]);
+  }
+
+  function novidadesCelular(): HTMLElement | false {
+    const ultima = NOVIDADES[0];
+    if (ultima === undefined) return false;
+    const b = el('button', { class: 'in-cel-linha', type: 'button' }, [el('b', {}, [`Novidades da ${ultima.versao}`]), el('span', { 'aria-hidden': 'true' }, ['›'])]);
+    b.addEventListener('click', () => ctx.abrirNovidades());
+    return b;
+  }
+
   function desenhar(): void {
     const topo = rolar.scrollTop;
     // No celular, uma coluna só (a ordem da maquete: online, missões, conversas…).
-    if (ctx.chips() !== null) grade.replaceChildren(el('div', { class: 'in-coluna' }, [online(), missoes(), conversas(), novidades(), circulo()]));
+    if (ctx.chips() !== null) {
+      const temCirculo = circulo();
+      grade.replaceChildren(
+        el('div', { class: 'in-coluna in-coluna--celular' }, [onlineCelular(), banner, conversasCelular(), missoesCelular(), temCirculo.querySelector('.in-vazio') === null ? temCirculo : false, novidadesCelular()]),
+      );
+    }
     else grade.replaceChildren(el('div', { class: 'in-coluna' }, [online(), conversas()]), el('div', { class: 'in-coluna' }, [missoes(), novidades(), circulo()]));
     // Conta nova, sem grupo: o convite de começar vem antes de tudo.
     const boasVindas = ctx.boasVindas();
     rolar.replaceChildren(
       ...(ctx.chips() === null ? [] : [ctx.chips()!]),
       ...(boasVindas === null ? [] : [el('section', { class: 'in-card in-boas-vindas', 'aria-label': 'Comece por aqui' }, [el('h3', {}, ['👋 Comece por aqui']), boasVindas])]),
-      banner,
+      ...(ctx.chips() === null ? [banner] : []),
       grade,
     );
     rolar.scrollTop = topo;

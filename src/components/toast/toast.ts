@@ -32,7 +32,18 @@ export function showToast(message: string): void {
   // `role=status` e não `alert`: isto é retorno de uma ação que a pessoa acabou
   // de pedir, não uma interrupção. O leitor de tela anuncia sem atropelar.
   const toast = el('div', { class: 'toast', role: 'status' }, [message]);
+  // Com uma janela aberta (Loja, caixinha, configurações...), o fundo fica
+  // embaçado e o aviso sumia atrás dele. Agora ele vai para a CAMADA DE CIMA
+  // do navegador (popover), acima de qualquer janela, e ganha destaque.
+  const janela = document.querySelector('dialog[open], .in-modal, [role="dialog"][aria-modal="true"]');
+  if (janela !== null) toast.classList.add('toast--sobre-janela');
+  toast.setAttribute('popover', 'manual');
   document.body.append(toast);
+  try {
+    toast.showPopover();
+  } catch {
+    // Navegador sem popover: fica no z-index alto (CSS).
+  }
 
   current = toast;
   timer = window.setTimeout(clear, VISIBLE_MS);

@@ -10,7 +10,7 @@ import {
   abrirCaixaNoTeste,
   agoraDoTeste,
   comecarPartidaNoTeste,
-  conferirTrilhaNoTeste,
+  resgatarNoTeste,
   eventoDoTeste,
   lembreteNoTeste,
   mandarPartidaNoTeste,
@@ -198,13 +198,14 @@ async function pedir(corpo: Record<string, unknown>): Promise<Record<string, unk
 }
 
 /** Ao abrir a tela do evento: algum prêmio da trilha ficou para trás? (o carteiro confere e dá) */
-export function conferirTrilha(): void {
+/** Resgata o degrau `i` da trilha (os flocos já liberaram; a pessoa clicou). */
+export async function resgatarDegrau(i: number): Promise<Premio> {
   const e = eventoNoAr();
   if (emTeste()) {
-    if (e !== null) conferirTrilhaNoTeste(e);
-    return;
+    if (e === null) throw new Error('Nenhum evento no ar agora.');
+    return resgatarNoTeste(e, i);
   }
-  void pedir({ acao: 'ver' }).catch(() => undefined);
+  return (await pedir({ acao: 'resgatar', degrau: i }))['premio'] as Premio;
 }
 
 export async function abrirCaixa(dia: string): Promise<Premio> {

@@ -2,7 +2,7 @@
  * EVENTOS SAZONAIS — o lado do carteiro (o catálogo é src/lib/eventos.ts).
  * 0.19.5: o Natal refeito (flocos, trilha, 2 mini-jogos, recorde conferido).
  *
- *   POST /eventos { acao: 'ver' }                       confere a trilha (prêmio que ficou para trás)
+ *   POST /eventos { acao: 'resgatar', degrau }          pega um prêmio da trilha (os flocos liberam; a pessoa clica)
  *   POST /eventos { acao: 'abrir', dia }                abre a caixinha de um dia (que já chegou)
  *   POST /eventos { acao: 'comecar', jogo }             vai começar uma partida (o carteiro marca a hora)
  *   POST /eventos { acao: 'partida', jogo, partida, pontos, segundos, parcial? }
@@ -17,7 +17,7 @@
  *
  * As missões do evento contam sozinhas, junto das insígnias (mensagem com a
  * frase, reação com os emojis do evento, minutos de chamada, recordes), e
- * PAGAM sozinhas ao completar. Os flocos liberam a trilha sozinhos. Tudo em
+ * PAGAM sozinhas ao completar. Os flocos LIBERAM os degraus da trilha; o prêmio vem quando a pessoa resgata. Tudo em
  * `eventos/{uid}_{evento}`; cada prêmio é dado uma vez só (marcasDeConquista).
  *
  * O RECORDE É CONFERIDO: a partida começa no carteiro ('comecar'); no fim,
@@ -94,27 +94,24 @@ async function darInsignia(env: Env, uid: string, p: Premio): Promise<string[]> 
 }
 
 /**
- * Dá os degraus da trilha que os flocos já alcançaram e ainda não foram
- * dados (cada um com a própria marca: dois pedidos ao mesmo tempo não dão
- * duas vezes). Devolve os índices dados agora.
+ * RESGATA um degrau da trilha (29/11: o prêmio não vem mais sozinho — os
+ * flocos LIBERAM o degrau e a pessoa clica para pegar). Só com flocos
+ * suficientes e uma vez só (a marca garante, mesmo com dois cliques juntos).
  */
-async function conferirTrilha(env: Env, uid: string, e: Evento): Promise<number[]> {
+async function resgatarDegrau(env: Env, uid: string, e: Evento, i: number): Promise<Response> {
+  const degrau = e.trilha[i];
+  if (degrau === undefined) return json({ erro: 'Esse prêmio não existe.' }, 404);
   const doc = (await ler(env, caminho(uid, e))) ?? {};
   const flocos = Number(doc['flocos'] ?? 0);
-  const dados = (doc['trilha'] ?? {}) as Dados;
-  const novos: number[] = [];
-  for (const [i, degrau] of e.trilha.entries()) {
-    if (degrau.flocos > flocos || dados[`t${i}`] !== undefined) continue;
-    const ok = await gravarTudo(env, [
-      marca(`evt_${uid}_${e.id}_t${i}`),
-      { caminho: caminho(uid, e), definir: { uid, evento: e.id, [`trilha.t${i}`]: new Date().toISOString() } },
-      ...escritasDoPremio(uid, e, { ...degrau.premio, flocos: 0 }, `${e.nome}: ${degrau.nome}`),
-    ]);
-    if (!ok) continue;
-    await darInsignia(env, uid, degrau.premio);
-    novos.push(i);
-  }
-  return novos;
+  if (flocos < degrau.flocos) return json({ erro: `Faltam ${degrau.flocos - flocos} flocos para esse prêmio.` }, 403);
+  const ok = await gravarTudo(env, [
+    marca(`evt_${uid}_${e.id}_t${i}`),
+    { caminho: caminho(uid, e), definir: { uid, evento: e.id, [`trilha.t${i}`]: new Date().toISOString() } },
+    ...escritasDoPremio(uid, e, { ...degrau.premio, flocos: 0 }, `${e.nome}: ${degrau.nome}`),
+  ]);
+  if (!ok) return json({ erro: 'Esse você já pegou.' }, 409);
+  await darInsignia(env, uid, degrau.premio);
+  return json({ ok: true, premio: degrau.premio });
 }
 
 /** Paga as missões do evento que acabaram de completar (de `antes` para `depois`). */
@@ -133,7 +130,6 @@ async function pagarMissoes(env: Env, uid: string, e: Evento, antes: Dados, depo
     await darInsignia(env, uid, m.premio);
     pagas.push(m.id);
   }
-  if (pagas.length > 0) await conferirTrilha(env, uid, e);
   return pagas;
 }
 
@@ -214,7 +210,6 @@ async function partida(env: Env & EnvEventos, uid: string, e: Evento, doc: Dados
   }
   await gravarTudo(env, [{ caminho: caminho(uid, e), definir, somar: { ...(parcial ? {} : { partidas: 1 }), ...(flocos > 0 ? { flocos } : {}) } }, ...escritas]);
   const pagas = recordeNovo ? await pagarMissoes(env, uid, e, doc, (conta) => (conta === `recordes.${jogo}` ? pontos : contadorDoEvento(doc as never, conta))) : [];
-  const trilha = flocos > 0 ? await conferirTrilha(env, uid, e) : [];
   return json({
     ok: true,
     recorde: Math.max(pontos, recordeAntes),
@@ -225,7 +220,6 @@ async function partida(env: Env & EnvEventos, uid: string, e: Evento, doc: Dados
     tetoMoedas: e.tetoMoedasDosJogos,
     flocosTotal: Number(doc['flocos'] ?? 0) + flocos + pagas.reduce((s, id) => s + (e.missoes.find((m) => m.id === id)?.premio.flocos ?? 0), 0),
     missoes: pagas,
-    trilha,
   });
 }
 
@@ -246,9 +240,9 @@ async function acao(env: Env & EnvEventos, uid: string, corpo: Dados): Promise<R
   const doc = (await ler(env, caminho(uid, e))) ?? {};
   const base: Dados = { uid, evento: e.id };
 
-  if (corpo['acao'] === 'ver') {
-    return json({ ok: true, trilha: await conferirTrilha(env, uid, e) });
-  }
+  if (corpo['acao'] === 'ver') return json({ ok: true });
+
+  if (corpo['acao'] === 'resgatar') return resgatarDegrau(env, uid, e, Number(corpo['degrau']));
 
   if (corpo['acao'] === 'abrir') {
     const dia = String(corpo['dia'] ?? '');
@@ -263,8 +257,7 @@ async function acao(env: Env & EnvEventos, uid: string, corpo: Dados): Promise<R
     ]);
     if (!ok) return json({ erro: 'Essa você já abriu.' }, 409);
     await darInsignia(env, uid, caixa.premio);
-    const trilha = await conferirTrilha(env, uid, e);
-    return json({ ok: true, premio: caixa.premio, trilha });
+    return json({ ok: true, premio: caixa.premio });
   }
 
   if (corpo['acao'] === 'comecar') {

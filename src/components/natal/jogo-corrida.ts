@@ -1,4 +1,4 @@
-import { COR, bonecoDeNeve, casinha, ctx2d, meiaDeCarvao, pinheiro, placaLoft, poste, presente, sorteador, tela, trenoDeCostas } from './arte';
+import { COR, bonecoDeNeve, carvaoNovo, casinha, ctx2d, pinheiro, placaLoft, poste, presenteNovo, sorteador, tela, trenoDeCostasNovo } from './arte';
 import type { Desenho } from './arte';
 import { marco, nivelPor } from './jogo-pega-presente';
 import { escrever } from './texto-pixel';
@@ -13,8 +13,9 @@ import { escrever } from './texto-pixel';
  * - A SACOLA é a vida (como os anéis): bateu = perde presentes, e cada batida
  *   perde mais que a anterior (5, 10, 20, 40…). Parte deles cai espalhada na
  *   pista e dá para pegar de volta. Bateu com a sacola vazia = fim.
- * - A velocidade segue o TOTAL já pego (os marcos do Pega-presente): perder
- *   presentes não deixa o jogo mais fácil.
+ * - A FASE e a velocidade seguem a SACOLA (os marcos do Pega-presente): perdeu
+ *   presentes e voltou para baixo de um marco = volta para a fase de antes,
+ *   e o trenó desacelera (29/11: o contador e a fase sempre batem).
  * - 500 na sacola = corrida completa (troféu). Dá para continuar.
  * - RECORDE = o máximo que a sacola chegou a ter.
  *
@@ -88,13 +89,12 @@ export class CorridaDoTreno {
   private readonly ceu: HTMLCanvasElement;
   private readonly montanhas: HTMLCanvasElement;
   private readonly morros: HTMLCanvasElement;
-  private readonly jogador = trenoDeCostas('vermelho');
+  private readonly jogador = trenoDeCostasNovo('vermelho');
   private readonly desenhos = {
-    bons: [presente('vermelho'), presente('verde'), presente('amarelo')],
-    carvao: presente('carvao'),
-    meia: meiaDeCarvao(),
+    bons: [presenteNovo('vermelho'), presenteNovo('verde'), presenteNovo('azul'), presenteNovo('roxo')],
+    carvao: carvaoNovo(),
     boneco: bonecoDeNeve(),
-    rivais: [trenoDeCostas('verde'), trenoDeCostas('azul')],
+    rivais: [trenoDeCostasNovo('verde'), trenoDeCostasNovo('azul')],
     pinheiros: [pinheiro(48, 1), pinheiro(60, 2), pinheiro(40, 3)],
     casas: [casinha(1), casinha(5), casinha(8)],
     poste: poste(),
@@ -116,6 +116,8 @@ export class CorridaDoTreno {
   private acabou: FimDaCorrida | null = null;
   private completou = false;
   private proximaColocacao = 30;
+  /** A última fileira de obstáculos: em que fatia e qual faixa ficou livre. */
+  private ultimoObstaculo: { fatia: number; livres: number[] } = { fatia: -999, livres: [1] };
   /** Sem o placar (o banner do Início usa a cena sem números). */
   mostrarPlacar = true;
   /** Sem o trenó do jogador (banner). */
@@ -195,8 +197,7 @@ export class CorridaDoTreno {
   private colocar(): void {
     const aqui = Math.floor(this.z / SEGMENTO);
     while (this.proximaColocacao < aqui + VISTA) {
-      const f = this.fatiaEm(this.proximaColocacao * SEGMENTO);
-      const nivel = nivelPor(this.pegos);
+      const nivel = nivelPor(this.sacola);
       const r = this.sortear();
       const chanceObstaculo = Math.min(0.55, 0.28 + nivel * 0.04);
       if (r < 0.45) {
@@ -204,16 +205,27 @@ export class CorridaDoTreno {
         const faixa = Math.floor(this.sortear() * 3);
         for (let k = 0; k < 5; k++) {
           const g = this.fatiaEm((this.proximaColocacao + k * 2) * SEGMENTO);
-          g.coisas.push({ desenho: this.desenhos.bons[(k + faixa) % 3]!, x: FAIXAS[faixa]!, largura: 230, tipo: 'bom' });
+          g.coisas.push({ desenho: this.desenhos.bons[(k + faixa) % 4]!, x: FAIXAS[faixa]!, largura: 230, tipo: 'bom' });
         }
         this.proximaColocacao += 12;
       } else if (r < 0.45 + chanceObstaculo) {
-        // Obstáculo: nunca nas 3 faixas de uma vez.
-        const livre = Math.floor(this.sortear() * 3);
+        // Obstáculo: nunca nas 3 faixas de uma vez, e sempre com tempo de chegar
+        // na faixa livre desde a fileira anterior (trocar de faixa leva ~0,13 s
+        // por faixa, mais ~0,45 s de reação), na velocidade da fase seguinte.
+        const garantida = Math.floor(this.sortear() * 3);
+        const ocupa = [0, 1, 2].map((fx) => fx !== garantida && this.sortear() >= 0.45);
+        const livres = [0, 1, 2].filter((fx) => !ocupa[fx]);
+        // O pior caso: o trenó numa faixa livre da fileira anterior, a mais longe de uma livre desta.
+        const faixas = Math.max(...this.ultimoObstaculo.livres.map((de) => Math.min(...livres.map((para) => Math.abs(para - de)))));
+        const rapido = 15 * 1.12 ** (nivel + 1);
+        const precisa = Math.ceil(rapido * (0.13 * faixas + 0.45));
+        if (this.proximaColocacao - this.ultimoObstaculo.fatia < precisa) this.proximaColocacao = this.ultimoObstaculo.fatia + precisa;
+        const f = this.fatiaEm(this.proximaColocacao * SEGMENTO);
+        this.ultimoObstaculo = { fatia: this.proximaColocacao, livres };
         for (let fx = 0; fx < 3; fx++) {
-          if (fx === livre || this.sortear() < 0.45) continue;
+          if (!ocupa[fx]) continue;
           const tipo = this.sortear();
-          if (tipo < 0.4) f.coisas.push({ desenho: this.sortear() < 0.6 ? this.desenhos.carvao : this.desenhos.meia, x: FAIXAS[fx]!, largura: 240, tipo: 'ruim' });
+          if (tipo < 0.4) f.coisas.push({ desenho: this.desenhos.carvao, x: FAIXAS[fx]!, largura: 240, tipo: 'ruim' });
           else if (tipo < 0.75) f.coisas.push({ desenho: this.desenhos.boneco, x: FAIXAS[fx]!, largura: 420, tipo: 'ruim' });
           else f.coisas.push({ desenho: this.desenhos.rivais[Math.floor(this.sortear() * 2)]!, x: FAIXAS[fx]!, largura: 560, tipo: 'rival' });
         }
@@ -232,7 +244,7 @@ export class CorridaDoTreno {
 
   private velocidade(): number {
     // Fatias por segundo; sobe a cada marco.
-    return 15 * 1.12 ** nivelPor(this.pegos);
+    return 15 * 1.12 ** nivelPor(this.sacola);
   }
 
   passo(dt: number): void {
@@ -250,19 +262,28 @@ export class CorridaDoTreno {
     if (this.acabou !== null || this.pausado) return;
 
     const antes = this.fatiaEm(this.z + FRENTE);
+    const zAntes = this.z;
     this.z += this.velocidade() * SEGMENTO * dt;
     this.deslocCeu += antes.curva * this.velocidade() * dt * 0.0016;
     const alvo = FAIXAS[this.faixa]!;
     this.xJogador += Math.sign(alvo - this.xJogador) * Math.min(Math.abs(alvo - this.xJogador), 5.2 * dt);
     this.colocar();
 
-    // O que está na fatia do trenó (e na seguinte, para não pular nada).
-    const atual = this.fatiaEm(this.z + FRENTE);
-    for (const c of [...atual.coisas]) {
-      if (c.tipo === 'enfeite' || Math.abs(c.x - this.xJogador) > 0.3) continue;
-      atual.coisas.splice(atual.coisas.indexOf(c), 1);
-      if (c.tipo === 'bom') this.pegar();
-      else this.bater();
+    // O que está nas fatias que o trenó cruzou neste quadro (rápido, ele cruza mais de uma).
+    // Presente pega com folga (0,42 de faixa); obstáculo só bate se o trenó estiver
+    // mesmo na faixa dele (0,22): passar de raspão trocando de faixa não bate.
+    const de = Math.floor((zAntes + FRENTE) / SEGMENTO);
+    const ate = Math.floor((this.z + FRENTE) / SEGMENTO);
+    for (let i = de; i <= ate; i++) {
+      const atual = this.fatiaEm(i * SEGMENTO);
+      for (const c of [...atual.coisas]) {
+        if (c.tipo === 'enfeite') continue;
+        const perto = Math.abs(c.x - this.xJogador);
+        if (perto > (c.tipo === 'bom' ? 0.42 : 0.22)) continue;
+        atual.coisas.splice(atual.coisas.indexOf(c), 1);
+        if (c.tipo === 'bom') this.pegar();
+        else this.bater();
+      }
     }
     // Limpa o que ficou para trás (deixa os enfeites, que são fixos).
     const atras = this.fatiaEm(this.z + FRENTE - SEGMENTO * 2);
@@ -283,8 +304,8 @@ export class CorridaDoTreno {
         this.avisos.push({ texto: 'CORRIDA COMPLETA!', vida: 2.4, cor: COR.amareloClaro });
       }
     }
-    const antes = nivelPor(this.pegos - 1);
-    if (nivelPor(this.pegos) !== antes) this.avisos.push({ texto: `FASE ${nivelPor(this.pegos) + 1}!`, vida: 1.6, cor: COR.amareloClaro });
+    const antes = nivelPor(this.sacola - 1);
+    if (nivelPor(this.sacola) !== antes) this.avisos.push({ texto: `FASE ${nivelPor(this.sacola) + 1}!`, vida: 1.6, cor: COR.amareloClaro });
   }
 
   private bater(): void {
@@ -294,8 +315,11 @@ export class CorridaDoTreno {
       return;
     }
     const perde = Math.min(this.sacola, perdaNaBatida(this.batidas));
+    const faseAntes = nivelPor(this.sacola);
     this.batidas++;
     this.sacola -= perde;
+    const faseAgora = nivelPor(this.sacola);
+    if (faseAgora < faseAntes) this.avisos.push({ texto: `VOLTOU P/ FASE ${faseAgora + 1}`, vida: 1.6, cor: COR.vermelhoClaro });
     this.piscando = 1.8;
     this.avisos.push({ texto: `-${perde}`, vida: 1.2, cor: COR.vermelhoClaro });
     // Os presentes voam do trenó…
@@ -304,7 +328,7 @@ export class CorridaDoTreno {
     for (let i = 0; i < Math.min(perde, 24); i++) {
       const a = -Math.PI / 2 + (this.sortear() - 0.5) * 2.4;
       const v = 80 + this.sortear() * 90;
-      this.particulas.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 0.9, d: this.desenhos.bons[i % 3]!, cor: '' });
+      this.particulas.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 0.9, d: this.desenhos.bons[i % 4]!, cor: '' });
     }
     // …e metade cai espalhada na pista à frente (dá para pegar de volta).
     const volta = Math.floor(perde / 2);
@@ -340,6 +364,32 @@ export class CorridaDoTreno {
   }
 
   /* ------------------------------ desenho ------------------------------ */
+
+  private readonly reduzidas = new Map<Desenho, HTMLCanvasElement[]>();
+
+  /** O desenho para a largura `l`: ele mesmo (perto) ou a metade/quarto/oitavo suavizados (longe). */
+  private versao(d: Desenho, l: number): HTMLCanvasElement {
+    if (l >= d.width * 0.8) return d;
+    let lista = this.reduzidas.get(d);
+    if (lista === undefined) {
+      lista = [];
+      let atual: HTMLCanvasElement = d;
+      while (atual.width > 4) {
+        const menor = tela(Math.max(1, Math.round(atual.width / 2)), Math.max(1, Math.round(atual.height / 2)));
+        const x = menor.getContext('2d')!;
+        x.imageSmoothingEnabled = true;
+        x.imageSmoothingQuality = 'high';
+        x.drawImage(atual, 0, 0, menor.width, menor.height);
+        lista.push(menor);
+        atual = menor;
+      }
+      this.reduzidas.set(d, lista);
+    }
+    // A menor versão que ainda é maior que o tamanho pedido.
+    let escolhida: HTMLCanvasElement = d;
+    for (const v of lista) if (v.width >= l) escolhida = v;
+    return escolhida;
+  }
 
   private projetar(xMundo: number, yMundo: number, zMundo: number, camX: number, camY: number, camZ: number): Projetado {
     const dz = zMundo - camZ;
@@ -411,14 +461,21 @@ export class CorridaDoTreno {
         const topo = p1.y - a;
         if (topo >= clip) continue;
         const visivel = Math.min(a, clip - topo);
-        c.drawImage(coisa.desenho, 0, 0, coisa.desenho.width, (coisa.desenho.height * visivel) / a, Math.round(sx - l / 2), Math.round(topo), Math.round(l), Math.round(visivel));
+        // Longe (menor que o desenho): uma versão já reduzida com suavização, em vez
+        // de pular pixels (era o que deixava o fundo "picotado"). Perto: pixel nítido.
+        const d = this.versao(coisa.desenho, l);
+        c.imageSmoothingEnabled = d !== coisa.desenho;
+        c.imageSmoothingQuality = 'high';
+        c.drawImage(d, 0, 0, d.width, (d.height * visivel) / a, Math.round(sx - l / 2), Math.round(topo), Math.round(l), Math.round(visivel));
+        c.imageSmoothingEnabled = false;
       }
     }
 
     // O trenó do jogador (pisca depois de bater).
     if (this.mostrarTreno && this.acabou === null && (this.piscando === 0 || Math.floor(this.t * 12) % 2 === 0)) {
-      const l = Math.round(W * (W > H ? 0.15 : 0.27));
-      const a = Math.round((l * this.jogador.height) / this.jogador.width);
+      // No tamanho do desenho (1 pixel = 1 pixel): nítido, sem esticar.
+      const l = this.jogador.width;
+      const a = this.jogador.height;
       const balanco = Math.round(Math.sin(this.t * 14) * 0.8);
       const inclina = Math.round((FAIXAS[this.faixa]! - this.xJogador) * 10);
       c.fillStyle = 'rgba(40,40,90,0.35)';
@@ -471,10 +528,10 @@ export class CorridaDoTreno {
     c.drawImage(this.desenhos.bons[0]!, 6, 6);
     escrever(c, String(this.sacola), 24, 5, { tamanho: 16, cor: COR.branco, sombra: COR.roxo });
     escrever(c, `RECORDE ${this.recorde}`, 7, 25, { cor: COR.neveSombra });
-    const nivel = nivelPor(this.pegos);
+    const nivel = nivelPor(this.sacola);
     const anterior = nivel === 0 ? 0 : marco(nivel - 1);
     const proximo = marco(nivel);
-    const k = (this.pegos - anterior) / (proximo - anterior);
+    const k = (this.sacola - anterior) / (proximo - anterior);
     escrever(c, `FASE ${nivel + 1}`, W - 6, 6, { cor: COR.amareloClaro }, 'fim');
     c.fillStyle = COR.contorno;
     c.fillRect(W - 58, 17, 52, 6);
