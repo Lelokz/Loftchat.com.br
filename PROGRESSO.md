@@ -2,6 +2,32 @@
 
 Estado em 15/11/2026.
 
+## 0.18.0 (28/11/2026) — caça de bugs do PC
+
+O Léo achou ~15 bugs no programa do PC e pediu para eu achar TODOS sozinho.
+Ferramenta nova: `tests/caca-telas.spec.ts` (só com `CACA=1`; tamanhos em
+`CACA_TAMANHOS`) passa por todas as telas em janelas de vários tamanhos e
+anota o que fica cortado/fora da janela e os erros do console
+(test-results/caca-telas/achados.json + fotos).
+
+- Chamada no privado: desmutar/câmera/transmitir/sons davam "sem permissão"
+  (a permissão do cargo era conferida no grupo aberto na tela; nem existia
+  grupo). `possoNaChamada` em app.ts; chat da sala, reagir e transcrever
+  também só usam os cargos do grupo aberto. Teste em `ligacao.spec.ts`.
+- Jogos do perfil cheio NÃO salvavam: a regra estourava o teto de 1000 do
+  Firestore (medido: cada referência a um jogo custa caro). A regra agora só
+  confere o formato (chaves e tamanho das listas); quem LÊ limpa
+  (`lerJogo`; o carteiro em promocoes.ts). A seção mostra Salvando/✓ Salvo.
+  Teste: `jogos-cheio.spec.ts`.
+- Janela pequena: cartão de perfil, janelas (modal) e prévia rolam; abaixo de
+  1180 as Configurações tiram a prévia; abaixo de 960 o painel da direita abre
+  por cima do chat (`data-painel-estreito`, fecha clicando fora); editor de
+  cargo, Criar insígnia, mini-jogo do Natal, Reportar bug, abas de Amigos e do
+  painel arrumados; rodinha rola faixas de lado (`lib/rolagem-lateral.ts`).
+- Editar mensagem: o que foi digitado sumia quando chegava mensagem nova
+  (`rascunhoDaEdicao` em message-list.ts). Teste: `bugs-0180.spec.ts`.
+- Moedas viraram "Loft Coins" (`NOME_DA_MOEDA`).
+
 ## Do 0.14.5 ao 0.17.5 (28/11/2026) — publicado junto como 0.17.5
 
 O plano inteiro (Arquivo/Loft-desktop/Plano do Loft - 0.14.0 em diante). O Léo
