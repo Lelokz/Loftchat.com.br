@@ -76,6 +76,52 @@
 }
 
 /*
+ * 28/11 JANELA ESTREITA NO PC (fora da tela cheia). Até 1100 px as colunas
+ * ficam mais finas; até 960 px o painel da direita sai da grade (o chat
+ * ficava com ~150 px) e abre POR CIMA do chat pelo mesmo botão "Painel da
+ * direita" (`data-painel-estreito`, ver app.ts: não mexe na escolha salva).
+ */
+@media (min-width: 721px) and (max-width: 1100px) and (min-height: 501px),
+  (min-width: 721px) and (max-width: 1100px) and (pointer: fine) {
+  :root {
+    --channels-w: 220px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 960px) and (min-height: 501px),
+  (min-width: 721px) and (max-width: 960px) and (pointer: fine) {
+  .app,
+  :root[data-painel='escondido'] .app {
+    grid-template-columns: var(--channels-w) minmax(0, 1fr) 0;
+  }
+
+  .app > .members,
+  :root[data-painel='escondido'] .app > .members {
+    display: none;
+  }
+
+  :root[data-painel-estreito='aberto'] .app > .members {
+    display: grid;
+    position: fixed;
+    z-index: 30;
+    /* Abaixo do cabeçalho do chat: o botão de fechar e a caixa de mensagem ficam livres. */
+    top: calc(var(--topbar-h) + var(--header-h));
+    right: 0;
+    bottom: 96px;
+    width: min(280px, 80vw);
+    border-radius: 0 0 0 var(--radius-lg);
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-float);
+  }
+
+  .app.no-member-column .chat__header,
+  .app.no-member-column .friends__header,
+  .app.no-member-column .friends__tabs {
+    width: 100%;
+  }
+}
+
+/*
  * Coluna 3 — o chat, em coluna flex:
  *
  *   cabeçalho do canal    flex: none

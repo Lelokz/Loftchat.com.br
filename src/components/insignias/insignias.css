@@ -324,6 +324,18 @@
   flex-direction: column;
 }
 
+/* 28/11: janela baixa no PC — o aviso fica menor e só o mais novo aparece inteiro. */
+@media (min-width: 721px) and (max-height: 640px) {
+  .ins-avisos {
+    width: 320px;
+    zoom: 0.85;
+  }
+
+  .ins-avisos > .ins-aviso:nth-last-child(n + 2) {
+    display: none;
+  }
+}
+
 .ins-aviso {
   position: relative;
   overflow: hidden;

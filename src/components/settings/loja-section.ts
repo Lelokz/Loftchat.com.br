@@ -50,7 +50,7 @@ export function renderLojaSection(uid: string): SecaoDaLoja {
         el('b', { class: 'loja-saldo__n' }, [textoDeMoedas(moedas.saldo)]),
         el('small', {}, [
           moedas.ultimo === null
-            ? 'Ganhe moedas com insígnias novas, bugs confirmados e eventos.'
+            ? 'Ganhe Loft Coins com insígnias novas, bugs confirmados e eventos.'
             : `Último: ${moedas.ultimo.q > 0 ? '+' : ''}${moedas.ultimo.q} · ${moedas.ultimo.motivo}`,
         ]),
       ]),

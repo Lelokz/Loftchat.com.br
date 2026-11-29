@@ -36,6 +36,7 @@ import { ligarAndroid } from './lib/android';
 import { ligarFaixaDeAtualizacao } from './components/update-bar/update-bar';
 import { ligarAtualizacao } from './lib/atualizacao';
 import { ligarJanela } from './lib/janela';
+import { ligarRolagemLateral } from './lib/rolagem-lateral';
 import { authErrorMessage } from './lib/auth-errors';
 import { auth } from './lib/firebase';
 import { getInvite, isMemberOf, joinGroup, upsertUserProfile } from './lib/firestore';
@@ -534,6 +535,7 @@ ligarAndroid();
 // disponível / Atualizar" (lib/atualizacao.ts). No site não há o que atualizar.
 ligarAtualizacao();
 void ligarJanela();
+ligarRolagemLateral();
 ligarFaixaDeAtualizacao();
 
 onAuthStateChanged(auth, (user) => {

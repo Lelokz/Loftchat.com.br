@@ -551,6 +551,24 @@
 
 /* --- celular: lista de seções; tocar abre a seção em tela cheia ----------- */
 
+/*
+ * 28/11: janela do PC fora da tela cheia. Com 3 colunas (menu 280 + prévia
+ * 380) a do meio ficava com ~140 px em 800 de largura: o texto quebrava
+ * palavra por palavra e o formulário passava por baixo da prévia. Abaixo de
+ * 1180 px a prévia sai (o cartão de verdade abre por "Meu perfil") e o menu
+ * fica mais estreito.
+ */
+@media (min-width: 769px) and (max-width: 1180px) {
+  .settings,
+  .settings.settings--com-previa {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+
+  .settings--com-previa .settings__preview {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   .settings,
   .settings.settings--com-previa {

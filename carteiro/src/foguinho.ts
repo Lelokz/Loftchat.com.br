@@ -72,7 +72,7 @@ export async function rotaFoguinho(req: Request, env: Env): Promise<Response> {
   if (doc['ultimoDia'] !== ontem(ontem(hoje)) || dias < 3) return json({ erro: 'Só dá para reacender no dia seguinte a ele apagar.' }, 409);
   const mes = hoje.slice(0, 7);
   if (String(doc['reacesoEm'] ?? '').slice(0, 7) === mes) return json({ erro: 'Esse foguinho já foi reacendido este mês.' }, 409);
-  if (Number(moedas?.['saldo'] ?? 0) < PRECO_REACENDER) return json({ erro: `Precisa de ${PRECO_REACENDER} moedas.` }, 402);
+  if (Number(moedas?.['saldo'] ?? 0) < PRECO_REACENDER) return json({ erro: `Precisa de ${PRECO_REACENDER} Loft Coins.` }, 402);
   // Volta a valer como se ontem tivesse contado: hoje os dois precisam conversar.
   await gravarTudo(env, [
     escritaDeMoedas(uid, -PRECO_REACENDER, 'Reacendeu um foguinho'),

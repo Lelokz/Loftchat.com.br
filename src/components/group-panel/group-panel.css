@@ -17,7 +17,12 @@
   position: relative;
   /* 0.8.0: 4 abas (com a Mídia) — cada uma do tamanho do nome, para caber em 240px. */
   flex: 1 1 auto;
-  padding: 6px 6px;
+  /* 28/11: painel estreito (janela do PC menor): a aba encolhe em vez de sair da tela. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 4px;
   border-radius: 9px;
   color: var(--text-muted);
   font-size: 12.5px;

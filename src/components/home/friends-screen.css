@@ -29,7 +29,9 @@
   gap: var(--space-1);
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
+  /* 28/11: com a barra de rolagem escondida, rolar de lado ninguém via —
+     em janela estreita as abas descem para a linha de baixo. */
+  flex-wrap: wrap;
 }
 
 .friends__tab {

@@ -212,6 +212,8 @@ function sessionMember(user: User, username: string): Member {
 
 /** 0.17.5: os eventos do grupo aberto (fora do mountApp: a coluna de canais lê já no primeiro desenho). */
 let eventosDoGrupo: EventoDoGrupo[] = [];
+/** 28/11: janela estreita no PC — o painel da direita abre por cima do chat (layout.css). */
+const janelaEstreita = matchMedia('(min-width: 721px) and (max-width: 960px)');
 
 export function mountApp(
   user: User,
@@ -2951,13 +2953,41 @@ export function mountApp(
     atualizarBotaoDoPainel();
   }
 
+  // Painel por cima do chat (janela estreita): clicar fora ou Esc fecha.
+  const fecharPainelEstreito = (): void => {
+    if (document.documentElement.dataset['painelEstreito'] !== 'aberto') return;
+    delete document.documentElement.dataset['painelEstreito'];
+    atualizarBotaoDoPainel();
+  };
+  document.addEventListener('pointerdown', (ev) => {
+    const alvo = ev.target as Element | null;
+    if (alvo?.closest?.('.app > .members, .chat__panel-button, .person-popover, .context-menu, dialog') != null) return;
+    fecharPainelEstreito();
+  }, true);
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') fecharPainelEstreito();
+  });
+  janelaEstreita.addEventListener('change', () => {
+    delete document.documentElement.dataset['painelEstreito'];
+    atualizarBotaoDoPainel();
+  });
   function atualizarBotaoDoPainel(): void {
-    const visivel = document.documentElement.dataset['painel'] !== 'escondido';
+    const visivel = janelaEstreita.matches && getComputedStyle(document.documentElement).getPropertyValue('--layout').trim() !== 'mobile'
+      ? document.documentElement.dataset['painelEstreito'] === 'aberto'
+      : document.documentElement.dataset['painel'] !== 'escondido';
     for (const b of document.querySelectorAll('.chat__panel-button')) b.setAttribute('aria-pressed', String(visivel));
   }
 
   /** O botão do cabeçalho (computador): mostra/esconde o painel na hora e guarda na conta. */
   function alternarPainel(): void {
+    // Janela estreita: só abre/fecha por cima do chat (a escolha salva fica).
+    if (janelaEstreita.matches && getComputedStyle(document.documentElement).getPropertyValue('--layout').trim() !== 'mobile') {
+      const raiz = document.documentElement;
+      if (raiz.dataset['painelEstreito'] === 'aberto') delete raiz.dataset['painelEstreito'];
+      else raiz.dataset['painelEstreito'] = 'aberto';
+      atualizarBotaoDoPainel();
+      return;
+    }
     const a = accountAppearance();
     a.panelHidden = !a.panelHidden;
     setAccountAppearance(a);

@@ -65,12 +65,12 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   await page.getByRole('button', { name: 'Configurações', exact: true }).first().click();
   const tela = page.getByRole('dialog', { name: 'Configurações' });
   await tela.getByRole('button', { name: 'Loja', exact: true }).click();
-  await expect(tela.locator('.loja-saldo')).toContainText('500 moedas');
+  await expect(tela.locator('.loja-saldo')).toContainText('500 Loft Coins');
 
   // Comprar e usar a moldura Neon roxo (60).
   const neon = tela.locator('.loja-item[data-item="aro-neon"]');
   await neon.getByRole('button', { name: /Comprar Neon roxo/ }).click();
-  await expect(tela.locator('.loja-saldo')).toContainText('440 moedas');
+  await expect(tela.locator('.loja-saldo')).toContainText('440 Loft Coins');
   await neon.getByRole('button', { name: 'Usar' }).click();
   await expect(neon.getByRole('button', { name: 'Usando' })).toBeVisible();
   await expect(tela.locator('.loja-previa .cos-moldura--aro-neon')).toBeVisible();
@@ -83,7 +83,7 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   await tela.getByRole('tab', { name: 'Adesivos' }).click();
   const coroa = tela.locator('.loja-item[data-item="ad-coroa"]');
   await coroa.getByRole('button', { name: /Comprar Coroa/ }).click();
-  await expect(tela.locator('.loja-saldo')).toContainText('280 moedas');
+  await expect(tela.locator('.loja-saldo')).toContainText('280 Loft Coins');
   await coroa.getByRole('button', { name: 'Usar' }).click();
   await expect(tela.locator('.loja-previa .cos-adesivo')).toHaveText('👑');
   await page.screenshot({ path: `${PASTA}/1-loja.png` });
@@ -95,7 +95,7 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   await comoDono(`insignias/${ana.uid}`, { tem: { bug1: agora }, n: { historico: 1, bugs: 1 } });
   await joaninha.getByRole('button', { name: 'Pegar' }).click();
   await expect(joaninha.getByRole('button', { name: 'Usar' })).toBeVisible();
-  await expect(tela.locator('.loja-saldo')).toContainText('280 moedas');
+  await expect(tela.locator('.loja-saldo')).toContainText('280 Loft Coins');
   await page.keyboard.press('Escape');
 
   // O cartão (Meu perfil) mostra a moldura e o adesivo.

@@ -168,12 +168,21 @@ test('caça de telas cortadas', async ({ browser }) => {
   };
   await abrirGrupo();
   for (let i = 0; i < 6; i++) await sendMessageThroughUi(page, `mensagem número ${i} ${'com bastante texto '.repeat(i)}`);
+  await pb.reload();
+  await pb.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await sendMessageThroughUi(pb, 'oi do Beto');
 
   for (const [w, h] of TAMANHOS) {
     await page.setViewportSize({ width: w, height: h });
     await fecharTudo(page);
     await tentar(page, 'grupo-chat', async () => {
       await abrirGrupo();
+    });
+    await tentar(page, 'painel-direita', async () => {
+      await page.getByRole('button', { name: 'Painel da direita' }).first().click();
+    });
+    await tentar(page, 'painel-direita-de-novo', async () => {
+      await page.getByRole('button', { name: 'Painel da direita' }).first().click();
     });
     await tentar(page, 'meu-cartao', async () => {
       await page.getByRole('button', { name: 'Meu perfil' }).first().click();
@@ -191,13 +200,13 @@ test('caça de telas cortadas', async ({ browser }) => {
     await fecharTudo(page);
     await tentar(page, 'cartao-membro', async () => {
       const m = page.locator('.member', { hasText: 'Beto' });
-      if ((await m.count()) === 0) await page.getByRole('button', { name: /Painel da direita|Membros/ }).first().click();
+      if (!(await m.first().isVisible())) await page.getByRole('button', { name: /Painel da direita|Membros/ }).first().click();
       await page.locator('.member', { hasText: 'Beto' }).first().click();
       await page.locator('.person-popover').waitFor();
     });
     await fecharTudo(page);
     await tentar(page, 'cartao-pela-mensagem', async () => {
-      await page.locator('.message__author').first().click();
+      await page.locator('.message', { hasText: 'oi do Beto' }).locator('.message__author').click();
       await page.locator('.person-popover').waitFor();
     });
     await fecharTudo(page);

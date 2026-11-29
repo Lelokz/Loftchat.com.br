@@ -34,7 +34,7 @@ export async function avisarAniversarios(env: Env): Promise<number> {
       mensagem: `aniversario-${a.id}-${ano}`,
       de: 'Loftchat',
       onde: 'Aniversário',
-      texto: `🎂 Feliz aniversário, ${nome}! O Loft te deu ${PRESENTE_DE_ANIVERSARIO} moedas de presente.`,
+      texto: `🎂 Feliz aniversário, ${nome}! O Loft te deu ${PRESENTE_DE_ANIVERSARIO} Loft Coins de presente.`,
       conversa: '',
       abrir: '',
     }).catch(() => undefined);

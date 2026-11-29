@@ -54,7 +54,7 @@ export function moedasIniciais(uid: string, temAntes: Iterable<string>, docDeMoe
     const ins = POR_ID.get(id);
     if (ins !== undefined) total += MOEDAS_POR_RARIDADE[ins.raridade];
   }
-  return escritaDeMoedas(uid, total, 'Moedas das insígnias que você já tinha', { inicial: true });
+  return escritaDeMoedas(uid, total, 'Loft Coins das insígnias que você já tinha', { inicial: true });
 }
 
 /** Lê um documento com a hora da última mudança (para comprar sem gastar duas vezes). */
@@ -88,7 +88,7 @@ async function comprar(env: Env, uid: string, item: string): Promise<Response> {
     return json({ ok: true, saldo });
   }
   const preco = c.como.preco;
-  if (saldo < preco) return json({ erro: `Faltam ${preco - saldo} moedas.` }, 402);
+  if (saldo < preco) return json({ erro: `Faltam ${preco - saldo} Loft Coins.` }, 402);
   // A compra só passa se o saldo não mudou desde a leitura (dois cliques = uma compra).
   const pagar: Escrita = { ...escritaDeMoedas(uid, -preco, `Comprou: ${c.nome}`), ...(moedas.hora === null ? {} : { precondicao: moedas.hora }) };
   const ok = await gravarTudo(env, [pagar, ganhar]);

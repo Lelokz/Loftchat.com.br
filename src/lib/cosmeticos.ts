@@ -35,7 +35,7 @@ export interface Cosmetico {
 }
 
 /** O nome das moedas (o Léo ainda vai escolher um nome próprio). */
-export const NOME_DA_MOEDA = { um: 'moeda', varios: 'moedas', simbolo: '🪙' };
+export const NOME_DA_MOEDA = { um: 'Loft Coin', varios: 'Loft Coins', simbolo: '🪙' };
 
 export function textoDeMoedas(n: number): string {
   return `${n.toLocaleString('pt-BR')} ${n === 1 ? NOME_DA_MOEDA.um : NOME_DA_MOEDA.varios}`;
