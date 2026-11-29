@@ -371,6 +371,9 @@ export interface Attachment {
   capaUrl?: string;
   /** 0.5.5: mensagem de voz — as ondas (48 valores de 0 a 100) para o balão desenhar sem baixar o áudio. */
   ondas?: number[];
+  /** 0.19.0: figurinha de vídeo — tem som (o 🔊) e o formato do recorte (círculo…). */
+  comSom?: boolean;
+  forma?: 'quadrado' | 'retangulo' | 'circulo' | 'original';
 }
 
 /**

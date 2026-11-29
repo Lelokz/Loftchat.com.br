@@ -1,4 +1,4 @@
-/* Figurinhas (0.5.0): a aba do painel e o criador. */
+/* Figurinhas (0.5.0): a aba do painel. O criador (0.19.0) mora em criador.css. */
 
 .figurinhas__grade {
   display: grid;
@@ -80,100 +80,37 @@
   font-size: 12.5px;
 }
 
-/* --- criador ------------------------------------------------------------- */
-
-.criador {
-  display: grid;
-  gap: 12px;
-}
-
-.criador__formas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.criador__forma {
-  padding: 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.criador__forma[aria-pressed='true'] {
-  border-color: var(--accent);
-  background-color: var(--accent-soft);
-  color: var(--text-primary);
-}
-
-.criador__meio {
-  display: grid;
-  grid-template-columns: 1fr 120px;
-  gap: 12px;
-  align-items: center;
-}
-
-.criador__palco {
-  display: block;
-  width: 100%;
-  aspect-ratio: 520 / 340;
-  border-radius: 12px;
-  background: repeating-conic-gradient(#2a2050 0% 25%, #1f1840 0% 50%) 0 0 / 20px 20px;
-  cursor: grab;
-  touch-action: none;
-}
-
-.criador__lado {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-}
-
-.criador__rotulo {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.criador__previa {
-  width: 110px;
-  height: 110px;
-}
-
-.criador__zoom-linha {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-secondary);
-}
-
-.criador__zoom {
-  flex: 1;
-  accent-color: var(--accent);
-}
-
-.criador__erro {
-  color: var(--danger);
-  font-size: 13px;
-}
-
-@media (max-width: 720px) {
-  .criador__meio {
-    grid-template-columns: 1fr;
-  }
-
-  .criador__lado {
-    grid-auto-flow: column;
-    justify-content: start;
-  }
-
-  .criador__previa {
-    width: 80px;
-    height: 80px;
-  }
-}
-
 .painel__lista--figurinhas {
   padding: 10px 12px;
+}
+
+/* 0.19.0: a coluna (busca em cima, lista embaixo) e a figurinha de vídeo no quadradinho. */
+.figurinhas__coluna {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.figurinhas__busca {
+  padding: 10px 12px 0;
+}
+
+.figurinhas__procurar {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--vidro-claro, var(--surface-raised));
+  border: 1px solid var(--vidro-traco, var(--border));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+}
+
+.figurinhas__item .figurinha.figurinha--painel {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
 }

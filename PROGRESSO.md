@@ -2,6 +2,37 @@
 
 Estado em 15/11/2026.
 
+## 0.19.0 (29/11/2026) — figurinhas novas (vídeo e áudio)
+
+Plano e maquete aprovados (Arquivo/Loft-desktop/maquete-figurinhas; roteiro
+scripts-de-teste/zz-maquete-figurinhas.spec.ts). O Léo não gostava do criador
+antigo: foi refeito do zero.
+
+- `components/figurinhas/criador.ts` (+ criador.css): `<dialog class="cfz">`,
+  tipos Imagem / Vídeo / Com áudio; origem (arquivo, câmera até 30 s, colar,
+  arrastar; "Transformar em figurinha" no menu da mensagem → `criarFigurinhaDe`);
+  palco (arrastar/zoom como antes), formato, texto (fonte Anton embutida,
+  OFL), borda (sem/branca/roxa/laranja/verde), nome, prévia no chat. Vídeo:
+  faixa com a janela de 30 s (`role=slider`, setas andam 1 s), 6 capas.
+- `lib/figurinha-video.ts`: o trecho vira webm NO APARELHO (canvas
+  captureStream + MediaRecorder; som por AudioContext sem ir pro alto-falante;
+  `destravar` no MESMO clique por causa do autoplay do celular). Qualidade
+  pela duração, teto 5 MB. Vídeo do MediaRecorder sem duração → `duracaoDe`.
+  O vídeo não tem transparência: o recorte (círculo/cantos) é feito por CSS
+  no `<video>` (`forma` no anexo); a capa é webp com transparência.
+- `components/figurinhas/figurinha.ts`: no chat e no painel. PC: toca sem som
+  com o mouse em cima; 🔊 (canto sup. esquerdo) recomeça COM som, 3 voltas,
+  volume = `volumeDosSons()`, uma por vez. Celular: vídeo em loop quando
+  aparece (IntersectionObserver), com áudio espera o 🔊. Elemento guardado
+  por mensagem (`montadas`) para o redesenho da lista não cortar o som.
+- Anexo da figurinha de vídeo: `mimeType video/webm`, `capaUrl`, `durationMs`,
+  `comSom`, `forma`. Favoritas guardam `tipo/capa/duracaoMs/forma/nome`
+  (`limparFigurinha`). Busca no painel (`procurarFigurinhas`).
+- Carteiro: tipo `figurinha-video` (5 MB, webm/mp4, nunca some, 300 por pessoa
+  contando o prefixo no R2).
+- Teste: `figurinhas.spec.ts` (4 testes; vídeo de 40 s com som em
+  tests/arquivos-de-teste/video-com-som-40s.webm).
+
 ## 0.18.5 (29/11/2026) — enquetes
 
 Maquete aprovada ("ficou bom", foto no WhatsApp; roteiro em

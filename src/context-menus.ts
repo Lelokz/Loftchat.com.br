@@ -38,7 +38,8 @@ import type { Group } from './types/models';
 function ctxDoMenu(state: AppState, group: Group | null): ContextoDePermissao {
   return { group, members: state.members, cargos: state.cargos, channels: state.channels };
 }
-import { desfavoritar, ehFavorita, favoritar } from './lib/figurinhas';
+import { desfavoritar, ehFavorita, favoritar, limparFigurinha } from './lib/figurinhas';
+import { criarFigurinhaDe } from './components/figurinhas/criador';
 import type { AppState } from './state/store';
 import type { MemberId } from './types/models';
 
@@ -192,22 +193,31 @@ function textFieldItems(field: TextField): MenuItem[] {
 
 /** Mensagem com figurinha (0.5.0): favoritar ou tirar das favoritas. */
 function itensDaFigurinha(target: HTMLElement): MenuItem[] {
-  const img = target.querySelector<HTMLImageElement>('img.figurinha');
-  if (img === null) return [];
-  const url = img.getAttribute('src') ?? '';
-  if (ehFavorita(url)) {
-    return [{ label: 'Tirar das favoritas', onSelect: () => void desfavoritar(url) }];
+  // 0.19.0: os dados da figurinha (imagem, vídeo ou com áudio) vêm no data-figurinha.
+  const no = target.querySelector<HTMLElement>('[data-figurinha]');
+  const f = no === null ? null : limparFigurinha(JSON.parse(no.dataset['figurinha'] ?? 'null'));
+  if (f === null) return itensDeTransformar(target);
+  if (ehFavorita(f.url)) {
+    return [{ label: 'Tirar das favoritas', onSelect: () => void desfavoritar(f.url) }];
   }
   return [
     {
       label: 'Favoritar figurinha',
       onSelect: () => {
-        void favoritar({ url, largura: img.naturalWidth || 512, altura: img.naturalHeight || 512 }).then(() =>
-          showToast('Figurinha nas favoritas.'),
-        );
+        const { nome: _nome, ...semNome } = f;
+        void favoritar(semNome).then(() => showToast('Figurinha nas favoritas.'));
       },
     },
   ];
+}
+
+/** 0.19.0: foto, GIF ou vídeo do chat → "Transformar em figurinha" (abre o criador). */
+function itensDeTransformar(target: HTMLElement): MenuItem[] {
+  const midia = target.querySelector<HTMLElement>('figure.midia[data-url]');
+  const url = midia?.dataset['url'] ?? '';
+  const mime = midia?.dataset['mime'] ?? '';
+  if (url === '' || !/^(image|video)\//.test(mime)) return [];
+  return [{ label: 'Transformar em figurinha', onSelect: () => void criarFigurinhaDe(url, mime) }];
 }
 
 function messageItems(

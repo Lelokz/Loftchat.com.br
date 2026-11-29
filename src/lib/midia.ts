@@ -20,7 +20,7 @@ export const MAX_VIDEO = 50 * MB;
 export const MAX_ARQUIVO = 50 * MB;
 const LADO_MAXIMO = 2048;
 
-export type TipoDoArquivo = 'imagem' | 'gif' | 'video' | 'figurinha' | 'capa' | 'audio' | 'unica' | 'arquivo' | 'reporte';
+export type TipoDoArquivo = 'imagem' | 'gif' | 'video' | 'figurinha' | 'figurinha-video' | 'capa' | 'audio' | 'unica' | 'arquivo' | 'reporte';
 
 export interface Preparado {
   kind: Extract<MessageKind, 'image' | 'gif' | 'video'>;
@@ -180,6 +180,11 @@ export async function subirArquivo(
         503: 'O envio de arquivos ainda não foi ligado.',
         507: 'O espaço de arquivos do Loftchat encheu. Tente de novo amanhã.',
       };
+      // 0.19.0: o limite de figurinhas de vídeo vem com a frase pronta do carteiro.
+      if (pedido.status === 429 && typeof resposta.erro === 'string' && resposta.erro.startsWith('Você já tem')) {
+        falhou(new Error(resposta.erro));
+        return;
+      }
       falhou(new Error(motivos[pedido.status] ?? 'Não deu para mandar o arquivo. Tente de novo.'));
     };
     pedido.send(corpo);

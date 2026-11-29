@@ -2,7 +2,7 @@
  * ARQUIVOS (0.5.0): imagem, GIF, vídeo e figurinha, guardados no R2 da
  * Cloudflare (grátis até 10 GB guardados; baixar é sempre grátis).
  *
- * POST /arquivo?tipo=imagem|gif|video|capa|figurinha|audio|arquivo[&nome=]   (com login; o corpo é o arquivo)
+ * POST /arquivo?tipo=imagem|gif|video|capa|figurinha|figurinha-video|audio|arquivo[&nome=]   (com login; o corpo é o arquivo)
  * GET  /arquivo/<chave>                                 (público, com suporte a pedaço — vídeo avança)
  *      (menos `unica/`: visualização única só sai por POST /unica/abrir, ver unica.ts)
  *
@@ -44,6 +44,8 @@ export const TIPOS: Record<string, { maximo: number; aceita: RegExp }> = {
   video: { maximo: 50 * MB, aceita: /^video\/(mp4|webm|quicktime|3gpp|x-matroska)$/ },
   capa: { maximo: 1 * MB, aceita: /^image\/(webp|jpeg)$/ },
   figurinha: { maximo: 1 * MB, aceita: /^image\/(webp|png|gif)$/ },
+  // 0.19.0: figurinha de vídeo / com áudio (feita no aparelho: até 30 s, 512 px). Nunca some.
+  'figurinha-video': { maximo: 5 * MB, aceita: /^video\/(webm|mp4)$/ },
   // Mensagem de voz (0.5.5): até 5 minutos em Opus dá ~2 MB; 5 MB sobra.
   audio: { maximo: 5 * MB, aceita: /^audio\/(webm|ogg|mp4|aac|mpeg)$/ },
   // Arquivo qualquer (0.11.0): PDF, ZIP, documento, programa… Sai SEMPRE como download.
@@ -62,6 +64,7 @@ const LIMITE_GUARDADO = 9.5 * GB;
 const PRAZO_CURTO_A_PARTIR = 8 * GB;
 const DIA = 24 * 60 * 60 * 1000;
 const ENVIOS_POR_HORA = 120;
+const MAX_FIGURINHAS_VIDEO = 300;
 
 const USO = 'sistema/uso.json';
 
@@ -121,6 +124,13 @@ export async function receberArquivo(req: Request, balde: Balde, uid: string): P
   if (!Number.isFinite(tamanho) || tamanho <= 0) return json({ erro: 'sem tamanho' }, 411);
   if (tamanho > regra.maximo) return json({ erro: 'arquivo grande demais', maximo: regra.maximo }, 413);
   if (passouDoLimite(uid)) return json({ erro: 'muitos envios, espere um pouco' }, 429);
+  // 0.19.0: figurinha de vídeo nunca some — no máximo 300 por pessoa (cabe no grátis).
+  if (tipo === 'figurinha-video') {
+    const minhas = await balde.list({ prefix: `figurinha-video/${uid}/`, limit: MAX_FIGURINHAS_VIDEO });
+    if (minhas.objects.length >= MAX_FIGURINHAS_VIDEO) {
+      return json({ erro: `Você já tem ${MAX_FIGURINHAS_VIDEO} figurinhas de vídeo (o máximo).` }, 429);
+    }
+  }
   const uso = await lerUso(balde);
   if (uso.total + tamanho > LIMITE_GUARDADO) return json({ erro: 'espaço cheio' }, 507);
   if (req.body === null) return json({ erro: 'sem arquivo' }, 400);
@@ -135,7 +145,7 @@ export async function receberArquivo(req: Request, balde: Balde, uid: string): P
   if (salvo === null) return json({ erro: 'não salvou' }, 500);
   // Conta o que entrou, até a próxima limpeza recontar tudo.
   if (usoGuardado !== null) usoGuardado.uso.total += tamanho;
-  return json({ chave, url: `${url.origin}/arquivo/${chave}`, tamanho: salvo.size, prazoDias: tipo === 'figurinha' ? 0 : tipo === 'unica' ? PRAZO_DA_UNICA_DIAS : uso.prazoDias });
+  return json({ chave, url: `${url.origin}/arquivo/${chave}`, tamanho: salvo.size, prazoDias: tipo === 'figurinha' || tipo === 'figurinha-video' ? 0 : tipo === 'unica' ? PRAZO_DA_UNICA_DIAS : uso.prazoDias });
 }
 
 /** Entrega um arquivo. Aceita pedaço (Range), que é o que deixa o vídeo avançar. */
@@ -185,7 +195,7 @@ export async function limpar(balde: Balde, agora = Date.now()): Promise<Uso & { 
   const prazoDias = somados > PRAZO_CURTO_A_PARTIR ? 30 : 60;
   const vencidos = todos.filter(
     (o) =>
-      !o.key.startsWith('figurinha/') &&
+      !o.key.startsWith('figurinha/') && !o.key.startsWith('figurinha-video/') &&
       agora - new Date(o.uploaded).getTime() > (o.key.startsWith('unica/') ? PRAZO_DA_UNICA_DIAS : prazoDias) * DIA,
   );
   for (let i = 0; i < vencidos.length; i += 1000) {

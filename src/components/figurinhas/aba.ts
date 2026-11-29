@@ -1,9 +1,10 @@
 import './figurinhas.css';
 
 import { el } from '../../lib/dom';
-import { desfavoritar, favoritas, ouvirFigurinhas, recentes } from '../../lib/figurinhas';
+import { desfavoritar, favoritas, ouvirFigurinhas, procurarFigurinhas, recentes } from '../../lib/figurinhas';
 import type { Figurinha } from '../../lib/figurinhas';
 import { escolherECriarFigurinha } from './criador';
+import { renderFigurinha } from './figurinha';
 
 /**
  * A ABA FIGURINHAS do painel (0.5.0): RECENTES em cima (as 10 últimas) e
@@ -14,6 +15,13 @@ export function montarAbaFigurinhas(onde: HTMLElement, aoEnviar: (f: Figurinha) 
   let editando = false;
   const trilho = el('nav', { class: 'painel__trilho', 'aria-label': 'Seções' });
   const lista = el('div', { class: 'painel__lista painel__lista--figurinhas scroll-area' });
+  const busca = el('input', {
+    class: 'figurinhas__procurar',
+    type: 'search',
+    placeholder: '🔍 Procurar figurinha pelo nome',
+    'aria-label': 'Procurar figurinha pelo nome',
+  }) as HTMLInputElement;
+  busca.addEventListener('input', () => desenhar());
 
   const irPara = (id: string): void => {
     lista.querySelector(`[data-secao="${id}"]`)?.scrollIntoView({ block: 'start' });
@@ -31,9 +39,12 @@ export function montarAbaFigurinhas(onde: HTMLElement, aoEnviar: (f: Figurinha) 
   );
 
   function quadrinho(f: Figurinha, podeTirar: boolean): HTMLElement {
-    const botao = el('button', { class: 'figurinhas__item', type: 'button', title: 'Mandar figurinha', 'data-figurinha': f.url }, [
-      el('img', { src: f.url, alt: 'Figurinha', loading: 'lazy' }),
-    ]);
+    // 0.19.0: a de vídeo mostra a capa (e toca sem som com o mouse em cima) e a marquinha ▶/🔊.
+    const botao = el(
+      'button',
+      { class: 'figurinhas__item', type: 'button', title: f.nome ?? 'Mandar figurinha', 'data-figurinha': f.url },
+      [f.tipo === undefined ? el('img', { src: f.url, alt: f.nome ?? 'Figurinha', loading: 'lazy' }) : renderFigurinha(f, { noPainel: true })],
+    );
     botao.addEventListener('click', () => aoEnviar(f));
     if (!podeTirar || !editando) return botao;
     const tirar = el('button', { class: 'figurinhas__tirar', type: 'button', title: 'Tirar das favoritas', 'aria-label': 'Tirar das favoritas' }, ['✕']);
@@ -55,6 +66,19 @@ export function montarAbaFigurinhas(onde: HTMLElement, aoEnviar: (f: Figurinha) 
     });
     const rec = recentes();
     const fav = favoritas();
+    // 0.19.0: procurando pelo nome, as duas listas viram uma só.
+    if (busca.value.trim() !== '') {
+      const achadas = procurarFigurinhas([...rec, ...fav.filter((f) => !rec.some((r) => r.url === f.url))], busca.value);
+      lista.replaceChildren(
+        el('section', { class: 'painel__secao', 'data-secao': 'busca' }, [
+          el('h3', { class: 'painel__titulo' }, ['Achadas']),
+          achadas.length === 0
+            ? el('p', { class: 'figurinhas__vazio' }, ['Nenhuma figurinha com esse nome. O nome se dá no criador.'])
+            : el('div', { class: 'figurinhas__grade' }, achadas.map((f) => quadrinho(f, false))),
+        ]),
+      );
+      return;
+    }
     lista.replaceChildren(
       el('section', { class: 'painel__secao', 'data-secao': 'recentes' }, [
         el('h3', { class: 'painel__titulo' }, ['Recentes']),
@@ -69,7 +93,7 @@ export function montarAbaFigurinhas(onde: HTMLElement, aoEnviar: (f: Figurinha) 
     );
   }
 
-  onde.replaceChildren(trilho, lista);
+  onde.replaceChildren(trilho, el('div', { class: 'figurinhas__coluna' }, [el('div', { class: 'figurinhas__busca' }, [busca]), lista]));
   desenhar();
   irPara('recentes');
   const parar = ouvirFigurinhas(() => {

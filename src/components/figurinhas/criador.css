@@ -1,0 +1,856 @@
+/* CRIAR FIGURINHA — o criador novo (0.19.0). Janela grande no PC, tela cheia no celular. */
+
+.cfz {
+  width: min(1120px, calc(100vw - 32px));
+  height: min(760px, calc(100vh - 32px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border-radius: 18px;
+  border: 1px solid var(--vidro-traco, var(--border));
+  background: var(--surface-chat);
+  color: var(--text-primary);
+  box-shadow: 0 30px 90px rgb(0 0 0 / 60%);
+  overflow: hidden;
+}
+
+.cfz[open] {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.cfz::backdrop {
+  background: rgb(5 3 12 / 62%);
+  backdrop-filter: blur(6px);
+}
+
+.cfz.is-soltando {
+  outline: 3px dashed var(--accent);
+  outline-offset: -10px;
+}
+
+.cfz__topo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--vidro-traco, var(--border));
+}
+
+.cfz__topo h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.cfz__tipos {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: var(--vidro-claro, var(--surface-raised));
+  border: 1px solid var(--vidro-traco, var(--border));
+}
+
+.cfz__tipo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.cfz__tipo[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-on);
+}
+
+.cfz__x {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--vidro-traco, var(--border));
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.cfz__corpo {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+}
+
+/* --- de onde vem --------------------------------------------------------- */
+
+.cfz__inicio {
+  grid-row: 1 / -1;
+  align-self: center;
+  justify-self: center;
+  width: min(820px, 100%);
+  padding: 24px;
+  box-sizing: border-box;
+  text-align: center;
+  overflow: auto;
+}
+
+.cfz__inicio h3 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.cfz__inicio > p {
+  margin: 0 0 22px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.cfz__origens {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.cfz__origem {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 22px 14px;
+  border-radius: 16px;
+  background: var(--vidro-claro, var(--surface-raised));
+  border: 1px solid var(--vidro-traco, var(--border));
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.cfz__origem:hover,
+.cfz__origem:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 10px 30px rgb(123 63 228 / 25%);
+}
+
+.cfz__origem-icone {
+  font-size: 32px;
+}
+
+.cfz__origem b {
+  font-size: 15px;
+}
+
+.cfz__origem small {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.cfz__soltar {
+  margin-top: 20px;
+  padding: 18px;
+  border: 2px dashed var(--vidro-traco, var(--border));
+  border-radius: 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.cfz__aviso {
+  min-height: 1.4em;
+  margin: 14px 0 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+/* --- câmera -------------------------------------------------------------- */
+
+.cfz__camera {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 12px;
+  padding: 16px;
+  min-height: 0;
+}
+
+.cfz__camera-video {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  border-radius: 14px;
+  background: #000;
+  transform: scaleX(-1);
+}
+
+.cfz__camera-acoes {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* --- editor -------------------------------------------------------------- */
+
+.cfz__meio {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 250px 1fr 250px;
+}
+
+.cfz__lado,
+.cfz__direita {
+  padding: 16px;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+.cfz__lado {
+  border-right: 1px solid var(--vidro-traco, var(--border));
+}
+
+.cfz__direita {
+  border-left: 1px solid var(--vidro-traco, var(--border));
+  gap: 10px;
+}
+
+.cfz__secao h4,
+.cfz__direita h4 {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cfz__formas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.cfz__forma {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--vidro-traco, var(--border));
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cfz__forma i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+
+.cfz__forma--retangulo i {
+  width: 18px;
+}
+
+.cfz__forma--circulo i {
+  border-radius: 50%;
+}
+
+.cfz__forma--original i {
+  border-radius: 0;
+}
+
+.cfz__forma[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.cfz__campo {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 6px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--vidro-claro, var(--surface-raised));
+  border: 1px solid var(--vidro-traco, var(--border));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.cfz__cores {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cfz__cor {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--vidro-traco, var(--border));
+  cursor: pointer;
+}
+
+.cfz__cor--sem {
+  background: repeating-linear-gradient(45deg, #2a2050 0 4px, #140f26 4px 8px);
+}
+
+.cfz__cor[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cfz__quadro {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  padding: 12px;
+  background-color: #1a1430;
+  background-image: linear-gradient(45deg, #241c40 25%, transparent 25%), linear-gradient(-45deg, #241c40 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #241c40 75%), linear-gradient(-45deg, transparent 75%, #241c40 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+}
+
+.cfz__palco {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: 100%;
+  object-fit: contain;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+
+.cfz__zoom-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 45%);
+  color: #fff;
+}
+
+.cfz__zoom {
+  width: 150px;
+  accent-color: var(--accent);
+}
+
+.cfz__dica {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.cfz__precisa {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: rgb(10 6 20 / 82%);
+  text-align: center;
+}
+
+.cfz__precisa p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cfz__chat {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface-chat);
+  border: 1px solid var(--vidro-traco, var(--border));
+}
+
+.cfz__chat-linha {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.cfz__chat-av {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-on);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.cfz__chat-nome {
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.cfz__chat-nome small {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.cfz__chat-fig {
+  position: relative;
+  width: 150px;
+  height: 150px;
+}
+
+.cfz__previa {
+  width: 150px;
+  height: 150px;
+}
+
+.cfz__previa-som {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  background: rgb(0 0 0 / 60%);
+  border: 1px solid rgb(255 255 255 / 30%);
+}
+
+.cfz__previa-som[hidden] {
+  display: none;
+}
+
+.cfz__nota {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.cfz__ferramentas {
+  display: none;
+}
+
+.cfz__baixo {
+  display: grid;
+  gap: 10px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--vidro-traco, var(--border));
+}
+
+.cfz__trecho-topo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.cfz__trecho-topo b {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.cfz__trecho-inteiro {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cfz__faixa {
+  position: relative;
+  height: 58px;
+  margin-top: 14px;
+  border-radius: 12px;
+  background: #0b0816;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.cfz__faixa:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.cfz__quadros {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.cfz__quadro-faixa {
+  flex: 1;
+  min-width: 0;
+  filter: saturate(0.75) brightness(0.55);
+}
+
+.cfz__quadro-faixa canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cfz__janela {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 14px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 3px solid #fff;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 50%);
+  backdrop-filter: brightness(1.8) saturate(1.4);
+  cursor: grab;
+}
+
+.cfz__janela::after {
+  content: attr(data-segundos);
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  transform: translate(-50%, -100%);
+  padding: 2px 8px;
+  border-radius: 6px 6px 0 0;
+  background: #fff;
+  color: #120d22;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cfz__janela[hidden] {
+  display: none;
+}
+
+.cfz__cabeca {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1px;
+  border-radius: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  pointer-events: none;
+}
+
+.cfz__acoes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cfz__capa-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cfz__capas-titulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.cfz__capas {
+  display: flex;
+  gap: 8px;
+}
+
+.cfz__capa {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.cfz__capa canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cfz__capa[aria-pressed='true'] {
+  opacity: 1;
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cfz__vazio {
+  flex: 1;
+}
+
+.cfz__botoes {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cfz__progresso {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.cfz__progresso[hidden] {
+  display: none;
+}
+
+.cfz__botao {
+  padding: 10px 18px;
+  border-radius: 11px;
+  border: 1px solid var(--vidro-traco, var(--border));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cfz__botao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cfz__botao--forte {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-on);
+}
+
+.cfz__botao--leve {
+  color: var(--text-secondary);
+}
+
+.cfz__erro {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.cfz__erro[hidden] {
+  display: none;
+}
+
+/* Janela média (PC fora da tela cheia): a prévia do chat sai. */
+@media (min-width: 721px) and (max-width: 980px) {
+  .cfz__meio {
+    grid-template-columns: 220px 1fr;
+  }
+
+  .cfz__direita {
+    display: none;
+  }
+
+  .cfz__origens {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Janela baixa: menos espaço em volta. */
+@media (min-width: 721px) and (max-height: 640px) {
+  .cfz__faixa {
+    height: 42px;
+  }
+
+  .cfz__dica {
+    display: none;
+  }
+}
+
+/* --- celular: tela cheia, uma ferramenta por vez --------------------------- */
+@media (max-width: 720px) {
+  .cfz {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+
+  .cfz__topo {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .cfz__topo h2 {
+    flex: 1;
+  }
+
+  .cfz__tipos {
+    order: 3;
+    width: 100%;
+    margin: 0;
+  }
+
+  .cfz__tipo {
+    flex: 1;
+    justify-content: center;
+    padding: 9px 4px;
+    font-size: 12.5px;
+  }
+
+  .cfz__origens {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .cfz__origem {
+    padding: 16px 10px;
+  }
+
+  .cfz__soltar {
+    display: none;
+  }
+
+  /* Palco → botões das ferramentas → a ferramenta aberta → trecho/capa/criar. */
+  .cfz__corpo {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .cfz__meio {
+    display: contents;
+  }
+
+  .cfz__quadro {
+    order: 1;
+    flex: none;
+    height: 330px;
+  }
+
+  .cfz__lado {
+    order: 3;
+  }
+
+  .cfz__baixo {
+    order: 4;
+    margin-top: auto;
+  }
+
+  .cfz__inicio,
+  .cfz__camera {
+    flex: 1;
+  }
+
+  .cfz__dica,
+  .cfz__direita {
+    display: none;
+  }
+
+  .cfz__lado {
+    border-right: 0;
+    padding: 12px 14px 4px;
+  }
+
+  .cfz__secao {
+    display: none;
+  }
+
+  .cfz__secao.is-aberta {
+    display: block;
+  }
+
+  .cfz__secao h4 {
+    display: none;
+  }
+
+  .cfz__ferramentas {
+    order: 2;
+    display: flex;
+    gap: 8px;
+    padding: 12px 14px 0;
+    overflow-x: auto;
+  }
+
+  .cfz__ferramenta {
+    flex: none;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    width: 70px;
+    padding: 8px 0;
+    border-radius: 12px;
+    border: 1px solid var(--vidro-traco, var(--border));
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .cfz__ferramenta span {
+    font-size: 19px;
+  }
+
+  .cfz__ferramenta[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+
+  .cfz__baixo {
+    padding: 10px 14px 14px;
+  }
+
+  .cfz__trecho-inteiro {
+    display: none;
+  }
+
+  .cfz__capa {
+    width: 38px;
+    height: 38px;
+  }
+
+  .cfz__capa:nth-child(n + 6) {
+    display: none;
+  }
+
+  .cfz__botoes {
+    width: 100%;
+  }
+
+  .cfz__botoes .cfz__botao--forte {
+    flex: 1;
+  }
+
+  .cfz__botoes > button:not(.cfz__botao--forte):not(.cfz__botao--leve) {
+    display: none;
+  }
+}

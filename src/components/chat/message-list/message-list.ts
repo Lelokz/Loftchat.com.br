@@ -23,6 +23,7 @@ import { renderBalaoUnica } from "../../unica/balao";
 import { renderReacoes } from "../../reacoes/reacoes";
 import { renderArquivo } from "../../arquivo/arquivo";
 import { renderEnquete } from "../../enquete/enquete";
+import { figurinhaDoAnexo, renderFigurinha } from "../../figurinhas/figurinha";
 import type {
   Attachment,
   Member,
@@ -745,7 +746,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
     case "video":
     case "sticker":
       return el("div", { class: "message__content" }, [
-        message.attachment && renderMidia(message.kind, message.attachment),
+        message.attachment && renderMidia(message.kind, message.attachment, message.id),
         message.body !== "" &&
           el("p", { class: "message__text" }, textoComLinks(message.body)),
       ]);
@@ -776,7 +777,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
  * e some depois de 60 dias (figurinha não): quando ele não vem mais, o lugar
  * dele vira "Este arquivo expirou".
  */
-function renderMidia(kind: "image" | "gif" | "video" | "sticker", anexo: Attachment): HTMLElement {
+function renderMidia(kind: "image" | "gif" | "video" | "sticker", anexo: Attachment, chave?: string): HTMLElement {
   const proporcao =
     anexo.largura !== undefined && anexo.altura !== undefined && anexo.altura > 0
       ? `${anexo.largura} / ${anexo.altura}`
@@ -787,13 +788,13 @@ function renderMidia(kind: "image" | "gif" | "video" | "sticker", anexo: Attachm
   };
 
   if (kind === "sticker") {
-    const img = el("img", { class: "figurinha", src: anexo.url, alt: "Figurinha", loading: "lazy", decoding: "async" });
-    if (proporcao !== undefined) img.style.aspectRatio = proporcao;
-    img.addEventListener("error", () => expirou(img));
-    return img;
+    // 0.19.0: imagem, vídeo ou com áudio (components/figurinhas/figurinha.ts).
+    const fig = renderFigurinha(figurinhaDoAnexo(anexo), chave === undefined ? {} : { chave });
+    if (fig instanceof HTMLImageElement) fig.addEventListener("error", () => expirou(fig));
+    return fig;
   }
 
-  const caixa = el("figure", { class: `midia midia--${kind}` });
+  const caixa = el("figure", { class: `midia midia--${kind}`, "data-url": anexo.url, "data-mime": anexo.mimeType });
   if (proporcao !== undefined) caixa.style.aspectRatio = proporcao;
 
   if (kind === "video") {

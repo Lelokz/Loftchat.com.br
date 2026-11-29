@@ -174,6 +174,7 @@ import { criarNaoLidas } from './lib/nao-lidas';
 import { mandarArquivos, mandarDocumentos, mandarVoz } from './lib/envios';
 import type { Gravacao } from './lib/gravador';
 import { ligarFigurinhas, usouFigurinha } from './lib/figurinhas';
+import { anexoDaFigurinha } from './components/figurinhas/figurinha';
 import type { Figurinha } from './lib/figurinhas';
 import type { Midia } from './lib/firestore';
 
@@ -1429,10 +1430,8 @@ export function mountApp(
   };
 
   /* FIGURINHA (0.5.0): vai como mensagem pequena, sem balão, e entra nas recentes. */
-  const figurinhaComoMidia = (f: Figurinha): Midia => ({
-    kind: 'sticker',
-    attachment: { url: f.url, fileName: 'figurinha', mimeType: 'image/webp', sizeBytes: 0, largura: f.largura, altura: f.altura },
-  });
+  // 0.19.0: imagem, vídeo ou com áudio (o anexo leva a capa, o som e o recorte).
+  const figurinhaComoMidia = (f: Figurinha): Midia => ({ kind: 'sticker', attachment: anexoDaFigurinha(f) });
   const handleFigurinha = (f: Figurinha): void => {
     void usouFigurinha(f).catch(() => undefined);
     const state = store.getState();
