@@ -499,7 +499,7 @@ export function trenoDeCostasNovo(cor: 'vermelho' | 'verde' | 'azul' = 'vermelho
 }
 
 /** As peças desenhadas das telas do evento (caixinhas, floco, medalha, moeda). */
-export type PecaDoEvento = 'caixaFechada' | 'caixaAberta' | 'floco' | 'medalha' | 'moeda';
+export type PecaDoEvento = 'caixaFechada' | 'caixaAberta' | 'floco' | 'medalha' | 'moeda' | 'presente' | 'carvao';
 
 const urlsDasPecas = new Map<string, string>();
 
@@ -508,8 +508,8 @@ export function imagemDaPeca(peca: PecaDoEvento, troca: Record<string, string> =
   const chave = peca + JSON.stringify(troca);
   const pronta = urlsDasPecas.get(chave);
   if (pronta !== undefined) return pronta;
-  const grades: Record<PecaDoEvento, string[]> = { caixaFechada: S.CAIXAFECHADA, caixaAberta: S.CAIXAABERTA, floco: S.FLOCO, medalha: S.MEDALHA, moeda: S.MOEDA };
-  const url = daGrade(grades[peca], troca).toDataURL();
+  const grades: Record<PecaDoEvento, string[]> = { caixaFechada: S.CAIXAFECHADA, caixaAberta: S.CAIXAABERTA, floco: S.FLOCO, medalha: S.MEDALHA, moeda: S.MOEDA, presente: S.PRESENTE, carvao: S.CARVAO };
+  const url = (peca === 'carvao' ? carvaoNovo() : daGrade(grades[peca], troca)).toDataURL();
   urlsDasPecas.set(chave, url);
   return url;
 }

@@ -3,7 +3,9 @@ import { USING_EMULATOR } from '../../lib/firebase';
 import type { Evento, JogoDoEvento } from '../../lib/eventos';
 import { comecarPartida, mandarPartida } from '../../lib/eventos-app';
 import type { ResultadoDaPartida } from '../../lib/eventos-app';
+import { comecarMusica, efeito, mudarPreferencia, pararMusica, preferenciasDoSom, prepararSons } from '../natal/som';
 import { botao, moeda } from './comum';
+import { peca } from './eventos';
 import type { ContextoDoPrivado } from './contexto';
 import { dadosDoPrivado, recordesDosAmigos, recordesJaLidos } from './dados';
 
@@ -69,6 +71,23 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
   const setaEsq = el('button', { class: 'in-seta', type: 'button', 'aria-label': 'Esquerda' }, ['◀']);
   const setaDir = el('button', { class: 'in-seta', type: 'button', 'aria-label': 'Direita' }, ['▶']);
   const setas = el('div', { class: 'in-jogar__setas' }, [setaEsq, setaDir]);
+  // Música e efeitos: liga/desliga (fica guardado neste aparelho).
+  const chaveDeSom = (qual: 'musica' | 'efeitos', nome: string): HTMLButtonElement => {
+    const b = el('button', { class: 'in-som', type: 'button' }, [nome]) as HTMLButtonElement;
+    const mostrar = (): void => {
+      const ligado = preferenciasDoSom()[qual];
+      b.classList.toggle('is-off', !ligado);
+      b.setAttribute('aria-pressed', String(ligado));
+      b.title = `${nome}: ${ligado ? 'ligada' : 'desligada'}`;
+    };
+    b.addEventListener('click', () => {
+      mudarPreferencia(qual, !preferenciasDoSom()[qual]);
+      mostrar();
+    });
+    mostrar();
+    return b;
+  };
+  const sons = el('div', { class: 'in-jogar__sons' }, [chaveDeSom('musica', 'Música'), chaveDeSom('efeitos', 'Efeitos')]);
 
   let rodando = true;
   let quadro = 0;
@@ -88,7 +107,8 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
     palco.querySelector('.in-fim-veu')?.remove();
     if (jogo === 'pega') {
       const { PegaPresente, LARGURA, ALTURA } = await import('../natal/jogo-pega-presente');
-      const j = new PegaPresente((f) => void acabou(f.pegos, f.segundos, f.motivo === 'carvao' ? 'um presente preto explodiu no trenó' : 'um presente caiu no chão', f.nivel + 1));
+      const j = new PegaPresente((f) => void acabou(f.pegos, f.segundos, f.motivo === 'carvao' ? 'uma pedra de carvão bateu no trenó' : 'um presente caiu no chão', f.nivel + 1));
+      j.som = efeito;
       motor = j;
       esquerda = (a) => {
         j.esquerda = a;
@@ -113,6 +133,7 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
         void acabou(f.recorde, f.segundos, f.completou ? 'você parou com a corrida completa' : 'bateu com a sacola vazia', 0, f.completou ? 'FIM DA CORRIDA' : 'FIM DE JOGO');
       const j = noCelular ? new CorridaDoTreno(180, 300, fim) : new CorridaDoTreno(320, 180, fim);
       j.aoCompletar = () => void completou(j);
+      j.som = efeito;
       motor = j;
       esquerda = (a) => {
         if (a) j.virar(-1);
@@ -163,6 +184,7 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
     ]);
     palco.append(el('div', { class: 'in-fim-veu' }, [caixa]));
     novo.focus({ preventScroll: true });
+    efeito('fim');
     const id = await partida;
     let r: ResultadoDaPartida | null = null;
     let erro = '';
@@ -178,10 +200,13 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
       ganhos.replaceChildren(el('span', {}, [erro]));
       return;
     }
-    if (r.novo && pontos > antes) selo.replaceChildren(el('span', { class: 'in-fim__rec in__px' }, ['★ NOVO RECORDE ★']));
+    if (r.novo && pontos > antes) {
+      selo.replaceChildren(el('span', { class: 'in-fim__rec in__px' }, ['★ NOVO RECORDE ★']));
+      efeito('recorde');
+    }
     ganhos.replaceChildren(
       el('span', {}, [moeda(), `+${r.moedas}`]),
-      el('span', {}, [`❄ +${r.flocos}`]),
+      el('span', {}, [peca('floco', 14), ` +${r.flocos}`]),
       ...(fase > 0 ? [el('span', {}, [`FASE ${fase}`])] : []),
     );
     await recordesDosAmigos(ctx.amigos(), e, true);
@@ -264,6 +289,7 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
 
   function fecharTudo(): void {
     rodando = false;
+    pararMusica();
     cancelAnimationFrame(quadro);
     document.removeEventListener('keydown', teclaDesce, true);
     document.removeEventListener('keyup', teclaSobe, true);
@@ -281,19 +307,8 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
       el('div', { class: 'in-lado' }, [
         el('h2', { class: 'in__px' }, ['PEGA-PRESENTE']),
         el('p', {}, [...teclas('A', 'D'), ' ou ', ...teclas('◀', '▶'), ' pra mexer o trenó']),
-        el('p', {}, [
-          '🎁 Pegue os ',
-          el('b', { style: 'color:#ff7a6e' }, ['vermelhos']),
-          ', ',
-          el('b', { style: 'color:#86e391' }, ['verdes']),
-          ' e ',
-          el('b', { style: 'color:#ffcd3c' }, ['amarelos']),
-          '.',
-          el('br'),
-          '⚫ Desvie dos pretos: carvão e meia explodem no trenó.',
-          el('br'),
-          '⬇️ Deixou um colorido cair no chão: acabou.',
-        ]),
+        el('p', { class: 'in-regra' }, [peca('presente', 22), el('span', {}, ['Pegue ', el('b', {}, ['todos os presentes']), ' que caem. Deixou um cair no chão: acabou.'])]),
+        el('p', { class: 'in-regra' }, [peca('carvao', 22), el('span', {}, ['Desvie das ', el('b', { style: 'color:#ff7a6e' }, ['pedras de carvão']), ': bateu no trenó, explode.'])]),
         el('div', {}, [
           el('p', { style: 'margin-bottom:8px' }, [el('b', {}, ['Marcos']), ' — a cada um, tudo fica mais rápido']),
           el(
@@ -310,6 +325,7 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
         el('p', { style: 'font-size:13px' }, ['Esc pra sair · o recorde é conferido pelo Loft (pontuação impossível não vale)']),
       ]),
       fechar,
+      sons,
       setas,
     );
   } else {
@@ -318,16 +334,19 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
       el('div', { class: 'in-jogar__barra' }, [
         el('b', { class: 'in__px', style: 'color:#fff1a2;font-size:20px' }, ['CORRIDA DO TRENÓ']),
         el('span', {}, [...teclas('A', 'D'), ' trocar de faixa']),
-        el('span', {}, ['🎁 sacola = vida · bateu, perde 5 → 10 → 20 → 40…']),
-        el('span', {}, ['🏁 meta: 500 na sacola']),
+        el('span', { class: 'in-regra' }, [peca('presente', 16), 'sacola = vida · bateu, perde 5 → 10 → 20 → 40…']),
+        el('span', {}, ['meta: 500 na sacola']),
         el('span', {}, ['Esc pra sair']),
       ]),
       fechar,
+      sons,
       setas,
     );
   }
 
   document.body.append(raiz);
+  prepararSons();
+  comecarMusica();
   await novoJogo();
   raiz.focus({ preventScroll: true });
   document.addEventListener('keydown', teclaDesce, true);

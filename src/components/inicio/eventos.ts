@@ -6,6 +6,7 @@ import type { MeuEvento } from '../../lib/eventos-app';
 import { COSMETICO_POR_ID } from '../../lib/cosmeticos';
 import { showToast } from '../toast/toast';
 import { imagemDaPeca } from '../natal/arte';
+import { efeito } from '../natal/som';
 import type { PecaDoEvento } from '../natal/arte';
 import { abrirJanela, amostra, barra, botao, card, cenaDaCorrida, cenaDoPega, imagemDaCena, linkDoCard, moeda, numero, raridade } from './comum';
 import type { Eu } from './comum';
@@ -56,7 +57,10 @@ export function nomeDoPremio(p: Premio): string {
 /** Abre a caixinha de um dia: pede ao carteiro e mostra o prêmio na tela cheia. */
 export function abrirCaixinhaDoDia(ctx: ContextoDoPrivado, e: Evento, dia: string): void {
   void abrirCaixa(dia)
-    .then((premio) => mostrarCaixinha(ctx, e, dia, premio))
+    .then((premio) => {
+      efeito('caixinha');
+      mostrarCaixinha(ctx, e, dia, premio);
+    })
     .catch((erro: unknown) => showToast(erro instanceof Error ? erro.message : 'Não deu para abrir agora.'));
 }
 
@@ -183,6 +187,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
     const d = ev.trilha[i]!;
     void resgatarDegrau(i)
       .then((premio) => {
+        efeito('moeda');
         mostrarPremio(ctx, `Trilha · ${d.flocos} flocos`, `Prêmio da trilha: ${d.nome}`, premio);
         window.dispatchEvent(new Event('loft:privado-mudou'));
       })

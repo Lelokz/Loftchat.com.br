@@ -2273,3 +2273,45 @@ button.in-cx:hover {
   font-size: 20px;
   color: var(--text-muted);
 }
+
+/* Jogos: liga/desliga música e efeitos. */
+.in-jogar__sons {
+  position: absolute;
+  top: 28px;
+  right: 84px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+
+.in-som {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  background: rgb(20 13 36 / 70%);
+  color: #fff;
+  font: 700 12.5px var(--font-sans);
+  cursor: pointer;
+}
+
+.in-som.is-off {
+  color: rgb(255 255 255 / 45%);
+  text-decoration: line-through;
+}
+
+.in-regra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.in-regra .in-peca {
+  flex: none;
+}
+
+@media (max-width: 720px) {
+  .in-jogar__sons {
+    top: 10px;
+    right: 10px;
+  }
+}

@@ -1,5 +1,6 @@
 import { COR, carvaoNovo, ctx2d, casinha, pinheiro, poste, presenteNovo, sorteador, tela, trenoDeLadoNovo } from './arte';
 import type { CorDoPresenteNovo, Desenho } from './arte';
+import type { Efeito } from './som';
 import { escrever } from './texto-pixel';
 
 /**
@@ -223,6 +224,8 @@ export class PegaPresente {
   direita = false;
   /** Sem o placar (o banner do Início usa a cena sem números). */
   mostrarPlacar = true;
+  /** Os efeitos sonoros (a tela liga em som.ts). */
+  som: (e: Efeito) => void = () => undefined;
   /** Só para o teste do robô: quantas vezes o jogo deixou de soltar algo por não ser justo. */
   recusas = 0;
 
@@ -332,12 +335,14 @@ export class PegaPresente {
   private pegar(c: Coisa): void {
     this.pegos++;
     this.apertado = 0.12;
+    this.som('pegar');
     this.avisos.push({ texto: '+1', x: c.x, y: TRENO_Y - 8, vida: 0.6, cor: COR.amareloClaro });
     for (let i = 0; i < 8; i++) this.particulas.push({ x: c.x, y: TRENO_Y + 4, vx: (this.sortear() - 0.5) * 80, vy: -50 - this.sortear() * 60, vida: 0.45, cor: [COR.amareloClaro, COR.branco, COR.amarelo][i % 3]!, tam: 1 + (i % 2) });
     const novo = nivelPor(this.pegos);
     if (novo !== this.nivel) {
       this.nivel = novo;
       this.faixaDoNivel = 1.6;
+      this.som('fase');
     }
   }
 
@@ -347,6 +352,7 @@ export class PegaPresente {
 
   private explodir(x: number, y: number, motivo: Fim['motivo']): void {
     this.tremor = 0.5;
+    this.som(motivo === 'carvao' ? 'explodir' : 'bater');
     const cores = motivo === 'carvao' ? [COR.amarelo, '#ff8a2a', COR.vermelho, '#3b3650', COR.branco] : [COR.vermelho, COR.amarelo, COR.verde, COR.branco];
     for (let i = 0; i < 56; i++) {
       const a = this.sortear() * Math.PI * 2;

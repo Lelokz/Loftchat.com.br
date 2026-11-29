@@ -1,6 +1,7 @@
 import { COR, bonecoDeNeve, carvaoNovo, casinha, ctx2d, pinheiro, placaLoft, poste, presenteNovo, sorteador, tela, trenoDeCostasNovo } from './arte';
 import type { Desenho } from './arte';
 import { marco, nivelPor } from './jogo-pega-presente';
+import type { Efeito } from './som';
 import { escrever } from './texto-pixel';
 
 /**
@@ -124,6 +125,8 @@ export class CorridaDoTreno {
   mostrarTreno = true;
   /** Chegou a 500 na sacola (a tela pausa e pergunta se continua). */
   aoCompletar: (() => void) | null = null;
+  /** Os efeitos sonoros (a tela liga em som.ts). */
+  som: (e: Efeito) => void = () => undefined;
   /** Parado (a pergunta da corrida completa está na tela). */
   pausado = false;
 
@@ -239,7 +242,9 @@ export class CorridaDoTreno {
   /** Troca de faixa (-1 = esquerda, 1 = direita). */
   virar(lado: -1 | 1): void {
     if (this.acabou !== null) return;
+    const antes = this.faixa;
     this.faixa = Math.max(0, Math.min(2, this.faixa + lado));
+    if (this.faixa !== antes) this.som('faixa');
   }
 
   private velocidade(): number {
@@ -293,6 +298,7 @@ export class CorridaDoTreno {
   private pegar(): void {
     this.sacola++;
     this.pegos++;
+    this.som('pegar');
     this.recorde = Math.max(this.recorde, this.sacola);
     if (this.sacola >= 500 && !this.completou) {
       this.completou = true;
@@ -305,15 +311,20 @@ export class CorridaDoTreno {
       }
     }
     const antes = nivelPor(this.sacola - 1);
-    if (nivelPor(this.sacola) !== antes) this.avisos.push({ texto: `FASE ${nivelPor(this.sacola) + 1}!`, vida: 1.6, cor: COR.amareloClaro });
+    if (nivelPor(this.sacola) !== antes) {
+      this.avisos.push({ texto: `FASE ${nivelPor(this.sacola) + 1}!`, vida: 1.6, cor: COR.amareloClaro });
+      this.som('fase');
+    }
   }
 
   private bater(): void {
     if (this.piscando > 0) return;
     if (this.sacola === 0) {
+      this.som('explodir');
       this.fim();
       return;
     }
+    this.som('bater');
     const perde = Math.min(this.sacola, perdaNaBatida(this.batidas));
     const faseAntes = nivelPor(this.sacola);
     this.batidas++;
