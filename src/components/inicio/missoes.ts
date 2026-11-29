@@ -1,7 +1,7 @@
 import { el } from '../../lib/dom';
-import { comecoDe, contadorDoEvento, proximoEvento } from '../../lib/eventos';
+import { comecoDe, contadorDoEvento } from '../../lib/eventos';
 import type { Evento } from '../../lib/eventos';
-import { eventoNoAr } from '../../lib/eventos-app';
+import { agoraDoEvento, eventoChegando, eventoNoAr } from '../../lib/eventos-app';
 import { deJogoDe, diaDeHoje, diariasDe, domingoDe, jogosDasMissoes, semanaisDe } from '../../lib/missoes';
 import { aoMudarMissoes, ateAmanha, progressoDasMissoes } from '../../lib/missoes-app';
 import { abas, barra, card, linhaDeMissao, moeda, numero } from './comum';
@@ -17,7 +17,7 @@ import { aoMudarPrivado, dadosDoPrivado } from './dados';
 type Aba = 'todas' | 'loft' | 'jogo' | 'natal';
 
 function diasPara(dia: string): number {
-  return Math.max(0, Math.round((Date.parse(`${dia}T12:00:00Z`) - Date.parse(`${diaDeHoje()}T12:00:00Z`)) / 86_400_000));
+  return Math.max(0, Math.round((Date.parse(`${dia}T12:00:00Z`) - Date.parse(`${diaDeHoje(agoraDoEvento())}T12:00:00Z`)) / 86_400_000));
 }
 
 export function renderMissoes(ctx: ContextoDoPrivado): TelaMontada {
@@ -30,7 +30,7 @@ export function renderMissoes(ctx: ContextoDoPrivado): TelaMontada {
     const dias = diasPara(e.inicio);
     const libera = `${e.inicio.slice(8)}/${e.inicio.slice(5, 7)}`;
     return card(
-      [`${e.emoji} ${e.nome}`, el('span', { class: 'in-card__nota', style: 'color:#ff9a90' }, [noAr ? `acaba ${e.fim.slice(8)}/${e.fim.slice(5, 7)}` : `começa em ${dias} ${dias === 1 ? 'dia' : 'dias'}`])],
+      [`${e.emoji} ${e.nome}`, el('span', { class: 'in-card__nota', style: 'color:#ff9a90' }, [noAr ? `acaba ${e.fim.slice(8)}/${e.fim.slice(5, 7)}` : dias === 0 ? 'começa em breve' : `começa em ${dias} ${dias === 1 ? 'dia' : 'dias'}`])],
       [
         el(
           'div',
@@ -60,8 +60,8 @@ export function renderMissoes(ctx: ContextoDoPrivado): TelaMontada {
     const hoje = diaDeHoje();
     const jogos = deJogoDe(jogosDasMissoes(dadosDoPrivado.perfil()?.jogos));
     const noAr = eventoNoAr();
-    const e = noAr ?? proximoEvento();
-    const mostrarNatal = e !== null && (noAr !== null || comecoDe(e) - Date.now() < 30 * 86_400_000);
+    const e = noAr ?? eventoChegando();
+    const mostrarNatal = e !== null && (noAr !== null || comecoDe(e) - agoraDoEvento() < 30 * 86_400_000);
     const cartoes: HTMLElement[] = [];
     const curta = ctx.chips() !== null;
     const diarias = (): HTMLElement =>

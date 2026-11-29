@@ -16,7 +16,8 @@
  * cabeçalho de autorização (o `sendBeacon` não aceita, por isso não serve).
  */
 
-import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
+import { deleteDoc, setDoc, updateDoc } from './escrita';
 import type { User } from 'firebase/auth';
 
 import { db } from './firebase';

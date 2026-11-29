@@ -1,7 +1,8 @@
-import { addDoc, collection, deleteDoc, deleteField, doc, onSnapshot, query, updateDoc, where } from 'firebase/firestore';
+import { collection, deleteField, doc, onSnapshot, query, where } from 'firebase/firestore';
+import { addDoc, deleteDoc, updateDoc } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
 
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { auth, db } from './firebase';
 
 /**
@@ -90,7 +91,7 @@ async function avisarGrupo(id: string): Promise<void> {
   if (usuario === null) return;
   const token = await usuario.getIdToken().catch(() => null);
   if (token === null) return;
-  await fetch(`${CARTEIRO}/eventos-grupo`, {
+  await pedirAoCarteiro(`${CARTEIRO}/eventos-grupo`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({ acao: 'marcou', id }),

@@ -1,7 +1,8 @@
 import './insignias.css';
 
 import { MOEDAS_POR_RARIDADE, NOME_DA_MOEDA } from '../../lib/cosmeticos';
-import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { updateDoc } from '../../lib/escrita';
 
 import { el, iconEl } from '../../lib/dom';
 import { db } from '../../lib/firebase';

@@ -4,7 +4,8 @@ import type { SecaoDeBug } from '../reportar-bug/reportar-bug';
 import './settings.css';
 
 import { sendPasswordResetEmail } from 'firebase/auth';
-import { deleteField, doc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc } from 'firebase/firestore';
+import { updateDoc } from '../../lib/escrita';
 import type { User } from 'firebase/auth';
 
 import { auth, db } from '../../lib/firebase';

@@ -1,5 +1,5 @@
 import { auth, USING_EMULATOR } from './firebase';
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro } from './avisos';
 
 /**
  * AS ESPECIAIS (0.12.5): o Painel do Criador e o presente no privado.
@@ -32,7 +32,7 @@ async function chamar(corpo: Record<string, unknown>): Promise<Record<string, un
   const usuario = auth.currentUser;
   if (usuario === null) throw new Error('Sem login.');
   const token = await usuario.getIdToken();
-  const r = await fetch(`${CARTEIRO}/especiais`, {
+  const r = await pedirAoCarteiro(`${CARTEIRO}/especiais`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify(corpo),

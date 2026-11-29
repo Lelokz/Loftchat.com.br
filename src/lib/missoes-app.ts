@@ -3,6 +3,8 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase';
 import { diaDeHoje, docDaSemana, docDoDia, domingoDe } from './missoes';
 import type { ProgressoDasMissoes } from './missoes';
+import { aoMudarTeste, emTeste } from './modo-teste';
+import { missoesNoTeste } from './modo-teste-dados';
 
 /**
  * 0.19.5 MISSÕES — o lado do app: ouve o progresso de hoje e da semana (dois
@@ -12,13 +14,18 @@ import type { ProgressoDasMissoes } from './missoes';
 let progresso: ProgressoDasMissoes = { dia: {}, semana: {}, pegoDia: new Set(), pegoSemana: new Set() };
 const EVENTO = 'loft:missoes-mudaram';
 
+/** No modo de teste, o progresso de mentira (o painel de teste completa). */
 export function progressoDasMissoes(): ProgressoDasMissoes {
-  return progresso;
+  return emTeste() ? missoesNoTeste() : progresso;
 }
 
 export function aoMudarMissoes(f: () => void): () => void {
   window.addEventListener(EVENTO, f);
-  return () => window.removeEventListener(EVENTO, f);
+  const pararTeste = aoMudarTeste(f);
+  return () => {
+    window.removeEventListener(EVENTO, f);
+    pararTeste();
+  };
 }
 
 function ler(d: Record<string, unknown> | undefined): { n: Record<string, number>; pego: Set<string> } {

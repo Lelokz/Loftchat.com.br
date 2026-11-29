@@ -1,5 +1,6 @@
 import { auth } from './firebase';
 import { CARTEIRO } from './avisos';
+import { conferirCarteiro } from './modo-teste';
 import type { Attachment, MessageKind } from '../types/models';
 
 /**
@@ -150,6 +151,8 @@ export async function subirArquivo(
   /** 0.11.0: o nome original (o download sai com ele). */
   nome = '',
 ): Promise<Guardado> {
+  // No modo de teste nada sobe (a trava do carteiro).
+  conferirCarteiro(`${CARTEIRO}/arquivo`);
   const usuario = auth.currentUser;
   if (usuario === null) throw new Error('Entre de novo para mandar arquivos.');
   const token = await usuario.getIdToken();

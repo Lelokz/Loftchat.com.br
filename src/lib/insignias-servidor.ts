@@ -1,4 +1,5 @@
-import { collection, doc, getDoc, getDocs, onSnapshot, query, updateDoc, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, query, where } from 'firebase/firestore';
+import { updateDoc } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
 
 import { pedirAoCarteiro } from './cargos';

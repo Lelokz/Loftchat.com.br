@@ -1,7 +1,7 @@
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
 
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { auth, db } from './firebase';
 
 /**
@@ -100,7 +100,7 @@ export async function reacender(amigo: string): Promise<void> {
   const usuario = auth.currentUser;
   if (usuario === null) throw new Error('Entre de novo.');
   const token = await usuario.getIdToken();
-  const r = await fetch(`${CARTEIRO}/foguinho`, {
+  const r = await pedirAoCarteiro(`${CARTEIRO}/foguinho`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({ acao: 'reacender', amigo }),

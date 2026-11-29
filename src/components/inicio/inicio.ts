@@ -6,7 +6,7 @@ import { aoMudarFoguinho, foguinhoCom } from '../../lib/foguinho';
 import { diasAte, textoDoAniversario } from '../../lib/aniversario';
 import { chaveDaCaixa, comecoDe, diaDoEvento } from '../../lib/eventos';
 import type { Evento } from '../../lib/eventos';
-import { eventoChegando, eventoNoAr, hojeNoEvento, pedirLembrete } from '../../lib/eventos-app';
+import { agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvento, pedirLembrete } from '../../lib/eventos-app';
 import { deJogoDe, diaDeHoje, diariasDe, jogosDasMissoes } from '../../lib/missoes';
 import { aoMudarMissoes, progressoDasMissoes } from '../../lib/missoes-app';
 import { showToast } from '../toast/toast';
@@ -63,19 +63,24 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
   function desenharAntes(txt: HTMLElement, e: Evento): void {
     const nums = [el('b'), el('b'), el('b'), el('b')];
     const nomes = ctx.chips() === null ? ['dias', 'horas', 'min', 'seg'] : ['dias', 'h', 'min', 's'];
+    // Já passou da data e o criador ainda não lançou: "começa em breve" (sem contagem).
+    const emBreve = esperandoLancar(e);
     const tic = (): void => {
-      const falta = Math.max(0, comecoDe(e) - Date.now());
+      const falta = Math.max(0, comecoDe(e) - agoraDoEvento());
       const partes = [Math.floor(falta / 86_400_000), Math.floor(falta / 3_600_000) % 24, Math.floor(falta / 60_000) % 60, Math.floor(falta / 1000) % 60];
       partes.forEach((n, i) => {
         nums[i]!.textContent = String(n).padStart(2, '0');
       });
       if (falta === 0) {
+        // Chegou a hora: redesenha (no ar se foi lançado; senão, "começa em breve").
         window.clearInterval(relogio);
-        window.setTimeout(() => location.reload(), 1500);
+        window.setTimeout(desenharBanner, 1500);
       }
     };
-    tic();
-    relogio = window.setInterval(tic, 1000);
+    if (!emBreve) {
+      tic();
+      relogio = window.setInterval(tic, 1000);
+    }
     const pedido = dadosDoPrivado.lembrete();
     const lembrar = botao([pedido === true ? '✓ Vou te avisar' : 'Me avise quando começar'], 'in-btn--sec', () => {
       const quer = dadosDoPrivado.lembrete() !== true;
@@ -95,7 +100,9 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
       el('span', { class: 'in-selo' }, [`${e.emoji} Evento de fim de ano`]),
       el('h2', { class: 'in__px' }, [e.nome.toUpperCase()]),
       el('p', {}, [`Dois mini-jogos, caixinhas todo dia, missões e cosméticos que só existem em ${e.ano}.`]),
-      el('div', { class: 'in-cont', role: 'timer', 'aria-label': 'Falta para começar' }, nums.map((n, i) => el('div', {}, [n, el('small', {}, [nomes[i]!])]))),
+      emBreve
+        ? el('p', { class: 'in-embreve' }, ['Começa em breve!'])
+        : el('div', { class: 'in-cont', role: 'timer', 'aria-label': 'Falta para começar' }, nums.map((n, i) => el('div', {}, [n, el('small', {}, [nomes[i]!])]))),
       el('div', { class: 'in-banner__botoes' }, [botao(['Ver o evento'], 'in-btn--natal', () => ctx.abrirTela('eventos')), lembrar]),
     );
   }

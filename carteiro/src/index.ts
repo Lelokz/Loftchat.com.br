@@ -686,8 +686,8 @@ export default {
     if (hora === 20) ctx.waitUntil(avisarFoguinhos(env).then((n) => console.log('foguinho: avisos', n)));
     // 9h: os aniversários do dia.
     if (hora === 9) ctx.waitUntil(avisarAniversarios(env).then((n) => console.log('aniversários: avisos', n)));
-    // 0.19.5: o primeiro dia de um evento sazonal avisa quem pediu.
-    if (hora === 9) ctx.waitUntil(avisarComecoDoEvento(env).then((n) => console.log('evento: avisos', n)));
+    // 0.19.5: evento no ar (nas datas E lançado pelo criador): avisa quem pediu (uma vez; confere toda hora).
+    ctx.waitUntil(avisarComecoDoEvento(env).then((n) => (n > 0 ? console.log('evento: avisos', n) : undefined)));
     // 10h: promoções e lançamentos do "Quero jogar".
     if (hora === 10) ctx.waitUntil(conferirPromocoes(env).then((n) => console.log('promoções: avisos', n)));
     // Toda hora: o lembrete dos eventos de grupo que começam na próxima hora.

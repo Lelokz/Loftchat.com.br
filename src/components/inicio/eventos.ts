@@ -1,7 +1,7 @@
 import { el } from '../../lib/dom';
-import { caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, diaDoEvento, proximoEvento } from '../../lib/eventos';
+import { caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, diaDoEvento } from '../../lib/eventos';
 import type { Evento, Premio } from '../../lib/eventos';
-import { abrirCaixa, conferirTrilha, eventoNoAr, hojeNoEvento } from '../../lib/eventos-app';
+import { abrirCaixa, agoraDoEvento, conferirTrilha, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvento } from '../../lib/eventos-app';
 import type { MeuEvento } from '../../lib/eventos-app';
 import { COSMETICO_POR_ID } from '../../lib/cosmeticos';
 import { showToast } from '../toast/toast';
@@ -115,19 +115,25 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
   const fotoCorrida = imagemDaCena('', () => cenaDaCorrida(320, 180, { z: 96, faixa: 1, sacola: 143, pegos: 171, recorde: 160 }, { treno: true }));
   let relogio: number | undefined;
 
-  const noAr = eventoNoAr();
-  const e = noAr ?? proximoEvento();
-  if (noAr !== null) {
+  // O evento pode mudar com a tela aberta (o criador lançou; no teste, trocou o dia): `desenhar` lê de novo.
+  let noAr = eventoNoAr();
+  let e = noAr ?? eventoChegando();
+  let jaConferido: string | null = null;
+  function chegouNoEvento(): void {
+    const ev = noAr;
+    if (ev === null || jaConferido === ev.id) return;
+    jaConferido = ev.id;
     conferirTrilha();
-    void recordesDosAmigos(ctx.amigos(), noAr, true);
+    void recordesDosAmigos(ctx.amigos(), ev, true);
     // Viu o evento: some o "NOVO" do menu.
     try {
-      localStorage.setItem(`loft:viu-evento:${noAr.id}`, '1');
+      localStorage.setItem(`loft:viu-evento:${ev.id}`, '1');
     } catch {
       // sem localStorage: o NOVO continua
     }
     window.setTimeout(() => window.dispatchEvent(new Event('loft:privado-mudou')), 0);
   }
+  chegouNoEvento();
 
   function cabeca(ev: Evento, meu: MeuEvento): HTMLElement {
     const txt = el('div', { class: 'in-cabeca__txt' });
@@ -149,7 +155,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
     } else {
       const quando = el('b');
       const tic = (): void => {
-        const falta = Math.max(0, comecoDe(ev) - Date.now());
+        const falta = Math.max(0, comecoDe(ev) - agoraDoEvento());
         const d = Math.floor(falta / 86_400_000);
         const h = Math.floor(falta / 3_600_000) % 24;
         const m = Math.floor(falta / 60_000) % 60;
@@ -160,9 +166,9 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
       relogio = window.setInterval(tic, 30_000);
       txt.append(
         el('div', {}, [
-          el('span', { class: 'in-selo' }, [`${ev.emoji} Começa em ${diaMes(ev.inicio)}`]),
+          el('span', { class: 'in-selo' }, [esperandoLancar(ev) ? `${ev.emoji} Começa em breve` : `${ev.emoji} Começa em ${diaMes(ev.inicio)}`]),
           el('h1', { class: 'in__px' }, [`${ev.nome.toUpperCase()} ${ev.ano}`]),
-          el('p', {}, ['Falta ', quando, '. Dá uma olhada no que vem por aí: dois mini-jogos, caixinhas todo dia e prêmios com o ano marcado.']),
+          el('p', {}, esperandoLancar(ev) ? ['Está quase! Dá uma olhada no que vem por aí: dois mini-jogos, caixinhas todo dia e prêmios com o ano marcado.'] : ['Falta ', quando, '. Dá uma olhada no que vem por aí: dois mini-jogos, caixinhas todo dia e prêmios com o ano marcado.']),
         ]),
       );
     }
@@ -334,6 +340,9 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
   }
 
   function desenhar(): void {
+    noAr = eventoNoAr();
+    e = noAr ?? eventoChegando();
+    chegouNoEvento();
     const topo = rolar.scrollTop;
     const chips = ctx.chips();
     if (e === null) {

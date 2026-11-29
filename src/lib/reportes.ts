@@ -7,7 +7,7 @@
 import { Capacitor } from '@capacitor/core';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { auth, db } from './firebase';
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { celularAtual } from './android';
 import { loftDesktop } from './desktop';
 import { subirArquivo } from './midia';
@@ -104,7 +104,7 @@ export async function enviarReporte(r: NovoReporte, aoPasso: (feitos: number, to
   for (const a of r.anexos) anexos.push({ chave: await subir(a.blob, a.nome), tipo: a.tipo, nome: a.nome });
 
   const token = await usuario.getIdToken();
-  const resposta = await fetch(`${CARTEIRO}/reportes`, {
+  const resposta = await pedirAoCarteiro(`${CARTEIRO}/reportes`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ titulo: r.titulo, categoria: r.categoria, texto: r.texto, audio, anexos, aparelho: aparelhoAtual() }),

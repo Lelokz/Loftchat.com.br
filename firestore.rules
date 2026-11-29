@@ -1179,6 +1179,11 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if false;
     }
+    // 0.19.5: o que o criador lançou (config/eventos) — todo mundo lê; só o carteiro grava.
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
 
     match /retrospectiva/{docId} {
       allow read: if signedIn() && docId.split('_')[0] == uid();

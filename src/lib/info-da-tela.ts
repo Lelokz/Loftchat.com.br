@@ -1,4 +1,5 @@
-import { addDoc, collection } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
+import { addDoc } from './escrita';
 
 import { db } from './firebase';
 import { celularAtual } from './android';

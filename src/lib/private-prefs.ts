@@ -1,4 +1,5 @@
-import { deleteField, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { deleteField, doc, onSnapshot } from 'firebase/firestore';
+import { setDoc } from './escrita';
 
 import { accountAppearance, DEFAULT_APPEARANCE, paraGuardar, parseAppearance } from './appearance';
 import type { Appearance } from './appearance';

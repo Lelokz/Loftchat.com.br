@@ -1,5 +1,5 @@
 import { auth } from './firebase';
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro } from './avisos';
 
 /**
  * TRANSCRIÇÃO DAS MENSAGENS DE VOZ (0.10.5) — o pedido ao carteiro.
@@ -11,7 +11,7 @@ export async function pedirTranscricao(tipo: 'pv' | 'grupo', id: string): Promis
   if (usuario === null) return { erro: 'Entre de novo para transcrever.' };
   let r: Response;
   try {
-    r = await fetch(`${CARTEIRO}/transcrever`, {
+    r = await pedirAoCarteiro(`${CARTEIRO}/transcrever`, {
       method: 'POST',
       headers: { authorization: `Bearer ${await usuario.getIdToken()}`, 'content-type': 'application/json' },
       body: JSON.stringify({ tipo, id }),

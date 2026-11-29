@@ -1,9 +1,12 @@
-import { deleteField, doc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, onSnapshot } from 'firebase/firestore';
+import { updateDoc } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
 
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { auth, db } from './firebase';
 import type { Visual } from './cosmeticos';
+import { emTeste } from './modo-teste';
+import { pegarNoTeste, temNoTeste, usarNoTeste } from './modo-teste-dados';
 
 /**
  * 0.15.0 O LADO DO APP DAS MOEDAS E DA LOJINHA. Quem dá e vende é o carteiro
@@ -71,15 +74,20 @@ export function ouvirVendas(aoMudar: (n: Map<string, number>) => void): Unsubscr
   );
 }
 export function tenhoCosmetico(id: string): boolean {
-  return meus.has(id);
+  return emTeste() ? temNoTeste(id) : meus.has(id);
 }
 
 /** Compra (ou pega o de insígnia). Erro = a frase para mostrar. */
 export async function comprar(item: string): Promise<number> {
+  // No modo de teste: moedas infinitas, o item fica só na memória.
+  if (emTeste()) {
+    pegarNoTeste(item);
+    return Number.POSITIVE_INFINITY;
+  }
   const usuario = auth.currentUser;
   if (usuario === null) throw new Error('Entre de novo para comprar.');
   const token = await usuario.getIdToken();
-  const r = await fetch(`${CARTEIRO}/loja`, {
+  const r = await pedirAoCarteiro(`${CARTEIRO}/loja`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({ acao: 'comprar', item }),
@@ -100,5 +108,9 @@ export async function usarVisual(uid: string, visual: Visual): Promise<void> {
     ...(visual.efeito === undefined ? {} : { efeito: visual.efeito }),
     ...(visual.som === undefined ? {} : { som: visual.som }),
   };
+  if (emTeste()) {
+    usarNoTeste(limpo);
+    return;
+  }
   await updateDoc(doc(db, 'users', uid), { visual: Object.keys(limpo).length === 0 ? deleteField() : limpo });
 }

@@ -1,4 +1,5 @@
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
+import { updateDoc } from '../../lib/escrita';
 
 import { linkDaSteam, promocaoDe } from '../../lib/promocoes';
 import { el, iconEl } from '../../lib/dom';

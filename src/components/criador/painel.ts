@@ -6,6 +6,11 @@ import type { PessoaEspecial, QueDa } from '../../lib/especiais';
 import { POR_ID, RARIDADES } from '../../lib/insignias';
 import { medalha } from '../insignias/insignias-ui';
 import { showToast } from '../toast/toast';
+import { diaDeBrasilia } from '../../lib/eventos';
+import { eventoDasDatas, lancadoEm, lancarEvento } from '../../lib/eventos-app';
+import { aoMudarTeste, emTeste, sairDoTeste } from '../../lib/modo-teste';
+import { entrarNoModoTeste } from '../modo-teste/controle';
+import { cartaoDoEvento, cartaoDoModoTeste } from '../modo-teste/ui';
 
 /**
  * O PAINEL DO CRIADOR (0.12.5) — Configurações → Criador, só na conta do
@@ -177,14 +182,92 @@ export function renderPainelDoCriador(): HTMLElement[] {
     );
   }
 
+  /* 0.19.5: as ferramentas do criador (Modo de teste + Lançar o evento), acima das especiais. */
+  const ferramentas = el('div', { class: 'cri-ferramentas' });
+  let confirmando: 'lancar' | 'tirar' | null = null;
+  let ocupado = false;
+  const dataBr = (iso: string): string => {
+    const d = new Date(iso);
+    return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  };
+  const diaMes = (dia: string): string => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+  function desenharFerramentas(): void {
+    const modo = cartaoDoModoTeste(emTeste(), () => {
+      if (emTeste()) {
+        sairDoTeste();
+        return;
+      }
+      entrarNoModoTeste();
+      ferramentas.closest('dialog')?.close();
+    });
+    const ev = eventoDasDatas();
+    const filhos: HTMLElement[] = [modo];
+    if (ev !== null) {
+      const quando = lancadoEm(ev.id);
+      const pedir = (lancar: boolean): void => {
+        ocupado = true;
+        confirmando = null;
+        desenharFerramentas();
+        void lancarEvento(ev.id, lancar)
+          .then(() => showToast(lancar ? `${ev.nome} lançado.` : `${ev.nome} saiu do ar.`))
+          .catch((e: unknown) => showToast(e instanceof Error ? e.message : 'Não deu agora.'))
+          .finally(() => {
+            ocupado = false;
+            desenharFerramentas();
+          });
+      };
+      filhos.push(
+        cartaoDoEvento({
+          icone: ev.emoji,
+          nome: `${ev.nome} ${ev.ano}`,
+          datas: `${diaMes(ev.inicio)} a ${diaMes(ev.fim)}`,
+          lancadoEm: quando === null ? null : dataBr(quando),
+          comecaEm: quando !== null && diaDeBrasilia() < ev.inicio ? diaMes(ev.inicio) : null,
+          confirmando,
+          ocupado,
+          aoLancar: () => {
+            confirmando = 'lancar';
+            desenharFerramentas();
+          },
+          aoTirar: () => {
+            confirmando = 'tirar';
+            desenharFerramentas();
+          },
+          aoConfirmar: (sim) => {
+            if (sim) pedir(confirmando === 'lancar');
+            else {
+              confirmando = null;
+              desenharFerramentas();
+            }
+          },
+        }),
+      );
+    }
+    filhos.push(el('h3', { class: 'cri-ferramentas__titulo' }, ['Insígnias especiais']));
+    ferramentas.replaceChildren(...filhos);
+  }
+  desenharFerramentas();
+  // O lançamento chega pelo `config/eventos` (loft:privado-mudou); o teste, pelo modo de teste.
+  const redesenhar = (): void => {
+    if (!ferramentas.isConnected) {
+      window.removeEventListener('loft:privado-mudou', redesenhar);
+      pararTeste();
+      return;
+    }
+    desenharFerramentas();
+  };
+  window.addEventListener('loft:privado-mudou', redesenhar);
+  const pararTeste = aoMudarTeste(redesenhar);
+
   void carregar();
   return [
     el('header', { class: 'settings__header' }, [
       el('h2', { class: 'settings__title cri__titulo' }, ['Painel do Criador', el('span', { class: 'cri__tag cri__tag--criador' }, ['só você vê'])]),
       el('p', { class: 'settings__subtitle' }, [
-        'As insígnias especiais do Loftchat. Quem você escolher recebe a insígnia como presente no privado com você, e o nome passa a brilhar em todo lugar.',
+        'O modo de teste, o lançamento dos eventos e as insígnias especiais (quem você escolher recebe como presente no privado, e o nome passa a brilhar em todo lugar).',
       ]),
     ]),
+    ferramentas,
     corpo,
   ];
 }

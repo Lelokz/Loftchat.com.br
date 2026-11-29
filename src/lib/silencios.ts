@@ -1,4 +1,5 @@
-import { deleteField, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { deleteField, doc, onSnapshot } from 'firebase/firestore';
+import { setDoc } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
 
 import { db } from './firebase';

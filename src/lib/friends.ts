@@ -22,23 +22,13 @@
 import { lerVisual } from './cosmeticos';
 import { ANIVERSARIO_RE } from './aniversario';
 import { notarBrilho } from './brilho';
-import {
-  collection,
-  deleteDoc,
-  deleteField,
-  doc,
-  getDoc,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-  writeBatch,
-} from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, onSnapshot, query, serverTimestamp, where } from 'firebase/firestore';
+import { deleteDoc, setDoc, updateDoc, writeBatch } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
 
-import { db } from './firebase';
+import { auth, db } from './firebase';
+import { emTeste } from './modo-teste';
+import { visualDoTeste } from './modo-teste-dados';
 import { safeImage } from './images';
 import { parseJogos } from './jogos-perfil';
 import { contarConquista } from './conquistas';
@@ -401,7 +391,8 @@ export function perfilDosDados(uid: MemberId, data: Record<string, unknown>): Us
   // 0.16.0: o aniversário.
   if (typeof data['aniversario'] === 'string' && ANIVERSARIO_RE.test(data['aniversario'])) Object.assign(perfil, { aniversario: data['aniversario'] });
   // 0.15.0: os cosméticos em uso.
-  const visual = lerVisual(data['visual']);
+  // 0.19.5: no modo de teste o MEU visual é o de teste (só eu vejo; ninguém mais roda o meu teste).
+  const visual = emTeste() && uid === auth.currentUser?.uid ? visualDoTeste() : lerVisual(data['visual']);
   if (Object.keys(visual).length > 0) Object.assign(perfil, { visual });
   if (Array.isArray(data['insigniasNoCartao'])) {
     const ids = data['insigniasNoCartao'].filter((i): i is string => typeof i === 'string' && /^[a-z0-9]{1,24}$/.test(i)).slice(0, 5);

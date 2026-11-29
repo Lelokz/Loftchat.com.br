@@ -1,4 +1,5 @@
-import { collection, deleteDoc, doc, getDocs, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore';
+import { deleteDoc, setDoc } from './escrita';
 
 import { db } from './firebase';
 import { safeImage } from './images';

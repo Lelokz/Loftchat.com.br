@@ -7,6 +7,7 @@
 
 import { firstTextChannel } from '../lib/channel-layout';
 import { comInsignias, ouvirCargos, ouvirComandos } from '../lib/cargos';
+import { emTeste } from '../lib/modo-teste';
 import type { ComandoDoGrupo } from '../lib/cargos';
 import type { ChannelCategory } from '../lib/channel-layout';
 import type { User } from 'firebase/auth';
@@ -776,6 +777,7 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
 
   /** Entra na "sala" da ligação com esta pessoa (os dois usam a mesma). */
   async function entrarNaVozDoPv(outro: string, comCamera: boolean, souQuemLigou: boolean): Promise<string | null> {
+    if (emTeste()) return 'No modo de teste não dá para ligar.';
     await stopVoice();
     const grupo = grupoDoPv(user.uid, outro);
     // A sinalização da ligação ANTERIOR (nos dois sentidos) não pode ser lida
@@ -1618,6 +1620,8 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
         return `Sala cheia — o limite é ${VOICE_ROOM_LIMIT} pessoas.`;
       }
 
+      // 0.19.5: no modo de teste ninguém pode me ver entrando numa chamada.
+      if (emTeste()) return 'No modo de teste não dá para entrar em chamada.';
       // Trocar de canal de voz é sair de um e entrar no outro.
       await stopVoice();
 

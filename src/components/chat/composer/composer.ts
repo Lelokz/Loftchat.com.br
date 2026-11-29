@@ -12,6 +12,8 @@ import { renderPainel } from '../../painel-midia/painel-midia';
 import { openMenu } from '../../context-menu/context-menu';
 import { ACEITA_UNICA, abrirMandarUnica } from '../../unica/mandar';
 import type { PainelProps } from '../../painel-midia/painel-midia';
+import { avisoSemMandar } from '../../modo-teste/ui';
+import { sairDoTeste } from '../../../lib/modo-teste';
 
 export interface ComposerProps {
   /** Nome do canal (ou da pessoa, no PV), só para o placeholder. */
@@ -581,6 +583,8 @@ export function renderComposer({
     escolherUnica,
     escolherDocumento,
     painel?.element ?? false,
+    // 0.19.5: no modo de teste só este aviso aparece (o CSS esconde o resto pela classe do body).
+    avisoSemMandar(sairDoTeste),
   ]);
 
   limitadores.set(element, (l) => {

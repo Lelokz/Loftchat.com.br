@@ -1,8 +1,10 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { deleteField, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, onSnapshot } from 'firebase/firestore';
+import { setDoc, updateDoc } from './escrita';
 
 import { loftDesktop } from './desktop';
 import { auth, db, USING_EMULATOR } from './firebase';
+import { conferirCarteiro, FRASE_DO_TESTE } from './modo-teste';
 
 /**
  * NOTIFICAÇÕES DE MENSAGEM (0.4.0).
@@ -16,6 +18,20 @@ import { auth, db, USING_EMULATOR } from './firebase';
 export const CARTEIRO = USING_EMULATOR
   ? 'http://127.0.0.1:8799'
   : 'https://loftchat-carteiro.bevonesileonardo.workers.dev';
+
+/**
+ * 0.19.5 TODA CHAMADA AO CARTEIRO PASSA POR AQUI: no modo de teste só as
+ * consultas saem; o resto volta recusado com a frase do teste (403), e quem
+ * chamou mostra a frase como mostraria qualquer outro "não deu".
+ */
+export function pedirAoCarteiro(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    conferirCarteiro(url, init?.body);
+  } catch {
+    return Promise.resolve(new Response(JSON.stringify({ erro: FRASE_DO_TESTE }), { status: 403, headers: { 'content-type': 'application/json' } }));
+  }
+  return fetch(url, init);
+}
 
 const CHAVE_APARELHO = 'loft:aparelho';
 const CHAVE_LIGADO = 'loft:avisos';
@@ -74,7 +90,7 @@ export function avisarCarteiro(tipo: 'grupo' | 'pv' | 'chamada', id: string): vo
   void usuario
     .getIdToken()
     .then((token) =>
-      fetch(`${CARTEIRO}/avisar`, {
+      pedirAoCarteiro(`${CARTEIRO}/avisar`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
         body: JSON.stringify({ tipo, id }),

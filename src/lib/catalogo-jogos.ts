@@ -1,4 +1,4 @@
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { capaValida } from './jogos-perfil';
 
 /**
@@ -46,7 +46,7 @@ export async function buscarJogos(texto: string, fonte: 'jogos' | 'roblox' = 'jo
   const antes = guardadas.get(chave);
   if (antes !== undefined) return antes;
   try {
-    const r = await fetch(`${CARTEIRO}/jogos/busca?q=${encodeURIComponent(q)}${fonte === 'roblox' ? '&fonte=roblox' : ''}`);
+    const r = await pedirAoCarteiro(`${CARTEIRO}/jogos/busca?q=${encodeURIComponent(q)}${fonte === 'roblox' ? '&fonte=roblox' : ''}`);
     if (!r.ok) return [];
     const lista = lerLista(((await r.json()) as { jogos?: unknown }).jogos);
     if (guardadas.size > 200) guardadas.clear();

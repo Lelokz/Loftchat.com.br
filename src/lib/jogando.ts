@@ -1,4 +1,5 @@
-import { deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
+import { doc, onSnapshot, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { deleteDoc, setDoc } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
 
 import { loftDesktop } from './desktop';

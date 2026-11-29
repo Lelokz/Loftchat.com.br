@@ -5,7 +5,8 @@ import type { DoMembro } from '../../lib/insignias-servidor';
 import type { Extras, InsigniaDoGrupo } from '../../lib/insignias-grupo';
 import './perfil-completo.css';
 
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
+import { updateDoc } from '../../lib/escrita';
 
 import { avatarEl, el, iconEl } from '../../lib/dom';
 import { db } from '../../lib/firebase';

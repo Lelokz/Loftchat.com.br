@@ -14,6 +14,7 @@
  */
 
 import { aVenda, COSMETICO_POR_ID, MOEDAS_POR_RARIDADE } from '../../src/lib/cosmeticos';
+import { lancamentos } from './eventos';
 import { diaDeHoje } from '../../src/lib/missoes';
 import { POR_ID } from '../../src/lib/insignias';
 import { firestore, json, lerCampos, quemChamou, raiz } from './index';
@@ -88,7 +89,10 @@ async function comprar(env: Env, uid: string, item: string): Promise<Response> {
     await gravarTudo(env, [ganhar]);
     return json({ ok: true, saldo });
   }
-  if (!aVenda(c, diaDeHoje(), (env as { EVENTO_TESTE?: string }).EVENTO_TESTE !== undefined)) return json({ erro: 'Esse item não está na loja agora.' }, 403);
+  const teste = (env as { EVENTO_TESTE?: string }).EVENTO_TESTE !== undefined;
+  if (!aVenda(c, diaDeHoje(), teste)) return json({ erro: 'Esse item não está na loja agora.' }, 403);
+  // 0.19.5: o da coleção de um evento só vende com o evento lançado pelo criador.
+  if (!teste && c.colecao !== undefined && !(await lancamentos(env)).has(c.colecao)) return json({ erro: 'Esse item não está na loja agora.' }, 403);
   const preco = c.como.preco;
   if (saldo < preco) return json({ erro: `Faltam ${preco - saldo} Loft Coins.` }, 402);
   // A compra só passa se o saldo não mudou desde a leitura (dois cliques = uma compra).

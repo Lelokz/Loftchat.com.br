@@ -1,13 +1,5 @@
-import {
-  collection,
-  doc,
-  getCountFromServer,
-  limit,
-  onSnapshot,
-  query,
-  setDoc,
-  where,
-} from 'firebase/firestore';
+import { collection, doc, getCountFromServer, limit, onSnapshot, query, where } from 'firebase/firestore';
+import { setDoc } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
 
 import { db } from './firebase';

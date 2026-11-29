@@ -1,4 +1,5 @@
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
+import { setDoc } from '../../lib/escrita';
 
 import { el } from '../../lib/dom';
 import { PACOTE_IDS, PACOTES, ajustesDosSons, mudarAjustesDosSons, tocarSomDoLoft } from '../../lib/sons-do-loft';

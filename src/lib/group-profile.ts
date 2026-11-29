@@ -1,4 +1,5 @@
-import { deleteField, doc, getDoc, onSnapshot, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { deleteField, doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { setDoc, updateDoc, writeBatch } from './escrita';
 
 import type { ChannelCategory } from './channel-layout';
 import { welcomeProblem } from './welcome';

@@ -1,0 +1,273 @@
+import { COSMETICO_POR_ID } from './cosmeticos';
+import type { Visual } from './cosmeticos';
+import { caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, diaDeBrasilia, EVENTOS, ganhosDaPartida, maximoPossivel } from './eventos';
+import type { Evento, JogoDoEvento, Premio } from './eventos';
+import type { MeuEvento, ResultadoDaPartida } from './eventos-app';
+import { INSIGNIAS } from './insignias';
+import type { Insignia } from './insignias';
+import type { Missao, ProgressoDasMissoes } from './missoes';
+import { aoMudarTeste, avisarTeste, emTeste } from './modo-teste';
+
+/**
+ * 0.19.5 O LOFT DE MENTIRA DO MODO DE TESTE — tudo na memória, nada no banco.
+ *
+ * Mesmas regras do carteiro (carteiro/src/eventos.ts): caixinha uma vez por
+ * dia, recorde conferido pelo tempo de jogo, tetos de flocos e moedas por
+ * dia, missões do evento pagando sozinhas, trilha liberando pelos flocos.
+ * As Loft Coins são infinitas. "Resetar tudo" volta ao começo do teste.
+ */
+
+export type DiaDoTeste = 'antes' | 'fim' | string;
+
+interface Partida {
+  id: string;
+  jogo: JogoDoEvento;
+  em: number;
+}
+
+interface Estado {
+  dia: DiaDoTeste;
+  tem: Set<string>;
+  visual: Visual;
+  evento: MeuEvento & { partida: Partida | null; flocosHoje: number };
+  missoes: ProgressoDasMissoes;
+  lembrete: boolean;
+}
+
+/** O que eu tinha de verdade ao entrar (o reset volta para isso). */
+let base: { tem: Set<string>; visual: Visual } = { tem: new Set(), visual: {} };
+let estado: Estado | null = null;
+
+/** O evento que o teste mostra: o que está nas datas, senão o próximo. */
+export function eventoDoTeste(ms = Date.now()): Evento | null {
+  const hoje = diaDeBrasilia(ms);
+  return EVENTOS.find((e) => hoje <= e.fim) ?? null;
+}
+
+function diaInicial(): DiaDoTeste {
+  const e = eventoDoTeste();
+  if (e === null) return 'fim';
+  const hoje = diaDeBrasilia();
+  return hoje >= e.inicio && hoje <= e.fim ? hoje : e.inicio;
+}
+
+function novo(dia: DiaDoTeste): Estado {
+  return {
+    dia,
+    tem: new Set(base.tem),
+    visual: { ...base.visual, ...(base.visual.adesivos === undefined ? {} : { adesivos: [...base.visual.adesivos] }) },
+    evento: { flocos: 0, caixas: new Set(), missoes: {}, recordes: { pega: 0, corrida: 0 }, pegas: new Set(), trilha: new Set(), moedasHoje: 0, partida: null, flocosHoje: 0 },
+    missoes: { dia: {}, semana: {}, pegoDia: new Set(), pegoSemana: new Set() },
+    lembrete: false,
+  };
+}
+
+/** Ao entrar no teste: guarda o que eu tinha de verdade e começa do zero no evento. */
+export function comecarTeste(tem: ReadonlySet<string>, visual: Visual): void {
+  base = { tem: new Set(tem), visual: { ...visual } };
+  estado = novo(diaInicial());
+  avisarTeste();
+}
+
+function e(): Estado {
+  if (estado === null) estado = novo(diaInicial());
+  return estado;
+}
+
+export function resetarTeste(): void {
+  estado = novo(e().dia);
+  avisarTeste();
+}
+
+/* -------------------------------- o dia do evento -------------------------------- */
+
+export function diaDoTeste(): DiaDoTeste {
+  return e().dia;
+}
+
+export function escolherDia(dia: DiaDoTeste): void {
+  e().dia = dia;
+  // Outro dia: as partidas de hoje (os tetos) recomeçam.
+  e().evento.moedasHoje = 0;
+  e().evento.flocosHoje = 0;
+  avisarTeste();
+}
+
+/** "Agora", para o evento: o meio-dia do dia escolhido (antes = 3 dias antes; acabou = 2 dias depois). */
+export function agoraDoTeste(): number {
+  const ev = eventoDoTeste();
+  const dia = e().dia;
+  if (ev === null) return Date.now();
+  if (dia === 'antes') return Math.min(Date.now(), comecoDe(ev) - 3 * 86_400_000 + 9 * 3_600_000);
+  if (dia === 'fim') return Date.parse(`${ev.fim}T15:00:00Z`) + 2 * 86_400_000;
+  return Date.parse(`${dia}T15:00:00Z`);
+}
+
+/* --------------------------------- moedas e itens --------------------------------- */
+
+export const temNoTeste = (id: string): boolean => e().tem.has(id);
+export const itensDoTeste = (): ReadonlySet<string> => e().tem;
+export const visualDoTeste = (): Visual => e().visual;
+
+export function pegarNoTeste(id: string): void {
+  if (!COSMETICO_POR_ID.has(id)) throw new Error('Esse item não existe.');
+  e().tem.add(id);
+  avisarTeste();
+}
+
+export function usarNoTeste(visual: Visual): void {
+  e().visual = visual;
+  avisarTeste();
+}
+
+/* ----------------------------------- o evento ----------------------------------- */
+
+export function meuEventoNoTeste(): MeuEvento {
+  return e().evento;
+}
+
+export const lembreteNoTeste = (): boolean => e().lembrete;
+export function mudarLembreteNoTeste(quer: boolean): void {
+  e().lembrete = quer;
+  avisarTeste();
+}
+
+/** A insígnia de um prêmio (o contador e o nível → a insígnia). */
+function insigniaDo(p: Premio): Insignia | undefined {
+  return p.insignia === undefined ? undefined : INSIGNIAS.find((i) => i.conta === p.insignia!.conta && i.alvo === p.insignia!.nivel);
+}
+
+/** As insígnias que o teste "deu" (a tela mostra o aviso). */
+let aoGanharInsignia: (ins: Insignia) => void = () => undefined;
+export function quandoGanharInsigniaNoTeste(f: (ins: Insignia) => void): void {
+  aoGanharInsignia = f;
+}
+
+function darPremio(p: Premio): void {
+  const ev = e().evento;
+  if (p.cosmetico !== undefined && COSMETICO_POR_ID.has(p.cosmetico)) e().tem.add(p.cosmetico);
+  if ((p.flocos ?? 0) > 0) ev.flocos += p.flocos!;
+  const ins = insigniaDo(p);
+  if (ins !== undefined) aoGanharInsignia(ins);
+}
+
+/** A trilha: dá os degraus que os flocos já alcançaram. */
+function conferirTrilhaAqui(ev: Evento): number[] {
+  const meu = e().evento;
+  const novos: number[] = [];
+  for (const [i, degrau] of ev.trilha.entries()) {
+    if (degrau.flocos > meu.flocos || meu.trilha.has(`t${i}`)) continue;
+    meu.trilha.add(`t${i}`);
+    darPremio({ ...degrau.premio, flocos: 0 });
+    novos.push(i);
+  }
+  return novos;
+}
+
+/** As missões do evento que completaram e ainda não foram pagas. */
+function pagarMissoesAqui(ev: Evento): string[] {
+  const meu = e().evento;
+  const pagas: string[] = [];
+  for (const m of ev.missoes) {
+    if (meu.pegas.has(m.id) || contadorDoEvento(meu, m.conta) < m.alvo) continue;
+    meu.pegas.add(m.id);
+    darPremio(m.premio);
+    pagas.push(m.id);
+  }
+  if (pagas.length > 0) conferirTrilhaAqui(ev);
+  return pagas;
+}
+
+export function conferirTrilhaNoTeste(ev: Evento): void {
+  if (conferirTrilhaAqui(ev).length > 0) avisarTeste();
+}
+
+export function abrirCaixaNoTeste(ev: Evento, dia: string): Premio {
+  const caixa = caixasDo(ev).find((c) => c.dia === dia);
+  if (caixa === undefined) throw new Error('Essa caixinha não existe.');
+  const escolhido = e().dia;
+  if (escolhido === 'antes' || (escolhido !== 'fim' && dia > escolhido)) throw new Error('Ainda não chegou o dia dessa caixinha.');
+  const chave = chaveDaCaixa(dia);
+  if (e().evento.caixas.has(chave)) throw new Error('Essa você já abriu.');
+  e().evento.caixas.add(chave);
+  darPremio(caixa.premio);
+  conferirTrilhaAqui(ev);
+  avisarTeste();
+  return caixa.premio;
+}
+
+export function flocosNoTeste(ev: Evento, n: number): void {
+  e().evento.flocos += n;
+  conferirTrilhaAqui(ev);
+  avisarTeste();
+}
+
+export function comecarPartidaNoTeste(jogo: JogoDoEvento): string {
+  const id = Math.random().toString(36).slice(2, 12);
+  e().evento.partida = { id, jogo, em: Date.now() };
+  return id;
+}
+
+/** O fim (ou o parcial) de uma partida — a mesma conta do carteiro. */
+export function mandarPartidaNoTeste(ev: Evento, jogo: JogoDoEvento, partida: string, pontos: number, segundos: number, parcial: boolean): ResultadoDaPartida {
+  const meu = e().evento;
+  const aberta = meu.partida;
+  if (aberta === null || aberta.id !== partida || aberta.jogo !== jogo) throw new Error('Essa partida não começou aqui. Jogue de novo.');
+  const passou = (Date.now() - aberta.em) / 1000;
+  if (segundos > passou + 5 || pontos > maximoPossivel(jogo, passou + 2)) {
+    meu.partida = null;
+    avisarTeste();
+    throw new Error('Essa pontuação não bate com o tempo de jogo, então não valeu.');
+  }
+  const antes = meu.recordes[jogo];
+  const novoRecorde = pontos > antes;
+  if (novoRecorde) meu.recordes[jogo] = pontos;
+  let moedas = 0;
+  let flocos = 0;
+  if (!parcial) {
+    const g = ganhosDaPartida(jogo, pontos, antes);
+    moedas = Math.max(0, Math.min(g.moedas, ev.tetoMoedasDosJogos - meu.moedasHoje));
+    flocos = Math.max(0, Math.min(g.flocos, ev.tetoFlocosDosJogos - meu.flocosHoje));
+    meu.moedasHoje += moedas;
+    meu.flocosHoje += flocos;
+    meu.flocos += flocos;
+    meu.partida = null;
+  }
+  const missoes = novoRecorde ? pagarMissoesAqui(ev) : [];
+  if (flocos > 0) conferirTrilhaAqui(ev);
+  avisarTeste();
+  return { recorde: Math.max(pontos, antes), novo: novoRecorde, moedas, flocos, moedasHoje: meu.moedasHoje, tetoMoedas: ev.tetoMoedasDosJogos, flocosTotal: meu.flocos, missoes };
+}
+
+/** Completa uma missão do evento (o painel de teste). */
+export function completarMissaoDoEventoNoTeste(ev: Evento, id: string): void {
+  const m = ev.missoes.find((x) => x.id === id);
+  if (m === undefined) return;
+  const meu = e().evento;
+  if (m.conta.startsWith('recordes.')) {
+    const jogo = m.conta.slice(9) as JogoDoEvento;
+    meu.recordes[jogo] = Math.max(meu.recordes[jogo], m.alvo);
+  } else {
+    meu.missoes[m.conta] = Math.max(meu.missoes[m.conta] ?? 0, m.alvo);
+  }
+  pagarMissoesAqui(ev);
+  avisarTeste();
+}
+
+/* ----------------------------------- as missões ----------------------------------- */
+
+export const missoesNoTeste = (): ProgressoDasMissoes => e().missoes;
+
+export function completarMissaoNoTeste(m: Missao): void {
+  const p = e().missoes;
+  const semanal = m.tipo === 'semanal' || m.semanal === true;
+  const n = semanal ? p.semana : p.dia;
+  n[m.conta] = Math.max(n[m.conta] ?? 0, m.alvo);
+  (semanal ? p.pegoSemana : p.pegoDia).add(m.id);
+  avisarTeste();
+}
+
+/** Ao sair do teste a página recarrega; isto só limpa a memória se alguém chamar. */
+aoMudarTeste(() => {
+  if (!emTeste()) estado = null;
+});

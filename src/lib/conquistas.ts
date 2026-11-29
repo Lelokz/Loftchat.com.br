@@ -1,5 +1,5 @@
 import { auth } from './firebase';
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro } from './avisos';
 
 /**
  * O QUE CONTA PARA AS INSÍGNIAS (0.12.0).
@@ -26,7 +26,7 @@ export function contarConquista(e: Evento): void {
   void usuario
     .getIdToken()
     .then((token) =>
-      fetch(`${CARTEIRO}/conquistas`, {
+      pedirAoCarteiro(`${CARTEIRO}/conquistas`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
         body: JSON.stringify(e),
@@ -52,7 +52,7 @@ export async function amigosEmComum(uid: string): Promise<AmigoEmComum[]> {
   if (usuario === null) return [];
   try {
     const token = await usuario.getIdToken();
-    const r = await fetch(`${CARTEIRO}/amigos-em-comum`, {
+    const r = await pedirAoCarteiro(`${CARTEIRO}/amigos-em-comum`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify({ uid }),

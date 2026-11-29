@@ -1,7 +1,8 @@
 import { updateProfile } from 'firebase/auth';
 import { contarConquista } from './conquistas';
 import type { User } from 'firebase/auth';
-import { deleteField, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, getDoc } from 'firebase/firestore';
+import { setDoc, updateDoc } from './escrita';
 
 import { db } from './firebase';
 import { initials } from './format';

@@ -1,0 +1,159 @@
+import { contadorDoEvento } from '../../lib/eventos';
+import type { Evento } from '../../lib/eventos';
+import { deJogoDe, diaDeHoje, diariasDe, domingoDe, feitoDe, jogosDasMissoes, pega, semanaisDe, textoDoProgresso } from '../../lib/missoes';
+import type { Missao } from '../../lib/missoes';
+import { aoMudarTeste, emTeste, entrarNoTeste, sairDoTeste } from '../../lib/modo-teste';
+import {
+  completarMissaoDoEventoNoTeste,
+  completarMissaoNoTeste,
+  diaDoTeste,
+  escolherDia,
+  eventoDoTeste,
+  flocosNoTeste,
+  meuEventoNoTeste,
+  missoesNoTeste,
+  quandoGanharInsigniaNoTeste,
+  resetarTeste,
+} from '../../lib/modo-teste-dados';
+import type { UserProfile } from '../../types/models';
+import { comecarTesteComOQueTenho } from '../inicio/dados';
+import { mostrarAvisoDeInsignia } from '../insignias/insignias-ui';
+import { faixaDoModoTeste, painelDeTeste } from './ui';
+import type { DiaDoTeste, MissaoDoTeste } from './ui';
+
+/**
+ * 0.19.5 O MODO DE TESTE NA TELA: a faixa no alto e o painel de teste.
+ * `ligarControleDoTeste` uma vez (app.ts); `entrarNoModoTeste` no botão do
+ * Painel do Criador.
+ */
+
+let faixa: HTMLElement | null = null;
+let painel: HTMLElement | null = null;
+let painelAberto = false;
+let confirmandoReset = false;
+let uid = '';
+let perfil: () => UserProfile | null = () => null;
+
+function dias(e: Evento): DiaDoTeste[] {
+  const lista: DiaDoTeste[] = [{ id: 'antes', nome: 'Antes', largo: true }];
+  // Os dias das caixinhas (o plano: 15 a 25), e "Acabou".
+  for (const dia of Object.keys(e.caixas).sort()) lista.push({ id: dia, nome: String(Number(dia.slice(8))) });
+  lista.push({ id: 'fim', nome: 'Acabou', largo: true });
+  return lista;
+}
+
+/** As missões do painel: as do evento, depois as do Loft (diárias, de jogo, semanais). */
+function missoes(e: Evento | null): Array<MissaoDoTeste & { completar: () => void }> {
+  const lista: Array<MissaoDoTeste & { completar: () => void }> = [];
+  if (e !== null && diaDoTeste() !== 'antes' && diaDoTeste() !== 'fim') {
+    const meu = meuEventoNoTeste();
+    for (const m of e.missoes) {
+      const feito = Math.min(m.alvo, contadorDoEvento(meu, m.conta));
+      lista.push({
+        id: m.id,
+        icone: m.icone,
+        nome: m.nome,
+        progresso: m.conta.startsWith('recordes.') ? `recorde ${feito}` : `${feito} de ${m.alvo}${m.unidade === 'min' ? ' min' : ''}`,
+        feita: meu.pegas.has(m.id),
+        completar: () => completarMissaoDoEventoNoTeste(e, m.id),
+      });
+    }
+  }
+  const p = missoesNoTeste();
+  const hoje = diaDeHoje();
+  const doLoft: Missao[] = [...diariasDe(uid, hoje), ...deJogoDe(jogosDasMissoes(perfil()?.jogos)), ...semanaisDe(uid, domingoDe(hoje))];
+  for (const m of doLoft) {
+    lista.push({ id: m.id, icone: m.icone, nome: m.nome, progresso: textoDoProgresso(m, feitoDe(m, p)), feita: pega(m, p), completar: () => completarMissaoNoTeste(m) });
+  }
+  return lista;
+}
+
+function desenhar(): void {
+  if (!emTeste()) {
+    faixa?.remove();
+    painel?.remove();
+    faixa = null;
+    painel = null;
+    return;
+  }
+  const novaFaixa = faixaDoModoTeste({
+    painelAberto,
+    aoPainel: () => {
+      painelAberto = !painelAberto;
+      confirmandoReset = false;
+      desenhar();
+    },
+    aoSair: sairDoTeste,
+  });
+  if (faixa === null) document.body.append(novaFaixa);
+  else faixa.replaceWith(novaFaixa);
+  faixa = novaFaixa;
+
+  if (!painelAberto) {
+    painel?.remove();
+    painel = null;
+    return;
+  }
+  const e = eventoDoTeste();
+  const lista = missoes(e);
+  const rolagem = painel?.querySelector('.mt-painel__rolar')?.scrollTop ?? 0;
+  const novo = painelDeTeste({
+    evento: e === null ? null : `${e.nome} ${e.ano}`,
+    dias: e === null ? [] : dias(e),
+    dia: diaDoTeste(),
+    flocos: meuEventoNoTeste().flocos,
+    missoes: lista,
+    confirmandoReset,
+    aoDia: (d) => escolherDia(d),
+    aoFlocos: (n) => {
+      if (e !== null) flocosNoTeste(e, n);
+    },
+    aoCompletar: (id) => {
+      for (const m of lista) if (!m.feita && (id === null || m.id === id)) m.completar();
+    },
+    aoResetar: () => {
+      confirmandoReset = true;
+      desenhar();
+    },
+    aoConfirmarReset: (sim) => {
+      confirmandoReset = false;
+      if (sim) resetarTeste();
+      else desenhar();
+    },
+    aoFechar: () => {
+      painelAberto = false;
+      desenhar();
+    },
+  });
+  if (painel === null) document.body.append(novo);
+  else painel.replaceWith(novo);
+  painel = novo;
+  novo.querySelector('.mt-painel__rolar')?.scrollTo({ top: rolagem });
+}
+
+/** Uma vez, ao montar o app: a faixa e o painel seguem o modo de teste. */
+export function ligarControleDoTeste(meuUid: string, meuPerfil: () => UserProfile | null, aoVerInsignia: () => void): () => void {
+  uid = meuUid;
+  perfil = meuPerfil;
+  quandoGanharInsigniaNoTeste((ins) => mostrarAvisoDeInsignia(ins, { onVer: aoVerInsignia }));
+  const parar = aoMudarTeste(desenhar);
+  const tecla = (ev: KeyboardEvent): void => {
+    if (ev.key === 'Escape' && painelAberto && emTeste() && document.querySelector('.in-modal, dialog[open]') === null) {
+      painelAberto = false;
+      desenhar();
+    }
+  };
+  document.addEventListener('keydown', tecla);
+  return () => {
+    parar();
+    document.removeEventListener('keydown', tecla);
+  };
+}
+
+/** O botão "Entrar no modo de teste" (Painel do Criador). */
+export function entrarNoModoTeste(): void {
+  if (emTeste()) return;
+  comecarTesteComOQueTenho();
+  painelAberto = true;
+  entrarNoTeste();
+}

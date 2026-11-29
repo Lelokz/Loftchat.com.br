@@ -68,6 +68,49 @@ Arquivo/Loft-desktop/maquete-natal; roteiro scripts-de-teste/zz-maquete-natal.sp
   Fotos das telas fora da maquete: Arquivo/Loft-desktop/Loft 0.19.5 - telas
   novas (29-11); roteiro guardado em scripts-de-teste/zz-olhar-0195.spec.ts.
 
+### Modo de teste do criador + lançar o evento (29/11, "atualização fantasma")
+
+Pedido do Léo: ele é o dono e testa TUDO antes; nada pode lançar sozinho pela
+data. Maquete aprovada ("Legal"): Arquivo/Loft-desktop/Maquete - Modo de teste
+do criador (29-11); roteiros em scripts-de-teste/zz-maquete-modo-teste.spec.ts
+e zz-olhar-modo-teste.spec.ts.
+
+- **Configurações → Criador** (só a conta do criador): cartão "Modo de teste"
+  (Entrar/Sair) e cartão do evento ("Lançar Natal no Loft 2026" → confirma →
+  `config/eventos.natal2026.lancadoEm`; "Tirar do ar"). `components/modo-teste/`
+  (ui.ts = peças, controle.ts = faixa + painel, modo-teste.css).
+- **O evento só começa lançado**: app (`eventoNoAr` em lib/eventos-app.ts lê
+  `config/eventos` por `ligarLancamentos`) e carteiro (`ativo()` async em
+  carteiro/src/eventos.ts; Loja da coleção também confere). Passou da data sem
+  lançar: "Começa em breve" (o Início NÃO recarrega mais quando a contagem
+  zera — redesenha). "Me avise": o cron de TODA hora avisa uma vez por pessoa
+  (marca `evt_aviso_{evento}_{uid}`) quando está no ar; lançar no dia avisa na hora.
+  Regra nova: `config/{doc}` leitura para quem está logado, escrita só carteiro.
+- **AS TRAVAS (o "nada é salvo")**: lib/modo-teste.ts. TODA gravação no banco
+  importa setDoc/addDoc/updateDoc/deleteDoc/writeBatch/runTransaction de
+  `lib/escrita.ts` (nunca de 'firebase/firestore') — no teste recusa com "No
+  modo de teste nada é salvo." (só presenca/, jogando/, lidas/ passam). TODA
+  chamada ao carteiro é `pedirAoCarteiro` (lib/avisos.ts): no teste só as
+  consultas saem (amigos em comum, busca de jogos, listar especiais); o resto
+  volta 403 com a frase. Envio de arquivo (midia.ts) também trava. O teste
+  `modo-teste-0195.spec.ts` VARRE src/ e falha se alguém gravar por fora.
+- **O Loft de mentira** (lib/modo-teste-dados.ts, só memória): moedas ∞
+  (`Number.POSITIVE_INFINITY`, aparece "∞"), itens/visual começam iguais aos
+  de verdade, evento começa do zero no 1º dia; mesmas regras do carteiro
+  (caixinha por dia, recorde conferido, tetos, missões pagam, trilha, aviso de
+  insígnia). Painel: dia (Antes, 15…25, Acabou), +50/+200/+500 flocos,
+  Completar (missões do evento e do Loft), Resetar tudo (confirma). Loja:
+  itens de evento/insígnia → "🧪 Pegar no teste". Meu visual de teste aparece
+  só para mim (`perfilDosDados`). Conversas: a caixa vira o aviso (CSS por
+  `body.modo-teste`); chamada/ligação recusadas no store.
+- **Sair = recarregar** (`sairDoTeste`): tudo volta a ler o banco. F5/fechar
+  também sai (nada guardado).
+- **Atualização fantasma**: a tag gera o release como RASCUNHO (CI); o
+  electron-updater e o app Android só pegam release publicada → o Léo baixa o
+  rascunho no GitHub, testa no modo de teste e só então publica. O carteiro e
+  as regras só sobem junto da liberação (publicar o carteiro liga a contagem
+  das missões para todo mundo).
+
 ## 0.19.0 (29/11/2026) — figurinhas novas (vídeo e áudio)
 
 Plano e maquete aprovados (Arquivo/Loft-desktop/maquete-figurinhas; roteiro

@@ -29,7 +29,8 @@ import { atualizarAtalhos, ouvirCompartilhado } from './lib/compartilhar';
 import type { Compartilhado } from './lib/compartilhar';
 import { aoMudarFoguinho, foguinhoCom, ligarFoguinhos, PRECO_REACENDER, reacender, seloDoFoguinho } from './lib/foguinho';
 import { ehAniversarioHoje, seloDeAniversario } from './lib/aniversario';
-import { eventoChegando, eventoNoAr, hojeNoEvento } from './lib/eventos-app';
+import { eventoChegando, eventoNoAr, hojeNoEvento, ligarLancamentos } from './lib/eventos-app';
+import { ligarControleDoTeste } from './components/modo-teste/controle';
 import { chaveDaCaixa } from './lib/eventos';
 import { menuDoPrivado, chipsDoPrivado } from './components/inicio/menu';
 import type { Bolinhas } from './components/inicio/menu';
@@ -4378,6 +4379,13 @@ export function mountApp(
   const pararMeusCosmeticos = ligarMeusCosmeticos(user.uid);
   // 0.19.5: o que as telas do Privado ouvem (moedas, itens, evento, missões); o menu redesenha junto.
   const pararDadosDoPrivado = ligarDadosDoPrivado(user.uid);
+  // 0.19.5: o que o criador lançou (o evento só começa assim) e o modo de teste (faixa + painel).
+  const pararLancamentos = ligarLancamentos();
+  const pararControleDoTeste = ligarControleDoTeste(
+    user.uid,
+    () => dadosDoPrivado.perfil(),
+    () => abrirPerfilDe(user.uid, 'eu', me, 'insignias'),
+  );
   const redesenharMenu = (): void => {
     versaoDoMenu += 1;
     if (root.isConnected && store.getState().view === 'home') render(store.getState());
@@ -4578,6 +4586,8 @@ export function mountApp(
       pararMinhaPresenca();
       pararMeusCosmeticos();
       pararDadosDoPrivado();
+      pararLancamentos();
+      pararControleDoTeste();
       pararMenuPrivado();
       pararMenuMissoes();
       pararTelaMontada();

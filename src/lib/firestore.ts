@@ -23,23 +23,8 @@
  */
 
 import { notarBrilho } from './brilho';
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  limitToLast,
-  onSnapshot,
-  orderBy,
-  query,
-  setDoc,
-  updateDoc,
-  where,
-  writeBatch,
-} from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, limitToLast, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { addDoc, deleteDoc, setDoc, updateDoc, writeBatch } from './escrita';
 import { Timestamp, arrayRemove, arrayUnion, deleteField, serverTimestamp } from 'firebase/firestore';
 import type { DocumentData, Unsubscribe } from 'firebase/firestore';
 

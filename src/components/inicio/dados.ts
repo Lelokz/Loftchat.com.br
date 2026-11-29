@@ -7,6 +7,8 @@ import type { MinhasMoedas } from '../../lib/loja';
 import type { Visual } from '../../lib/cosmeticos';
 import { ligarMissoes } from '../../lib/missoes-app';
 import type { UserProfile } from '../../types/models';
+import { aoMudarTeste, emTeste } from '../../lib/modo-teste';
+import { comecarTeste, itensDoTeste, lembreteNoTeste, meuEventoNoTeste, temNoTeste, visualDoTeste } from '../../lib/modo-teste-dados';
 
 /**
  * 0.19.5 O QUE AS TELAS DO PRIVADO OUVEM, num lugar só (ligado uma vez ao
@@ -34,27 +36,33 @@ export function aoMudarPrivado(f: () => void): () => void {
   return () => window.removeEventListener(EVENTO, f);
 }
 
+/** No modo de teste as telas leem o Loft de mentira (moedas ∞, itens e evento na memória). */
 export const dadosDoPrivado = {
-  moedas: (): number | null => moedas?.saldo ?? null,
-  ultimoGanho: (): MinhasMoedas['ultimo'] => moedas?.ultimo ?? null,
-  tem: (id: string): boolean => tem.has(id),
-  todosQueTenho: (): ReadonlySet<string> => tem,
-  visual: (): Visual => visual,
+  moedas: (): number | null => (emTeste() ? Number.POSITIVE_INFINITY : (moedas?.saldo ?? null)),
+  ultimoGanho: (): MinhasMoedas['ultimo'] => (emTeste() ? null : (moedas?.ultimo ?? null)),
+  tem: (id: string): boolean => (emTeste() ? temNoTeste(id) : tem.has(id)),
+  todosQueTenho: (): ReadonlySet<string> => (emTeste() ? itensDoTeste() : tem),
+  visual: (): Visual => (emTeste() ? visualDoTeste() : visual),
   perfil: (): UserProfile | null => perfil,
-  meuEvento: (): MeuEvento => meuEvento,
+  meuEvento: (): MeuEvento => (emTeste() ? meuEventoNoTeste() : meuEvento),
   vendas: (): ReadonlyMap<string, number> => vendas,
-  lembrete: (): boolean | null => lembrete,
+  lembrete: (): boolean | null => (emTeste() ? lembreteNoTeste() : lembrete),
 };
+
+/** Entrar no modo de teste: o teste começa com o que eu tenho e uso de verdade. */
+export function comecarTesteComOQueTenho(): void {
+  comecarTeste(tem, visual);
+}
 
 /** Troca o que eu uso (depois de salvar) — a tela e o som de mensagem já mudam. */
 export function mudarMeuVisual(novo: Visual): void {
-  visual = novo;
+  if (!emTeste()) visual = novo;
   mudarMeuSom(novo.som);
   avisar();
 }
 
 export function mudarLembrete(quer: boolean): void {
-  lembrete = quer;
+  if (!emTeste()) lembrete = quer;
   avisar();
 }
 
@@ -92,15 +100,32 @@ export function ligarDadosDoPrivado(uid: string): () => void {
     }),
   );
   paradas.push(ligarMissoes(uid));
-  const ev = eventoNoAr();
-  if (ev !== null) {
-    paradas.push(
-      ouvirMeuEvento(uid, ev, (m) => {
-        meuEvento = m;
-        avisar();
-      }),
-    );
-  }
+  // O evento no ar muda quando o criador lança (ou no teste, ao trocar o dia): ouve de novo.
+  let doEvento: { id: string; parar: () => void } | null = null;
+  const religarEvento = (): void => {
+    const ev = emTeste() ? null : eventoNoAr();
+    if ((doEvento?.id ?? null) === (ev?.id ?? null)) return;
+    doEvento?.parar();
+    doEvento = null;
+    meuEvento = EVENTO_VAZIO;
+    if (ev !== null) {
+      doEvento = {
+        id: ev.id,
+        parar: ouvirMeuEvento(uid, ev, (m) => {
+          meuEvento = m;
+          avisar();
+        }),
+      };
+    }
+  };
+  religarEvento();
+  window.addEventListener(EVENTO, religarEvento);
+  paradas.push(() => {
+    window.removeEventListener(EVENTO, religarEvento);
+    doEvento?.parar();
+  });
+  // No teste: cada mudança (comprar, usar, jogar, trocar o dia) redesenha as telas.
+  paradas.push(aoMudarTeste(avisar));
   const chegando = eventoChegando();
   if (chegando !== null) {
     void pediLembrete(uid, chegando).then((q) => {

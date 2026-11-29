@@ -2,7 +2,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
 
 import { auth, db } from './firebase';
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro } from './avisos';
 
 /**
  * VISUALIZAÇÃO ÚNICA (0.10.0) — o lado do app.
@@ -96,7 +96,7 @@ export async function abrirUnica(tipo: 'pv' | 'grupo', msg: string): Promise<Abe
   if (usuario === null) return 'Entre de novo para abrir.';
   let r: Response;
   try {
-    r = await fetch(`${CARTEIRO}/unica/abrir`, {
+    r = await pedirAoCarteiro(`${CARTEIRO}/unica/abrir`, {
       method: 'POST',
       headers: { authorization: `Bearer ${await usuario.getIdToken()}`, 'content-type': 'application/json' },
       body: JSON.stringify({ tipo, id: msg }),

@@ -1,4 +1,5 @@
-import { addDoc, collection, deleteDoc, onSnapshot, query, serverTimestamp, where } from 'firebase/firestore';
+import { collection, onSnapshot, query, serverTimestamp, where } from 'firebase/firestore';
+import { addDoc, deleteDoc } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
 
 import { db } from './firebase';

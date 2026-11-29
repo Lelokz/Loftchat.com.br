@@ -4,6 +4,7 @@ import type { Cosmetico, Visual } from '../../lib/cosmeticos';
 import { usarVisual } from '../../lib/loja';
 import { saveAppearance } from '../../lib/private-prefs';
 import { ajustesDosSons, mudarAjustesDosSons, tocarSomDaLoja } from '../../lib/sons-do-loft';
+import { emTeste } from '../../lib/modo-teste';
 import { showToast } from '../toast/toast';
 import { dadosDoPrivado, mudarMeuVisual } from './dados';
 
@@ -26,6 +27,8 @@ export async function alternarUso(uid: string, c: Cosmetico): Promise<boolean> {
     const usando = estaUsando(c);
     const nova = { ...antes, theme: usando ? 'noite' : 'natal2026', fundoLivre: '' } as typeof antes;
     setAccountAppearance(nova);
+    // No teste o tema só muda na tela (sair do teste volta o de verdade).
+    if (emTeste()) return true;
     try {
       await saveAppearance(uid, nova);
       return true;

@@ -11,6 +11,7 @@ import { renderPersonCard } from '../person-card/person-card';
 import { showToast } from '../toast/toast';
 import { abas, abrirJanela, amostra, botao, moeda, NOME_DO_TIPO, numero, raridade } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
+import { emTeste } from '../../lib/modo-teste';
 import { aoMudarPrivado, dadosDoPrivado } from './dados';
 import { alternarUso, estaUsando } from './usar';
 
@@ -49,7 +50,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   const comprando = new Set<string>();
 
   const hoje = (): string => diaDeHoje();
-  const evento = eventoNoAr();
+  let evento = eventoNoAr();
   const vendaveis = (): Cosmetico[] => COSMETICOS.filter((c) => aVenda(c, hoje(), testeDeEvento()) && (c.colecao === undefined || evento?.id === c.colecao));
 
   /* ------------------------------- comprar ------------------------------- */
@@ -137,8 +138,20 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
                 }),
               ]
             : []),
+          // Modo de teste: qualquer item que só se ganha (evento, insígnia) dá para pegar direto.
+          ...(emTeste() && !tenho && c.como.tipo !== 'loja'
+            ? [
+                botao(['🧪 Pegar no teste'], 'in-btn--teste', () => {
+                  void comprar(c.id).then(() => {
+                    fechar();
+                    showToast(`${c.nome} é seu (só no teste).`);
+                    void alternarUso(ctx.uid, c);
+                  });
+                }),
+              ]
+            : []),
           // O das insígnias é de graça para quem tem a insígnia (o carteiro confere).
-          ...(c.como.tipo === 'insignia' && !tenho
+          ...(!emTeste() && c.como.tipo === 'insignia' && !tenho
             ? [
                 botao([`Pegar (vem com a insígnia ${POR_ID.get(c.como.insignia)?.nome ?? ''})`], '', () => {
                   void comprar(c.id)
@@ -197,6 +210,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     if (dadosDoPrivado.tem(c.id)) return el('span', { class: 'in-preco', style: 'color:var(--in-verde)' }, ['✓ É seu']);
     if (c.como.tipo === 'loja') return el('span', { class: 'in-preco' }, [moeda(), numero(c.como.preco)]);
     if (c.como.tipo === 'insignia') return el('span', { class: 'in-preco in-preco--evento' }, [`com a insígnia ${POR_ID.get(c.como.insignia)?.nome ?? ''}`]);
+    if (emTeste()) return el('span', { class: 'in-preco in-preco--teste' }, ['🧪 pegar no teste']);
     return el('span', { class: 'in-preco in-preco--evento' }, ['ganha no evento']);
   }
 
@@ -255,9 +269,10 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
       secao(temVenda ? 'Mais vendidos' : 'Vitrine da semana', 'trocam toda segunda', { texto: 'Ver tudo', fazer: () => trocarAba('navegar') }),
       grade(vitrine),
     ];
-    if (evento !== null) {
-      const doNatal = COSMETICOS.filter((c) => c.colecao === evento.id).slice(0, 6);
-      partes.push(secao(`${evento.emoji} Do ${evento.nome.replace('no Loft', '').trim()} ${evento.ano}`, 'os da loja dá pra comprar; os do evento só ganhando', { texto: 'Abrir a aba do evento', fazer: () => trocarAba('natal') }), grade(doNatal));
+    const ev = evento;
+    if (ev !== null) {
+      const doNatal = COSMETICOS.filter((c) => c.colecao === ev.id).slice(0, 6);
+      partes.push(secao(`${ev.emoji} Do ${ev.nome.replace('no Loft', '').trim()} ${ev.ano}`, 'os da loja dá pra comprar; os do evento só ganhando', { texto: 'Abrir a aba do evento', fazer: () => trocarAba('natal') }), grade(doNatal));
     }
     return partes;
   }
@@ -276,10 +291,11 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   }
 
   function natal(): HTMLElement[] {
-    if (evento === null) return [el('p', { class: 'in-vazio' }, ['A aba do evento só aparece durante o evento.'])];
-    const da = COSMETICOS.filter((c) => c.colecao === evento.id);
+    const ev = evento;
+    if (ev === null) return [el('p', { class: 'in-vazio' }, ['A aba do evento só aparece durante o evento.'])];
+    const da = COSMETICOS.filter((c) => c.colecao === ev.id);
     return [
-      secao('Pra comprar', `só até ${evento.fim.slice(8)}/${evento.fim.slice(5, 7)}`),
+      secao('Pra comprar', `só até ${ev.fim.slice(8)}/${ev.fim.slice(5, 7)}`),
       grade(da.filter((c) => c.como.tipo === 'loja')),
       secao('Só ganhando no evento', 'pela trilha, caixinhas e recordes'),
       grade(da.filter((c) => c.como.tipo === 'evento')),
@@ -334,6 +350,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   }
 
   function desenhar(): void {
+    evento = eventoNoAr();
     const topo = rolar.scrollTop;
     const lista: Array<{ id: Aba; nome: string; natal?: boolean }> = [
       { id: 'destaques', nome: 'Destaques' },

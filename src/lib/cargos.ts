@@ -2,7 +2,7 @@ import { collection, doc, getDoc, limit, onSnapshot, orderBy, query, where } fro
 import type { Unsubscribe } from 'firebase/firestore';
 
 import { auth, db } from './firebase';
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro as chamarCarteiro } from './avisos';
 import { permissoesValidas } from './permissoes';
 import type { Cargo, CorDoCargo, Insignia, Member } from '../types/models';
 
@@ -73,7 +73,7 @@ export async function pedirAoCarteiro(groupId: string, acao: string, extra: Reco
   const token = await usuario.getIdToken();
   let r: Response;
   try {
-    r = await fetch(`${CARTEIRO}/cargos`, {
+    r = await chamarCarteiro(`${CARTEIRO}/cargos`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify({ grupo: groupId, acao, ...extra }),

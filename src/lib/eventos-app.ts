@@ -1,15 +1,32 @@
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
 
-import { CARTEIRO } from './avisos';
+import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { auth, db, USING_EMULATOR } from './firebase';
-import { diaDeBrasilia, eventoAtivo, proximoEvento } from './eventos';
+import { diaDeBrasilia, EVENTOS } from './eventos';
 import type { Evento, JogoDoEvento, Premio } from './eventos';
+import { aoMudarTeste, emTeste } from './modo-teste';
+import {
+  abrirCaixaNoTeste,
+  agoraDoTeste,
+  comecarPartidaNoTeste,
+  conferirTrilhaNoTeste,
+  eventoDoTeste,
+  lembreteNoTeste,
+  mandarPartidaNoTeste,
+  meuEventoNoTeste,
+  mudarLembreteNoTeste,
+} from './modo-teste-dados';
 
 /**
  * EVENTOS SAZONAIS — o lado do app (0.15.5; refeito na 0.19.5): qual está no
  * ar, o meu progresso (ao vivo), os recordes dos amigos e os pedidos ao
  * carteiro (caixinha, partidas, "me avise").
+ *
+ * 0.19.5 O EVENTO SÓ COMEÇA QUANDO O CRIADOR LANÇA (Configurações → Criador):
+ * as datas são as marcadas, mas fora do teste só vale se `config/eventos`
+ * disser que foi lançado. No MODO DE TESTE vale o dia escolhido no painel e
+ * tudo roda na memória (`modo-teste-dados.ts`).
  */
 
 /** Nos testes (emulador), `loft:evento-teste` liga o evento fora da data. */
@@ -22,22 +39,78 @@ function forcado(): boolean {
   }
 }
 
+/* ------------------------------- os lançamentos ------------------------------- */
+
+const lancados = new Map<string, string>();
+const MUDOU = 'loft:privado-mudou';
+
+/** Ouve `config/eventos` (o que o criador lançou). */
+export function ligarLancamentos(): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'config', 'eventos'),
+    (snap) => {
+      lancados.clear();
+      for (const [id, v] of Object.entries(snap.data() ?? {})) {
+        const em = (v as Record<string, unknown> | null)?.['lancadoEm'];
+        if (typeof em === 'string' && em !== '') lancados.set(id, em);
+      }
+      window.dispatchEvent(new Event(MUDOU));
+    },
+    () => undefined,
+  );
+}
+
+/** Quando o criador lançou o evento (ou null). */
+export function lancadoEm(id: string): string | null {
+  return lancados.get(id) ?? null;
+}
+
+/** O evento das datas (lançado ou não): o que está nos dias, senão o próximo. */
+export function eventoDasDatas(ms = Date.now()): Evento | null {
+  const hoje = diaDeBrasilia(ms);
+  return EVENTOS.filter((e) => hoje <= e.fim).sort((a, b) => a.inicio.localeCompare(b.inicio))[0] ?? null;
+}
+
+/** "Agora" para o evento (no teste, o dia escolhido no painel). */
+export function agoraDoEvento(): number {
+  return emTeste() ? agoraDoTeste() : Date.now();
+}
+
 export function eventoNoAr(): Evento | null {
-  return eventoAtivo(Date.now(), forcado());
+  if (emTeste()) {
+    const e = eventoDoTeste();
+    const hoje = diaDeBrasilia(agoraDoTeste());
+    return e !== null && hoje >= e.inicio && hoje <= e.fim ? e : null;
+  }
+  const e = eventoDasDatas();
+  if (e === null) return null;
+  if (forcado()) return e;
+  const hoje = diaDeBrasilia();
+  return hoje >= e.inicio && hoje <= e.fim && lancados.has(e.id) ? e : null;
 }
 
 /** O que vem por aí (a contagem regressiva do Início), se nada estiver no ar. */
 export function eventoChegando(): Evento | null {
-  return eventoNoAr() === null ? proximoEvento() : null;
+  if (eventoNoAr() !== null) return null;
+  if (emTeste()) {
+    const e = eventoDoTeste();
+    return e !== null && diaDeBrasilia(agoraDoTeste()) < e.inicio ? e : null;
+  }
+  return eventoDasDatas();
+}
+
+/** Já passou da data marcada e o criador ainda não lançou: "começa em breve". */
+export function esperandoLancar(e: Evento): boolean {
+  return eventoNoAr() === null && agoraDoEvento() >= Date.parse(`${e.inicio}T03:00:00Z`);
 }
 
 export function testeDeEvento(): boolean {
-  return forcado();
+  return forcado() || emTeste();
 }
 
 /** O dia de hoje no evento (nos testes, fora da data, vale o primeiro dia). */
 export function hojeNoEvento(e: Evento): string {
-  const hoje = diaDeBrasilia();
+  const hoje = diaDeBrasilia(agoraDoEvento());
   if (!forcado()) return hoje;
   return hoje < e.inicio ? e.inicio : hoje > e.fim ? e.fim : hoje;
 }
@@ -85,6 +158,10 @@ function lerMeuEvento(d: Record<string, unknown> | undefined): MeuEvento {
 }
 
 export function ouvirMeuEvento(uid: string, e: Evento, aoMudar: (m: MeuEvento) => void): Unsubscribe {
+  if (emTeste()) {
+    aoMudar(meuEventoNoTeste());
+    return aoMudarTeste(() => aoMudar(meuEventoNoTeste()));
+  }
   return onSnapshot(
     doc(db, 'eventos', `${uid}_${e.id}`),
     (snap) => aoMudar(lerMeuEvento(snap.data())),
@@ -109,7 +186,7 @@ async function pedir(corpo: Record<string, unknown>): Promise<Record<string, unk
   const usuario = auth.currentUser;
   if (usuario === null) throw new Error('Entre de novo.');
   const token = await usuario.getIdToken();
-  const r = await fetch(`${CARTEIRO}/eventos`, {
+  const r = await pedirAoCarteiro(`${CARTEIRO}/eventos`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify(corpo),
@@ -122,15 +199,26 @@ async function pedir(corpo: Record<string, unknown>): Promise<Record<string, unk
 
 /** Ao abrir a tela do evento: algum prêmio da trilha ficou para trás? (o carteiro confere e dá) */
 export function conferirTrilha(): void {
+  const e = eventoNoAr();
+  if (emTeste()) {
+    if (e !== null) conferirTrilhaNoTeste(e);
+    return;
+  }
   void pedir({ acao: 'ver' }).catch(() => undefined);
 }
 
 export async function abrirCaixa(dia: string): Promise<Premio> {
+  const e = eventoNoAr();
+  if (emTeste()) {
+    if (e === null) throw new Error('Nenhum evento no ar agora.');
+    return abrirCaixaNoTeste(e, dia);
+  }
   return (await pedir({ acao: 'abrir', dia }))['premio'] as Premio;
 }
 
 /** Começa uma partida (o carteiro marca a hora, para conferir o recorde). null = sem internet: joga sem valer. */
 export async function comecarPartida(jogo: JogoDoEvento): Promise<string | null> {
+  if (emTeste()) return comecarPartidaNoTeste(jogo);
   try {
     return String((await pedir({ acao: 'comecar', jogo }))['partida']);
   } catch {
@@ -150,6 +238,11 @@ export interface ResultadoDaPartida {
 }
 
 export async function mandarPartida(jogo: JogoDoEvento, partida: string, pontos: number, segundos: number, parcial = false): Promise<ResultadoDaPartida> {
+  if (emTeste()) {
+    const e = eventoNoAr();
+    if (e === null) throw new Error('Nenhum evento no ar agora.');
+    return mandarPartidaNoTeste(e, jogo, partida, pontos, segundos, parcial);
+  }
   const r = await pedir({ acao: 'partida', jogo, partida, pontos, segundos, parcial });
   const n = (k: string): number => Number(r[k] ?? 0);
   return {
@@ -166,15 +259,25 @@ export async function mandarPartida(jogo: JogoDoEvento, partida: string, pontos:
 
 /** "Me avise quando começar" (ou desfaz). */
 export async function pedirLembrete(quer: boolean): Promise<void> {
+  if (emTeste()) {
+    mudarLembreteNoTeste(quer);
+    return;
+  }
   await pedir({ acao: quer ? 'lembrar' : 'esquecer' });
 }
 
 /** Já pedi para avisar? */
 export async function pediLembrete(uid: string, e: Evento): Promise<boolean> {
+  if (emTeste()) return lembreteNoTeste();
   try {
     const s = await getDoc(doc(db, 'lembretes', `${e.id}_${uid}`));
     return s.get('quer') === true;
   } catch {
     return false;
   }
+}
+
+/** O criador lança o evento (ou tira do ar). Só a conta do criador; o carteiro confere. */
+export async function lancarEvento(id: string, lancar: boolean): Promise<void> {
+  await pedir({ acao: lancar ? 'lancar' : 'tirar', evento: id });
 }
