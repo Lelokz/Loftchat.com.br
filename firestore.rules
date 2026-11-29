@@ -281,9 +281,13 @@ service cloud.firestore {
        */
       function visualOk(v) {
         let tem = get(/databases/$(database)/documents/cosmeticos/$(uid())).data.tem.keys();
-        return v is map && v.keys().hasOnly(['moldura', 'aura', 'adesivos'])
+        // 0.19.5: fundo do cartão, efeito no nome e som de mensagem.
+        return v is map && v.keys().hasOnly(['moldura', 'aura', 'adesivos', 'fundo', 'efeito', 'som'])
           && (!('moldura' in v) || (v.moldura is string && v.moldura in tem))
           && (!('aura' in v) || (v.aura is string && v.aura in tem))
+          && (!('fundo' in v) || (v.fundo is string && v.fundo in tem))
+          && (!('efeito' in v) || (v.efeito is string && v.efeito in tem))
+          && (!('som' in v) || (v.som is string && v.som in tem))
           && (!('adesivos' in v) || (v.adesivos is list && v.adesivos.size() <= 3 && tem.hasAll(v.adesivos)));
       }
 
@@ -1154,6 +1158,24 @@ service cloud.firestore {
     }
 
     match /eventos/{docId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    /*
+     * 0.19.5 MISSÕES (`{uid}_{dia}` e `{uid}_s{domingo}`): só a pessoa lê; só
+     * o carteiro escreve (e paga). "Me avise quando começar" e a contagem de
+     * vendas da Loja: os lembretes só o carteiro vê; as vendas, todo mundo.
+     */
+    match /missoes/{docId} {
+      allow read: if signedIn() && docId.split('_')[0] == uid();
+      allow write: if false;
+    }
+    match /lembretes/{docId} {
+      allow read: if signedIn() && docId.split('_')[1] == uid();
+      allow write: if false;
+    }
+    match /loja/{docId} {
       allow read: if signedIn();
       allow write: if false;
     }

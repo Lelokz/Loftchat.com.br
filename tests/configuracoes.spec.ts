@@ -55,13 +55,13 @@ test('mudar nome, bio, cor e fonte: a prévia acompanha, salvar grava e o amigo 
 
   // Ficam amigos (B adiciona A pelo @).
   await b.page.getByRole('button', { name: 'Privado', exact: true }).click();
-  await b.page.getByRole('button', { name: 'Amigos', exact: true }).click();
+  await b.page.locator('[data-tela="amigos"]:visible').click();
   await b.page.locator('.friends__tab[data-tab="adicionar"]').click();
   await b.page.locator('.friends__input').fill(usernameFor(a.account));
   await b.page.locator('.friends__submit').click();
   await expect(b.page.locator('.friends__note')).toHaveText('Pedido enviado.', { timeout: 30_000 });
   await a.page.getByRole('button', { name: 'Privado', exact: true }).click();
-  await a.page.getByRole('button', { name: 'Amigos', exact: true }).click();
+  await a.page.locator('[data-tela="amigos"]:visible').click();
   await a.page.locator('.friends__tab[data-tab="pendentes"]').click();
   await a.page.getByRole('button', { name: 'Aceitar' }).click();
 
@@ -110,7 +110,7 @@ test('mudar nome, bio, cor e fonte: a prévia acompanha, salvar grava e o amigo 
   // O amigo vê no cartão do PV: nome, bio, cor e fonte DE A.
   await b.page.reload();
   await b.page.getByRole('button', { name: 'Privado', exact: true }).click();
-  await b.page.getByRole('button', { name: 'Amigos', exact: true }).click();
+  await b.page.locator('[data-tela="amigos"]:visible').click();
   await b.page.locator('.friends__tab[data-tab="amigos"]').click();
   await b.page.locator('.friends__row--clickable', { hasText: 'Lelokz Teste' }).click();
   const cartao = b.page.locator('.profile-card');
@@ -266,13 +266,13 @@ test('foto, banner e fundo: escolher, ajustar (arrastar e zoom), salvar pequeno,
   const b = await entrar(browser, 'Imagens B');
 
   await b.page.getByRole('button', { name: 'Privado', exact: true }).click();
-  await b.page.getByRole('button', { name: 'Amigos', exact: true }).click();
+  await b.page.locator('[data-tela="amigos"]:visible').click();
   await b.page.locator('.friends__tab[data-tab="adicionar"]').click();
   await b.page.locator('.friends__input').fill(usernameFor(a.account));
   await b.page.locator('.friends__submit').click();
   await expect(b.page.locator('.friends__note')).toHaveText('Pedido enviado.', { timeout: 30_000 });
   await a.page.getByRole('button', { name: 'Privado', exact: true }).click();
-  await a.page.getByRole('button', { name: 'Amigos', exact: true }).click();
+  await a.page.locator('[data-tela="amigos"]:visible').click();
   await a.page.locator('.friends__tab[data-tab="pendentes"]').click();
   await a.page.getByRole('button', { name: 'Aceitar' }).click();
 
@@ -329,7 +329,7 @@ test('foto, banner e fundo: escolher, ajustar (arrastar e zoom), salvar pequeno,
   // O amigo vê foto, banner e fundo no cartão do PV.
   await b.page.reload();
   await b.page.getByRole('button', { name: 'Privado', exact: true }).click();
-  await b.page.getByRole('button', { name: 'Amigos', exact: true }).click();
+  await b.page.locator('[data-tela="amigos"]:visible').click();
   await b.page.locator('.friends__tab[data-tab="amigos"]').click();
   await expect(b.page.locator('.friends__row--clickable .avatar img')).toBeVisible({ timeout: 15_000 });
   await b.page.locator('.friends__row--clickable').first().click();

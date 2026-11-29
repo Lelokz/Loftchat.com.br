@@ -58,7 +58,7 @@ test('patch 0.13.5: amigos ao vivo, cartão com teclado, membro desde, ver como 
 
   // AMIGOS AO VIVO: o Lucas aparece; o brilho dado depois aparece sem recarregar.
   await page.getByRole('button', { name: 'Privado', exact: true }).click();
-  await page.getByRole('button', { name: 'Amigos', exact: true }).click();
+  await page.locator('[data-tela="amigos"]:visible').click();
   const nome = page.locator('.friends__name', { hasText: 'Lucas' });
   await expect(nome).toBeVisible();
   await expect(nome).not.toHaveClass(/nome-brilho/);

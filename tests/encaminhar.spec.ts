@@ -83,7 +83,7 @@ test('encaminhar: para um amigo e para um canal de outro grupo, com mensagem jun
   // Beto vê no privado: "Encaminhada" + a mensagem, e depois o comentário.
   await pb.reload();
   await pb.getByRole('button', { name: /^Privado/ }).first().click();
-  await pb.getByRole('button', { name: 'Amigos', exact: true }).click();
+  await pb.locator('[data-tela="amigos"]:visible').click();
   await pb.locator('.friends__tab[data-tab="amigos"]').click();
   await pb.locator('.friends__row--clickable', { hasText: ana.displayName }).click();
   const recebida = pb.locator('.message', { hasText: 'o IP do servidor é 10.0.0.7' });

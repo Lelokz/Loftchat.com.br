@@ -161,7 +161,11 @@ um('Especiais', 'primeiros', 'primeiros', 'Primeiros 10', 'Uma das 10 primeiras 
 um('Especiais', 'lancamento', 'lancamento', 'Lançamento 1.0', 'Estava no Loft no dia da 1.0.', 'epica', 'esp_lancamento');
 
 /* --- Eventos (0.15.5): uma por evento, com o ano ------------------------------ */
-um('Eventos', 'natal2026', 'natal', 'Natal 2026', 'Completou as missões do Natal no Loft 2026.', 'epica', 'evt_natal2026', 1, { evento: 'natal2026' });
+// 0.19.5: o Natal 2026 tem 3 níveis (na trilha de flocos: 50, 500 e 1200 ❄).
+um('Eventos', 'natal2026', 'natal', 'Natal 2026', 'Juntou 50 flocos no Natal no Loft 2026.', 'incomum', 'evt_natal2026', 1, { evento: 'natal2026', nivel: 1 });
+um('Eventos', 'natal2026b', 'natal', 'Espírito de Natal 2026', 'Juntou 500 flocos no Natal no Loft 2026.', 'epica', 'evt_natal2026', 2, { evento: 'natal2026', nivel: 2 });
+um('Eventos', 'natal2026c', 'natal', 'Lenda do Natal 2026', 'Juntou 1.200 flocos no Natal no Loft 2026.', 'lendaria', 'evt_natal2026', 3, { evento: 'natal2026', nivel: 3 });
+um('Eventos', 'treno2026', 'treno', 'Piloto de Trenó 2026', 'Chegou a 500 presentes na sacola na Corrida do Trenó.', 'lendaria', 'evt_treno2026', 1, { evento: 'natal2026' });
 
 /* --- Secretas ----------------------------------------------------------------- */
 const S = { secreta: true };

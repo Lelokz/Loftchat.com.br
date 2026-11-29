@@ -93,7 +93,7 @@ test('o cartão abre pelos membros e pelas mensagens, sempre com o perfil mais n
 
   // Aceito o pedido, o cartão vira "Enviar mensagem" e leva ao PV.
   await pDono.getByRole('button', { name: 'Privado', exact: true }).click();
-  await pDono.getByRole('button', { name: 'Amigos', exact: true }).click();
+  await pDono.locator('[data-tela="amigos"]:visible').click();
   await pDono.locator('.friends__tab[data-tab="pendentes"]').click();
   await pDono.getByRole('button', { name: 'Aceitar' }).click();
   await pDono.getByRole('button', { name: 'Grupo cartão' }).click();

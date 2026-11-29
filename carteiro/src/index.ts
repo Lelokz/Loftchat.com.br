@@ -17,7 +17,7 @@
  */
 
 import { rotaLoja } from './moedas';
-import { rotaEventos } from './eventos';
+import { avisarComecoDoEvento, rotaEventos } from './eventos';
 import { avisarFoguinhos, contarFoguinho, rotaFoguinho } from './foguinho';
 import { avisarAniversarios } from './aniversarios';
 import { conferirPromocoes } from './promocoes';
@@ -662,7 +662,7 @@ export default {
       // 0.16.0: só no teste — roda a tarefa do cron de uma hora (20 = foguinho, 9 = aniversários).
       if (env.EMULADOR !== undefined && req.method === 'POST' && url.pathname === '/teste/cron') {
         const hora = Number(url.searchParams.get('hora'));
-        const n = hora === 20 ? await avisarFoguinhos(env) : hora === 9 ? await avisarAniversarios(env) : hora === 10 ? await conferirPromocoes(env) : hora === -1 ? await lembrarEventosDoGrupo(env) : 0;
+        const n = hora === 20 ? await avisarFoguinhos(env) : hora === 9 ? await avisarAniversarios(env) : hora === 10 ? await conferirPromocoes(env) : hora === -1 ? await lembrarEventosDoGrupo(env) : hora === -2 ? await avisarComecoDoEvento(env, true) : 0;
         return json({ ok: true, avisos: n });
       }
       if (env.EMULADOR !== undefined && req.method === 'POST' && url.pathname === '/teste/limpar' && env.ARQUIVOS !== undefined) {
@@ -686,6 +686,8 @@ export default {
     if (hora === 20) ctx.waitUntil(avisarFoguinhos(env).then((n) => console.log('foguinho: avisos', n)));
     // 9h: os aniversários do dia.
     if (hora === 9) ctx.waitUntil(avisarAniversarios(env).then((n) => console.log('aniversários: avisos', n)));
+    // 0.19.5: o primeiro dia de um evento sazonal avisa quem pediu.
+    if (hora === 9) ctx.waitUntil(avisarComecoDoEvento(env).then((n) => console.log('evento: avisos', n)));
     // 10h: promoções e lançamentos do "Quero jogar".
     if (hora === 10) ctx.waitUntil(conferirPromocoes(env).then((n) => console.log('promoções: avisos', n)));
     // Toda hora: o lembrete dos eventos de grupo que começam na próxima hora.

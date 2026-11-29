@@ -675,3 +675,17 @@
     background-color: var(--surface-side);
   }
 }
+
+/*
+ * 0.19.5 Início, Loja, Missões e Eventos usam a largura toda: a coluna 4
+ * (reservada na tela inicial) some e o meio estica até a borda.
+ */
+@media (min-width: 721px) and (min-height: 501px), (min-width: 721px) and (pointer: fine) {
+  .app.tela-cheia {
+    grid-template-columns: var(--channels-w) minmax(0, 1fr) 0;
+  }
+
+  .app.tela-cheia > .members {
+    display: none;
+  }
+}

@@ -15,6 +15,7 @@ type Evento =
   | { evento: 'editar'; tipo: 'grupo' | 'pv'; id: string }
   | { evento: 'fixar'; id: string }
   | { evento: 'voz' }
+  | { evento: 'votar'; tipo: 'grupo' | 'pv'; id: string }
   | { evento: 'jogo' }
   | { evento: 'conferir' };
 

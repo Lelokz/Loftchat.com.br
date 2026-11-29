@@ -21,7 +21,7 @@ export const THEME_LABELS: Record<ThemeId, string> = {
   oceano: 'Oceano',
   floresta: 'Floresta',
   claro: 'Claro',
-  natal2026: 'Noite de Natal 2026',
+  natal2026: 'Tema de Natal 2026',
 };
 
 /** 0.15.5: temas que são prêmio de evento (só aparecem para quem ganhou) → o cosmético. */

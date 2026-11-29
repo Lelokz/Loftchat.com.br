@@ -64,7 +64,7 @@ export function aoMudarFoguinho(f: () => void): () => void {
 
 export type EstadoDoFoguinho =
   | { tipo: 'nada' }
-  | { tipo: 'vivo'; dias: number; risco: boolean; hojeEu: boolean; hojeEle: boolean }
+  | { tipo: 'vivo'; dias: number; risco: boolean; hojeEu: boolean; hojeEle: boolean; apagaHoje: boolean }
   | { tipo: 'apagou'; dias: number };
 
 export function foguinhoCom(amigo: string): EstadoDoFoguinho {
@@ -78,7 +78,8 @@ export function foguinhoCom(amigo: string): EstadoDoFoguinho {
     if (f.dias < DIAS_PARA_APARECER) return { tipo: 'nada' };
     const horaBrasilia = new Date(Date.now() - 3 * 3600_000).getUTCHours();
     const risco = f.ultimoDia === ontem && horaBrasilia >= 20;
-    return { tipo: 'vivo', dias: f.dias, risco, hojeEu, hojeEle };
+    // 0.19.5: apagaHoje = ontem contou e hoje ainda não (o Início avisa a qualquer hora).
+    return { tipo: 'vivo', dias: f.dias, risco, hojeEu, hojeEle, apagaHoje: f.ultimoDia === ontem };
   }
   if (f.ultimoDia === dia(-2) && f.dias >= DIAS_PARA_APARECER) return { tipo: 'apagou', dias: f.dias };
   return { tipo: 'nada' };

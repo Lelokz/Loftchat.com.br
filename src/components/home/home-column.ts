@@ -24,6 +24,8 @@ export interface HomeColumnProps {
   silenciado?: (uid: MemberId) => boolean;
   /** Clicar em "Amigos" fecha o PV aberto, se houver. */
   onOpenFriends: () => void;
+  /** 0.19.5: o menu do Privado (Início, Amigos, Loja, Missões, Eventos) no lugar do botão Amigos. */
+  menu?: HTMLElement;
 }
 
 export interface HomeColumnParts {
@@ -75,7 +77,7 @@ export function renderHomeColumn(props: HomeColumnProps): HomeColumnParts {
     ]),
 
     el('div', { class: 'home-column__body column-scroll scroll-area' }, [
-      el('div', { class: 'home-column__nav' }, [amigos]),
+      props.menu ?? el('div', { class: 'home-column__nav' }, [amigos]),
       dmSection,
     ]),
 

@@ -1,5 +1,5 @@
 import { abaDoServidor } from '../insignias-servidor/perfil';
-import { adesivosNaCapa, comVisual } from '../../lib/cosmeticos-ui';
+import { adesivosNaCapa, aplicarFundoEEfeito, comVisual } from '../../lib/cosmeticos-ui';
 import { doMembro, insigniasDoGrupoUmaVez } from '../../lib/insignias-servidor';
 import type { DoMembro } from '../../lib/insignias-servidor';
 import type { Extras, InsigniaDoGrupo } from '../../lib/insignias-grupo';
@@ -100,6 +100,8 @@ export function abrirPerfilCompleto(opcoes: PerfilCompletoOptions): void {
   function desenharQuem(): void {
     const nomeTxt = perfil?.displayName ?? opcoes.fallback.displayName;
     const nome = el('h2', { class: `pfc__nome${perfil?.brilho === undefined ? '' : ` nome-brilho nome-brilho--${perfil.brilho}`}` }, [nomeTxt]);
+    // 0.19.5: o efeito no nome (cosmético).
+    aplicarFundoEEfeito(null, nome, perfil?.visual);
     const desde = perfil?.createdAt ? new Date(perfil.createdAt) : null;
     const botao =
       opcoes.acao === undefined
@@ -287,6 +289,8 @@ export function abrirPerfilCompleto(opcoes: PerfilCompletoOptions): void {
     if ('banner' in art && art.banner) banner.style.backgroundImage = `url("${art.banner}")`;
     // 0.15.0: os adesivos na capa.
     banner.replaceChildren(...adesivosNaCapa(p?.visual));
+    // 0.19.5: o fundo do cartão também na capa do perfil completo.
+    if (p?.visual?.fundo !== undefined) aplicarFundoEEfeito(banner, null, { fundo: p.visual.fundo });
     desenharQuem();
     desenharCorpo();
   });

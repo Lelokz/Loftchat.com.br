@@ -1674,6 +1674,8 @@ export async function votarNaEnquete(tipo: 'pv' | 'grupo', mensagem: string, eu:
       [`votos.${eu}`]: opcoes.length === 0 ? deleteField() : opcoes,
     }),
   );
+  // 0.19.5: a missão "Vote numa enquete" (o carteiro confere o voto).
+  if (opcoes.length > 0) contarConquista({ evento: 'votar', tipo, id: mensagem });
 }
 
 /** Encerra antes do prazo (quem criou; no grupo, também quem modera). */

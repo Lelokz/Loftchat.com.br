@@ -1,0 +1,610 @@
+import { COR, bonecoDeNeve, casinha, ctx2d, meiaDeCarvao, pinheiro, placaLoft, poste, presente, sorteador, tela, trenoDeCostas } from './arte';
+import type { Desenho } from './arte';
+import { marco, nivelPor } from './jogo-pega-presente';
+import { escrever } from './texto-pixel';
+
+/**
+ * CORRIDA DO TRENÓ (0.19.5) — o mini-jogo 2 do Natal no Loft: a estrada
+ * "de corrida antiga" (2D que parece 3D), sem fim, em pixel art.
+ *
+ * - O trenó troca de faixa (3 faixas): A/D ou setas; no celular, as duas setas.
+ * - Na pista: presentes BONS para pegar; presentes de carvão, bonecos de neve
+ *   e trenós rivais para desviar.
+ * - A SACOLA é a vida (como os anéis): bateu = perde presentes, e cada batida
+ *   perde mais que a anterior (5, 10, 20, 40…). Parte deles cai espalhada na
+ *   pista e dá para pegar de volta. Bateu com a sacola vazia = fim.
+ * - A velocidade segue o TOTAL já pego (os marcos do Pega-presente): perder
+ *   presentes não deixa o jogo mais fácil.
+ * - 500 na sacola = corrida completa (troféu). Dá para continuar.
+ * - RECORDE = o máximo que a sacola chegou a ter.
+ *
+ * Como funciona a estrada: a pista é uma fila de "segmentos" (fatias). Cada
+ * fatia tem uma curva e uma altura; a cada quadro as fatias da frente são
+ * projetadas na tela (as de longe ficam menores e mais perto do horizonte) e
+ * pintadas LINHA POR LINHA, sem suavizar (pixel art de verdade).
+ */
+
+const SEGMENTO = 200;
+const LARGURA_DA_PISTA = 1500;
+const FAIXAS = [-2 / 3, 0, 2 / 3];
+const ALTURA_DA_CAMERA = 820;
+const PROFUNDIDADE = 1 / Math.tan(((96 / 2) * Math.PI) / 180);
+const VISTA = 110;
+const LISTRA = 3; // fatias por listra (zebra da beira, faixa da pista)
+/** O trenó fica esta distância à frente da câmera. */
+const FRENTE = ALTURA_DA_CAMERA * PROFUNDIDADE;
+
+/** O que cada fatia carrega. */
+interface Coisa {
+  desenho: Desenho;
+  /** Lugar de lado: -1 = beira esquerda, 1 = beira direita (fora da pista: |x| > 1.15). */
+  x: number;
+  /** Largura no mundo. */
+  largura: number;
+  tipo: 'enfeite' | 'bom' | 'ruim' | 'rival';
+  /** Rival: anda sozinho (fatias por segundo). */
+  vel?: number;
+  z?: number;
+}
+
+interface Fatia {
+  i: number;
+  curva: number;
+  y1: number;
+  y2: number;
+  coisas: Coisa[];
+}
+
+interface Projetado {
+  x: number;
+  y: number;
+  w: number;
+  escala: number;
+}
+
+export interface FimDaCorrida {
+  recorde: number;
+  pegos: number;
+  segundos: number;
+  completou: boolean;
+  batidas: number;
+}
+
+/** Quanto se perde na batida número `n` (0 = a primeira). */
+export function perdaNaBatida(n: number): number {
+  return 5 * 2 ** n;
+}
+
+export class CorridaDoTreno {
+  readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly W: number;
+  private readonly H: number;
+  private readonly sortear: () => number;
+  /** Onde fica o horizonte e quanto a altura "estica" (o celular em pé mostra mais pista e menos céu). */
+  private readonly centroY: number;
+  private readonly escalaY: number;
+  private readonly fatias: Fatia[] = [];
+  private readonly ceu: HTMLCanvasElement;
+  private readonly montanhas: HTMLCanvasElement;
+  private readonly morros: HTMLCanvasElement;
+  private readonly jogador = trenoDeCostas('vermelho');
+  private readonly desenhos = {
+    bons: [presente('vermelho'), presente('verde'), presente('amarelo')],
+    carvao: presente('carvao'),
+    meia: meiaDeCarvao(),
+    boneco: bonecoDeNeve(),
+    rivais: [trenoDeCostas('verde'), trenoDeCostas('azul')],
+    pinheiros: [pinheiro(48, 1), pinheiro(60, 2), pinheiro(40, 3)],
+    casas: [casinha(1), casinha(5), casinha(8)],
+    poste: poste(),
+    placa: placaLoft(),
+  };
+
+  private z = 0;
+  private faixa = 1;
+  private xJogador = 0;
+  private t = 0;
+  private sacola = 0;
+  private pegos = 0;
+  private recorde = 0;
+  private batidas = 0;
+  private piscando = 0;
+  private deslocCeu = 0;
+  private particulas: Array<{ x: number; y: number; vx: number; vy: number; vida: number; d: Desenho | null; cor: string }> = [];
+  private avisos: Array<{ texto: string; vida: number; cor: string }> = [];
+  private acabou: FimDaCorrida | null = null;
+  private completou = false;
+  private proximaColocacao = 30;
+  /** Sem o placar (o banner do Início usa a cena sem números). */
+  mostrarPlacar = true;
+  /** Sem o trenó do jogador (banner). */
+  mostrarTreno = true;
+  /** Chegou a 500 na sacola (a tela pausa e pergunta se continua). */
+  aoCompletar: (() => void) | null = null;
+  /** Parado (a pergunta da corrida completa está na tela). */
+  pausado = false;
+
+  constructor(
+    largura: number,
+    altura: number,
+    private readonly aoAcabar: (f: FimDaCorrida) => void = () => undefined,
+    semente = Date.now(),
+  ) {
+    this.W = largura;
+    this.H = altura;
+    const deitado = largura > altura;
+    this.centroY = Math.round(deitado ? altura / 2 : altura * 0.36);
+    this.escalaY = deitado ? altura / 2 : altura * 0.42;
+    this.canvas = tela(largura, altura);
+    this.canvas.className = 'natal-jogo__tela';
+    this.ctx = ctx2d(this.canvas);
+    this.sortear = sorteador(semente);
+    this.montarPista();
+    this.ceu = this.desenharCeu();
+    this.montanhas = this.desenharMontanhas();
+    this.morros = this.desenharMorros();
+  }
+
+  /* ------------------------------ a pista ------------------------------ */
+
+  private montarPista(): void {
+    const r = sorteador(1225);
+    let y = 0;
+    const trecho = (entra: number, fica: number, sai: number, curva: number, subida: number): void => {
+      const total = entra + fica + sai;
+      const inicioY = y;
+      const fimY = inicioY + subida * SEGMENTO;
+      for (let n = 0; n < total; n++) {
+        const k = n < entra ? (n / entra) ** 2 : n < entra + fica ? 1 : 1 - ((n - entra - fica) / sai) ** 2;
+        const yAntes = y;
+        y = inicioY + (fimY - inicioY) * ((1 - Math.cos(((n + 1) / total) * Math.PI)) / 2);
+        this.fatias.push({ i: this.fatias.length, curva: curva * k, y1: yAntes, y2: y, coisas: [] });
+      }
+    };
+    trecho(10, 30, 10, 0, 0);
+    for (let s = 0; s < 26; s++) {
+      const tipo = r();
+      const lado = r() < 0.5 ? -1 : 1;
+      if (tipo < 0.3) trecho(15, 25 + Math.floor(r() * 25), 15, 0, (r() - 0.5) * 50);
+      else if (tipo < 0.7) trecho(20, 30 + Math.floor(r() * 30), 20, lado * (2 + r() * 3), (r() - 0.5) * 40);
+      else trecho(15, 20, 15, lado * (4 + r() * 2), 0);
+    }
+    // Volta para a altura zero (a pista dá a volta sem degrau).
+    trecho(20, 10, 20, 0, -y / SEGMENTO);
+    // Enfeites dos lados.
+    for (const f of this.fatias) {
+      if (f.i % 5 === 0 && r() < 0.8) {
+        const lado = r() < 0.5 ? -1 : 1;
+        const tipo = r();
+        const d =
+          tipo < 0.5 ? this.desenhos.pinheiros[Math.floor(r() * 3)]! : tipo < 0.7 ? this.desenhos.casas[Math.floor(r() * 3)]! : tipo < 0.82 ? this.desenhos.poste : tipo < 0.94 ? this.desenhos.boneco : this.desenhos.placa;
+        const largura = tipo < 0.5 ? 900 + r() * 500 : tipo < 0.7 ? 2000 : tipo < 0.82 ? 260 : tipo < 0.94 ? 520 : 700;
+        const longe = tipo < 0.82 && tipo >= 0.7 ? 1.2 : 1.35 + r() * (tipo < 0.7 && tipo >= 0.5 ? 1.4 : 0.9);
+        f.coisas.push({ desenho: d, x: lado * longe, largura, tipo: 'enfeite' });
+      }
+    }
+  }
+
+  private fatiaEm(z: number): Fatia {
+    const n = this.fatias.length;
+    return this.fatias[((Math.floor(z / SEGMENTO) % n) + n) % n]!;
+  }
+
+  /** Põe presentes e obstáculos na pista à frente (sem fim). */
+  private colocar(): void {
+    const aqui = Math.floor(this.z / SEGMENTO);
+    while (this.proximaColocacao < aqui + VISTA) {
+      const f = this.fatiaEm(this.proximaColocacao * SEGMENTO);
+      const nivel = nivelPor(this.pegos);
+      const r = this.sortear();
+      const chanceObstaculo = Math.min(0.55, 0.28 + nivel * 0.04);
+      if (r < 0.45) {
+        // Fila de presentes numa faixa (5 seguidos).
+        const faixa = Math.floor(this.sortear() * 3);
+        for (let k = 0; k < 5; k++) {
+          const g = this.fatiaEm((this.proximaColocacao + k * 2) * SEGMENTO);
+          g.coisas.push({ desenho: this.desenhos.bons[(k + faixa) % 3]!, x: FAIXAS[faixa]!, largura: 230, tipo: 'bom' });
+        }
+        this.proximaColocacao += 12;
+      } else if (r < 0.45 + chanceObstaculo) {
+        // Obstáculo: nunca nas 3 faixas de uma vez.
+        const livre = Math.floor(this.sortear() * 3);
+        for (let fx = 0; fx < 3; fx++) {
+          if (fx === livre || this.sortear() < 0.45) continue;
+          const tipo = this.sortear();
+          if (tipo < 0.4) f.coisas.push({ desenho: this.sortear() < 0.6 ? this.desenhos.carvao : this.desenhos.meia, x: FAIXAS[fx]!, largura: 240, tipo: 'ruim' });
+          else if (tipo < 0.75) f.coisas.push({ desenho: this.desenhos.boneco, x: FAIXAS[fx]!, largura: 420, tipo: 'ruim' });
+          else f.coisas.push({ desenho: this.desenhos.rivais[Math.floor(this.sortear() * 2)]!, x: FAIXAS[fx]!, largura: 560, tipo: 'rival' });
+        }
+        this.proximaColocacao += 9;
+      } else this.proximaColocacao += 5;
+    }
+  }
+
+  /* ------------------------------ o jogo ------------------------------- */
+
+  /** Troca de faixa (-1 = esquerda, 1 = direita). */
+  virar(lado: -1 | 1): void {
+    if (this.acabou !== null) return;
+    this.faixa = Math.max(0, Math.min(2, this.faixa + lado));
+  }
+
+  private velocidade(): number {
+    // Fatias por segundo; sobe a cada marco.
+    return 15 * 1.12 ** nivelPor(this.pegos);
+  }
+
+  passo(dt: number): void {
+    dt = Math.min(dt, 0.05);
+    this.t += dt;
+    this.piscando = Math.max(0, this.piscando - dt);
+    this.avisos = this.avisos.filter((a) => (a.vida -= dt) > 0);
+    this.particulas = this.particulas.filter((p) => {
+      p.vida -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 260 * dt;
+      return p.vida > 0;
+    });
+    if (this.acabou !== null || this.pausado) return;
+
+    const antes = this.fatiaEm(this.z + FRENTE);
+    this.z += this.velocidade() * SEGMENTO * dt;
+    this.deslocCeu += antes.curva * this.velocidade() * dt * 0.0016;
+    const alvo = FAIXAS[this.faixa]!;
+    this.xJogador += Math.sign(alvo - this.xJogador) * Math.min(Math.abs(alvo - this.xJogador), 5.2 * dt);
+    this.colocar();
+
+    // O que está na fatia do trenó (e na seguinte, para não pular nada).
+    const atual = this.fatiaEm(this.z + FRENTE);
+    for (const c of [...atual.coisas]) {
+      if (c.tipo === 'enfeite' || Math.abs(c.x - this.xJogador) > 0.3) continue;
+      atual.coisas.splice(atual.coisas.indexOf(c), 1);
+      if (c.tipo === 'bom') this.pegar();
+      else this.bater();
+    }
+    // Limpa o que ficou para trás (deixa os enfeites, que são fixos).
+    const atras = this.fatiaEm(this.z + FRENTE - SEGMENTO * 2);
+    atras.coisas = atras.coisas.filter((c) => c.tipo === 'enfeite');
+  }
+
+  private pegar(): void {
+    this.sacola++;
+    this.pegos++;
+    this.recorde = Math.max(this.recorde, this.sacola);
+    if (this.sacola >= 500 && !this.completou) {
+      this.completou = true;
+      // Com a janela de "corrida completa" o letreiro ficaria repetido atrás dela.
+      if (this.aoCompletar !== null) {
+        this.pausado = true;
+        this.aoCompletar();
+      } else {
+        this.avisos.push({ texto: 'CORRIDA COMPLETA!', vida: 2.4, cor: COR.amareloClaro });
+      }
+    }
+    const antes = nivelPor(this.pegos - 1);
+    if (nivelPor(this.pegos) !== antes) this.avisos.push({ texto: `FASE ${nivelPor(this.pegos) + 1}!`, vida: 1.6, cor: COR.amareloClaro });
+  }
+
+  private bater(): void {
+    if (this.piscando > 0) return;
+    if (this.sacola === 0) {
+      this.fim();
+      return;
+    }
+    const perde = Math.min(this.sacola, perdaNaBatida(this.batidas));
+    this.batidas++;
+    this.sacola -= perde;
+    this.piscando = 1.8;
+    this.avisos.push({ texto: `-${perde}`, vida: 1.2, cor: COR.vermelhoClaro });
+    // Os presentes voam do trenó…
+    const px = this.W / 2;
+    const py = this.H - 18;
+    for (let i = 0; i < Math.min(perde, 24); i++) {
+      const a = -Math.PI / 2 + (this.sortear() - 0.5) * 2.4;
+      const v = 80 + this.sortear() * 90;
+      this.particulas.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 0.9, d: this.desenhos.bons[i % 3]!, cor: '' });
+    }
+    // …e metade cai espalhada na pista à frente (dá para pegar de volta).
+    const volta = Math.floor(perde / 2);
+    const aqui = Math.floor(this.z / SEGMENTO);
+    for (let i = 0; i < volta; i++) {
+      const f = this.fatiaEm((aqui + 12 + Math.floor(this.sortear() * 40)) * SEGMENTO);
+      f.coisas.push({ desenho: this.desenhos.bons[i % 3]!, x: FAIXAS[Math.floor(this.sortear() * 3)]!, largura: 230, tipo: 'bom' });
+    }
+  }
+
+  /** Parar por vontade própria (depois da corrida completa). */
+  encerrar(): void {
+    if (this.acabou !== null) return;
+    this.pausado = false;
+    // O letreiro "CORRIDA COMPLETA!" já cumpriu o papel; não fica atrás da janela do fim.
+    this.avisos = [];
+    this.fim();
+  }
+
+  /** O que dá para contar agora (a corrida completa manda o recorde antes do fim). */
+  agora(): FimDaCorrida {
+    return { recorde: this.recorde, pegos: this.pegos, segundos: Math.round(this.t), completou: this.completou, batidas: this.batidas };
+  }
+
+  private fim(): void {
+    this.acabou = { recorde: this.recorde, pegos: this.pegos, segundos: Math.round(this.t), completou: this.completou, batidas: this.batidas };
+    for (let i = 0; i < 40; i++) {
+      const a = this.sortear() * Math.PI * 2;
+      const v = 40 + this.sortear() * 120;
+      this.particulas.push({ x: this.W / 2, y: this.H - 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, vida: 1, d: null, cor: [COR.vermelho, COR.amarelo, COR.branco, COR.marrom][i % 4]! });
+    }
+    setTimeout(() => this.aoAcabar(this.acabou!), 1100);
+  }
+
+  /* ------------------------------ desenho ------------------------------ */
+
+  private projetar(xMundo: number, yMundo: number, zMundo: number, camX: number, camY: number, camZ: number): Projetado {
+    const dz = zMundo - camZ;
+    const escala = PROFUNDIDADE / dz;
+    return {
+      x: Math.round(this.W / 2 + escala * (xMundo - camX) * (this.W / 2)),
+      y: Math.round(this.centroY - escala * (yMundo - camY) * this.escalaY),
+      w: Math.round(escala * LARGURA_DA_PISTA * (this.W / 2)),
+      escala,
+    };
+  }
+
+  desenhar(): void {
+    const c = this.ctx;
+    const W = this.W;
+    const H = this.H;
+    const n = this.fatias.length;
+    const base = this.fatiaEm(this.z);
+    const k = (this.z % SEGMENTO) / SEGMENTO;
+    const doTreno = this.fatiaEm(this.z + FRENTE);
+    const kt = ((this.z + FRENTE) % SEGMENTO) / SEGMENTO;
+    const yJogador = doTreno.y1 + (doTreno.y2 - doTreno.y1) * kt;
+    const camY = yJogador + ALTURA_DA_CAMERA;
+    const camZ = this.z % SEGMENTO;
+    // (As alturas da pista contam a partir da fatia da câmera: a volta da pista não dá degrau.)
+    const horizonte = this.centroY - Math.round(H * 0.07);
+
+    // Céu e as camadas do fundo (andam de lado nas curvas).
+    c.drawImage(this.ceu, 0, 0);
+    const camada = (img: HTMLCanvasElement, velocidade: number, y: number): void => {
+      const off = (((this.deslocCeu * velocidade * img.width) % img.width) + img.width) % img.width;
+      c.drawImage(img, -Math.round(off), y);
+      c.drawImage(img, img.width - Math.round(off), y);
+    };
+    camada(this.montanhas, 0.5, horizonte - this.montanhas.height + 6);
+    camada(this.morros, 1, horizonte - this.morros.height + 10);
+    c.fillStyle = COR.neveSombra;
+    c.fillRect(0, horizonte + 8, W, H);
+
+    // A estrada, da frente para trás (o que já foi pintado mais perto esconde o de trás).
+    let maxY = H;
+    let x = 0;
+    let dx = -(base.curva * k);
+    const pintadas: Array<{ f: Fatia; p1: Projetado; clip: number; nivel: number }> = [];
+    for (let i = 0; i < VISTA; i++) {
+      const f = this.fatias[(base.i + i) % n]!;
+      const z1 = i * SEGMENTO;
+      const z2 = z1 + SEGMENTO;
+      const p1 = this.projetar(x, f.y1, z1, this.xJogador * LARGURA_DA_PISTA, camY, camZ);
+      const p2 = this.projetar(x + dx, f.y2, z2, this.xJogador * LARGURA_DA_PISTA, camY, camZ);
+      x += dx;
+      dx += f.curva;
+      const nevoa = Math.min(3, Math.floor((i / VISTA) * 4.2));
+      pintadas.push({ f, p1, clip: maxY, nivel: nevoa });
+      if (p1.escala <= 0 || p2.y >= maxY || p2.y >= p1.y) continue;
+      this.pintarFatia(c, f, p1, p2, maxY, nevoa);
+      maxY = p2.y;
+    }
+
+    // As coisas, de trás para a frente.
+    for (let i = pintadas.length - 1; i >= 1; i--) {
+      const { f, p1, clip } = pintadas[i]!;
+      if (p1.escala <= 0) continue;
+      for (const coisa of f.coisas) {
+        const l = coisa.largura * p1.escala * (W / 2);
+        const a = (l * coisa.desenho.height) / coisa.desenho.width;
+        if (l < 1) continue;
+        const sx = p1.x + (coisa.x * p1.w);
+        const topo = p1.y - a;
+        if (topo >= clip) continue;
+        const visivel = Math.min(a, clip - topo);
+        c.drawImage(coisa.desenho, 0, 0, coisa.desenho.width, (coisa.desenho.height * visivel) / a, Math.round(sx - l / 2), Math.round(topo), Math.round(l), Math.round(visivel));
+      }
+    }
+
+    // O trenó do jogador (pisca depois de bater).
+    if (this.mostrarTreno && this.acabou === null && (this.piscando === 0 || Math.floor(this.t * 12) % 2 === 0)) {
+      const l = Math.round(W * (W > H ? 0.15 : 0.27));
+      const a = Math.round((l * this.jogador.height) / this.jogador.width);
+      const balanco = Math.round(Math.sin(this.t * 14) * 0.8);
+      const inclina = Math.round((FAIXAS[this.faixa]! - this.xJogador) * 10);
+      c.fillStyle = 'rgba(40,40,90,0.35)';
+      c.fillRect(Math.round(W / 2 - l * 0.42) + inclina, H - 6, Math.round(l * 0.84), 3);
+      c.drawImage(this.jogador, Math.round(W / 2 - l / 2) + inclina, H - a - 4 + balanco, l, a);
+    }
+
+    for (const p of this.particulas) {
+      if (p.d !== null) c.drawImage(p.d, Math.round(p.x - 5), Math.round(p.y - 5), 10, 10);
+      else {
+        c.fillStyle = p.cor;
+        c.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
+      }
+    }
+    if (this.mostrarPlacar) this.hud();
+  }
+
+  private pintarFatia(c: CanvasRenderingContext2D, f: Fatia, p1: Projetado, p2: Projetado, maxY: number, nevoa: number): void {
+    const W = this.W;
+    const listra = Math.floor(f.i / LISTRA) % 2 === 0;
+    const misturar = (cores: string[]): string => cores[Math.min(cores.length - 1, nevoa)]!;
+    const neve = misturar(listra ? ['#eef2ff', '#dfe5fb', '#cdd4f2', '#b9c0e6'] : ['#dce4fb', '#d0d8f5', '#c1c9ee', '#b2b9e2']);
+    const beira = misturar(listra ? ['#e43b44', '#cf3d52', '#b3405c', '#9a4466'] : ['#ffffff', '#e6e6f7', '#cfd0ec', '#b9bbe2']);
+    const pista = misturar(listra ? ['#55639c', '#5a6497', '#5e6592', '#62668f'] : ['#4f5c94', '#545e90', '#59608c', '#5d628a']);
+    const faixa = listra ? null : misturar(['#f4f6ff', '#dde1f6', '#c6cbec', '#b0b5e0']);
+    const de = Math.max(0, p2.y);
+    const ate = Math.min(maxY, p1.y);
+    for (let y = de; y < ate; y++) {
+      const t = (y - p2.y) / (p1.y - p2.y);
+      const cx = p2.x + (p1.x - p2.x) * t;
+      const w = p2.w + (p1.w - p2.w) * t;
+      const zebra = Math.max(1, Math.round(w / 9));
+      c.fillStyle = neve;
+      c.fillRect(0, y, W, 1);
+      c.fillStyle = beira;
+      c.fillRect(Math.round(cx - w - zebra), y, Math.round(w * 2 + zebra * 2), 1);
+      c.fillStyle = pista;
+      c.fillRect(Math.round(cx - w), y, Math.round(w * 2), 1);
+      if (faixa !== null) {
+        const lw = Math.max(1, Math.round(w / 40));
+        c.fillStyle = faixa;
+        for (const div of [-1 / 3, 1 / 3]) c.fillRect(Math.round(cx + div * w * 2 - lw / 2), y, lw, 1);
+      }
+    }
+  }
+
+  private hud(): void {
+    const c = this.ctx;
+    const W = this.W;
+    c.drawImage(this.desenhos.bons[0]!, 6, 6);
+    escrever(c, String(this.sacola), 24, 5, { tamanho: 16, cor: COR.branco, sombra: COR.roxo });
+    escrever(c, `RECORDE ${this.recorde}`, 7, 25, { cor: COR.neveSombra });
+    const nivel = nivelPor(this.pegos);
+    const anterior = nivel === 0 ? 0 : marco(nivel - 1);
+    const proximo = marco(nivel);
+    const k = (this.pegos - anterior) / (proximo - anterior);
+    escrever(c, `FASE ${nivel + 1}`, W - 6, 6, { cor: COR.amareloClaro }, 'fim');
+    c.fillStyle = COR.contorno;
+    c.fillRect(W - 58, 17, 52, 6);
+    c.fillStyle = '#2a2060';
+    c.fillRect(W - 57, 18, 50, 4);
+    c.fillStyle = COR.amarelo;
+    c.fillRect(W - 57, 18, Math.round(50 * k), 4);
+    // Meta da corrida: 500 na sacola.
+    const meta = Math.min(1, this.sacola / 500);
+    escrever(c, 'META 500', W - 6, 26, { cor: COR.neveSombra }, 'fim');
+    c.fillStyle = COR.contorno;
+    c.fillRect(W - 58, 37, 52, 4);
+    c.fillStyle = COR.verdeClaro;
+    c.fillRect(W - 57, 38, Math.round(50 * meta), 2);
+    let y = Math.round(this.H * 0.3);
+    for (const a of this.avisos) {
+      escrever(c, a.texto, W / 2, y, { tamanho: 16, cor: a.cor, sombra: COR.vermelhoEscuro }, 'meio');
+      y += 20;
+    }
+  }
+
+  /* ------------------------------ fundo -------------------------------- */
+
+  private desenharCeu(): HTMLCanvasElement {
+    const W = this.W;
+    const H = this.H;
+    const c = tela(W, H);
+    const x = ctx2d(c);
+    const r = sorteador(77);
+    const cores = ['#0b0a26', '#130f37', '#1c1446', '#271a56', '#352163', '#46296f', '#5a3379'];
+    const horizonte = this.centroY - Math.round(H * 0.07);
+    const faixa = horizonte / cores.length;
+    for (let y = 0; y < horizonte + 10; y++) {
+      const i = Math.min(cores.length - 1, Math.floor(y / faixa));
+      const resto = (y % faixa) / faixa;
+      for (let i2 = 0; i2 < W; i2++) {
+        x.fillStyle = resto > 0.7 && (i2 + y) % 2 === 0 ? cores[Math.min(cores.length - 1, i + 1)]! : cores[i]!;
+        x.fillRect(i2, y, 1, 1);
+      }
+    }
+    for (let i = 0; i < W / 3; i++) {
+      x.fillStyle = r() < 0.7 ? 'rgba(255,255,255,0.5)' : '#ffffff';
+      x.fillRect(Math.floor(r() * W), Math.floor(r() * horizonte * 0.8), 1, 1);
+    }
+    // Lua.
+    const lx = Math.round(W > H ? W * 0.78 : W * 0.2);
+    const ly = Math.round(W > H ? H * 0.13 : H * 0.17);
+    for (let y = -12; y <= 12; y++) {
+      for (let i = -12; i <= 12; i++) {
+        const d = Math.hypot(i, y);
+        if (d <= 8) x.fillStyle = (i - 3) ** 2 + (y + 2) ** 2 <= 4 || (i + 3) ** 2 + (y - 3) ** 2 <= 3 ? '#e3d8b2' : '#f8f1d6';
+        else if (d <= 11 && (i + y) % 2 === 0) x.fillStyle = 'rgba(248,241,214,0.12)';
+        else continue;
+        x.fillRect(lx + i, ly + y, 1, 1);
+      }
+    }
+    return c;
+  }
+
+  private desenharMontanhas(): HTMLCanvasElement {
+    const L = Math.max(this.W * 2, 400);
+    const A = 54;
+    const c = tela(L, A);
+    const x = ctx2d(c);
+    const pico = (i: number, largura: number, fase: number): number => 1 - Math.abs((((i + fase) % largura) / largura) - 0.5) * 2;
+    for (let i = 0; i < L; i++) {
+      const h = Math.max(pico(i, 110, 20), 0.7 * pico(i, 70, 5));
+      const topo = Math.round(A - 6 - h * 44);
+      const subindo = Math.max(pico(i + 1, 110, 20), 0.7 * pico(i + 1, 70, 5)) > h;
+      const neve = A - 6 - 44 * 0.62 + ((i * 13) % 5) - 2;
+      for (let y = topo; y < A; y++) {
+        x.fillStyle = y < neve ? (subindo ? '#d6ddff' : '#9fa9e0') : subindo ? '#2e2766' : '#241e55';
+        x.fillRect(i, y, 1, 1);
+      }
+    }
+    return c;
+  }
+
+  private desenharMorros(): HTMLCanvasElement {
+    const L = Math.max(this.W * 2, 400);
+    const A = 30;
+    const c = tela(L, A);
+    const x = ctx2d(c);
+    const r = sorteador(31);
+    for (let i = 0; i < L; i++) {
+      const topo = Math.round(14 - 5 * Math.sin((i / L) * Math.PI * 6) - 2 * Math.sin((i / L) * Math.PI * 22));
+      for (let y = topo; y < A; y++) {
+        x.fillStyle = y < topo + 2 ? '#c9d0f5' : '#1d1948';
+        x.fillRect(i, y, 1, 1);
+      }
+    }
+    for (let i = 0; i < L / 9; i++) {
+      const px = Math.floor(r() * L);
+      const alt = 6 + Math.floor(r() * 9);
+      const baseY = 16 - 5 * Math.sin((px / L) * Math.PI * 6);
+      for (let y = 0; y < alt; y++) {
+        const m = Math.floor((y / alt) * 3);
+        x.fillStyle = '#141137';
+        x.fillRect(px - m, Math.round(baseY - alt + y), m * 2 + 1, 1);
+      }
+    }
+    return c;
+  }
+
+  /** Para as fotos da maquete: anda até `z` com a pista arrumada. */
+  montarCena(cena: { z: number; faixa: number; sacola: number; pegos: number; recorde: number; batida?: boolean; vazia?: boolean }): void {
+    this.z = cena.z * SEGMENTO;
+    this.faixa = cena.faixa;
+    this.xJogador = FAIXAS[cena.faixa]!;
+    this.sacola = cena.sacola;
+    this.pegos = cena.pegos;
+    this.recorde = cena.recorde;
+    this.t = 2;
+    this.proximaColocacao = cena.z + 6;
+    if (cena.vazia === true) {
+      this.proximaColocacao = Number.POSITIVE_INFINITY;
+      // Banner: sem enfeite colado na câmera (sairia gigante e cortado).
+      for (let i = 0; i < 34; i++) { const f = this.fatiaEm(this.z + i * SEGMENTO); f.coisas = i < 20 ? [] : f.coisas.filter((c) => c.largura < 1500); }
+    }
+    else this.colocar();
+    if (cena.batida === true) {
+      this.sacola += 20;
+      this.batidas = 2;
+      this.bater();
+      for (const p of this.particulas) {
+        p.x += p.vx * 0.4;
+        p.y += p.vy * 0.4 + 260 * 0.08;
+      }
+      this.piscando = 1.5;
+      this.t = 2.04;
+    }
+  }
+}

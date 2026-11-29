@@ -91,6 +91,9 @@ export interface VoiceSession {
   pv?: string;
 }
 
+/** 0.19.5: as telas do menu do Privado. */
+export type TelaDoPrivado = 'inicio' | 'amigos' | 'loja' | 'missoes' | 'eventos';
+
 export interface AppState {
   user: User;
 
@@ -122,6 +125,13 @@ export interface AppState {
    * `view`, é o que decide o que a home mostra na coluna 3.
    */
   activeDmUid: MemberId | null;
+
+  /**
+   * 0.19.5: o que a tela inicial mostra quando nenhum PV está aberto — o
+   * Início (o Loft abre aqui), Amigos, Loja, Missões ou Eventos (o menu da
+   * coluna da esquerda do Privado; no celular, os botões no alto).
+   */
+  telaDoPrivado: TelaDoPrivado;
 
   /**
    * Histórico do PV aberto. Fatia PRÓPRIA, separada de `messages` — um
@@ -306,6 +316,8 @@ export interface Store {
   openDm(friendUid: MemberId): void;
   /** Volta para a tela de amigos, sem fechar a assinatura do PV — reabrir é instantâneo. */
   closeDm(): void;
+  /** 0.19.5: abre uma das telas do menu do Privado (fecha o PV, vai para a casinha). */
+  abrirTela(tela: TelaDoPrivado): void;
   /** Carrega a página anterior do histórico do PV. Idempotente e com teto. */
   loadOlderDmMessages(): void;
   /** Troca entre a tela inicial e a visão de grupo. Nunca derruba a voz. */
@@ -413,7 +425,40 @@ function pickDefaultChannel(channels: Channel[], categories: ChannelCategory[] =
   return (firstText ?? channels[0])?.id ?? null;
 }
 
+/**
+ * 0.19.5 ONDE EU ESTAVA, nesta aba (sessionStorage): abrir o Loft (o programa,
+ * o app, uma aba nova) cai no Início; recarregar a página (F5) volta para onde
+ * a pessoa estava — a tela do Privado ou o grupo.
+ */
+interface Onde {
+  view?: 'home' | 'group';
+  tela?: TelaDoPrivado;
+  grupo?: string;
+}
+const ONDE = 'loft:onde';
+const TELAS: TelaDoPrivado[] = ['inicio', 'amigos', 'loja', 'missoes', 'eventos'];
+function lerOnde(): Onde {
+  try {
+    const o = JSON.parse(sessionStorage.getItem(ONDE) ?? '{}') as Record<string, unknown>;
+    return {
+      ...(o['view'] === 'home' || o['view'] === 'group' ? { view: o['view'] } : {}),
+      ...(TELAS.includes(o['tela'] as TelaDoPrivado) ? { tela: o['tela'] as TelaDoPrivado } : {}),
+      ...(typeof o['grupo'] === 'string' ? { grupo: o['grupo'] } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+function guardarOnde(o: Onde): void {
+  try {
+    sessionStorage.setItem(ONDE, JSON.stringify(o));
+  } catch {
+    // sem sessionStorage: recarregar volta para o Início
+  }
+}
+
 export function createStore(user: User, onListenerError: (error: unknown) => void): Store {
+  const ondeEstava = lerOnde();
   let state: AppState = {
     user,
     groups: [],
@@ -428,7 +473,10 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
     voiceMuted: false,
     voiceMicDenied: false,
     voiceAudioBlocked: false,
-    view: 'group',
+    // 0.19.5: o Loft abre no Início (antes abria no primeiro grupo — os amigos
+    // reclamavam). Recarregar a página volta para onde estava (ver `lerOnde`).
+    view: ondeEstava.view ?? 'home',
+    telaDoPrivado: ondeEstava.tela ?? 'inicio',
     friendships: [],
     blockedUids: [],
     friendProfiles: new Map(),
@@ -486,7 +534,11 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
     for (const listener of listeners) listener(state);
   };
   const patch = (next: Partial<AppState>): void => {
+    const antes = state;
     state = { ...state, ...next };
+    if (antes.view !== state.view || antes.telaDoPrivado !== state.telaDoPrivado || antes.activeGroupId !== state.activeGroupId) {
+      guardarOnde({ view: state.view, tela: state.telaDoPrivado, ...(state.activeGroupId === null ? {} : { grupo: state.activeGroupId }) });
+    }
     notify();
   };
 
@@ -1436,7 +1488,10 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       const available = groups.filter((g) => !lostAccess.has(g.id));
       const activeStillThere =
         state.activeGroupId !== null && available.some((g) => g.id === state.activeGroupId);
-      if (!activeStillThere) selectGroup(available[0]?.id ?? null);
+      // 0.19.5: depois de recarregar, o grupo em que estava (se ainda existe).
+      const estava = ondeEstava.grupo !== undefined && available.some((g) => g.id === ondeEstava.grupo) ? ondeEstava.grupo : undefined;
+      delete ondeEstava.grupo;
+      if (!activeStillThere) selectGroup(estava ?? available[0]?.id ?? null);
     },
     onListenerError,
   );
@@ -1498,6 +1553,10 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
      */
     closeDm() {
       patch({ activeDmUid: null });
+    },
+
+    abrirTela(tela) {
+      patch({ view: 'home', activeDmUid: null, telaDoPrivado: tela });
     },
 
     loadOlderDmMessages() {

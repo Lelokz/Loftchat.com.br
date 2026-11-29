@@ -108,3 +108,28 @@ export function tocarSomDoLoft(momento: Momento, pacote: Pacote = ajustesDosSons
   const t = c.currentTime + 0.02;
   for (const [tipo, freq, atraso, dur, vol, ate] of NOTAS[pacote][momento]) tom(c, tipo, freq, t + atraso, dur, vol, ate);
 }
+
+/** 0.19.5: os sons de mensagem da Loja (cosmético "som"). */
+const SONS_DA_LOJA: Record<string, Nota[]> = {
+  'som-bolha': [['sine', 420, 0, 0.12, 0.16, 980]],
+  'som-moeda': [['square', 988, 0, 0.08, 0.06], ['square', 1319, 0.08, 0.32, 0.06]],
+  'som-sinos-2026': [
+    ['sine', 1568, 0, 0.6, 0.09],
+    ['sine', 3136, 0, 0.35, 0.03],
+    ['sine', 1319, 0.16, 0.6, 0.08],
+    ['sine', 2637, 0.16, 0.3, 0.025],
+    ['sine', 1760, 0.32, 0.8, 0.08],
+    ['sine', 3520, 0.32, 0.4, 0.025],
+  ],
+};
+
+/** Toca um som da Loja (false = esse id não é som). */
+export function tocarSomDaLoja(id: string): boolean {
+  const notas = SONS_DA_LOJA[id];
+  if (notas === undefined) return false;
+  const c = audio();
+  if (c === null) return true;
+  const t = c.currentTime + 0.02;
+  for (const [tipo, freq, atraso, dur, vol, ate] of notas) tom(c, tipo, freq, t + atraso, dur, vol, ate);
+  return true;
+}

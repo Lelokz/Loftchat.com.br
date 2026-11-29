@@ -149,6 +149,7 @@ for (const tamanho of ['desktop', 'mobile'] as const) {
     if (mobile) await page.locator('.room .chat__mobile-button--left').click();
     await page.getByRole('button', { name: 'Privado', exact: true }).click();
     if (mobile) await page.mouse.click(TAMANHOS.mobile.width - 10, TAMANHOS.mobile.height / 2);
+    await page.locator('[data-tela="amigos"]:visible').click();
     await expect(page.locator('.friends')).toBeVisible({ timeout: 15_000 });
     for (const aba of ['amigos', 'pendentes', 'adicionar', 'bloqueados'] as const) {
       await page.locator(`.friends__tab[data-tab="${aba}"]`).click();
@@ -175,7 +176,7 @@ test('capturas — PV com cartão de perfil e fixada (desktop e mobile)', async 
   // Amizade: Ana pede, Leo aceita.
   const abrirAmigos = async (page: Page, aba: string): Promise<void> => {
     await page.getByRole('button', { name: 'Privado', exact: true }).click();
-    await page.getByRole('button', { name: 'Amigos', exact: true }).click();
+    await page.locator('[data-tela="amigos"]:visible').click();
     await page.locator(`.friends__tab[data-tab="${aba}"]`).click();
   };
   await abrirAmigos(paginaAna, 'adicionar');

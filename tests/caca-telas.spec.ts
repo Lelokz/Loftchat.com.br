@@ -330,7 +330,7 @@ test('caça de telas cortadas', async ({ browser }) => {
       await page.getByRole('button', { name: 'Privado', exact: true }).click();
     });
     await tentar(page, 'amigos', async () => {
-      await page.getByRole('button', { name: 'Amigos', exact: true }).click();
+      await page.locator('[data-tela="amigos"]:visible').click();
     });
     await tentar(page, 'adicionar-amigo', async () => {
       await page.getByRole('tab', { name: /Adicionar/ }).click();

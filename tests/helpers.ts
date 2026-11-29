@@ -1153,3 +1153,13 @@ export async function patchDocRawViaRest(
   });
   return response.status;
 }
+
+/**
+ * 0.19.5: o Loft abre no Início. Quem quer o grupo (aba nova, outro aparelho)
+ * clica nele na barra de cima — igual a pessoa faz.
+ */
+export async function abrirOGrupo(page: Page, nome?: string): Promise<void> {
+  const aba = nome === undefined ? page.locator('.group-bar__button[data-group-id]').first() : page.locator('.group-bar__button[data-group-id]', { hasText: nome });
+  await aba.click({ timeout: 30_000 });
+  await expect(aba).toHaveClass(/is-active/, { timeout: 30_000 });
+}

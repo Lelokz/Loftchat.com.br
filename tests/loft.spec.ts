@@ -26,6 +26,7 @@ import {
   tryDeleteViaRest,
   writeMessageAt,
   writeVoiceParticipant,
+  abrirOGrupo,
 } from "./helpers";
 import type { TestAccount } from "./helpers";
 
@@ -289,6 +290,7 @@ test("canal criado numa aba aparece na outra SEM recarregar", async ({
   // Segunda aba, mesma sessão.
   const pageB = await context.newPage();
   await pageB.goto("/");
+  await abrirOGrupo(pageB);
   await expect(pageB.getByRole("button", { name: "geral" })).toBeVisible({
     timeout: 30_000,
   });
@@ -437,6 +439,7 @@ test("mensagem enviada aparece em outra aba SEM recarregar", async ({
 
   const pageB = await context.newPage();
   await pageB.goto("/");
+  await abrirOGrupo(pageB);
   await expect(pageB.locator(".chat__title")).toHaveText("geral", {
     timeout: 30_000,
   });
@@ -522,6 +525,7 @@ test("rolagem: acompanha se eu estou no fim, não me arranca se estou lendo acim
   // Segunda aba manda mensagem enquanto eu leio lá em cima.
   const pageB = await context.newPage();
   await pageB.goto("/");
+  await abrirOGrupo(pageB);
   await expect(pageB.locator(".message").first()).toBeVisible({
     timeout: 30_000,
   });

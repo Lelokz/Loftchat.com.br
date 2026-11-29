@@ -17,6 +17,7 @@ import {
   signUpFromInviteUi,
   signUpThroughUi,
   resolveTokens,
+  abrirOGrupo,
 } from './helpers';
 import type { TestAccount } from './helpers';
 import { avisar, canaisDoGrupo, comoDono, lerComoDono, ligarCarteiroLocal } from './carteiro-local';
@@ -165,6 +166,7 @@ test('janela e navegador conversam: a mesma conta troca mensagens nos dois senti
   const navegador = await contexto.newPage();
   await navegador.goto('/');
   await signInThroughUi(navegador, conta);
+  await abrirOGrupo(navegador);
   await expect(navegador.locator('.channels__group-name')).toHaveText('Grupo da janela', {
     timeout: 30_000,
   });

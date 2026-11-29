@@ -218,7 +218,7 @@ test('enquete no privado: várias respostas e só quem criou encerra', async ({ 
 
   const abrirPv = async (page: Page, nome: string): Promise<void> => {
     await page.getByRole('button', { name: 'Privado', exact: true }).click();
-    await page.getByRole('button', { name: 'Amigos', exact: true }).click();
+    await page.locator('[data-tela="amigos"]:visible').click();
     await page.locator('.friends__tab[data-tab="amigos"]').click();
     await page.locator('.friends__row--clickable', { hasText: nome }).click();
     await expect(page.locator('.dm-chat__name')).toHaveText(nome, { timeout: 15_000 });

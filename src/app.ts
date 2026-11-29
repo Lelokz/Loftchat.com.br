@@ -11,12 +11,12 @@ import { definirPermissaoDeReagir } from './components/reacoes/reacoes';
 import { abrirCriarEnquete, definirPermissoesDeEnquete } from './components/enquete/enquete';
 import { abrirEncaminhar } from './components/encaminhar/encaminhar';
 import { ligarFixadas, ouvirFixadas } from './lib/fixadas';
-import { ligarMeusCosmeticos } from './lib/loja';
+import { ligarMeusCosmeticos, somQueEuUso } from './lib/loja';
 import { ligarPromocoes } from './lib/promocoes';
 import { openMenu } from './components/context-menu/context-menu';
 import { openModal } from './components/modal/modal';
 import { SONS, ouvirSonsDaSala, tocarNaSala, tocarSom } from './lib/soundboard';
-import { ajustesDosSons, tocarSomDoLoft } from './lib/sons-do-loft';
+import { ajustesDosSons, tocarSomDaLoja, tocarSomDoLoft } from './lib/sons-do-loft';
 import { ouvirEventosDoGrupo } from './lib/eventos-grupo';
 import type { EventoDoGrupo } from './lib/eventos-grupo';
 import { atualizarEventosAbertos, faixaDosEventos } from './components/eventos-grupo/eventos-grupo';
@@ -29,8 +29,19 @@ import { atualizarAtalhos, ouvirCompartilhado } from './lib/compartilhar';
 import type { Compartilhado } from './lib/compartilhar';
 import { aoMudarFoguinho, foguinhoCom, ligarFoguinhos, PRECO_REACENDER, reacender, seloDoFoguinho } from './lib/foguinho';
 import { ehAniversarioHoje, seloDeAniversario } from './lib/aniversario';
-import { eventoNoAr } from './lib/eventos-app';
-import { abrirEvento, botaoDoEvento } from './components/evento/evento';
+import { eventoChegando, eventoNoAr, hojeNoEvento } from './lib/eventos-app';
+import { chaveDaCaixa } from './lib/eventos';
+import { menuDoPrivado, chipsDoPrivado } from './components/inicio/menu';
+import type { Bolinhas } from './components/inicio/menu';
+import { renderInicio } from './components/inicio/inicio';
+import { renderLoja } from './components/inicio/loja';
+import { renderMissoes } from './components/inicio/missoes';
+import { renderEventos } from './components/inicio/eventos';
+import type { ContextoDoPrivado, TelaMontada } from './components/inicio/contexto';
+import { aoMudarPrivado, dadosDoPrivado, ligarDadosDoPrivado } from './components/inicio/dados';
+import { aoMudarMissoes, progressoDasMissoes } from './lib/missoes-app';
+import { deJogoDe, diaDeHoje, diariasDe, feitoDe, jogosDasMissoes, pega } from './lib/missoes';
+import type { TelaDoPrivado } from './state/store';
 import { acompanharPresenca, aoMudarPresenca, ligarMinhaPresenca, pararPresenca } from './lib/presenca';
 import { estaSilenciado, ligarSilencios, ouvirSilencios, reativar, silenciadoAte, textoDoSilencio } from './lib/silencios';
 import type { Alvo } from './lib/silencios';
@@ -308,7 +319,7 @@ export function mountApp(
    * chega.
    */
   let centerEl: HTMLElement | null = null;
-  let centerMode: 'chat' | 'voice' | 'friends' | 'no-groups' | 'dm' | null = null;
+  let centerMode: 'chat' | 'voice' | 'friends' | 'no-groups' | 'dm' | 'tela' | null = null;
   let chat: ChatParts | null = null;
   let chatChannelId: string | null = null;
   let friends: FriendsScreenParts | null = null;
@@ -1582,24 +1593,6 @@ export function mountApp(
       onOpenSettings: () => handleOpenSettings(),
       cartao: isMobileLayout(),
       botoesDaJanela: botoesDaJanela(),
-      // 0.15.5: o evento sazonal no ar (Natal no Loft).
-      evento: (() => {
-        const ev = eventoNoAr();
-        return ev === null
-          ? null
-          : botaoDoEvento(ev, () => {
-              const st = store.getState();
-              const amigos = st.friendships
-                .filter((f) => f.status === 'accepted')
-                .map((f) => f.members.find((u) => u !== user.uid) ?? '')
-                .filter((u) => u !== '')
-                .map((u) => {
-                  const p = st.friendProfiles.get(u);
-                  return { uid: u, nome: p?.displayName ?? 'Amigo', initials: p?.initials ?? '?', photo: p?.photo };
-                });
-              abrirEvento({ uid: user.uid, evento: ev, amigos, meuNome: me.displayName });
-            });
-      })(),
     });
   }
 
@@ -1687,8 +1680,104 @@ export function mountApp(
     };
   }
 
+  /* ---------------- 0.19.5: as telas do Privado (Início, Loja, Missões, Eventos) ---------------- */
+
+  /** As bolinhas do menu do Privado. */
+  function bolinhasDoMenu(state: AppState): Bolinhas {
+    const pedidos = state.friendships.filter((f) => f.status === 'pending' && f.to === user.uid).length;
+    const p = progressoDasMissoes();
+    const hoje = diaDeHoje();
+    // As missões novas do dia avisam até a pessoa abrir a tela de Missões (depois a bolinha some até amanhã).
+    let viuMissoes = false;
+    try {
+      viuMissoes = localStorage.getItem('loft:viu-missoes') === hoje;
+    } catch {
+      viuMissoes = false;
+    }
+    const doDia = [...diariasDe(user.uid, hoje), ...deJogoDe(jogosDasMissoes(dadosDoPrivado.perfil()?.jogos)).filter((m) => m.semanal !== true)];
+    const faltam = viuMissoes ? 0 : doDia.filter((m) => !pega(m, p) && feitoDe(m, p) < m.alvo).length;
+    const ev = eventoNoAr();
+    let evento: Bolinhas['evento'] = null;
+    if (ev !== null) {
+      let viu = false;
+      try {
+        viu = localStorage.getItem(`loft:viu-evento:${ev.id}`) === '1';
+      } catch {
+        viu = false;
+      }
+      const dia = hojeNoEvento(ev);
+      const caixa = ev.caixas[dia] !== undefined && !dadosDoPrivado.meuEvento().caixas.has(chaveDaCaixa(dia));
+      evento = !viu ? 'novo' : caixa ? 1 : null;
+    }
+    return { pedidos, moedas: dadosDoPrivado.moedas(), missoes: faltam, evento, iconeDoEvento: (ev ?? eventoChegando())?.emoji ?? '🎉' };
+  }
+
+  const contextoDoPrivado: ContextoDoPrivado = {
+    uid: user.uid,
+    eu: () => {
+      const p = dadosDoPrivado.perfil();
+      return { uid: user.uid, initials: p?.initials ?? me.initials, photo: p?.photo ?? me.photo, displayName: p?.displayName ?? me.displayName };
+    },
+    amigos: () => {
+      const st = store.getState();
+      return st.friendships
+        .filter((f) => f.status === 'accepted')
+        .map((f) => f.members.find((u) => u !== user.uid) ?? '')
+        .filter((u) => u !== '');
+    },
+    perfil: (uid) => store.getState().friendProfiles.get(uid),
+    conversas: () => store.getState().dmThreads,
+    abrirTela: (t) => {
+      setDrawer(null);
+      store.abrirTela(t);
+    },
+    abrirDm: (uid) => {
+      setDrawer(null);
+      store.setView('home');
+      store.openDm(uid);
+    },
+    ligar: (uid) =>
+      void store.ligarNoPv(uid, false).then((motivo) => {
+        if (motivo !== null) showToast(motivo);
+      }),
+    abrirNovidades: () => handleOpenSettings('sobre'),
+    boasVindas: () => {
+      const st = store.getState();
+      if (!st.groupsLoaded || st.groups.length > 0) {
+        boasVindasEl = null;
+        return null;
+      }
+      // O mesmo elemento entre redesenhos (não apaga o código que a pessoa está digitando).
+      boasVindasEl ??= renderNoGroups({ onCreateGroup: handleCreateGroup, onJoinByCode: handleJoinByCode });
+      return boasVindasEl;
+    },
+    chips: () => {
+      if (!isMobileLayout()) return null;
+      const st = store.getState();
+      return chipsDoPrivado(st.telaDoPrivado, bolinhasDoMenu(st), (t) => store.abrirTela(t), () => setDrawer('left'));
+    },
+  };
+
+  let boasVindasEl: HTMLElement | null = null;
+  /** A tela do Privado montada agora (Início, Loja, Missões ou Eventos). */
+  let telaMontada: { tela: TelaDoPrivado; parte: TelaMontada; celular: boolean } | null = null;
+  function pararTelaMontada(): void {
+    telaMontada?.parte.parar();
+    telaMontada = null;
+  }
+  function montarTela(tela: TelaDoPrivado): TelaMontada {
+    if (tela === 'loja') return renderLoja(contextoDoPrivado);
+    if (tela === 'missoes') return renderMissoes(contextoDoPrivado);
+    if (tela === 'eventos') return renderEventos(contextoDoPrivado);
+    return renderInicio(contextoDoPrivado);
+  }
+  /** Mudou moeda, missão ou evento: o menu (bolinhas) redesenha. */
+  let versaoDoMenu = 0;
+  let versaoDoMenuDesenhada = -1;
+
   /** Coluna 2 na tela inicial. A faixa de chamada continua aqui. */
   function buildHomeColumn(state: AppState): HTMLElement {
+    versaoDoMenuDesenhada = versaoDoMenu;
     const parts = renderHomeColumn({
       naoLidas: (uid) => naoLidas.pv(uid),
       silenciado: (uid) => estaSilenciado(`p_${uid}`),
@@ -1703,8 +1792,13 @@ export function mountApp(
       },
       onOpenFriends: () => {
         setDrawer(null);
-        store.closeDm();
+        store.abrirTela('amigos');
       },
+      // 0.19.5: o menu do Privado (Início, Amigos, Loja, Missões, Eventos).
+      menu: menuDoPrivado(state.activeDmUid === null ? state.telaDoPrivado : null, bolinhasDoMenu(state), (t) => {
+        setDrawer(null);
+        store.abrirTela(t);
+      }),
     });
     const bar = buildCallBar(state);
     /*
@@ -2651,6 +2745,8 @@ export function mountApp(
    * depois dos membros.
    */
   function swapCenter(current: HTMLElement | null, next: HTMLElement): HTMLElement {
+    // 0.19.5: saiu de uma tela do Privado (Início, Loja…): ela para de ouvir.
+    if (telaMontada !== null && telaMontada.parte.element !== next) pararTelaMontada();
     if (current === null) root.insertBefore(next, memberListEl);
     // Toda troca da coluna 3 é troca de visão: transição 1 (etapa 20).
     else trocarComTransicao(current, next, () => current.replaceWith(next));
@@ -3096,7 +3192,11 @@ export function mountApp(
         prev.dmThreads !== state.dmThreads ||
         prev.dmThreadsLoaded !== state.dmThreadsLoaded ||
         prev.activeDmUid !== state.activeDmUid ||
-        prev.friendProfiles !== state.friendProfiles);
+        prev.friendProfiles !== state.friendProfiles ||
+        // 0.19.5: o menu do Privado (a tela marcada e as bolinhas).
+        prev.telaDoPrivado !== state.telaDoPrivado ||
+        prev.friendships !== state.friendships ||
+        versaoDoMenuDesenhada !== versaoDoMenu);
 
     const channelsChanged =
       prev === null ||
@@ -3168,6 +3268,8 @@ export function mountApp(
     const showAside = state.view === 'home' || (state.view === 'group' && state.groups.length > 0);
     if (memberListEl !== null) memberListEl.hidden = !showAside;
     root.classList.toggle('no-member-column', !showAside);
+    // 0.19.5: Início, Loja, Missões e Eventos usam a largura toda (sem a coluna 4).
+    root.classList.toggle('tela-cheia', state.view === 'home' && state.activeDmUid === null && state.telaDoPrivado !== 'amigos' && !vendoLigacaoDoPv(state));
 
     /* --- coluna do meio: o chat OU a sala de voz ------------------------- */
 
@@ -3325,8 +3427,32 @@ export function mountApp(
         return;
       }
 
+      // 0.19.5: Início, Loja, Missões e Eventos.
+      if (state.telaDoPrivado !== 'amigos') {
+        const celular = isMobileLayout();
+        if (centerMode !== 'tela' || telaMontada === null || telaMontada.tela !== state.telaDoPrivado || telaMontada.celular !== celular || viewChanged) {
+          const parte = montarTela(state.telaDoPrivado);
+          centerEl = swapCenter(centerEl, parte.element);
+          telaMontada = { tela: state.telaDoPrivado, parte, celular };
+          centerMode = 'tela';
+          chat = null;
+          chatChannelId = null;
+          dmChat = null;
+          dmChatFriendUid = null;
+          friends = null;
+          memberListEl = swap(memberListEl, buildReservedAside(), true);
+        } else if (friendsChanged || prev === null || prev.dmThreads !== state.dmThreads || prev.groups !== state.groups || prev.groupsLoaded !== state.groupsLoaded) {
+          telaMontada.parte.atualizar();
+        }
+        previous = state;
+        return;
+      }
+
       if (centerMode !== 'friends' || viewChanged) {
         friends = renderFriendsScreen(friendsScreenProps(state));
+        // 0.19.5: no celular, os botões das telas do Privado no alto.
+        const chips = contextoDoPrivado.chips();
+        if (chips !== null) friends.element.prepend(chips);
         centerEl = swapCenter(centerEl, friends.element);
         friendsTabRendered = friendsTab;
         centerMode = 'friends';
@@ -4145,6 +4271,9 @@ export function mountApp(
       store.setView('group');
       store.focusGroup(a, b);
       if (store.getState().activeGroupId === a) store.setActiveChannel(b);
+    } else if (tipo === 'eventos' || tipo === 'missoes' || tipo === 'loja' || tipo === 'inicio') {
+      // 0.19.5: os avisos do evento ("começou o Natal no Loft").
+      store.abrirTela(tipo);
     }
   };
   const conversaAberta = (state: AppState): string => {
@@ -4223,7 +4352,11 @@ export function mountApp(
     avisarBandeja(naoLidas.privado() > 0 || st.groups.some((g) => naoLidas.grupo(g.id) > 0));
     // 0.17.5: som de mensagem nova com o Loft aberto (se ligado).
     const total = naoLidas.privado() + st.groups.reduce((s, g) => s + naoLidas.grupo(g.id), 0);
-    if (naoLidasAntes >= 0 && total > naoLidasAntes && document.hasFocus() && ajustesDosSons().mensagem) tocarSomDoLoft('mensagem');
+    if (naoLidasAntes >= 0 && total > naoLidasAntes && document.hasFocus() && ajustesDosSons().mensagem) {
+      // 0.19.5: o som da Loja que eu uso, se tiver.
+      const som = somQueEuUso();
+      if (som === undefined || !tocarSomDaLoja(som)) tocarSomDoLoft('mensagem');
+    }
     naoLidasAntes = total;
     if (desenhoMarcado) return;
     desenhoMarcado = true;
@@ -4243,6 +4376,14 @@ export function mountApp(
   const pararMinhaPresenca = ligarMinhaPresenca(user.uid);
   // 0.15.5: o que eu tenho da loja (o tema do evento aparece em Aparência).
   const pararMeusCosmeticos = ligarMeusCosmeticos(user.uid);
+  // 0.19.5: o que as telas do Privado ouvem (moedas, itens, evento, missões); o menu redesenha junto.
+  const pararDadosDoPrivado = ligarDadosDoPrivado(user.uid);
+  const redesenharMenu = (): void => {
+    versaoDoMenu += 1;
+    if (root.isConnected && store.getState().view === 'home') render(store.getState());
+  };
+  const pararMenuPrivado = aoMudarPrivado(redesenharMenu);
+  const pararMenuMissoes = aoMudarMissoes(redesenharMenu);
   // 0.16.0: os meus foguinhos (uma consulta só) — mudou, redesenha.
   const pararFoguinhos = ligarFoguinhos(user.uid);
   // 0.16.5: as promoções do dia (uma leitura).
@@ -4396,6 +4537,8 @@ export function mountApp(
   return {
     element: root,
     focusGroup(groupId: string): void {
+      // Quem entra pelo convite vai para o grupo (o Loft abre no Início, ver store).
+      store.setView('group');
       store.focusGroup(groupId);
     },
     destroy(): void {
@@ -4434,6 +4577,10 @@ export function mountApp(
       pararOuvirPresenca();
       pararMinhaPresenca();
       pararMeusCosmeticos();
+      pararDadosDoPrivado();
+      pararMenuPrivado();
+      pararMenuMissoes();
+      pararTelaMontada();
       pararFoguinhos();
       pararPromocoes();
       pararCompartilhado();

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import { createGroupThroughUi, limparTudo, newAccount, patchDocRawViaRest, readDocViaRest, resolveTokens, sendMessageThroughUi, signInThroughUi, signUpThroughUi } from './helpers';
+import { abrirOGrupo, createGroupThroughUi, limparTudo, newAccount, patchDocRawViaRest, readDocViaRest, resolveTokens, sendMessageThroughUi, signInThroughUi, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 
 /**
@@ -338,6 +338,7 @@ test('painel da direita: esconder pelo botão, quais abas e qual abre primeiro; 
   const cel = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage();
   await cel.goto('/');
   await signInThroughUi(cel, eu);
+  await abrirOGrupo(cel);
   await expect(cel.getByRole('button', { name: 'Painel da direita' })).toBeHidden();
   await cel.getByRole('button', { name: 'Abrir membros' }).click();
   await expect.poll(() => cel.locator('.group-panel__tab').allTextContents()).toEqual(['Membros', 'Fixadas']);

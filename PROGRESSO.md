@@ -2,6 +2,72 @@
 
 Estado em 15/11/2026.
 
+## 0.19.5 (29/11/2026) — Início, Loja, Missões e o Natal no Loft refeito
+
+Plano: Arquivo/Loft-desktop/Plano do Loft - 0.19.5 Início e Natal (29-11-2026).md.
+Maquete aprovada ("ficou bom, pode fazer"; 7 colagens em
+Arquivo/Loft-desktop/maquete-natal; roteiro scripts-de-teste/zz-maquete-natal.spec.ts).
+
+- **Abre no Início**: `store.ts` começa em `view: 'home'` + `telaDoPrivado:
+  'inicio'` (antes `view: 'group'` abria no primeiro grupo). `abrirTela(t)`.
+  Conta sem grupo: o Início leva o convite "Criar meu primeiro grupo" no alto
+  (`boasVindas`; os testes continuam achando o botão).
+  RECARREGAR (F5) volta para onde estava: `loft:onde` no sessionStorage
+  (view, tela, grupo) — abrir o Loft de novo (programa, app, aba nova) cai no
+  Início. Nos testes, "abrir de novo" = `sessionStorage.clear()` + reload.
+- **Menu do Privado** (`components/inicio/menu.ts`): Início · Amigos · Loja ·
+  Missões · Eventos na coluna (`renderHomeColumn({ menu })`), bolinhas
+  (pedidos, saldo, missões que faltam hoje, NOVO/caixinha do evento). Celular:
+  `chipsDoPrivado` no alto das telas (o 💬 abre as conversas). Início, Loja,
+  Missões e Eventos escondem a coluna 4 (`.app.tela-cheia`, layout.css).
+- **Telas** (`components/inicio/`): `inicio.ts`, `loja.ts` (Destaques: item da
+  semana + Mais vendidos por `loja/vendas`, Navegar por tipo, aba do evento,
+  Meus itens; janelas Comprar, Prévia no cartão, Como ganhar), `missoes.ts`,
+  `eventos.ts` (cabeçalho, trilha, jogos com placar, caixinhas, missões; no
+  celular a versão compacta da maquete), `jogar.ts` (PC: regras/placar dos
+  lados; celular: tela cheia + setas; fim de partida; corrida completa).
+  `dados.ts` = o que as telas ouvem (moedas, itens, visual, meu evento,
+  vendas, lembrete), evento `loft:privado-mudou`. `usar.ts` = usar/tirar.
+- **Missões** (`lib/missoes.ts`, o mesmo nos dois lados): 4 diárias sorteadas
+  por pessoa e dia, 3 semanais (domingo), 3 de jogo (favorito do perfil com
+  amigo, outro jogo, 3 jogos na semana; o nome do PC bate com o do perfil por
+  `mesmoJogo`). Progresso `missoes/{uid}_{dia}` e `{uid}_s{domingo}` (só a
+  pessoa lê). `carteiro/src/missoes.ts` conta junto das insígnias (mensagem,
+  reação, chamada, jogo, voto — evento novo `votar` em /conquistas —, foguinhos
+  na conferida) e PAGA sozinho. ATENÇÃO: lê DEPOIS de somar (mensagens juntas
+  chegam em paralelo pelo waitUntil; ler antes deixava missão sem pagar).
+- **Natal refeito** (`lib/eventos.ts`): flocos ❄ (caixinha 30, missões 40–150,
+  partidas até 20 + 10 de recorde, teto 200/dia), trilha de 10 degraus que
+  libera sozinha (insígnia Natal I/II/III = `evt_natal2026` nível 1–3), 5
+  missões do evento (a da Corrida: 500 na sacola → 150 ❄ + 60 moedas +
+  insígnia `treno2026`), moedas por partida com teto 60/dia.
+  `carteiro/src/eventos.ts`: ver/abrir/comecar/partida/lembrar. RECORDE
+  CONFERIDO: a partida começa no carteiro (`partida: {id, jogo, em}`) e
+  pontos acima de `maximoPossivel(jogo, segundos)` → 422. "Me avise quando
+  começar" (`lembretes/{evento}_{uid}`) → aviso às 9h do primeiro dia
+  (`avisarComecoDoEvento`; teste `/teste/cron?hora=-2`).
+- **Jogos** (`components/natal/`): Pega-presente e Corrida do Trenó (pixel
+  art no código). Corrida: `aoCompletar` pausa nos 500, `encerrar()`.
+  `window.__loftJogo` só no emulador (os testes chegam ao fim/500 sem jogar).
+- **Cosméticos novos** (`lib/cosmeticos.ts`): tipos `fundo`, `efeito`, `som`;
+  `arte` (adesivo em pixel art, `components/natal/adesivos.ts`), `colecao`,
+  `desc`, loja com `ate`; `aVenda` (os da coleção só durante o evento).
+  Regra `visualOk` aceita fundo/efeito/som. Som de mensagem: `tocarSomDaLoja`.
+  A Loja saiu das Configurações (loja-section apagado); o evento antigo
+  (`components/evento/`) também.
+- Testes: `natal-0195.spec.ts` (novo), `loja-0150.spec.ts` (refeito para a
+  tela nova); `evento-natal.spec.ts` apagado.
+- Achado pela bateria: entrar pelo CONVITE ficava no Início — `app.focusGroup`
+  agora faz `setView('group')`. Testes antigos: `abrirOGrupo(page)` (helpers)
+  onde uma aba nova esperava o grupo; Amigos = `[data-tela="amigos"]:visible`
+  (o nome do botão muda com a bolinha de pedidos). Bateria inteira: tudo
+  passou depois disso (109 dos arquivos que quebraram + os editados).
+- Depois das fotos: o tema virou "Tema de Natal 2026" (a trilha tinha dois
+  "Noite de Natal"); a corrida não repete o letreiro "CORRIDA COMPLETA!" atrás
+  das janelas; no celular os recordes viraram "Pega: N (1º dos amigos)".
+  Fotos das telas fora da maquete: Arquivo/Loft-desktop/Loft 0.19.5 - telas
+  novas (29-11); roteiro guardado em scripts-de-teste/zz-olhar-0195.spec.ts.
+
 ## 0.19.0 (29/11/2026) — figurinhas novas (vídeo e áudio)
 
 Plano e maquete aprovados (Arquivo/Loft-desktop/maquete-figurinhas; roteiro

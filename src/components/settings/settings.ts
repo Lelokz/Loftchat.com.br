@@ -9,11 +9,9 @@ import type { User } from 'firebase/auth';
 
 import { auth, db } from '../../lib/firebase';
 import { avatarEl, el, iconEl } from '../../lib/dom';
-import { bugIcon, controllerIcon, lojaIcon, medalIcon, sparkleIcon, arrowLeftIcon, bellIcon, closeIcon, faceIcon, logoIcon, logoutIcon, micIcon, paletteIcon, peopleIcon, shieldIcon, windowIcon } from '../../lib/icons';
+import { bugIcon, controllerIcon, medalIcon, sparkleIcon, arrowLeftIcon, bellIcon, closeIcon, faceIcon, logoIcon, logoutIcon, micIcon, paletteIcon, peopleIcon, shieldIcon, windowIcon } from '../../lib/icons';
 import { renderJanelaSection, temSecaoJanela } from './janela-section';
 import { renderInsigniasSection } from './insignias-section';
-import { renderLojaSection } from './loja-section';
-import type { SecaoDaLoja } from './loja-section';
 import type { SecaoDeInsignias } from './insignias-section';
 import { openConfirmDialog } from '../modal/dialogs';
 import { renderNotificacoesSection } from './notificacoes-section';
@@ -104,7 +102,7 @@ export interface SettingsOptions {
   criador?: boolean;
 }
 
-export type Secao = 'criador' | 'perfil' | 'jogos' | 'insignias' | 'loja' | 'conta' | 'grupos' | 'aparencia' | 'voz' | 'notificacoes' | 'janela' | 'bug' | 'sobre';
+export type Secao = 'criador' | 'perfil' | 'jogos' | 'insignias' | 'conta' | 'grupos' | 'aparencia' | 'voz' | 'notificacoes' | 'janela' | 'bug' | 'sobre';
 
 /** Os valores editáveis do Perfil — o "antes" e o "agora" da barra de salvar. */
 interface Rascunho {
@@ -314,7 +312,6 @@ export function openSettings(options: SettingsOptions): void {
     itemDoMenu('perfil', 'Perfil', faceIcon(18)),
     itemDoMenu('jogos', 'Jogos', controllerIcon(18)),
     itemDoMenu('insignias', 'Insígnias', medalIcon(18)),
-    itemDoMenu('loja', 'Loja', lojaIcon(18)),
     itemDoMenu('conta', 'Conta e segurança', shieldIcon(18)),
     itemDoMenu('grupos', 'Grupos', peopleIcon(18)),
     itemDoMenu('aparencia', 'Aparência', paletteIcon(18)),
@@ -1014,7 +1011,6 @@ export function openSettings(options: SettingsOptions): void {
   /** 0.13.0: a seção Reportar bug aberta (para o gravador e a lista ao sair). */
   let secaoBug: SecaoDeBug | null = null;
   let secaoInsignias: SecaoDeInsignias | null = null;
-  let secaoLoja: SecaoDaLoja | null = null;
 
   function mostrar(secao: Secao): void {
     secaoDeVoz?.parar();
@@ -1025,8 +1021,6 @@ export function openSettings(options: SettingsOptions): void {
     secaoBug = null;
     secaoInsignias?.parar();
     secaoInsignias = null;
-    secaoLoja?.parar();
-    secaoLoja = null;
     secaoAtual = secao;
     for (const [qual, botao] of botoesDoMenu) {
       botao.classList.toggle('is-active', qual === secao);
@@ -1058,9 +1052,6 @@ export function openSettings(options: SettingsOptions): void {
         ),
       );
       desenharPrevia();
-    } else if (secao === 'loja') {
-      secaoLoja = renderLojaSection(user.uid);
-      conteudo.replaceChildren(...secaoLoja.elementos);
     } else if (secao === 'insignias') {
       secaoInsignias = renderInsigniasSection(user.uid);
       conteudo.replaceChildren(...secaoInsignias.elementos);
@@ -1376,7 +1367,6 @@ export function openSettings(options: SettingsOptions): void {
     secaoSobre = null;
     secaoBug?.parar();
     secaoInsignias?.parar();
-    secaoLoja?.parar();
     secaoBug = null;
     // Saiu sem salvar (sair da conta fecha à força): a prévia não fica.
     previewAppearance(null);

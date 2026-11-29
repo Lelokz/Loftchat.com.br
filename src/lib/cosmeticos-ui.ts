@@ -1,11 +1,13 @@
 import '../styles/cosmeticos.css';
 
+import { imagemDoAdesivo } from '../components/natal/adesivos';
 import { COSMETICO_POR_ID } from './cosmeticos';
-import type { Visual } from './cosmeticos';
+import type { Cosmetico, Visual } from './cosmeticos';
 
 /**
  * 0.15.0: os cosméticos na tela. A foto ganha uma caixa com a moldura (o aro)
  * e a aura (a luz atrás); os adesivos vão colados na capa do cartão.
+ * 0.19.5: o fundo do cartão, o efeito no nome e os adesivos desenhados.
  */
 export function comVisual(avatar: HTMLElement, visual: Visual | undefined): HTMLElement {
   if (visual === undefined || (visual.moldura === undefined && visual.aura === undefined)) return avatar;
@@ -21,6 +23,16 @@ export function comVisual(avatar: HTMLElement, visual: Visual | undefined): HTML
   return caixa;
 }
 
+/** 0.19.5: o fundo do cartão (no elemento do cartão) e o efeito no nome. */
+export function aplicarFundoEEfeito(cartao: HTMLElement | null, nome: HTMLElement | null, visual: Visual | undefined): void {
+  if (cartao !== null && visual?.fundo !== undefined && COSMETICO_POR_ID.has(visual.fundo)) {
+    cartao.classList.add('cos-fundo', `cos-fundo--${visual.fundo}`);
+  }
+  if (nome !== null && visual?.efeito !== undefined && COSMETICO_POR_ID.has(visual.efeito)) {
+    nome.classList.add('cos-efeito', `cos-efeito--${visual.efeito}`);
+  }
+}
+
 /** Onde cada adesivo fica na capa (até 3): canto direito, meio e esquerda, meio torto. */
 const LUGARES = [
   { right: '14px', top: '10px', giro: '12deg' },
@@ -28,14 +40,30 @@ const LUGARES = [
   { right: '108px', top: '8px', giro: '6deg' },
 ];
 
+/** O adesivo (o desenho em pixel art, ou o emoji). */
+function conteudoDoAdesivo(c: Cosmetico, s: HTMLElement): void {
+  const url = c.arte === undefined ? null : imagemDoAdesivo(c.arte);
+  if (url !== null) {
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = '';
+    img.className = 'cos-adesivo__arte';
+    img.draggable = false;
+    s.classList.add('cos-adesivo--arte');
+    s.append(img);
+  } else {
+    s.textContent = c.emoji ?? '⭐';
+  }
+}
+
 export function adesivosNaCapa(visual: Visual | undefined): HTMLElement[] {
   return (visual?.adesivos ?? []).slice(0, 3).flatMap((id, i) => {
     const c = COSMETICO_POR_ID.get(id);
-    if (c?.emoji === undefined) return [];
+    if (c === undefined || (c.emoji === undefined && c.arte === undefined)) return [];
     const lugar = LUGARES[i]!;
     const s = document.createElement('span');
     s.className = 'cos-adesivo';
-    s.textContent = c.emoji;
+    conteudoDoAdesivo(c, s);
     s.title = c.nome;
     s.style.right = lugar.right;
     s.style.top = lugar.top;
@@ -44,10 +72,12 @@ export function adesivosNaCapa(visual: Visual | undefined): HTMLElement[] {
   });
 }
 
-/** Um adesivo solto (a lojinha). */
-export function adesivoSolto(emoji: string): HTMLElement {
+/** Um adesivo solto (a Loja, a caixinha). Aceita o id do item ou um emoji. */
+export function adesivoSolto(idOuEmoji: string): HTMLElement {
   const s = document.createElement('span');
   s.className = 'cos-adesivo cos-adesivo--solto';
-  s.textContent = emoji;
+  const c = COSMETICO_POR_ID.get(idOuEmoji);
+  if (c !== undefined) conteudoDoAdesivo(c, s);
+  else s.textContent = idOuEmoji;
   return s;
 }

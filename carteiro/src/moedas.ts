@@ -13,7 +13,8 @@
  * Moeda nunca se compra com dinheiro e não passa de uma pessoa para outra.
  */
 
-import { COSMETICO_POR_ID, MOEDAS_POR_RARIDADE } from '../../src/lib/cosmeticos';
+import { aVenda, COSMETICO_POR_ID, MOEDAS_POR_RARIDADE } from '../../src/lib/cosmeticos';
+import { diaDeHoje } from '../../src/lib/missoes';
 import { POR_ID } from '../../src/lib/insignias';
 import { firestore, json, lerCampos, quemChamou, raiz } from './index';
 import type { Env } from './index';
@@ -87,11 +88,13 @@ async function comprar(env: Env, uid: string, item: string): Promise<Response> {
     await gravarTudo(env, [ganhar]);
     return json({ ok: true, saldo });
   }
+  if (!aVenda(c, diaDeHoje(), (env as { EVENTO_TESTE?: string }).EVENTO_TESTE !== undefined)) return json({ erro: 'Esse item não está na loja agora.' }, 403);
   const preco = c.como.preco;
   if (saldo < preco) return json({ erro: `Faltam ${preco - saldo} Loft Coins.` }, 402);
   // A compra só passa se o saldo não mudou desde a leitura (dois cliques = uma compra).
   const pagar: Escrita = { ...escritaDeMoedas(uid, -preco, `Comprou: ${c.nome}`), ...(moedas.hora === null ? {} : { precondicao: moedas.hora }) };
-  const ok = await gravarTudo(env, [pagar, ganhar]);
+  // 0.19.5: a contagem de vendas ("Mais vendidos" na Loja).
+  const ok = await gravarTudo(env, [pagar, ganhar, { caminho: 'loja/vendas', somar: { [`n.${item.replace(/-/g, '_')}`]: 1 } }]);
   if (!ok) return json({ erro: 'Tente de novo.' }, 409);
   return json({ ok: true, saldo: saldo - preco });
 }

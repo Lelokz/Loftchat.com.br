@@ -2,7 +2,7 @@ import type { Brilho } from '../../lib/brilho';
 import './person-card.css';
 
 import { avatarEl, el } from '../../lib/dom';
-import { comVisual, adesivosNaCapa } from '../../lib/cosmeticos-ui';
+import { aplicarFundoEEfeito, comVisual, adesivosNaCapa } from '../../lib/cosmeticos-ui';
 import type { Visual } from '../../lib/cosmeticos';
 import { applyPersonLook } from '../../lib/person-theme';
 import { activeStatus, linkLabel } from '../../lib/profile-extras';
@@ -94,6 +94,8 @@ export function renderPersonCard(
   ]);
 
   applyPersonLook(card, nome, data);
+  // 0.19.5: o fundo do cartão e o efeito no nome (cosméticos).
+  aplicarFundoEEfeito(card, nome, data.visual);
   // O fundo entra como variável: o CSS põe um véu escuro por cima, para o
   // texto continuar legível sobre qualquer imagem.
   if (data.cardBg) card.style.setProperty('--card-fundo', `url("${data.cardBg}")`);

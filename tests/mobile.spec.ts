@@ -137,6 +137,7 @@ test('sem grupo nenhum, a barra de cima leva ao Privado e às Configurações (o
   await page.keyboard.press('Escape');
   await expect(configuracoes).toBeHidden();
   await page.getByRole('button', { name: 'Privado', exact: true }).click();
+  await page.locator('[data-tela="amigos"]:visible').click();
   await expect(page.locator('.friends')).toBeVisible();
 });
 
@@ -158,7 +159,7 @@ test('na tela inicial a coluna Início é gaveta, e a gaveta do PV empilha cart�
 
   const abrirAmigos = async (page: Page, aba: string): Promise<void> => {
     await page.getByRole('button', { name: 'Privado', exact: true }).click();
-    await page.getByRole('button', { name: 'Amigos', exact: true }).click();
+    await page.locator('[data-tela="amigos"]:visible').click();
     await page.locator(`.friends__tab[data-tab="${aba}"]`).click();
   };
   await abrirAmigos(paginaAna, 'adicionar');
@@ -195,7 +196,7 @@ test('na tela inicial a coluna Início é gaveta, e a gaveta do PV empilha cart�
   await expect(paginaLeo.locator('.group-bar')).toBeVisible();
 
   // Tocar dentro da gaveta não a fecha; escolher "Amigos" fecha.
-  await paginaLeo.getByRole('button', { name: 'Amigos', exact: true }).click();
+  await paginaLeo.locator('[data-tela="amigos"]:visible').click();
   await expect(app).not.toHaveClass(/drawer-left/);
   await expect(paginaLeo.locator('.friends')).toBeVisible();
   await expect(inicio).toBeHidden();

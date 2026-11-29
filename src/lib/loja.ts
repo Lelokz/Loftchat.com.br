@@ -49,6 +49,27 @@ export function ligarMeusCosmeticos(uid: string): Unsubscribe {
     meus = t;
   });
 }
+
+/* 0.19.5: o som de mensagem que EU uso (cosmético), para o app tocar. */
+let meuSom: string | undefined;
+export function mudarMeuSom(som: string | undefined): void {
+  meuSom = som;
+}
+export function somQueEuUso(): string | undefined {
+  return meuSom;
+}
+
+/** 0.19.5: quantas vezes cada item foi vendido ("Mais vendidos" na Loja). */
+export function ouvirVendas(aoMudar: (n: Map<string, number>) => void): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'loja', 'vendas'),
+    (snap) => {
+      const n = (snap.get('n') ?? {}) as Record<string, unknown>;
+      aoMudar(new Map(Object.entries(n).map(([k, v]) => [k.replace(/_/g, '-'), typeof v === 'number' ? v : 0])));
+    },
+    () => aoMudar(new Map()),
+  );
+}
 export function tenhoCosmetico(id: string): boolean {
   return meus.has(id);
 }
@@ -75,6 +96,9 @@ export async function usarVisual(uid: string, visual: Visual): Promise<void> {
     ...(visual.moldura === undefined ? {} : { moldura: visual.moldura }),
     ...(visual.aura === undefined ? {} : { aura: visual.aura }),
     ...((visual.adesivos?.length ?? 0) > 0 ? { adesivos: visual.adesivos!.slice(0, 3) } : {}),
+    ...(visual.fundo === undefined ? {} : { fundo: visual.fundo }),
+    ...(visual.efeito === undefined ? {} : { efeito: visual.efeito }),
+    ...(visual.som === undefined ? {} : { som: visual.som }),
   };
   await updateDoc(doc(db, 'users', uid), { visual: Object.keys(limpo).length === 0 ? deleteField() : limpo });
 }

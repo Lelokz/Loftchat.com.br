@@ -20,7 +20,9 @@ import type { Env } from './index';
 import { lancamentoDoJogo } from './jogos';
 import { retroDaMensagem, retroDaReacao, retroDaVoz, retroDoJogo } from './retrospectiva';
 import { moedasDasInsignias, moedasIniciais } from './moedas';
-import { eventoDaMensagem, eventoDaReacao, eventoDaVoz } from './eventos';
+import { contarNoEvento, somaDaMensagem, somaDaReacao } from './eventos';
+import { contarMissoes, jogosDoPerfil } from './missoes';
+import { mesmoJogo } from '../../src/lib/missoes';
 import { criadorDe } from './especiais';
 import { conferirNosGrupos, contarJogoNoGrupo, contarMensagemNoGrupo, contarReacaoNoGrupo, contarVozNoGrupo } from './insignias-grupo';
 
@@ -258,9 +260,20 @@ export async function contarMensagem(env: Env, uid: string, tipo: 'grupo' | 'pv'
   }
   // 0.14.5: a retrospectiva conta junto (só a partir de 2027), na mesma escrita.
   const retro = retroDaMensagem(env, uid, tipo, msg);
-  // 0.15.5: a missão do evento sazonal ("feliz natal").
-  const doEvento = eventoDaMensagem(env, uid, corpo);
-  await contarPara(env, uid, { somar, maximo, definir }, doc, [retro, doEvento].filter((x): x is Escrita => x !== null));
+  await contarPara(env, uid, { somar, maximo, definir }, doc, retro === null ? [] : [retro]);
+  // 0.19.5: as missões do Loft e a do evento sazonal ("feliz natal").
+  const kind = String(msg['kind']);
+  await contarMissoes(env, uid, {
+    somar: {
+      mensagens: 1,
+      ...(tipo === 'pv' ? { pv: 1 } : { grupo: 1 }),
+      ...(kind === 'sticker' ? { figurinhas: 1 } : {}),
+      ...(kind === 'image' || kind === 'video' ? { midia: 1 } : {}),
+      ...(kind === 'audio' ? { audios: 1 } : {}),
+    },
+  });
+  const doEvento = somaDaMensagem(env, corpo);
+  if (doEvento !== null) await contarNoEvento(env, uid, doEvento).catch(grupoFalhou);
   // 0.12.5: as insígnias do servidor também contam.
   if (tipo === 'grupo') await contarMensagemNoGrupo(env, uid, msg).catch(grupoFalhou);
 }
@@ -302,9 +315,12 @@ async function reagir(env: Env, uid: string, corpo: Dados): Promise<string[]> {
     maximoMeu['emojisDiferentes'] = emojis.size;
   }
   const retroMinha = retroDaReacao(env, uid, emoji, false);
-  const reacaoDoEvento = eventoDaReacao(env, uid, emoji);
-  const minhasNovas = await contarPara(env, uid, { somar: { reacoesDadas: 1 }, maximo: maximoMeu, definir: definirMeu }, meu, [marca, retroMinha, reacaoDoEvento].filter((x): x is Escrita => x !== null));
+  const minhasNovas = await contarPara(env, uid, { somar: { reacoesDadas: 1 }, maximo: maximoMeu, definir: definirMeu }, meu, [marca, retroMinha].filter((x): x is Escrita => x !== null));
   if (minhasNovas === null) return [];
+  // 0.19.5: missões do Loft e a do evento sazonal.
+  await contarMissoes(env, uid, { somar: { reacoes: 1 } });
+  const reacaoDoEvento = somaDaReacao(env, emoji);
+  if (reacaoDoEvento !== null) await contarNoEvento(env, uid, reacaoDoEvento).catch(grupoFalhou);
 
   if (autor !== '' && autor !== uid && ID.test(autor)) {
     const total = Object.values(reacoes).reduce<number>((s, l) => s + (Array.isArray(l) ? l.length : 0), 0);
@@ -346,6 +362,19 @@ async function fixar(env: Env, uid: string, corpo: Dados): Promise<string[]> {
   return (await contarPara(env, uid, { somar: { fixadas: 1 } }, undefined, [marca])) ?? [];
 }
 
+/** 0.19.5: votou numa enquete (a missão "Vote numa enquete"). Confere o voto na mensagem. */
+async function votar(env: Env, uid: string, corpo: Dados): Promise<string[]> {
+  const tipo = corpo['tipo'] === 'pv' ? 'pv' : corpo['tipo'] === 'grupo' ? 'grupo' : null;
+  const id = typeof corpo['id'] === 'string' && ID.test(corpo['id']) ? corpo['id'] : null;
+  if (tipo === null || id === null) return [];
+  const msg = await ler(env, `${tipo === 'pv' ? 'dmMessages' : 'messages'}/${id}`);
+  const votos = (msg?.['votos'] ?? {}) as Dados;
+  if (msg === null || msg['kind'] !== 'enquete' || !Array.isArray(votos[uid]) || (votos[uid] as unknown[]).length === 0) return [];
+  const ok = await gravarTudo(env, [{ caminho: `marcasDeConquista/${chaveDe(`v:${tipo}:${id}:${uid}`)}`, definir: { em: new Date().toISOString() }, soSeNaoExiste: true }]);
+  if (ok) await contarMissoes(env, uid, { somar: { votos: 1 } });
+  return [];
+}
+
 /** "Ainda estou na chamada": conta os minutos desde a última batida (no máximo 7). */
 async function voz(env: Env, uid: string): Promise<string[]> {
   const [eu] = await consultar(env, 'voiceParticipants', [['uid', 'EQUAL', uid]], ['channelId', 'joinedAt', 'camera', 'cameraPausada', 'sharingScreen'], 1);
@@ -382,10 +411,12 @@ async function voz(env: Env, uid: string): Promise<string[]> {
   // 0.14.5: retrospectiva (a partir de 2027).
   const retroVoz = retroDaVoz(env, uid, minutos, somar['minutosCamera'] ?? 0, '');
   if (retroVoz !== null) extras.push(retroVoz);
-  // 0.15.5: os minutos de chamada no evento sazonal.
-  const vozDoEvento = minutos > 0 ? eventoDaVoz(env, uid, minutos) : null;
-  if (vozDoEvento !== null) extras.push(vozDoEvento);
   const novas = (await contarPara(env, uid, { somar, maximo }, undefined, extras)) ?? [];
+  // 0.19.5: missões (call no total e com um amigo) e a "ceia em call" do evento (com alguém junto).
+  if (minutos > 0) {
+    await contarMissoes(env, uid, { somar: { minutosCall: minutos, callAmigo: naSala >= 2 ? minutos : 0 } });
+    if (naSala >= 2) await contarNoEvento(env, uid, { minutosCall: minutos }).catch(grupoFalhou);
+  }
   await contarVozNoGrupo(env, uid, canal, minutos).catch(grupoFalhou);
   return novas;
 }
@@ -441,12 +472,14 @@ async function jogo(env: Env, uid: string): Promise<string[]> {
   const outros = (await consultar(env, 'jogando', [['nome', 'EQUAL', nome]], ['visto'], 50)).filter(
     (o) => o.id !== uid && agora - Date.parse(String(o.dados['visto'] ?? '')) < VISTO_VALE_MS,
   );
+  let comAmigo = false;
   if (outros.length > 0 && minutos > 0) {
     const amizades = await consultar(env, 'friendships', [['members', 'ARRAY_CONTAINS', uid]], ['members', 'status'], 500);
     const amigos = new Set(amizades.filter((a) => a.dados['status'] === 'accepted').flatMap((a) => (a.dados['members'] as string[]) ?? []));
     const dupla = ((interno ?? {})['dupla'] ?? {}) as Record<string, number>;
     for (const o of outros) {
       if (!amigos.has(o.id)) continue;
+      comAmigo = true;
       const total = Number(dupla[o.id] ?? 0) + minutos;
       definirInterno[`dupla.${o.id}`] = total;
       maximo['maiorDuplaMin'] = Math.max(maximo['maiorDuplaMin'] ?? 0, total);
@@ -469,6 +502,20 @@ async function jogo(env: Env, uid: string): Promise<string[]> {
   const extrasJogo: Escrita[] = [{ caminho: `insigniasInterno/${uid}`, definir: definirInterno }];
   if (retroJogo !== null) extrasJogo.push(retroJogo);
   const novas = (await contarPara(env, uid, { somar, maximo }, undefined, extrasJogo)) ?? [];
+  // 0.19.5: as missões de jogo (o favorito com um amigo, outro jogo do perfil, jogos diferentes na semana).
+  if (minutos > 0) {
+    const jogos = await jogosDoPerfil(env, uid);
+    await contarMissoes(env, uid, {
+      jogos,
+      jogoDaSemana: chave,
+      somar: {
+        jogoTotal: minutos,
+        jogoAmigoTotal: comAmigo ? minutos : 0,
+        jogoA: comAmigo && mesmoJogo(nome, jogos.a) ? minutos : 0,
+        jogoB: mesmoJogo(nome, jogos.b) ? minutos : 0,
+      },
+    });
+  }
   await contarJogoNoGrupo(env, uid, nome, outros.map((o) => o.id), minutos).catch(grupoFalhou);
   return novas;
 }
@@ -569,6 +616,11 @@ async function conferir(env: Env, uid: string): Promise<string[]> {
 
   const novas = (await contarPara(env, uid, { maximo, definir }, doc, extras)) ?? [];
   await conferirNosGrupos(env, uid).catch(grupoFalhou);
+  // 0.19.5: a missão "Mantenha 3 foguinhos acesos" (os que aparecem: 3 dias ou mais, sem apagar).
+  const hoje = diaDe();
+  const foguinhos = await consultar(env, 'foguinhos', [['members', 'ARRAY_CONTAINS', uid]], ['dias', 'ultimoDia'], 200).catch(() => []);
+  const acesos = foguinhos.filter((f) => Number(f.dados['dias'] ?? 0) >= 3 && (f.dados['ultimoDia'] === hoje || f.dados['ultimoDia'] === ontem(hoje))).length;
+  if (acesos > 0) await contarMissoes(env, uid, { maximo: { foguinhos: acesos } });
   return novas;
 }
 
@@ -603,6 +655,8 @@ export async function rotaConquistas(req: Request, env: Env): Promise<Response> 
           ? await fixar(env, uid, corpo)
           : evento === 'voz'
             ? await voz(env, uid)
+            : evento === 'votar'
+              ? await votar(env, uid, corpo)
             : evento === 'jogo'
               ? await jogo(env, uid)
               : evento === 'conferir'
