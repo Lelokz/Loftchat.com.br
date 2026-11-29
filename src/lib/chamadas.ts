@@ -2,6 +2,7 @@ import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { setDoc, updateDoc } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
 
+import { avisarCarteiro } from './avisos';
 import { db } from './firebase';
 import { pairId } from './friends';
 
@@ -77,6 +78,8 @@ export async function mudarEstado(par: string, estado: EstadoDaChamada): Promise
     ...(estado === 'atendida' ? { atendidaEm: agora } : {}),
     ...(estado !== 'tocando' && estado !== 'atendida' ? { fimEm: agora } : {}),
   });
+  // Saiu do "tocando": os outros aparelhos de quem recebia param de tocar (29/11).
+  if (estado === 'atendida' || estado === 'recusada' || estado === 'cancelada' || estado === 'perdida') avisarCarteiro('chamada-parou', par);
 }
 
 /** Chamadas que chegam para mim (o app mostra só as que estão tocando agora). */

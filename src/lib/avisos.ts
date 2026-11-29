@@ -84,7 +84,7 @@ export function mudarAvisos(ligado: boolean): void {
 /* ------------------------------ o carteiro ------------------------------ */
 
 /** Depois de mandar: pede ao carteiro para avisar os outros. Nunca atrapalha o envio. */
-export function avisarCarteiro(tipo: 'grupo' | 'pv' | 'chamada', id: string): void {
+export function avisarCarteiro(tipo: 'grupo' | 'pv' | 'chamada' | 'chamada-parou', id: string): void {
   const usuario = auth.currentUser;
   if (usuario === null) return;
   void usuario
@@ -165,6 +165,7 @@ function hora(iso: string | undefined): string {
  */
 export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos {
   let aberta = '';
+  let limparRecentes: (conversa: string) => void = () => undefined;
   const sempre: (() => void)[] = [];
   let enquantoLigado: (() => void)[] = [];
 
@@ -194,6 +195,9 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
     if (desktop?.avisar === undefined) return;
     void anotarAparelho(uid, { tipo: 'pc' }).catch(() => undefined);
     let ultimo = '';
+    // 29/11: as últimas mensagens de cada conversa (a notificação mostra todas
+    // juntas, não só a última — quem manda 5 mensagens seguidas é entendido).
+    const recentes = new Map<string, string[]>();
     const parar = onSnapshot(
       doc(db, 'avisos', uid),
       (instantaneo) => {
@@ -202,19 +206,34 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
         if (aviso === undefined || id === undefined || id === ultimo) return;
         ultimo = id;
         if (!(Date.now() - Date.parse(aviso.quando ?? '') < IDADE_MAX_MS)) return;
+        // A ligação parou de tocar (atenderam em outro aparelho...): fecha a notificação dela.
+        if (aviso.tipo === 'chamada-parou') {
+          void desktop.avisar?.({ titulo: '', corpo: '', rota: aviso.abrir ?? '', foto: '', fechar: true });
+          return;
+        }
         // Ligação: com a janela na frente, o cartão da chamada já está na tela.
         const naFrente = document.hasFocus() && document.visibilityState === 'visible';
         const olhando = naFrente && (aviso.tipo === 'chamada' || aviso.conversa === aberta);
         if (olhando) return;
+        let corpo = `${aviso.onde ?? ''} · ${hora(aviso.quando)}\n${aviso.texto ?? ''}`;
+        if (aviso.tipo !== 'chamada' && aviso.conversa !== undefined) {
+          const ehGrupo = !aviso.conversa.startsWith('pv:');
+          const linha = ehGrupo ? `${aviso.de ?? ''}: ${aviso.texto ?? ''}` : (aviso.texto ?? '');
+          const lista = [...(recentes.get(aviso.conversa) ?? []), linha].slice(-6);
+          recentes.set(aviso.conversa, lista);
+          corpo = `${aviso.onde ?? ''} · ${hora(aviso.quando)}${lista.length > 1 ? ` · ${lista.length} mensagens` : ''}\n${lista.join('\n')}`;
+        }
         void desktop.avisar?.({
-          titulo: aviso.de ?? 'Loftchat',
-          corpo: `${aviso.onde ?? ''} · ${hora(aviso.quando)}\n${aviso.texto ?? ''}`,
+          titulo: aviso.conversa !== undefined && !aviso.conversa.startsWith('pv:') && aviso.tipo !== 'chamada' ? (aviso.onde ?? 'Loftchat') : (aviso.de ?? 'Loftchat'),
+          corpo,
           rota: aviso.abrir ?? '',
           foto: aviso.foto ?? '',
         });
       },
       () => undefined,
     );
+    // Abriu a conversa: começa a juntar de novo do zero.
+    limparRecentes = (conversa) => recentes.delete(conversa);
     enquantoLigado.push(parar);
   };
 
@@ -245,6 +264,7 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
     conversa(id) {
       if (id === aberta) return;
       aberta = id;
+      limparRecentes(id);
       if (Capacitor.isNativePlatform()) void nativo.conversa({ id }).catch(() => undefined);
     },
     parar() {

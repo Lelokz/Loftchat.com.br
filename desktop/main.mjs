@@ -327,6 +327,8 @@ const ICONE = join(import.meta.dirname, 'icone.png');
 const AVISOS_DE_TESTE = !app.isPackaged && process.env.LOFT_AVISOS_TESTE === '1';
 globalThis.avisosDeTeste = [];
 const avisosAbertos = new Set();
+/** 29/11: a notificação aberta de cada conversa (rota), para trocar pela nova ou fechar. */
+const avisosPorRota = new Map();
 
 function mostrarJanela() {
   if (!janela) return;
@@ -513,8 +515,17 @@ function ligarAvisos() {
   ipcMain.handle('loft:aviso', async (evento, aviso) => {
     if (!doLoft(evento.senderFrame?.url)) return;
     const titulo = String(aviso?.titulo ?? '').slice(0, 100);
-    const corpo = String(aviso?.corpo ?? '').slice(0, 400);
+    const corpo = String(aviso?.corpo ?? '').slice(0, 700);
     const rota = String(aviso?.rota ?? '').slice(0, 200);
+    // 29/11: uma notificação por conversa — a nova (com as últimas mensagens
+    // juntas) entra no lugar da anterior; `fechar` só fecha (a ligação parou).
+    const anterior = rota === '' ? undefined : avisosPorRota.get(rota);
+    if (anterior !== undefined) {
+      avisosPorRota.delete(rota);
+      avisosAbertos.delete(anterior);
+      anterior.close();
+    }
+    if (aviso?.fechar === true) return;
     const foto = await fotoDoAviso(String(aviso?.foto ?? ''));
     if (AVISOS_DE_TESTE) {
       globalThis.avisosDeTeste.push({ titulo, corpo, rota, comFoto: foto !== null });
@@ -524,7 +535,11 @@ function ligarAvisos() {
     const notificacao = new Notification({ title: titulo, body: corpo, icon: foto ?? ICONE });
     // Guardada até fechar: sem isso o clique se perde (o Node recolhe o objeto).
     avisosAbertos.add(notificacao);
-    notificacao.on('close', () => avisosAbertos.delete(notificacao));
+    if (rota !== '') avisosPorRota.set(rota, notificacao);
+    notificacao.on('close', () => {
+      avisosAbertos.delete(notificacao);
+      if (avisosPorRota.get(rota) === notificacao) avisosPorRota.delete(rota);
+    });
     notificacao.on('click', () => {
       avisosAbertos.delete(notificacao);
       mostrarJanela();

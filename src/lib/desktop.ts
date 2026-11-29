@@ -60,7 +60,8 @@ export interface LoftDesktop {
   /** Etapa 9b: um link `loftchat://convite/…` chegou com o programa aberto. */
   aoAbrirConvite?(ouvinte: (codigo: string) => void): void;
   /** 0.4.0: mostra a notificação do sistema de uma mensagem nova. */
-  avisar?(aviso: { titulo: string; corpo: string; rota: string; foto: string }): Promise<void>;
+  /** `fechar`: só fecha a notificação daquela conversa (a ligação parou de tocar). */
+  avisar?(aviso: { titulo: string; corpo: string; rota: string; foto: string; fechar?: boolean }): Promise<void>;
   /** 0.7.0: janela e bandeja (ver src/lib/janela.ts e desktop/main.mjs). */
   janelaEscolhas?(): Promise<InfoDaJanela>;
   janelaEscolher?(chave: string, valor: string): Promise<EscolhasDaJanela | null>;

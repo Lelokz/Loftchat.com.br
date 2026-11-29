@@ -435,6 +435,18 @@ async function avisar(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
     ctx.waitUntil(entregarChamada(env, origem, uid, chamada).catch((e: unknown) => console.log(String(e))));
     return json({ ok: true }, 202);
   }
+  // 29/11: a ligação PAROU de tocar (atenderam num aparelho, recusaram, desistiram
+  // ou ninguém atendeu): os OUTROS aparelhos de quem recebia param de tocar.
+  if (tipo === 'chamada-parou') {
+    if (typeof id !== 'string' || !/^[A-Za-z0-9]{1,40}_[A-Za-z0-9]{1,40}$/.test(id)) return json({ erro: 'pedido errado' }, 400);
+    if (passouDoLimite(uid)) return json({ erro: 'devagar' }, 429);
+    const chamada = await ler(env, `chamadas/${id}`);
+    if (chamada === null) return json({ erro: 'chamada não existe' }, 404);
+    if (chamada['de'] !== uid && chamada['para'] !== uid) return json({ erro: 'chamada de outra pessoa' }, 403);
+    if (chamada['estado'] === 'tocando') return json({ erro: 'ainda está tocando' }, 409);
+    ctx.waitUntil(entregarFimDoToque(env, chamada).catch((e: unknown) => console.log(String(e))));
+    return json({ ok: true }, 202);
+  }
   if ((tipo !== 'grupo' && tipo !== 'pv') || typeof id !== 'string' || !/^[A-Za-z0-9]{1,40}$/.test(id)) {
     return json({ erro: 'pedido errado' }, 400);
   }
@@ -584,6 +596,34 @@ async function entregarChamada(env: Env, origem: string, uid: string, chamada: D
     } else if (a.tipo === 'pc') {
       temPc = true;
     }
+  }
+  if (temPc) envios.push(gravar(env, `avisos/${para}`, { ultimo: { mapValue: { fields: camposDeTexto(dados) } } }));
+  await Promise.all(envios);
+}
+
+/**
+ * 29/11: "parou de tocar" para os aparelhos de quem recebia a ligação — o
+ * celular apaga a notificação que toca e o PC fecha a dele. (Antes, atender
+ * no PC deixava o celular tocando até o fim, e vice-versa.)
+ */
+async function entregarFimDoToque(env: Env, chamada: Dados): Promise<void> {
+  const para = String(chamada['para']);
+  const de = String(chamada['de']);
+  if (!/^[A-Za-z0-9]{1,40}$/.test(para) || !/^[A-Za-z0-9]{1,40}$/.test(de)) return;
+  const dados: Record<string, string> = {
+    tipo: 'chamada-parou',
+    mensagem: `parou-${Date.parse(String(chamada['criadaEm']))}-${String(chamada['estado'])}`,
+    conversa: `pv:${de}`,
+    abrir: `pv/${de}`,
+    quando: new Date().toISOString(),
+  };
+  const [aparelhos] = await lerVarios(env, [`aparelhos/${para}`]);
+  const lista = (aparelhos?.['lista'] ?? {}) as Record<string, Aparelho>;
+  const envios: Promise<void>[] = [];
+  let temPc = false;
+  for (const [aparelho, a] of Object.entries(lista)) {
+    if (a.tipo === 'android' && typeof a.token === 'string' && a.token.length < 4096) envios.push(mandarPeloGoogle(env, para, aparelho, a.token, dados));
+    else if (a.tipo === 'pc') temPc = true;
   }
   if (temPc) envios.push(gravar(env, `avisos/${para}`, { ultimo: { mapValue: { fields: camposDeTexto(dados) } } }));
   await Promise.all(envios);

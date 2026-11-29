@@ -15,9 +15,12 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.service.notification.StatusBarNotification;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.Person;
+import androidx.core.graphics.drawable.IconCompat;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
@@ -27,6 +30,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -54,6 +58,12 @@ public class ServicoDosAvisos extends FirebaseMessagingService {
         Map<String, String> d = mensagem.getData();
         String conversa = d.get("conversa");
         if (conversa == null) return;
+        // 29/11: a ligação parou de tocar (atenderam no PC, recusaram, desistiram):
+        // apaga a notificação que está tocando aqui.
+        if ("chamada-parou".equals(d.get("tipo"))) {
+            NotificationManagerCompat.from(this).cancel(("chamada" + conversa).hashCode());
+            return;
+        }
         if ("chamada".equals(d.get("tipo"))) {
             // Com o app na frente, o cartão de atender já está na tela.
             if (!MainActivity.naFrente) mostrarChamada(d, conversa);
@@ -75,23 +85,52 @@ public class ServicoDosAvisos extends FirebaseMessagingService {
         PendingIntent aoTocar = PendingIntent.getActivity(
             this, conversa.hashCode(), abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
+        // 29/11: as mensagens da mesma conversa se JUNTAM numa notificação
+        // (estilo conversa do Android): quem manda 5 mensagens aparece com as 5,
+        // não só a última. Lê as que já estão na notificação aberta e soma esta.
+        int id = conversa.hashCode();
+        boolean grupo = !conversa.startsWith("pv:");
+        NotificationCompat.MessagingStyle estilo = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                NotificationManager gerente = getSystemService(NotificationManager.class);
+                for (StatusBarNotification aberta : gerente.getActiveNotifications()) {
+                    if (aberta.getId() == id) {
+                        estilo = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(aberta.getNotification());
+                        break;
+                    }
+                }
+            } catch (RuntimeException ignorar) {
+                estilo = null;
+            }
+        }
+        if (estilo == null) estilo = new NotificationCompat.MessagingStyle(new Person.Builder().setName("Você").build());
+        Bitmap foto = baixarFoto(d.get("foto"));
+        Person.Builder quem = new Person.Builder().setName(de);
+        if (foto != null) quem.setIcon(IconCompat.createWithBitmap(foto));
+        estilo.addMessage(texto, quando(d.get("quando")), quem.build());
+        List<NotificationCompat.MessagingStyle.Message> mensagens = estilo.getMessages();
+        while (mensagens.size() > 8) mensagens.remove(0);
+        estilo.setGroupConversation(grupo);
+        if (grupo) estilo.setConversationTitle(valor(d, "onde", "Loftchat"));
+
         NotificationCompat.Builder aviso = new NotificationCompat.Builder(this, CANAL)
             .setSmallIcon(R.drawable.loftchat_notificacao)
-            .setContentTitle(de)
+            .setContentTitle(grupo ? valor(d, "onde", de) : de)
             .setContentText(texto)
             .setSubText(valor(d, "onde", ""))
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(texto))
+            .setStyle(estilo)
+            .setNumber(mensagens.size())
             .setWhen(quando(d.get("quando")))
             .setShowWhen(true)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(aoTocar);
-        Bitmap foto = baixarFoto(d.get("foto"));
         if (foto != null) aviso.setLargeIcon(foto);
 
         try {
-            NotificationManagerCompat.from(this).notify(conversa.hashCode(), aviso.build());
+            NotificationManagerCompat.from(this).notify(id, aviso.build());
         } catch (SecurityException semPermissao) {
             // A pessoa não deixou o Loftchat notificar.
         }
