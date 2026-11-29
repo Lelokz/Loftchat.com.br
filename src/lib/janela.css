@@ -119,6 +119,6 @@ html.janela-maximizada .janela-bordas {
  * ganha de qualquer coisa por cima dela — o X do perfil completo (insígnias)
  * caía em cima da barra do grupo e não fechava.
  */
-html.janela-propria :is([role='dialog'], [role='menu'], [role='alertdialog'], [aria-modal='true'], .pc-veu, .pfc, .person-popover, .toast, .context-menu) {
+html.janela-propria :is([role='dialog'], [role='menu'], [role='alertdialog'], [aria-modal='true'], .pc-veu, .pfc, .person-popover, .toast, .context-menu, .ins-aviso, .espera-faixa) {
   -webkit-app-region: no-drag;
 }

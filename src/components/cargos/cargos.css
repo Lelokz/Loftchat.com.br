@@ -1308,3 +1308,34 @@
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+
+/*
+ * 28/11: janela do PC menor (fora da tela cheia). Com menu do grupo + lista
+ * de cargos + formulário + prévia lado a lado, a prévia caía por cima do
+ * formulário. Abaixo de 1180 px a prévia desce para baixo do formulário;
+ * abaixo de 960 a lista de cargos fica mais estreita e o topo quebra linha.
+ */
+@media (min-width: 721px) and (max-width: 1180px) {
+  .cg-2col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cg-previa {
+    position: static;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 960px) {
+  .cg-ed {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+
+  .cg-dir__topo {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .cg-abas {
+    flex-wrap: wrap;
+  }
+}

@@ -41,11 +41,32 @@ export function renderJogosSection(
   const corpo = el('div', { class: 'jg-cfg__corpo' }, [el('p', { class: 'settings__help' }, ['Carregando seus jogos…'])]);
 
   let gravando = Promise.resolve();
+  /* 28/11: aqui não tem botão Salvar (salva sozinho) — então MOSTRA que salvou. */
+  const estado = el('span', { class: 'jg-cfg__estado', role: 'status', 'aria-live': 'polite' }, ['Salva sozinho']);
+  let pendentes = 0;
   function salvar(): void {
     aoMudar(jogos);
     const dados = paraGravar(jogos);
+    pendentes++;
+    estado.textContent = 'Salvando…';
+    estado.className = 'jg-cfg__estado';
     gravando = gravando
       .then(() => updateDoc(doc(db, 'users', uid), { jogos: dados }))
+      .then(() => {
+        pendentes--;
+        if (pendentes === 0) {
+          estado.textContent = '✓ Salvo';
+          estado.className = 'jg-cfg__estado is-ok';
+        }
+      }, (erro: unknown) => {
+        pendentes--;
+        estado.replaceChildren('Não salvou. ');
+        const denovo = el('button', { class: 'jg-cfg__denovo', type: 'button' }, ['Tentar de novo']);
+        denovo.addEventListener('click', () => salvar());
+        estado.append(denovo);
+        estado.className = 'jg-cfg__estado is-erro';
+        throw erro;
+      })
       // 0.12.0: favorito + 5 "ultimamente" vale a insígnia "Perfil gamer".
       .then(() => {
         if (jogos.favorito !== undefined && jogos.ultimamente.length >= 5) contarConquista({ evento: 'conferir' });
@@ -439,7 +460,7 @@ export function renderJogosSection(
     });
 
   return [
-    el('h2', { class: 'settings__title' }, ['Jogos']),
+    el('div', { class: 'jg-cfg__titulo' }, [el('h2', { class: 'settings__title' }, ['Jogos']), estado]),
     el('p', { class: 'settings__help' }, [
       'Aparecem no seu cartão e no seu perfil. Vale jogo de qualquer loja — Steam, Epic, GOG, Battle.net, Riot, Xbox, EA, Ubisoft — e os sem loja, como Minecraft e Roblox.',
     ]),

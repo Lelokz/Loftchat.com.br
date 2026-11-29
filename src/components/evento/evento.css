@@ -431,3 +431,10 @@
     right: 0;
   }
 }
+
+/* 28/11: janela baixa — o quadro do mini-jogo cabe na altura (o jogo encolhe junto). */
+.pp-tela {
+  max-height: calc(100vh - 150px);
+  width: auto;
+  max-width: min(360px, 90vw);
+}

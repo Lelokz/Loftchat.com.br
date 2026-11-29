@@ -136,6 +136,7 @@ test('caça de telas cortadas', async ({ browser }) => {
   await resolveTokens(beto);
 
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['microphone', 'camera'] });
+  await ctx.addInitScript(() => localStorage.setItem('loft:evento-teste', '1'));
   const page = await ctx.newPage();
   page.setDefaultTimeout(8_000);
   page.on('pageerror', (e) => erros.push(`pageerror: ${e.message}`));
@@ -240,6 +241,59 @@ test('caça de telas cortadas', async ({ browser }) => {
       await page.getByRole('button', { name: 'Criar ou entrar num grupo' }).click();
     });
     await fecharTudo(page);
+
+
+    // Telas que abrem por cima (as que a caça não visitava).
+    await tentar(page, 'natal', async () => {
+      await page.locator('.ev-pilula').click();
+      await page.getByRole('dialog', { name: /Natal/ }).waitFor();
+    });
+    await tentar(page, 'natal-jogo', async () => {
+      await page.getByRole('dialog', { name: /Natal/ }).getByRole('button', { name: 'Jogar' }).click();
+      await page.locator('.pp-tela').waitFor();
+    });
+    await page.getByRole('button', { name: 'Sair do jogo' }).click().catch(() => undefined);
+    await fecharTudo(page);
+    await tentar(page, 'criar-insignia-grupo', async () => {
+      await page.getByRole('button', { name: 'Opções do grupo' }).click();
+      await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
+      await page.locator('dialog[open] .settings__nav-item', { hasText: 'Insígnias' }).click();
+      await page.getByRole('button', { name: '+ Criar insígnia' }).click();
+      await page.getByRole('dialog', { name: 'Criar insígnia' }).waitFor();
+    });
+    await fecharTudo(page);
+    await tentar(page, 'criar-cargo', async () => {
+      await page.getByRole('button', { name: 'Opções do grupo' }).click();
+      await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
+      await page.locator('dialog[open] .settings__nav-item', { hasText: 'Cargos' }).click();
+      await page.getByRole('button', { name: '+ Criar cargo' }).click();
+    });
+    await fecharTudo(page);
+    await tentar(page, 'permissoes-canal', async () => {
+      await page.locator('.channels__body').getByRole('button', { name: 'geral' }).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: 'Permissões do canal' }).click();
+    });
+    await fecharTudo(page);
+    await tentar(page, 'galeria', async () => {
+      const aba = page.getByRole('tab', { name: 'Mídia' });
+      if (!(await aba.isVisible())) await page.getByRole('button', { name: 'Painel da direita' }).first().click();
+      await page.getByRole('tab', { name: 'Mídia' }).click();
+    });
+    await fecharTudo(page);
+    await tentar(page, 'chamada', async () => {
+      await page.locator('.channels__body').getByRole('button', { name: 'Sala Principal' }).click();
+      await page.locator('.room__controls').waitFor();
+    });
+    await tentar(page, 'previa-camera', async () => {
+      await page.locator('.room__controls').getByRole('button', { name: 'Ligar câmera' }).click();
+      await page.getByRole('dialog', { name: 'Ligar câmera' }).waitFor();
+    });
+    await fecharTudo(page);
+    await tentar(page, 'mesa-de-sons', async () => {
+      await page.getByRole('button', { name: 'Mesa de sons' }).click();
+    });
+    await fecharTudo(page);
+    await page.locator('.room__controls').getByRole('button', { name: 'Sair da chamada' }).click().catch(() => undefined);
 
     // Configurações do grupo: todas as seções.
     await tentar(page, 'config-grupo', async () => {

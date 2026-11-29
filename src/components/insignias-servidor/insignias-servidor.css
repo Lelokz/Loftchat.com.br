@@ -1009,3 +1009,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* 28/11: janela do PC menor — a coluna da prévia rola e fica mais estreita. */
+.isv-ed__previa {
+  overflow-y: auto;
+}
+
+@media (min-width: 721px) and (max-width: 1000px) {
+  .isv-ed:not(.isv-ed--celular) {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}

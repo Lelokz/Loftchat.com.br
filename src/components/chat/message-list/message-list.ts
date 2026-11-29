@@ -550,6 +550,9 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
  * Enter salva, Escape cancela, e texto vazio CANCELA em vez de apagar: apagar
  * tem caminho próprio no menu, e um Enter distraído não pode virar exclusão.
  */
+/** 28/11: o texto da edição em andamento (sobrevive ao redesenho da lista). */
+let rascunhoDaEdicao: { id: string; texto: string; cursor: number } | null = null;
+
 function editor(message: MessageBase, props: MessageListProps): HTMLElement {
   /*
    * 0.17.5 EDITAR NO JEITO DO WHATSAPP (ideia do Arthur: "está difícil de ver
@@ -562,7 +565,16 @@ function editor(message: MessageBase, props: MessageListProps): HTMLElement {
     rows: "1",
     "aria-label": "Editar mensagem",
   }) as HTMLTextAreaElement;
-  campo.value = message.body;
+  // 28/11: a lista é redesenhada quando chega mensagem nova — o que já foi
+  // digitado na edição (e onde estava o cursor) volta junto.
+  const guardado = rascunhoDaEdicao?.id === message.id ? rascunhoDaEdicao : null;
+  campo.value = guardado?.texto ?? message.body;
+  campo.addEventListener("input", () => {
+    rascunhoDaEdicao = { id: message.id, texto: campo.value, cursor: campo.selectionStart ?? campo.value.length };
+  });
+  campo.addEventListener("keyup", () => {
+    if (rascunhoDaEdicao?.id === message.id) rascunhoDaEdicao.cursor = campo.selectionStart ?? campo.value.length;
+  });
 
   const crescer = (): void => {
     campo.style.height = "auto";
@@ -571,6 +583,7 @@ function editor(message: MessageBase, props: MessageListProps): HTMLElement {
   campo.addEventListener("input", crescer);
 
   const salvar = (): void => {
+    rascunhoDaEdicao = null;
     const texto = campo.value.trim();
     if (texto === "" || texto === message.body) {
       props.onCancelEdit();
@@ -587,12 +600,16 @@ function editor(message: MessageBase, props: MessageListProps): HTMLElement {
     }
     if (event.key === "Escape") {
       event.preventDefault();
+      rascunhoDaEdicao = null;
       props.onCancelEdit();
     }
   });
 
   const cancelar = el("button", { class: "message__editor-cancelar", type: "button" }, ["Cancelar"]);
-  cancelar.addEventListener("click", () => props.onCancelEdit());
+  cancelar.addEventListener("click", () => {
+    rascunhoDaEdicao = null;
+    props.onCancelEdit();
+  });
   const salvarBtn = el("button", { class: "message__editor-salvar", type: "button" }, ["Salvar"]);
   salvarBtn.addEventListener("click", salvar);
 
@@ -616,7 +633,8 @@ function editor(message: MessageBase, props: MessageListProps): HTMLElement {
   queueMicrotask(() => {
     crescer();
     campo.focus();
-    campo.setSelectionRange(campo.value.length, campo.value.length);
+    const pos = guardado?.cursor ?? campo.value.length;
+    campo.setSelectionRange(pos, pos);
     cartao.scrollIntoView({ block: "nearest" });
   });
 

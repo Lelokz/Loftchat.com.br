@@ -775,3 +775,33 @@ button.jg-cfg__tag:hover {
   color: var(--accent-on);
   background: var(--accent);
 }
+
+/* 28/11: Configurações → Jogos salva sozinho — o estado fica ao lado do título. */
+.jg-cfg__titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.jg-cfg__estado {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.jg-cfg__estado.is-ok {
+  color: var(--success, #3ecf8e);
+}
+
+.jg-cfg__estado.is-erro {
+  color: var(--danger, #f2545b);
+}
+
+.jg-cfg__denovo {
+  margin-left: 4px;
+  text-decoration: underline;
+  color: inherit;
+  font: inherit;
+}
