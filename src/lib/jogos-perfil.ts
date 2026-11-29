@@ -53,7 +53,7 @@ function lerJogo(raw: unknown, comEtiquetas: boolean): JogoDoPerfil | null {
   if (nome === '') return null;
   const jogo: JogoDoPerfil = { nome };
   if (capaValida(r['capa'])) jogo.capa = r['capa'];
-  if (typeof r['id'] === 'string' && /^(igdb|steam):\d{1,12}$/.test(r['id'])) jogo.id = r['id'];
+  if (typeof r['id'] === 'string' && /^(igdb|steam|roblox):\d{1,12}$/.test(r['id'])) jogo.id = r['id'];
   if (typeof r['loja'] === 'string' && r['loja'] !== '') jogo.loja = r['loja'].slice(0, 24);
   if (comEtiquetas && Array.isArray(r['etiquetas'])) {
     const etq = r['etiquetas'].filter((t): t is string => (ETIQUETAS as readonly string[]).includes(t as string));

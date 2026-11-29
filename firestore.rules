@@ -268,7 +268,7 @@ service cloud.firestore {
                      in ['padrao', 'roxo', 'rosa', 'vermelho', 'laranja', 'amarelo', 'verde', 'azul'])
           && (!('customStatus' in m) || !('customStatus' in d) || statusOk(d.customStatus))
           && (!('links' in m) || !('links' in d) || linksOk(d.links))
-          && (!('jogos' in m) || !('jogos' in d) || jogosOk(d.jogos))
+          && (!('jogos' in m) || !('jogos' in d) || jogosOk(request.resource.data.jogos))
           && (!('insigniasNoCartao' in m) || !('insigniasNoCartao' in d) || insigniasNoCartaoOk(d.insigniasNoCartao))
           && (!('visual' in m) || !('visual' in d) || visualOk(d.visual))
           // 0.16.0: o aniversário (só dia e mês).
@@ -297,56 +297,57 @@ service cloud.firestore {
        * da Steam ou da IGDB (capaOk, lá embaixo). Os mesmos tetos de
        * src/lib/jogos-perfil.ts.
        */
+      // 28/11: o teto de 1000 contas do Firestore estourava com o perfil
+      // cheio (20 + 5 + 3 jogos) e os jogos novos NÃO SALVAVAM. Medido no
+      // emulador: conferir até o tamanho do nome de cada jogo já passava do
+      // teto. Aqui fica só o formato (as chaves de cada jogo e o tamanho das
+      // listas); o resto quem garante é quem LÊ (src/lib/jogos-perfil.ts,
+      // lerJogo): nome cortado em 80, capa só de Steam/IGDB/Roblox, id e loja
+      // conferidos, etiquetas só as da lista.
+      function jogoQueroOk(j) {
+        return j.keys().hasOnly(['nome', 'capa', 'id', 'loja']);
+      }
+      function jogoFavoritoOk(j) {
+        return j.keys().hasOnly(['nome', 'capa', 'id', 'loja', 'nota']);
+      }
       function jogoOk(j) {
-        return j is map
-          && j.keys().hasOnly(['nome', 'capa', 'id', 'loja', 'etiquetas', 'nota'])
-          && j.nome is string && j.nome.size() >= 1 && j.nome.size() <= 80
-          && (!('capa' in j) || capaOk(j.capa))
-          && (!('id' in j) || (j.id is string && j.id.size() <= 20))
-          && (!('loja' in j) || (j.loja is string && j.loja.size() <= 24))
-          && (!('nota' in j) || (j.nota is string && j.nota.size() <= 100))
-          && (!('etiquetas' in j)
-                || (j.etiquetas is list && j.etiquetas.size() <= 2
-                    && j.etiquetas.hasOnly(['Casual', 'Competitivo', 'Com amigos', 'Zerando', '100%'])));
+        return j.keys().hasOnly(['nome', 'capa', 'id', 'loja', 'etiquetas']);
       }
       function jogosOk(g) {
-        let u = g.get('ultimamente', []);
-        let q = g.get('quero', []);
-        let mf = g.get('maisFavoritos', []);
         return g is map
           && g.keys().hasOnly(['favorito', 'ultimamente', 'quero', 'maisFavoritos'])
-          && (!('favorito' in g) || jogoOk(g.favorito))
+          && (!('favorito' in g) || jogoFavoritoOk(g.favorito))
           // 0.17.5: até 3 favoritos (o principal + 2).
-          && mf is list && mf.size() <= 2
-          && (mf.size() < 1 || jogoOk(mf[0]))
-          && (mf.size() < 2 || jogoOk(mf[1]))
-          && u is list && u.size() <= 5
-          && q is list && q.size() <= 20
-          && (u.size() < 1 || jogoOk(u[0]))
-          && (u.size() < 2 || jogoOk(u[1]))
-          && (u.size() < 3 || jogoOk(u[2]))
-          && (u.size() < 4 || jogoOk(u[3]))
-          && (u.size() < 5 || jogoOk(u[4]))
-          && (q.size() < 1 || jogoOk(q[0]))
-          && (q.size() < 2 || jogoOk(q[1]))
-          && (q.size() < 3 || jogoOk(q[2]))
-          && (q.size() < 4 || jogoOk(q[3]))
-          && (q.size() < 5 || jogoOk(q[4]))
-          && (q.size() < 6 || jogoOk(q[5]))
-          && (q.size() < 7 || jogoOk(q[6]))
-          && (q.size() < 8 || jogoOk(q[7]))
-          && (q.size() < 9 || jogoOk(q[8]))
-          && (q.size() < 10 || jogoOk(q[9]))
-          && (q.size() < 11 || jogoOk(q[10]))
-          && (q.size() < 12 || jogoOk(q[11]))
-          && (q.size() < 13 || jogoOk(q[12]))
-          && (q.size() < 14 || jogoOk(q[13]))
-          && (q.size() < 15 || jogoOk(q[14]))
-          && (q.size() < 16 || jogoOk(q[15]))
-          && (q.size() < 17 || jogoOk(q[16]))
-          && (q.size() < 18 || jogoOk(q[17]))
-          && (q.size() < 19 || jogoOk(q[18]))
-          && (q.size() < 20 || jogoOk(q[19]));
+          && g.get('maisFavoritos', []) is list && g.get('maisFavoritos', []).size() <= 2
+          && (g.get('maisFavoritos', []).size() < 1 || jogoFavoritoOk(g.maisFavoritos[0]))
+          && (g.get('maisFavoritos', []).size() < 2 || jogoFavoritoOk(g.maisFavoritos[1]))
+          && g.ultimamente is list && g.ultimamente.size() <= 5
+          && g.quero is list && g.quero.size() <= 20
+          && (g.ultimamente.size() < 1 || jogoOk(g.ultimamente[0]))
+          && (g.ultimamente.size() < 2 || jogoOk(g.ultimamente[1]))
+          && (g.ultimamente.size() < 3 || jogoOk(g.ultimamente[2]))
+          && (g.ultimamente.size() < 4 || jogoOk(g.ultimamente[3]))
+          && (g.ultimamente.size() < 5 || jogoOk(g.ultimamente[4]))
+          && (g.quero.size() < 1 || jogoQueroOk(g.quero[0]))
+          && (g.quero.size() < 2 || jogoQueroOk(g.quero[1]))
+          && (g.quero.size() < 3 || jogoQueroOk(g.quero[2]))
+          && (g.quero.size() < 4 || jogoQueroOk(g.quero[3]))
+          && (g.quero.size() < 5 || jogoQueroOk(g.quero[4]))
+          && (g.quero.size() < 6 || jogoQueroOk(g.quero[5]))
+          && (g.quero.size() < 7 || jogoQueroOk(g.quero[6]))
+          && (g.quero.size() < 8 || jogoQueroOk(g.quero[7]))
+          && (g.quero.size() < 9 || jogoQueroOk(g.quero[8]))
+          && (g.quero.size() < 10 || jogoQueroOk(g.quero[9]))
+          && (g.quero.size() < 11 || jogoQueroOk(g.quero[10]))
+          && (g.quero.size() < 12 || jogoQueroOk(g.quero[11]))
+          && (g.quero.size() < 13 || jogoQueroOk(g.quero[12]))
+          && (g.quero.size() < 14 || jogoQueroOk(g.quero[13]))
+          && (g.quero.size() < 15 || jogoQueroOk(g.quero[14]))
+          && (g.quero.size() < 16 || jogoQueroOk(g.quero[15]))
+          && (g.quero.size() < 17 || jogoQueroOk(g.quero[16]))
+          && (g.quero.size() < 18 || jogoQueroOk(g.quero[17]))
+          && (g.quero.size() < 19 || jogoQueroOk(g.quero[18]))
+          && (g.quero.size() < 20 || jogoQueroOk(g.quero[19]));
       }
 
       /*

@@ -402,6 +402,11 @@
   display: flex;
 }
 
+/* 28/11: a prévia é alta (jogos, links…): ela ROLA; o cartão não encolhe cortado. */
+.settings__preview > * {
+  flex-shrink: 0;
+}
+
 .settings__preview-label {
   color: var(--text-muted);
   font-size: var(--font-size-xs);

@@ -129,6 +129,8 @@ export function openModal(options: ModalOptions): ModalController {
     if (!busy) fechar();
   });
 
+  // 28/11: janela baixa (PC fora da tela cheia) → o MEIO rola; título e botões ficam.
+  body.classList.add('modal__corpo');
   // <form> de verdade: Enter em qualquer campo confirma.
   const form = el('form', { class: 'modal__form', novalidate: true }, [
     el('header', { class: 'modal__header' }, [

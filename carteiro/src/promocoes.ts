@@ -51,7 +51,10 @@ async function osQueQuerem(env: Env): Promise<{ jogos: Map<string, Querido>; nom
       const c = ((v['mapValue'] as Dados | undefined)?.['fields'] ?? {}) as Record<string, { stringValue?: string }>;
       const id = c['id']?.stringValue;
       if (id === undefined || !/^(igdb|steam):\d+$/.test(id)) continue;
-      const j = jogos.get(id) ?? { id, nome: c['nome']?.stringValue ?? 'Jogo', ...(c['capa']?.stringValue ? { capa: c['capa'].stringValue } : {}), quem: [] };
+      // O mesmo cuidado do app ao ler: nome curto, capa só das lojas conhecidas.
+      const capa = c['capa']?.stringValue;
+      const capaBoa = capa !== undefined && capa.length <= 200 && /^https:\/\/(cdn\.cloudflare\.steamstatic\.com|images\.igdb\.com|tr\.rbxcdn\.com)\//.test(capa);
+      const j = jogos.get(id) ?? { id, nome: (c['nome']?.stringValue ?? 'Jogo').slice(0, 80), ...(capaBoa ? { capa } : {}), quem: [] };
       if (!j.quem.includes(uid)) j.quem.push(uid);
       jogos.set(id, j);
     }

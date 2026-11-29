@@ -113,6 +113,13 @@ export function renderJogosSection(
         salvar();
       }, 700);
     });
+    // Saiu do campo (ou fechou) antes dos 700 ms: salva na hora, não perde a frase.
+    nota.addEventListener('blur', () => {
+      if (espera === undefined || jogos.favorito === undefined || jogos.favorito.nota === nota.value.slice(0, MAX_NOTA)) return;
+      window.clearTimeout(espera);
+      jogos.favorito.nota = nota.value.slice(0, MAX_NOTA);
+      salvar();
+    });
     // 0.17.5: mais 2 favoritos (ideia do Lucas).
     const mais = jogos.maisFavoritos ?? [];
     const linhasMais = mais.map((f, i) => {
@@ -124,6 +131,12 @@ export function renderJogosSection(
           f.nota = n.value.slice(0, MAX_NOTA);
           salvar();
         }, 700);
+      });
+      n.addEventListener('blur', () => {
+        if (f.nota === n.value.slice(0, MAX_NOTA)) return;
+        window.clearTimeout(t);
+        f.nota = n.value.slice(0, MAX_NOTA);
+        salvar();
       });
       return el('div', { class: 'jg-cfg__fav' }, [
         capaDoJogo(f, 54, 72),

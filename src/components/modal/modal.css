@@ -32,6 +32,19 @@
   overflow: hidden;
 }
 
+.modal__form > .modal__header,
+.modal__form > .modal__footer,
+.modal__form > .modal__error {
+  flex-shrink: 0;
+}
+
+/* O conteúdo rola quando a janela do PC é baixa (não fica cortado). */
+.modal__corpo {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .modal__title {
   font-size: var(--font-size-lg);
   font-weight: 600;

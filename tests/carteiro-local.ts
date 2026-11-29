@@ -83,6 +83,17 @@ export async function comoDono(caminho: string, dados: Record<string, Valor>): P
   expect(r.ok, `gravar ${caminho}`).toBe(true);
 }
 
+/** Como `comoDono`, mas só mexe nestes campos (o resto do documento fica). */
+export async function mesclarComoDono(caminho: string, dados: Record<string, Valor>): Promise<void> {
+  const mascara = Object.keys(dados).map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&');
+  const r = await fetch(`${FS}/${caminho}?${mascara}`, {
+    method: 'PATCH',
+    headers: { authorization: 'Bearer owner', 'content-type': 'application/json' },
+    body: JSON.stringify({ fields: campos(dados) }),
+  });
+  expect(r.ok, `mesclar ${caminho}`).toBe(true);
+}
+
 export async function lerComoDono(caminho: string): Promise<Record<string, Record<string, unknown>> | null> {
   const r = await fetch(`${FS}/${caminho}`, { headers: { authorization: 'Bearer owner' } });
   if (r.status === 404) return null;
