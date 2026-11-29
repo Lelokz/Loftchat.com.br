@@ -2,6 +2,29 @@
 
 Estado em 15/11/2026.
 
+## 0.18.5 (29/11/2026) — enquetes
+
+Maquete aprovada ("ficou bom", foto no WhatsApp; roteiro em
+Arquivo/Loft-desktop/scripts-de-teste/zz-maquete-enquete.spec.ts).
+
+- Mensagem `kind: 'enquete'` (grupo e PV): `body` = pergunta, `enquete` =
+  `{ opcoes (2–10), multipla, fimMs (0 = sem prazo) }`; votos na própria
+  mensagem em `votos.<uid>` = números das opções (cada um só o seu, igual às
+  reações); `encerrada: true` encerra. `lib/enquetes.ts` (`lerEnquete` limpa o
+  que o banco não confere), `components/enquete/` (cartão, Votos, Criar).
+- Criar: "+" → Enquete (`aoEnquete` no composer) e `/enquete [pergunta]`.
+  Permissões que eram "chega com enquetes" valem: Mandar, Votar e Encerrar
+  enquetes dos outros (o dono sempre; no PV só quem criou encerra).
+- Regras: `enqueteOk` (formato; mensagem comum não leva campos de enquete),
+  `meuVotoOk` (só o meu, prazo por `timestamp.value(fimMs)`, 1 opção sem
+  "várias"), `encerrarOk`. ATENÇÃO, teto de 1000 expressões: um voto passava
+  pela regra de REAÇÃO inteira (cargos) antes e estourava. Nas regras de update
+  de `messages`, a conferência barata (`soMinhaReacao()`, `meuVotoOk()`) vem
+  PRIMEIRO, os cargos depois.
+- Carteiro: aviso de enquete = "📊 Enquete: pergunta". Citação/fixada/lista
+  do PV: "📊 pergunta". Editar e Encaminhar não aparecem na enquete.
+- Teste: `enquetes.spec.ts` (grupo + PV, tela e ataques pela REST).
+
 ## 0.18.0 (28/11/2026) — caça de bugs do PC
 
 O Léo achou ~15 bugs no programa do PC e pediu para eu achar TODOS sozinho.

@@ -115,9 +115,9 @@ export const SECOES_DE_PERMISSOES: SecaoDePermissoes[] = [
   {
     nome: 'Funções que estão chegando',
     itens: [
-      { id: 'mandar-enquetes', nome: 'Mandar enquetes', desc: 'Cria enquetes no chat.', futura: 'enquetes' },
-      { id: 'votar-enquetes', nome: 'Votar em enquetes', desc: 'Vota nas enquetes do grupo.', futura: 'enquetes' },
-      { id: 'encerrar-enquetes', nome: 'Encerrar enquetes dos outros', desc: 'Termina a enquete de outra pessoa.', futura: 'enquetes' },
+      { id: 'mandar-enquetes', nome: 'Mandar enquetes', desc: 'Cria enquetes no chat.' },
+      { id: 'votar-enquetes', nome: 'Votar em enquetes', desc: 'Vota nas enquetes do grupo.' },
+      { id: 'encerrar-enquetes', nome: 'Encerrar enquetes dos outros', desc: 'Termina a enquete de outra pessoa.' },
       { id: 'visualizacao-unica', nome: 'Mandar visualização única', desc: 'Manda algo que some depois de visto.' },
       { id: 'transcricao', nome: 'Usar transcrição', desc: 'Transforma mensagens de voz em texto.' },
       { id: 'mini-jogos-iniciar', nome: 'Iniciar mini-jogos', desc: 'Começa um mini-jogo na sala.', futura: 'mini-jogos' },

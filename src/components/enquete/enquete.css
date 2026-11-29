@@ -1,0 +1,428 @@
+/* ENQUETES (0.18.5) — o cartão no chat, "Votos" e "Criar enquete". */
+
+.message__bubble.message__bubble--enquete,
+.message--mine .message__bubble.message__bubble--enquete,
+:root[data-mensagens='lista'] .message .message__bubble.message__bubble--enquete {
+  background: none;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  max-width: 100%;
+  color: var(--text-primary);
+}
+
+.enquete {
+  width: min(440px, 100%);
+  box-sizing: border-box;
+  padding: 14px 14px 10px;
+  border-radius: var(--radius-lg);
+  background: var(--vidro-claro, var(--surface-bubble));
+  border: 1px solid var(--vidro-traco, var(--border));
+  box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
+  color: var(--text-primary);
+  white-space: normal;
+  text-align: left;
+}
+
+.enquete__tag {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-text, var(--accent));
+}
+
+.enquete__pergunta {
+  margin: 6px 0 2px;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.enquete__dica {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.enquete__opcoes {
+  display: grid;
+  gap: 6px;
+}
+
+.enquete__opcao {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid var(--vidro-traco, var(--border));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.enquete__opcao:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.enquete__opcao:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.enquete__opcao > *:not(.enquete__barra) {
+  position: relative;
+}
+
+.enquete__barra {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 0 6px 6px 0;
+  transition: width 0.3s ease;
+}
+
+.enquete__opcao.is-minha {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.enquete__opcao.is-minha .enquete__barra {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+.enquete__marca {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--text-muted);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--accent-on);
+}
+
+.enquete.is-multipla .enquete__marca {
+  border-radius: 6px;
+}
+
+.enquete__opcao.is-minha .enquete__marca {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.enquete__texto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.enquete__rostos {
+  display: flex;
+  padding-left: 6px;
+}
+
+.enquete__rostos .enquete__rosto {
+  margin-left: -6px;
+  box-shadow: 0 0 0 2px var(--surface-chat);
+}
+
+.enquete__pct {
+  flex: none;
+  min-width: 38px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.enquete.is-encerrada .enquete__opcao.is-vencedora {
+  border-color: #e0b84a;
+}
+
+.enquete.is-encerrada .enquete__opcao.is-vencedora .enquete__barra {
+  background: rgb(224 184 74 / 30%);
+}
+
+.enquete__pe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.enquete__info {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.enquete__info b {
+  color: var(--text-secondary);
+}
+
+.enquete__ver,
+.enquete__encerrar {
+  flex: none;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+  cursor: pointer;
+}
+
+.enquete__encerrar {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 720px) {
+  .enquete__rostos {
+    display: none;
+  }
+
+  /* Com "Encerrar" e "Ver votos", a contagem ganha a linha dela. */
+  .enquete__pe {
+    flex-wrap: wrap;
+  }
+
+  .enquete__pe:has(.enquete__encerrar) .enquete__info {
+    flex-basis: 100%;
+  }
+
+  .enquete__pe .enquete__encerrar {
+    margin-left: auto;
+  }
+
+  .enquete__opcao {
+    padding: 10px;
+  }
+}
+
+/* --- Votos --------------------------------------------------------------- */
+
+.enquete-votos {
+  display: grid;
+  gap: 14px;
+}
+
+.enquete-votos h3 {
+  margin: 0 0 6px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.enquete-votos h3 span {
+  overflow-wrap: anywhere;
+}
+
+.enquete-votos h3 small {
+  flex: none;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.enquete-votos__pessoa {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* --- Criar enquete ------------------------------------------------------- */
+
+.criar-enquete {
+  display: grid;
+  gap: 14px;
+}
+
+.criar-enquete__rotulo {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.criar-enquete__campo {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--vidro-claro, var(--surface-raised));
+  border: 1px solid var(--vidro-traco, var(--border));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.criar-enquete__opcoes {
+  display: grid;
+  gap: 7px;
+}
+
+.criar-enquete__opcao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.criar-enquete__opcao.is-arrastando {
+  opacity: 0.7;
+}
+
+.criar-enquete__alca {
+  flex: none;
+  width: 20px;
+  text-align: center;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.criar-enquete__tirar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.criar-enquete__tirar:disabled {
+  visibility: hidden;
+}
+
+.criar-enquete__mais {
+  justify-self: start;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-text, var(--accent));
+  border: 1px dashed var(--vidro-traco, var(--border));
+  cursor: pointer;
+}
+
+.criar-enquete__mais[hidden] {
+  display: none;
+}
+
+.criar-enquete__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--vidro-claro, var(--surface-raised));
+  border: 1px solid var(--vidro-traco, var(--border));
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.criar-enquete__linha small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.criar-enquete__chave-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.criar-enquete__chave {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--vidro-traco, var(--border-strong));
+  transition: background 0.15s;
+}
+
+.criar-enquete__chave::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+
+.criar-enquete__chave-input:checked + .criar-enquete__chave {
+  background: var(--accent);
+}
+
+.criar-enquete__chave-input:checked + .criar-enquete__chave::after {
+  left: 21px;
+}
+
+.criar-enquete__chave-input:focus-visible + .criar-enquete__chave {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.criar-enquete__prazos {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.criar-enquete__prazo {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  border: 1px solid var(--vidro-traco, var(--border));
+  cursor: pointer;
+}
+
+.criar-enquete__prazo[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-on);
+  border-color: transparent;
+}

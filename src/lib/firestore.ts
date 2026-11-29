@@ -40,10 +40,12 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { Timestamp, arrayRemove, arrayUnion, serverTimestamp } from 'firebase/firestore';
+import { Timestamp, arrayRemove, arrayUnion, deleteField, serverTimestamp } from 'firebase/firestore';
 import type { DocumentData, Unsubscribe } from 'firebase/firestore';
 
 import { db } from './firebase';
+import type { EnqueteNova } from './enquetes';
+import { lerEnquete } from './enquetes';
 import { avisarCarteiro } from './avisos';
 import { contarConquista } from './conquistas';
 import { arquivoDoLoft } from './midia';
@@ -259,6 +261,9 @@ function toMessageBase(id: string, data: DocumentData): MessageBase {
   if (typeof presente === 'object' && presente !== null && (presente.insignia === 'confidente' || presente.insignia === 'testador')) {
     Object.assign(message, { presente: { insignia: presente.insignia, aberto: presente.aberto === true, cancelado: presente.cancelado === true } });
   }
+  // 0.18.5: enquete.
+  const enquete = lerEnquete(data);
+  if (enquete !== undefined) Object.assign(message, { enquete });
   // 0.10.0: visualização única.
   const unica = data['unica'] as { vezes?: unknown } | undefined;
   if (typeof unica === 'object' && unica !== null && typeof unica.vezes === 'number' && unica.vezes >= 1 && unica.vezes <= 5) {
@@ -832,7 +837,7 @@ export async function sendMessage(
   replyTo?: ReplyTo,
   midia?: Midia,
   /** 0.8.5: a mensagem vem de um comando (e/ou é spoiler). 0.11.0: encaminhada. */
-  extra?: { comando?: string; spoiler?: boolean; encaminhada?: boolean },
+  extra?: { comando?: string; spoiler?: boolean; encaminhada?: boolean; enquete?: EnqueteNova },
 ): Promise<void> {
   const body = rawBody.trim();
   if (body === '' && midia === undefined) return;
@@ -842,7 +847,8 @@ export async function sendMessage(
     groupId,
     channelId,
     authorId,
-    kind: midia?.kind ?? 'text',
+    kind: extra?.enquete !== undefined ? 'enquete' : (midia?.kind ?? 'text'),
+    ...(extra?.enquete === undefined ? {} : { enquete: extra.enquete }),
     body,
     sentAt,
     ...(midia === undefined ? {} : { attachment: midia.attachment }),
@@ -889,7 +895,7 @@ export function buildReplyTo(message: MessageBase, authorName: string): ReplyTo 
     messageId: message.id,
     authorId: message.authorId,
     authorName,
-    excerpt: excerptOf(message.body !== '' && message.unica === undefined ? message.body : rotuloDaMidia(message.kind, message.unica !== undefined)),
+    excerpt: excerptOf(message.enquete !== undefined ? `📊 ${message.body}` : message.body !== '' && message.unica === undefined ? message.body : rotuloDaMidia(message.kind, message.unica !== undefined)),
     sentAt: message.sentAt,
   };
 }
@@ -1408,7 +1414,7 @@ export async function sendDmMessage(
   /** 0.9.5: registro de ligação (o texto vai junto, para quem estiver em versão velha). */
   chamada?: { duracaoMs?: number; perdida: boolean; comCamera: boolean },
   /** 0.11.0: encaminhada de outra conversa. */
-  extra?: { encaminhada?: boolean },
+  extra?: { encaminhada?: boolean; enquete?: EnqueteNova },
 ): Promise<void> {
   const body = rawBody.trim();
   if (body === '' && midia === undefined) return;
@@ -1421,7 +1427,8 @@ export async function sendDmMessage(
   batch.set(nova, {
     threadId,
     authorId: me,
-    kind: midia?.kind ?? 'text',
+    kind: extra?.enquete !== undefined ? 'enquete' : (midia?.kind ?? 'text'),
+    ...(extra?.enquete === undefined ? {} : { enquete: extra.enquete }),
     body,
     sentAt,
     ...(midia === undefined ? {} : { attachment: midia.attachment }),
@@ -1446,7 +1453,7 @@ export async function sendDmMessage(
        * venha de quem vier, e `diff()` não vê `members` como alterado.
        */
       members: me < other ? [me, other] : [other, me],
-      lastMessage: { body: body !== '' && midia?.unica === undefined ? body : rotuloDaMidia(midia?.kind, midia?.unica !== undefined), authorId: me, sentAt },
+      lastMessage: { body: extra?.enquete !== undefined ? `📊 ${body}` : body !== '' && midia?.unica === undefined ? body : rotuloDaMidia(midia?.kind, midia?.unica !== undefined), authorId: me, sentAt },
       lastMessageAt: sentAt,
     },
     { merge: true },
@@ -1560,7 +1567,7 @@ async function createPin(
     authorId: message.authorId,
     authorName,
     kind: message.kind,
-    excerpt: excerptOf(message.body !== '' && message.unica === undefined ? message.body : rotuloDaMidia(message.kind, message.unica !== undefined)),
+    excerpt: excerptOf(message.enquete !== undefined ? `📊 ${message.body}` : message.body !== '' && message.unica === undefined ? message.body : rotuloDaMidia(message.kind, message.unica !== undefined)),
     sentAt: message.sentAt,
     pinnedAt: nowIso(),
     pinnedBy,
@@ -1653,6 +1660,25 @@ function toVoiceParticipant(data: DocumentData): VoiceParticipant {
     // seguro: melhor sumir alguém de verdade do que mostrar quem não está lá.
     lastSeen: typeof data['lastSeen'] === 'string' ? data['lastSeen'] : '',
   };
+}
+
+/* ------------------------------ enquetes (0.18.5) ----------------------------- */
+
+/**
+ * O MEU voto numa enquete: `votos.<meu uid>` = as opções escolhidas (lista
+ * vazia tira o voto). Só mexo no meu — a regra do banco cobra.
+ */
+export async function votarNaEnquete(tipo: 'pv' | 'grupo', mensagem: string, eu: string, opcoes: number[]): Promise<void> {
+  await withTimeout(
+    updateDoc(doc(db, tipo === 'pv' ? 'dmMessages' : 'messages', mensagem), {
+      [`votos.${eu}`]: opcoes.length === 0 ? deleteField() : opcoes,
+    }),
+  );
+}
+
+/** Encerra antes do prazo (quem criou; no grupo, também quem modera). */
+export async function encerrarEnquete(tipo: 'pv' | 'grupo', mensagem: string): Promise<void> {
+  await withTimeout(updateDoc(doc(db, tipo === 'pv' ? 'dmMessages' : 'messages', mensagem), { encerrada: true }));
 }
 
 /* ------------------------------ reações (0.11.0) ------------------------------ */

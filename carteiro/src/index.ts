@@ -380,6 +380,8 @@ function textoDoAviso(msg: Dados): string {
     return msg['kind'] === 'video' ? '🎬 Vídeo de visualização única' : '📷 Foto de visualização única';
   }
   const corpo = String(msg['body'] ?? '').trim();
+  // 0.18.5: enquete — a pergunta com o 📊.
+  if (msg['kind'] === 'enquete') return cortar(`📊 Enquete: ${corpo}`);
   if (corpo !== '') return cortar(corpo);
   const tipos: Record<string, string> = { image: '📷 Foto', gif: 'GIF', video: '🎬 Vídeo', sticker: 'Figurinha', audio: '🎤 Mensagem de voz', file: '📎 Arquivo' };
   return tipos[String(msg['kind'])] ?? '';

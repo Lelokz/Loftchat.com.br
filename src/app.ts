@@ -8,6 +8,7 @@ import { el, iconEl } from './lib/dom';
 import { menuIcon } from './lib/icons';
 import { definirPermissaoDeTranscrever } from './components/voz/transcricao';
 import { definirPermissaoDeReagir } from './components/reacoes/reacoes';
+import { abrirCriarEnquete, definirPermissoesDeEnquete } from './components/enquete/enquete';
 import { abrirEncaminhar } from './components/encaminhar/encaminhar';
 import { ligarFixadas, ouvirFixadas } from './lib/fixadas';
 import { ligarMeusCosmeticos } from './lib/loja';
@@ -1248,6 +1249,9 @@ export function mountApp(
     if (permDoComando !== undefined && !posso(st, permDoComando, canal)) throw new Error(`Você não tem permissão para usar /${nome}.`);
 
     switch (nome) {
+      case 'enquete':
+        handleEnquete(resto);
+        return true;
       case 'dado': {
         const lados = resto === '' ? 6 : Number.parseInt(resto, 10);
         if (!Number.isInteger(lados) || lados < 2 || lados > 1000) throw new Error('Diga um número de lados entre 2 e 1000.');
@@ -1363,6 +1367,23 @@ export function mountApp(
     const canal = state.roomChatChannelId;
     if (grupo === null || canal === null) return;
     void mandarArquivos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, undefined, midia), avisarErroDoArquivo, vezes);
+  };
+
+  /* ENQUETES (0.18.5): "Criar enquete" e manda no grupo ou no PV aberto. */
+  const handleEnquete = (perguntaInicial = ''): void => {
+    const state = store.getState();
+    const amigo = pvAberto(state);
+    if (amigo !== null) {
+      abrirCriarEnquete(perguntaInicial, (pergunta, enquete) => sendDmMessage(user.uid, amigo, pergunta, undefined, undefined, undefined, { enquete }));
+      return;
+    }
+    if (state.activeGroupId === null || state.activeChannelId === null) return;
+    const grupo = state.activeGroupId;
+    const canal = state.activeChannelId;
+    abrirCriarEnquete(perguntaInicial, async (pergunta, enquete) => {
+      if (!posso(store.getState(), 'mandar-enquetes', canal)) throw new Error('Você não tem permissão para mandar enquetes aqui.');
+      await sendMessage(grupo, canal, user.uid, pergunta, undefined, undefined, { enquete });
+    });
   };
 
   /* ARQUIVOS (0.11.0): PDF, ZIP, documento… (grupo, PV ou sala). */
@@ -3261,6 +3282,7 @@ export function mountApp(
                   aoDocumentos: handleDocumentos,
                   aoFigurinha: handleFigurinha,
                   aoVoz: handleVoz,
+                  aoEnquete: () => handleEnquete(),
                   destino: `pv:${friendUid}`,
                 }),
           );
@@ -3381,6 +3403,7 @@ export function mountApp(
           aoDocumentos: handleDocumentos,
           aoFigurinha: handleFigurinha,
           aoVoz: handleVoz,
+          aoEnquete: () => handleEnquete(),
           comandos: () => comandosParaMim(store.getState(), store.getState().activeChannelId ?? ''),
           pessoas: () => store.getState().members.map((m) => m.displayName),
           onOpenChannels: () => setDrawer('left'),
@@ -3546,6 +3569,11 @@ export function mountApp(
     definirPermissaoDeTranscrever((canal) => !doGrupoAberto(canal) || posso(store.getState(), 'transcricao', canal));
     // 0.11.0: "Reagir".
     definirPermissaoDeReagir((canal) => !doGrupoAberto(canal) || posso(store.getState(), 'reagir', canal));
+    // 0.18.5: "Votar em enquetes" e "Encerrar enquetes dos outros".
+    definirPermissoesDeEnquete({
+      votar: (canal) => !doGrupoAberto(canal) || posso(store.getState(), 'votar-enquetes', canal),
+      encerrarDosOutros: (canal) => doGrupoAberto(canal) && posso(store.getState(), 'encerrar-enquetes', canal),
+    });
     const castigo = meuCastigo(ctxPerm(state), user.uid);
     const ate = castigo === null ? '' : new Date(castigo).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const limites = (canal: string, escrever: string): LimitesDoComposer => ({
@@ -3562,6 +3590,7 @@ export function mountApp(
       figurinhas: posso(state, 'mandar-figurinhas', canal),
       unica: posso(state, 'visualizacao-unica', canal),
       arquivos: posso(state, 'mandar-arquivos', canal),
+      enquetes: posso(state, 'mandar-enquetes', canal),
     });
     if (state.activeChannelId !== null) {
       const canal = state.activeChannelId;
@@ -3581,7 +3610,7 @@ export function mountApp(
       const daqui = state.voice.groupId === state.activeGroupId && !state.voice.groupId.startsWith('pv_');
       limitarComposer(
         root.querySelector<HTMLElement>('.room-panel__chat .composer'),
-        daqui ? limites(state.voice.channelId, 'escrever-chat-sala') : { motivo: null, fotos: true, gifs: true, videos: true, audio: true, figurinhas: true, unica: true, arquivos: true },
+        daqui ? limites(state.voice.channelId, 'escrever-chat-sala') : { motivo: null, fotos: true, gifs: true, videos: true, audio: true, figurinhas: true, unica: true, arquivos: true, enquetes: true },
       );
     }
   }

@@ -622,6 +622,50 @@ service cloud.firestore {
         && (!(uid() in depois) || (depois[uid()] is list && depois[uid()].size() <= 6));
     }
 
+    /*
+     * ENQUETES (0.18.5): a mensagem `kind: 'enquete'` leva `enquete` (opções,
+     * várias respostas, fim em ms; 0 = sem prazo) e o `body` é a pergunta. A
+     * regra confere só o FORMATO (o teto de 1000 expressões — ver jogosOk);
+     * quem lê limpa o resto (lerEnquete). Mensagem que não é enquete não leva
+     * nenhum dos campos da enquete.
+     */
+    function enqueteOk(d) {
+      return d.get('kind', 'text') != 'enquete'
+        ? !('enquete' in d) && !('votos' in d) && !('encerrada' in d)
+        : (d.enquete is map && d.enquete.keys().hasOnly(['opcoes', 'multipla', 'fimMs'])
+           && d.enquete.opcoes is list && d.enquete.opcoes.size() >= 2 && d.enquete.opcoes.size() <= 10
+           && d.enquete.opcoes.join('').size() <= 800
+           && d.enquete.multipla is bool
+           && d.enquete.fimMs is int && d.enquete.fimMs >= 0
+           && d.body is string && d.body.size() >= 1 && d.body.size() <= 150
+           && !('votos' in d) && !('encerrada' in d) && !('attachment' in d) && !('unica' in d));
+    }
+
+    // O MEU voto (`votos.<uid>`, a lista das opções): só o meu, enquanto a
+    // enquete não acabou, e no máximo uma opção sem "várias respostas".
+    function meuVotoOk() {
+      let antes = resource.data.get('votos', {});
+      let depois = request.resource.data.get('votos', {});
+      let e = resource.data.enquete;
+      let fim = e.get('fimMs', 0);
+      return resource.data.get('kind', 'text') == 'enquete'
+        && resource.data.get('encerrada', false) != true
+        && (fim == 0 || request.time < timestamp.value(fim))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votos'])
+        && depois is map
+        && depois.diff(antes).affectedKeys().hasOnly([uid()])
+        && (!(uid() in depois)
+            || (depois[uid()] is list && depois[uid()].size() >= 1
+                && depois[uid()].size() <= (e.multipla == true ? e.opcoes.size() : 1)));
+    }
+
+    // Encerrar antes do prazo: só liga `encerrada` (quem pode é decidido em cada coleção).
+    function encerrarOk() {
+      return resource.data.get('kind', 'text') == 'enquete'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['encerrada'])
+        && request.resource.data.encerrada == true;
+    }
+
     match /dmMessages/{messageId} {
       allow read: if signedIn() && resource.data.threadId.split('_').hasAny([uid()]);
 
@@ -629,6 +673,7 @@ service cloud.firestore {
         && request.resource.data.threadId.split('_').hasAny([uid()])
         && request.resource.data.authorId == uid()
         && unicaOk(request.resource.data)
+        && enqueteOk(request.resource.data)
         // 0.12.5: presente (insígnia especial) só o carteiro cria.
         && !('presente' in request.resource.data)
         && !blockedBy(otherInPair(request.resource.data.threadId))
@@ -645,6 +690,16 @@ service cloud.firestore {
         && !blockedBy(otherInPair(resource.data.threadId))
         && !iBlocked(otherInPair(resource.data.threadId))
         && soMinhaReacao();
+
+      // 0.18.5: votar na enquete — os dois do PV (sem bloqueio), só o meu voto.
+      allow update: if signedIn()
+        && resource.data.threadId.split('_').hasAny([uid()])
+        && !blockedBy(otherInPair(resource.data.threadId))
+        && !iBlocked(otherInPair(resource.data.threadId))
+        && meuVotoOk();
+
+      // 0.18.5: encerrar a enquete — só quem criou.
+      allow update: if signedIn() && resource.data.authorId == uid() && encerrarOk();
 
       // Só o autor apaga: PV não tem dono, não tem moderação.
       allow delete: if signedIn() && resource.data.authorId == uid();
@@ -1214,6 +1269,7 @@ service cloud.firestore {
         && podeEscrever(request.resource.data.groupId, request.resource.data.channelId)
         && tipoPermitido(request.resource.data)
         && unicaOk(request.resource.data)
+        && enqueteOk(request.resource.data)
         // 0.10.5: visualização única pede "Mandar visualização única" no canal.
         && (!('unica' in request.resource.data)
             || podeNoCanal(request.resource.data.groupId, request.resource.data.channelId, 'visualizacao-unica'))
@@ -1247,7 +1303,9 @@ service cloud.firestore {
           || (k == 'video' && podeNoCanal(d.groupId, d.channelId, 'mandar-videos'))
           || (k == 'audio' && podeNoCanal(d.groupId, d.channelId, 'mandar-audio'))
           || (k == 'sticker' && podeNoCanal(d.groupId, d.channelId, 'mandar-figurinhas'))
-          || (k == 'file' && podeNoCanal(d.groupId, d.channelId, 'mandar-arquivos'));
+          || (k == 'file' && podeNoCanal(d.groupId, d.channelId, 'mandar-arquivos'))
+          // 0.18.5: enquete.
+          || (k == 'enquete' && podeNoCanal(d.groupId, d.channelId, 'mandar-enquetes'));
       }
 
       // Editar é só do autor: ninguém põe palavra na boca de ninguém. Nem o
@@ -1264,9 +1322,21 @@ service cloud.firestore {
              .affectedKeys().hasOnly(['body', 'editedAt']);
 
       // 0.11.0: reagir — quem vê o canal e tem "Reagir", só a própria reação.
-      allow update: if podeVer(resource.data.groupId, resource.data.channelId)
-        && podeNoCanal(resource.data.groupId, resource.data.channelId, 'reagir')
-        && soMinhaReacao();
+      // 0.18.5: o barato primeiro (só a reação mudou?): sem isso, um VOTO
+      // pagava os cargos aqui também e estourava o teto de 1000 expressões.
+      allow update: if soMinhaReacao()
+        && podeVer(resource.data.groupId, resource.data.channelId)
+        && podeNoCanal(resource.data.groupId, resource.data.channelId, 'reagir');
+
+      // 0.18.5: votar — quem vê o canal e tem "Votar em enquetes", só o meu voto.
+      allow update: if meuVotoOk()
+        && podeVer(resource.data.groupId, resource.data.channelId)
+        && podeNoCanal(resource.data.groupId, resource.data.channelId, 'votar-enquetes');
+
+      // 0.18.5: encerrar — quem criou, o dono ou "Encerrar enquetes dos outros".
+      allow update: if signedIn() && encerrarOk()
+        && (resource.data.authorId == uid() || isOwner(resource.data.groupId)
+            || podeNoCanal(resource.data.groupId, resource.data.channelId, 'encerrar-enquetes'));
 
       // Apagar é do autor OU do dono do grupo. O dono precisa disso por dois
       // motivos: moderação (decisão explícita, e o menu vai expor isso) e a

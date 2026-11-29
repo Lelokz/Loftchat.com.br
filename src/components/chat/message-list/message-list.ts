@@ -22,6 +22,7 @@ import { montarTranscricao } from "../../voz/transcricao";
 import { renderBalaoUnica } from "../../unica/balao";
 import { renderReacoes } from "../../reacoes/reacoes";
 import { renderArquivo } from "../../arquivo/arquivo";
+import { renderEnquete } from "../../enquete/enquete";
 import type {
   Attachment,
   Member,
@@ -373,7 +374,7 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
                 formatTime(message.sentAt),
               ]),
             ]),
-          el("div", { class: "message__bubble" }, [
+          el("div", { class: message.enquete !== undefined && props.editingId !== message.id ? "message__bubble message__bubble--enquete" : "message__bubble" }, [
           // 0.11.0: veio de "Encaminhar".
           message.encaminhada === true &&
             el("span", { class: "message__encaminhada" }, [iconEl(encaminharIcon(13)), "Encaminhada"]),
@@ -382,6 +383,12 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
             citation(message.replyTo, messages, props.atStart, props.onJumpTo),
           props.editingId === message.id
             ? editor(message, props)
+            : message.enquete !== undefined
+              ? renderEnquete(message, {
+                  eu: currentMemberId,
+                  tipo: props.dataContext === "dm-message" ? "pv" : "grupo",
+                  pessoas: authors,
+                })
             : message.unica !== undefined
               ? renderBalaoUnica(message, {
                   eu: currentMemberId,

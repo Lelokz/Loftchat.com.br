@@ -28,6 +28,7 @@ export const COMANDOS_PRONTOS: DefDeComando[] = [
   { nome: 'spoiler', desc: 'Manda um texto escondido, que abre ao tocar.', args: 'texto' },
   { nome: 'shrug', desc: 'Põe ¯\\_(ツ)_/¯ no fim da mensagem.', args: '[texto]' },
   { nome: 'me', desc: 'Conta uma ação sua, em itálico.', args: 'texto' },
+  { nome: 'enquete', desc: 'Cria uma enquete (abre a janela).', args: '[pergunta]', perm: 'mandar-enquetes' },
   { nome: 'castigo', desc: 'Deixa alguém sem escrever e sem falar por um tempo.', args: '@pessoa tempo [motivo]', perm: 'castigo' },
   { nome: 'expulsar', desc: 'Tira alguém do grupo.', args: '@pessoa [motivo]', perm: 'expulsar' },
   { nome: 'banir', desc: 'Tira alguém e impede que volte.', args: '@pessoa [motivo]', perm: 'banir' },

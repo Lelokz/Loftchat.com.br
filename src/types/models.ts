@@ -1,4 +1,5 @@
 import type { RegrasDoCanal } from '../lib/permissoes';
+import type { Enquete } from '../lib/enquetes';
 /**
  * Modelo de dados do Loft.
  *
@@ -412,6 +413,8 @@ export interface MessageBase {
   encaminhada?: boolean;
   /** 0.12.5: insígnia especial dada de presente (só o carteiro cria). */
   presente?: { insignia: 'confidente' | 'testador'; aberto: boolean; cancelado: boolean };
+  /** 0.18.5: enquete (o `body` é a pergunta). Ver src/lib/enquetes.ts. */
+  enquete?: Enquete;
 }
 
 /**

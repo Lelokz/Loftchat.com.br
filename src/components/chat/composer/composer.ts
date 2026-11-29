@@ -2,7 +2,7 @@ import './composer.css';
 
 import { el, iconEl } from '../../../lib/dom';
 import { textoDoErro } from '../../../lib/firestore-errors';
-import { attachIcon, fileIcon, imageIcon, micIcon, sendIcon, stickerIcon, trashIcon, unicaIcon } from '../../../lib/icons';
+import { attachIcon, enqueteIcon, fileIcon, imageIcon, micIcon, sendIcon, stickerIcon, trashIcon, unicaIcon } from '../../../lib/icons';
 import { enviosDe, ouvirEnvios } from '../../../lib/envios';
 import { comecarGravacao, MAX_VOZ_MS, relogio } from '../../../lib/gravador';
 import type { Gravacao, Gravador } from '../../../lib/gravador';
@@ -47,6 +47,8 @@ export interface ComposerProps {
   comandos?: () => { nome: string; desc: string; args: string }[];
   /** 0.8.5: as pessoas do grupo (o "@" dentro de um comando sugere). */
   pessoas?: () => string[];
+  /** 0.18.5: abrir "Criar enquete" (o + → Enquete). */
+  aoEnquete?: () => void;
 }
 
 /**
@@ -64,6 +66,8 @@ export interface LimitesDoComposer {
   unica?: boolean;
   /** 0.11.0: "Mandar arquivos" (ausente = pode, como no PV). */
   arquivos?: boolean;
+  /** 0.18.5: "Mandar enquetes" (ausente = pode, como no PV). */
+  enquetes?: boolean;
 }
 
 const limitadores = new WeakMap<HTMLElement, (l: LimitesDoComposer) => void>();
@@ -96,6 +100,7 @@ export function renderComposer({
   aoVoz,
   comandos,
   pessoas,
+  aoEnquete,
 }: ComposerProps): HTMLElement {
   const input = el('textarea', {
     class: 'composer__input',
@@ -417,6 +422,9 @@ export function renderComposer({
           : []),
         ...(podeUnica
           ? [{ label: 'Visualização única', hint: 'Foto ou vídeo que some depois de ver', icon: unicaIcon(20), onSelect: () => escolherUnica.click() }]
+          : []),
+        ...(aoEnquete !== undefined && limites.motivo === null && limites.enquetes !== false
+          ? [{ label: 'Enquete', hint: 'Pergunta com opções pra turma votar', icon: enqueteIcon(20), onSelect: () => aoEnquete() }]
           : []),
       ]);
     });

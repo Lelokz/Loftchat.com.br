@@ -241,7 +241,7 @@ function messageItems(
    * `hasOnly(['body','editedAt'])` — a tela espelha o banco, não inventa.
    */
   // 0.10.0: visualização única não se edita (a legenda faz parte do que some).
-  if (authorId === actions.uid && target.querySelector('.unica-balao') === null) {
+  if (authorId === actions.uid && target.querySelector('.unica-balao, .enquete') === null) {
     items.push({ label: 'Editar', onSelect: () => actions.editMessage(messageId) });
   }
 
@@ -300,7 +300,7 @@ function dmMessageItems(
   // Só o autor — nem editar, nem apagar. Não existe dono de PV.
   if (mine) {
     // 0.10.0: visualização única não se edita.
-    if (target.querySelector('.unica-balao') === null) items.push({ label: 'Editar', onSelect: () => actions.editMessage(messageId) });
+    if (target.querySelector('.unica-balao, .enquete') === null) items.push({ label: 'Editar', onSelect: () => actions.editMessage(messageId) });
     items.push({
       label: 'Apagar mensagem',
       danger: true,
@@ -720,7 +720,7 @@ export function installContextMenus(actions: ContextMenuActions): () => void {
     // 0.11.0: mensagem — a fileira de reações em cima; por toque, vira folha.
     if (kind === 'message' || kind === 'room-message' || kind === 'dm-message') {
       const d = dadosDaMensagem(target);
-      if (actions.forwardMessage !== undefined && target.querySelector('.unica-balao') === null) {
+      if (actions.forwardMessage !== undefined && target.querySelector('.unica-balao, .enquete') === null) {
         const encaminhar = actions.forwardMessage.bind(actions);
         const i = items.findIndex((x) => x.label === 'Responder');
         items.splice(i + 1, 0, { label: 'Encaminhar', onSelect: () => encaminhar(d.id, d.tipo, kind === 'room-message') });

@@ -221,6 +221,9 @@ export const imageIcon = (size?: number): string =>
 export const unicaIcon = (size?: number): string =>
   svg('<circle cx="12" cy="12" r="9.5" stroke-dasharray="3.2 2.6"/><path d="M10 9.2 12.6 7.5V16.5" stroke-width="2"/>', size);
 
+/** Enquete (0.18.5): barras de gráfico. */
+export const enqueteIcon = (size?: number): string => svg('<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>', size);
+
 /** Cadeado (0.10.0): o aviso "não dá para baixar" da visualização única. */
 export const lockIcon = (size?: number): string =>
   svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', size);
