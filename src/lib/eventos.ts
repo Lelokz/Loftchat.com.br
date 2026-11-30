@@ -295,9 +295,9 @@ export function presentesPossiveis(metros: number): number {
  * ritmo mais rápido, uns 12 por segundo (com folga).
  */
 export function maximoPossivel(jogo: JogoDoEvento, segundos: number): number {
-  // Rumo à Vila: no máximo 26 m/s (o teto da velocidade); o sem fim, 31 m/s.
-  if (jogo === 'salto') return Math.min(METROS_DA_VILA, Math.ceil(20 + segundos * 27));
-  if (jogo === 'semfim') return Math.ceil(20 + segundos * 32);
+  // Rumo à Vila: no máximo 27,5 m/s (o teto da velocidade); o sem fim, 32,5 m/s.
+  if (jogo === 'salto') return Math.min(METROS_DA_VILA, Math.ceil(20 + segundos * 29));
+  if (jogo === 'semfim') return Math.ceil(20 + segundos * 34);
   return jogo === 'pega' ? Math.ceil(6 + segundos * 4.2) : Math.ceil(12 + segundos * 14);
 }
 

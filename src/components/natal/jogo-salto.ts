@@ -33,11 +33,11 @@ const FABRICA_X = 176;
 /** Onde o trenó para, na porta da fábrica. */
 const PORTA_X = FABRICA_X + 66 - 24;
 
-// O pulo: toque = ~20 px; segurando até 0,38 s = ~58 px (dá para o pinheiro, que tem 44, com folga).
-const GRAVIDADE = 900;
+// O pulo: toque = ~37 px (passa o carvão e a bola); segurando até 0,25 s = ~70 px (o pinheiro).
+const GRAVIDADE = 750;
 const GRAVIDADE_SEGURANDO = 260;
-const IMPULSO = 190;
-const SEGURAR_MAX = 0.38;
+const IMPULSO = 236;
+const SEGURAR_MAX = 0.25;
 
 export type Obstaculo = 'carvao' | 'bola' | 'boneco' | 'pinheiro' | 'lago';
 
@@ -64,12 +64,12 @@ export interface FimDoSalto {
 }
 
 /** O modo sem fim (liberado para quem chegou na Vila): começa mais rápido e acelera até este teto. */
-const SEM_FIM_DE = 170;
-const SEM_FIM_ATE = 250;
+const SEM_FIM_DE = 190;
+const SEM_FIM_ATE = 260;
 
 /** A velocidade (px/s) em cada ponto do caminho: 15 m/s no começo, 26 m/s no fim. */
 export function velocidadeEm(xMundo: number): number {
-  return 120 + 90 * Math.min(1, xMundo / (META * PX));
+  return 150 + 70 * Math.min(1, xMundo / (META * PX));
 }
 
 /** Os 5 trechos do caminho. */
@@ -93,16 +93,6 @@ const LETRAS: Record<string, string> = {
 function gorro(cheio: boolean): Desenho {
   const g = ['.......WW', '.....RRWW', '...RRRRr.', '..RRRRRr.', '.RRRRRRr.', 'WWWWWWWWW', 'wwwwwwwww'];
   return contornar(deTexto(g, cheio ? LETRAS : { ...LETRAS, R: '#47445a', r: '#2a2736', W: '#6a6782', w: '#47445a' }));
-}
-
-/** Duas pedras de carvão (o obstáculo baixinho). */
-function pilhaDeCarvao(): Desenho {
-  const c = carvaoNovo();
-  const t = tela(c.width * 2 - 4, c.height);
-  const x = ctx2d(t);
-  x.drawImage(c, 0, 0);
-  x.drawImage(c, c.width - 4, 0);
-  return t;
 }
 
 /** Bola de neve rolando (o desenho gira em 4 quadros). */
@@ -183,7 +173,7 @@ export class RumoAVila {
   private readonly sortear: () => number;
   private treno = trenoDeLadoNovo();
   private readonly des = {
-    carvao: pilhaDeCarvao(),
+    carvao: carvaoNovo(),
     bola: [0, 1, 2, 3].map(bolaDeNeve),
     boneco: bonecoDeNeve(),
     pinheiro: pinheiro(40, 3),
