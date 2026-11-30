@@ -110,7 +110,11 @@ export class CorridaDoTreno {
   private readonly ceu: HTMLCanvasElement;
   private readonly montanhas: HTMLCanvasElement;
   private readonly morros: HTMLCanvasElement;
-  private readonly jogador = trenoDeCostasNovo('vermelho');
+  private jogador = trenoDeCostasNovo('vermelho');
+  /** O trenó dourado (quem chegou na Vila no Rumo à Vila). */
+  set dourado(sim: boolean) {
+    this.jogador = trenoDeCostasNovo(sim ? 'dourado' : 'vermelho');
+  }
   private readonly desenhos = {
     bons: [presenteNovo('vermelho'), presenteNovo('verde'), presenteNovo('azul'), presenteNovo('roxo')],
     carvao: carvaoNovo(),

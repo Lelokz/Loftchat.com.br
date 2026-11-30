@@ -5,8 +5,9 @@
  *   POST /eventos { acao: 'resgatar', degrau }          pega um prêmio da trilha (os flocos liberam; a pessoa clica)
  *   POST /eventos { acao: 'abrir', dia }                abre a caixinha de um dia (que já chegou)
  *   POST /eventos { acao: 'comecar', jogo }             vai começar uma partida (o carteiro marca a hora)
- *   POST /eventos { acao: 'partida', jogo, partida, pontos, segundos, parcial? }
- *                                                       o resultado (parcial = a Corrida chegou a 500 e continua)
+ *   POST /eventos { acao: 'partida', jogo, partida, pontos, segundos, parcial?, presentes? }
+ *                                                       o resultado (parcial = a Corrida chegou a 500 e continua;
+ *                                                       no Rumo à Vila os pontos são os metros e `presentes` desempata)
  *   POST /eventos { acao: 'lembrar' | 'esquecer' }      "me avise quando começar" (antes do evento)
  *   POST /eventos { acao: 'lancar' | 'tirar', evento }  SÓ O CRIADOR: lança o evento (ou tira do ar)
  *
@@ -25,7 +26,7 @@
  */
 
 import { COSMETICO_POR_ID } from '../../src/lib/cosmeticos';
-import { caixasDo, chaveDaCaixa, contadorDoEvento, diaDeBrasilia, EVENTOS, ganhosDaPartida, maximoPossivel, missaoLiberada } from '../../src/lib/eventos';
+import { bateuRecorde, caixasDo, chaveDaCaixa, contadorDoEvento, contaDoJogo, diaDeBrasilia, EVENTOS, ganhosDaPartida, JOGOS_EM_METROS, maximoPossivel, METROS_DA_VILA, missaoLiberada, nomeDoJogo, presentesPossiveis } from '../../src/lib/eventos';
 import type { Evento, JogoDoEvento, Premio } from '../../src/lib/eventos';
 import { avisarPessoa, json, ler, quemChamou } from './index';
 import { criadorDe } from './especiais';
@@ -182,7 +183,7 @@ export function somaDaReacao(env: EnvEventos, emoji: string): Record<string, num
 
 /* ------------------------------- as ações ------------------------------- */
 
-const JOGOS: JogoDoEvento[] = ['pega', 'corrida'];
+const JOGOS: JogoDoEvento[] = ['pega', 'corrida', 'salto', 'semfim'];
 
 async function partida(env: Env & EnvEventos, uid: string, e: Evento, doc: Dados, corpo: Dados): Promise<Response> {
   const jogo = corpo['jogo'] as JogoDoEvento;
@@ -201,10 +202,17 @@ async function partida(env: Env & EnvEventos, uid: string, e: Evento, doc: Dados
 
   const recordes = (doc['recordes'] ?? {}) as Dados;
   const recordeAntes = Number(recordes[jogo] ?? 0);
-  const recordeNovo = pontos > recordeAntes;
+  // Rumo à Vila: os pontos são os metros; os presentes (com teto do que o caminho tem) desempatam.
+  const emMetros = JOGOS_EM_METROS.includes(jogo);
+  const presentes = emMetros ? Math.max(0, Math.min(Math.floor(Number(corpo['presentes'] ?? 0)) || 0, presentesPossiveis(pontos))) : 0;
+  const presentesAntes = Number(((doc['recordesP'] ?? {}) as Dados)[jogo] ?? 0);
+  const recordeNovo = bateuRecorde(jogo, pontos, presentes, recordeAntes, presentesAntes);
   const parcial = corpo['parcial'] === true;
   const definir: Dados = { uid, evento: e.id, ultimaPartida: new Date().toISOString() };
-  if (recordeNovo) definir[`recordes.${jogo}`] = pontos;
+  if (recordeNovo) {
+    definir[`recordes.${jogo}`] = pontos;
+    if (emMetros) definir[`recordesP.${jogo}`] = presentes;
+  }
 
   let moedas = 0;
   let flocos = 0;
@@ -214,19 +222,20 @@ async function partida(env: Env & EnvEventos, uid: string, e: Evento, doc: Dados
   const jaFlocos = doDia['dia'] === hoje ? Number(doDia['flocos'] ?? 0) : 0;
   const escritas: Escrita[] = [];
   if (!parcial) {
-    const g = ganhosDaPartida(jogo, pontos, recordeAntes);
+    const g = ganhosDaPartida(jogo, pontos, recordeAntes, recordeNovo);
     moedas = Math.max(0, Math.min(g.moedas, e.tetoMoedasDosJogos - jaMoedas));
     flocos = Math.max(0, Math.min(g.flocos, e.tetoFlocosDosJogos - jaFlocos));
     definir['partida'] = {};
     definir['hoje'] = { dia: hoje, moedas: jaMoedas + moedas, flocos: jaFlocos + flocos };
-    if (moedas > 0) escritas.push(escritaDeMoedas(uid, moedas, `${e.nome}: ${jogo === 'pega' ? 'Pega-presente' : 'Corrida do Trenó'}`));
+    if (moedas > 0) escritas.push(escritaDeMoedas(uid, moedas, `${e.nome}: ${nomeDoJogo(jogo)}`));
   }
-  const contaDoJogo = jogo === 'pega' ? 'Pega' : 'Corrida';
+  const conta = contaDoJogo(jogo);
+  const somados = emMetros ? presentes : pontos;
   await gravarTudo(env, [
     {
       caminho: caminho(uid, e),
       definir,
-      somar: { ...(parcial ? {} : { partidas: 1, [`missoes.partidas${contaDoJogo}`]: 1, ...(pontos > 0 ? { [`missoes.presentes${contaDoJogo}`]: pontos } : {}) }), ...(flocos > 0 ? { flocos } : {}) },
+      somar: { ...(parcial ? {} : { partidas: 1, [`missoes.partidas${conta}`]: 1, ...(somados > 0 ? { [`missoes.presentes${conta}`]: somados } : {}) }), ...(flocos > 0 ? { flocos } : {}) },
     },
     ...escritas,
   ]);
@@ -286,6 +295,8 @@ async function acao(env: Env & EnvEventos, uid: string, corpo: Dados): Promise<R
   if (corpo['acao'] === 'comecar') {
     const jogo = corpo['jogo'] as JogoDoEvento;
     if (!JOGOS.includes(jogo)) return json({ erro: 'jogo' }, 400);
+    // O modo sem fim do Rumo à Vila é o prêmio de quem chegou na Vila.
+    if (jogo === 'semfim' && Number(((doc['recordes'] ?? {}) as Dados)['salto'] ?? 0) < METROS_DA_VILA) return json({ erro: 'Chegue na Vila primeiro.' }, 403);
     const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
     await gravarTudo(env, [{ caminho: caminho(uid, e), definir: { ...base, partida: { id, jogo, em: Date.now() } } }]);
     return json({ ok: true, partida: id });

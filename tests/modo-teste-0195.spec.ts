@@ -126,6 +126,38 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   expect(Number(await page.locator('.in-fim__num').textContent())).toBeGreaterThanOrEqual(18);
   await page.keyboard.press('Escape');
 
+  // ---------------------------------------- uma partida do Rumo à Vila
+  type Salto = { noChao: boolean; vidas: number };
+  await page.locator('[data-jogo="salto"] .in-btn').click();
+  await expect(page.locator('.in-jogar--salto .in-lado h2')).toContainText('RUMO À VILA');
+  // Sem chegar na Vila, nada de modo sem fim.
+  await expect(page.locator('.in-trocar-modo')).toHaveCount(0);
+  await page.waitForTimeout(800);
+  // Espaço pula (segurando, sobe mais).
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => (window as unknown as { __loftJogo: Salto }).__loftJogo.noChao)).toBe(false);
+  await page.keyboard.up('Space');
+  // Último gorro: bate no primeiro carvão e acaba.
+  await page.evaluate(() => {
+    (window as unknown as { __loftJogo: Salto }).__loftJogo.vidas = 1;
+  });
+  await expect(page.locator('.in-fim')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.in-fim__num')).toContainText(' m');
+  await expect(page.locator('.in-fim__ganhos')).toContainText('+');
+  await page.keyboard.press('Escape');
+  // Chegou na Vila (pelo painel): o modo sem fim abre.
+  await page.evaluate(async () => {
+    const t = await import('/src/lib/modo-teste-dados.ts');
+    const ev = await import('/src/lib/eventos.ts');
+    t.completarMissaoDoEventoNoTeste(ev.NATAL_2026, 'salto-5000');
+  });
+  await page.locator('[data-jogo="salto"] .in-btn').click();
+  await page.locator('.in-lado .in-trocar-modo').click();
+  await expect(page.locator('.in-jogar--salto .in-lado h2')).toContainText('SEM FIM');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.in-jogar')).toHaveCount(0);
+
   // ---------------------------------------- Loja: comprar, pegar o do evento, usar
   await page.locator('.in-nav__item[data-tela="loja"]').click();
   await page.getByRole('tab', { name: 'Navegar' }).click();

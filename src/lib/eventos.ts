@@ -21,7 +21,28 @@ export interface Premio {
   insignia?: { conta: string; nivel: number };
 }
 
-export type JogoDoEvento = 'pega' | 'corrida';
+/**
+ * Os mini-jogos. 'salto' é o Rumo à Vila (os pontos são os METROS, até 5.000 =
+ * chegou na Vila); 'semfim' é o modo sem fim dele (liberado para quem chegou),
+ * com recorde separado. Nos dois, empatou nos metros, vale quem pegou mais presentes.
+ */
+export type JogoDoEvento = 'pega' | 'corrida' | 'salto' | 'semfim';
+
+/**
+ * Os recordes de cada jogo e, nos jogos em metros (Rumo à Vila), os presentes
+ * da partida do recorde (o desempate de quem chegou na Vila).
+ */
+export type Recordes = Record<JogoDoEvento, number> & { presentes: Partial<Record<JogoDoEvento, number>> };
+
+export function recordesVazios(): Recordes {
+  return { pega: 0, corrida: 0, salto: 0, semfim: 0, presentes: {} };
+}
+
+/** Os jogos que medem em metros (e desempatam pelos presentes). */
+export const JOGOS_EM_METROS: readonly JogoDoEvento[] = ['salto', 'semfim'];
+
+/** A Vila do Papai Noel: chegou = 5.000 m no Rumo à Vila. */
+export const METROS_DA_VILA = 5000;
 
 export interface MissaoDoEvento {
   id: string;
@@ -109,18 +130,32 @@ const ESCADAS_DO_NATAL: Escada[] = [
   { base: 'audio', icone: '🎙️', conta: 'audiosEvento', alvos: [1, 3, 5, 10], nome: (n) => (n === 1 ? 'Mande um áudio' : `Mande ${n} áudios`), de: 5, ate: 30 },
   { base: 'flocos', icone: '❄️', conta: 'flocos', alvos: [100, 250, 500, 750, 1000], nome: (n) => `Junte ${n} flocos`, de: 20, ate: 100, moedas: true },
   { base: 'trilha', icone: '🛷', conta: 'trilha', alvos: [1, 3, 5, 7, 10], nome: (n) => (n === 1 ? 'Resgate um prêmio da trilha' : `Resgate ${n} prêmios da trilha`), de: 10, ate: 60 },
+  // 0.19.5 (30/11): o Rumo à Vila — no fim da lista, para as de antes liberarem no mesmo dia.
+  { base: 'salto', icone: '🏔️', conta: 'recordes.salto', alvos: [500, 1000, 2000, 3000, 4000, 5000], nome: (n) => (n === 5000 ? 'Chegue à Vila do Papai Noel no Rumo à Vila' : `Chegue a ${n.toLocaleString('pt-BR')} m no Rumo à Vila`), de: 10, ate: 150 },
+  { base: 'psalto', icone: '🎮', conta: 'partidasSalto', alvos: [1, 3, 5, 10, 15, 20, 30], nome: (n) => (n === 1 ? 'Jogue uma partida do Rumo à Vila' : `Jogue ${n} partidas do Rumo à Vila`), de: 5, ate: 40 },
+  { base: 'tsalto', icone: '🎁', conta: 'presentesSalto', alvos: [50, 100, 250, 500, 1000, 1500], nome: (n) => `Pegue ${n} presentes no Rumo à Vila (somando as partidas)`, de: 10, ate: 50 },
 ];
 
 function missoesDoNatal(inicio: string, dias: number): MissaoDoEvento[] {
+  // Cada leva é repartida pelos dias sozinha: as escadas do Rumo à Vila (30/11) não mudam o dia das de antes.
+  const novas = new Set(['salto', 'psalto', 'tsalto']);
+  return [
+    ...repartir(ESCADAS_DO_NATAL.filter((e) => !novas.has(e.base)), inicio, dias),
+    ...repartir(ESCADAS_DO_NATAL.filter((e) => novas.has(e.base)), inicio, dias),
+  ];
+}
+
+function repartir(escadas: Escada[], inicio: string, dias: number): MissaoDoEvento[] {
   const dia = (k: number): string => new Date(Date.parse(`${inicio}T12:00:00Z`) + k * 86_400_000).toISOString().slice(0, 10);
   // Todos os degraus de todas as escadas, do mais fácil (começo de cada escada) ao mais difícil,
   // repartidos por igual entre os dias: uns 6 ou 7 novos por dia.
-  const degraus = ESCADAS_DO_NATAL.flatMap((e, ordem) => e.alvos.map((n, i) => ({ e, n, i, ordem, k: e.alvos.length === 1 ? 0 : i / (e.alvos.length - 1) })));
+  const degraus = escadas.flatMap((e, ordem) => e.alvos.map((n, i) => ({ e, n, i, ordem, k: e.alvos.length === 1 ? 0 : i / (e.alvos.length - 1) })));
   degraus.sort((a, b) => a.k - b.k || a.ordem - b.ordem);
   return degraus.map(({ e, n, k }, pos) => {
     const valor = Math.round((e.de + (e.ate - e.de) * k) / 5) * 5;
     const premio: Premio = e.moedas === true ? { moedas: valor } : { flocos: valor };
     if (e.base === 'corrida' && n === 500) Object.assign(premio, { flocos: 150, moedas: 60, insignia: { conta: 'evt_treno2026', nivel: 1 } });
+    if (e.base === 'salto' && n === 5000) Object.assign(premio, { flocos: 150, moedas: 60 });
     return { id: e.ids?.[n] ?? `${e.base}-${n}`, icone: e.icone, nome: e.nome(n), conta: e.conta, alvo: n, ...(e.unidade !== undefined ? { unidade: e.unidade } : {}), premio, libera: dia(Math.floor((pos * dias) / degraus.length)) };
   });
 }
@@ -161,6 +196,7 @@ export const NATAL_2026: Evento = {
   jogos: [
     { id: 'pega', nome: 'Pega-presente', desc: 'Pegue os coloridos, desvie dos pretos e não deixe nenhum cair. Fica mais rápido a cada marco.' },
     { id: 'corrida', nome: 'Corrida do Trenó', desc: 'Corrida sem fim: a sacola é a vida. Bateu, perde presentes. Chegue a 500 pra completar.' },
+    { id: 'salto', nome: 'Rumo à Vila', desc: 'Pule os obstáculos e pegue os presentes até a Vila do Papai Noel, 5.000 m adiante. Toque = pulinho; segure = pula alto.' },
   ],
   tetoFlocosDosJogos: 200,
   tetoMoedasDosJogos: 60,
@@ -215,7 +251,7 @@ export function chaveDaCaixa(dia: string): string {
 
 /** O valor de um contador de missão no documento do evento. */
 export function contadorDoEvento(
-  doc: { missoes?: Record<string, number>; recordes?: Record<string, number>; flocos?: number; trilha?: ReadonlySet<string> | Record<string, unknown> },
+  doc: { missoes?: Record<string, number>; recordes?: Record<string, unknown>; flocos?: number; trilha?: ReadonlySet<string> | Record<string, unknown> },
   conta: string,
 ): number {
   if (conta.startsWith('recordes.')) return Number(doc.recordes?.[conta.slice(9)] ?? 0);
@@ -230,11 +266,27 @@ export function contadorDoEvento(
  * O que uma partida dá (antes dos tetos do dia). `pontos`: os presentes do
  * Pega-presente, ou o máximo da sacola na Corrida.
  */
-export function ganhosDaPartida(jogo: JogoDoEvento, pontos: number, recordeAntes: number): { moedas: number; flocos: number; recordeNovo: boolean } {
-  const recordeNovo = pontos > recordeAntes && pontos > 0;
-  const moedas = jogo === 'pega' ? Math.min(15, Math.floor(pontos / 4)) : Math.min(15, Math.floor(pontos / 20));
-  const flocos = (jogo === 'pega' ? Math.min(20, Math.floor(pontos / 3)) : Math.min(20, Math.floor(pontos / 15))) + (recordeNovo ? 10 : 0);
-  return { moedas, flocos, recordeNovo };
+export function ganhosDaPartida(jogo: JogoDoEvento, pontos: number, recordeAntes: number, recordeNovo = pontos > recordeAntes && pontos > 0): { moedas: number; flocos: number; recordeNovo: boolean } {
+  // Por partida: Pega 4 presentes = 1 moeda; Corrida 20 na sacola; Rumo à Vila 300 m (as duas com teto de 15).
+  const porMoeda = { pega: 4, corrida: 20, salto: 300, semfim: 300 }[jogo];
+  const porFloco = { pega: 3, corrida: 15, salto: 250, semfim: 250 }[jogo];
+  const moedas = Math.min(15, Math.floor(pontos / porMoeda));
+  const flocos = Math.min(20, Math.floor(pontos / porFloco)) + (recordeNovo && pontos > 0 ? 10 : 0);
+  return { moedas, flocos, recordeNovo: recordeNovo && pontos > 0 };
+}
+
+/**
+ * Bateu o recorde? Nos jogos em metros, empatou nos metros (todo mundo que
+ * chega na Vila faz 5.000), vale quem pegou mais presentes.
+ */
+export function bateuRecorde(jogo: JogoDoEvento, pontos: number, presentes: number, antes: number, presentesAntes: number): boolean {
+  if (pontos > antes) return true;
+  return JOGOS_EM_METROS.includes(jogo) && pontos === antes && pontos > 0 && presentes > presentesAntes;
+}
+
+/** O máximo de presentes que dá para pegar em `metros` do Rumo à Vila (o caminho tem uns 0,09 por metro). */
+export function presentesPossiveis(metros: number): number {
+  return Math.ceil(10 + metros / 5);
 }
 
 /**
@@ -243,7 +295,20 @@ export function ganhosDaPartida(jogo: JogoDoEvento, pontos: number, recordeAntes
  * ritmo mais rápido, uns 12 por segundo (com folga).
  */
 export function maximoPossivel(jogo: JogoDoEvento, segundos: number): number {
+  // Rumo à Vila: no máximo 26 m/s (o teto da velocidade); o sem fim, 31 m/s.
+  if (jogo === 'salto') return Math.min(METROS_DA_VILA, Math.ceil(20 + segundos * 27));
+  if (jogo === 'semfim') return Math.ceil(20 + segundos * 32);
   return jogo === 'pega' ? Math.ceil(6 + segundos * 4.2) : Math.ceil(12 + segundos * 14);
+}
+
+/** O nome do contador de missões de cada jogo ("Pega" → partidasPega, presentesPega). */
+export function contaDoJogo(jogo: JogoDoEvento): string {
+  return { pega: 'Pega', corrida: 'Corrida', salto: 'Salto', semfim: 'Salto' }[jogo];
+}
+
+/** O nome do jogo para o extrato de moedas. */
+export function nomeDoJogo(jogo: JogoDoEvento): string {
+  return { pega: 'Pega-presente', corrida: 'Corrida do Trenó', salto: 'Rumo à Vila', semfim: 'Rumo à Vila (sem fim)' }[jogo];
 }
 
 /** A missão já liberou? (`hoje` aaaa-mm-dd; `forcar` = testes, tudo liberado). */

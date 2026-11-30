@@ -1084,7 +1084,7 @@ button.in-it:hover {
 
 .in-jogos {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   align-content: start;
 }
@@ -2332,4 +2332,230 @@ button.in-cx:hover {
 
 .in-m--nova {
   border-color: rgb(255 210 94 / 45%) !important;
+}
+
+/* ------------------------- 0.19.5 RUMO À VILA (o 3º jogo) ------------------------- */
+
+/* Celular: os três mini-jogos lado a lado, o ícone em cima e o nome embaixo. */
+.in-minijogos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.in-minijogo {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: 12px 4px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.in-minijogo__ic {
+  font-size: 26px;
+  line-height: 1;
+}
+
+/* As regras do lado (PC): os 5 obstáculos e o prêmio da Vila. */
+.in-obstaculos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.in-obstaculos span {
+  padding: 5px 9px;
+  border-radius: 8px;
+  font: 600 12.5px var(--font-sans);
+  background: #1d1740;
+  color: #b9c5ee;
+  border: 1px solid rgb(255 255 255 / 10%);
+}
+
+.in-premio-vila {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed rgb(255 210 94 / 55%);
+}
+
+.in-premio-vila b {
+  color: #ffd25e;
+}
+
+.in-premio-vila.is-ok {
+  border-style: solid;
+  border-color: rgb(123 227 138 / 55%);
+}
+
+.in-premio-vila.is-ok b {
+  color: #86e391;
+}
+
+/* O fim: os presentes e o prêmio liberado na primeira chegada. */
+.in-fim .in-fim__sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #ffe9a2;
+}
+
+.in-fim__liberou {
+  display: grid;
+  gap: 4px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #3a2a10, #24180a);
+  box-shadow: 0 0 0 2px #ffd25e, 0 0 24px rgb(255 205 60 / 35%);
+  font: 700 14px var(--font-sans);
+  color: #ffe9a2;
+}
+
+.in-fim__liberou b {
+  font-size: 15px;
+  color: #ffd25e;
+}
+
+/* Só no celular: o título, o placar no meio e o botão PULAR. */
+.in-jogar__titulo,
+.in-jogar__placar,
+.in-jogar__pular {
+  display: none;
+}
+
+.in-pular {
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 40% 35%, #ff6b5e, #d8323c 60%, #9e2438);
+  border: 6px solid #ffcd3c;
+  box-shadow: 0 8px 0 #6b1a28;
+  color: #fff;
+  font: 900 26px var(--font-sans);
+  letter-spacing: 1px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.in-pular.is-apertada {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 #6b1a28;
+}
+
+@media (max-width: 720px) {
+  .in-jogar--salto {
+    padding-top: 56px;
+  }
+
+  .in-jogar--salto .in-jogar__palco {
+    flex: none;
+    aspect-ratio: 16 / 9;
+  }
+
+  .in-jogar--salto .in-jogar__setas {
+    display: none;
+  }
+
+  .in-jogar--salto .in-jogar__titulo {
+    display: block;
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    font: 800 17px var(--font-sans);
+    color: #fff;
+  }
+
+  .in-jogar--salto .in-jogar__fechar {
+    top: 11px;
+    left: auto;
+    right: 12px;
+    transform: none;
+  }
+
+  .in-jogar--salto .in-jogar__sons {
+    top: 15px;
+    right: 56px;
+  }
+
+  .in-jogar--salto .in-jogar__placar {
+    display: block;
+    align-self: stretch;
+    margin: 14px 14px 0;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: #1f1840;
+  }
+
+  .in-jogar__placar h3 {
+    margin: 0 0 8px;
+    font: 800 14px var(--font-sans);
+    color: #b9c5ee;
+  }
+
+  .in-jogar--salto .in-jogar__pular {
+    display: grid;
+    flex: 1 1 auto;
+    align-self: stretch;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    text-align: center;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    font: 700 14px var(--font-sans);
+    color: #b9c5ee;
+  }
+}
+
+/* Celular deitado: o jogo ocupa a tela toda e tocar nele pula. */
+.in-jogar--salto.is-deitado {
+  padding: 0;
+  gap: 0;
+  background: #000;
+}
+
+.in-jogar--salto.is-deitado > :not(.in-jogar__palco, .in-jogar__fechar, .in-jogar__sons, .in-fim-veu) {
+  display: none;
+}
+
+.in-jogar--salto.is-deitado .in-jogar__palco {
+  width: 100vw !important;
+  height: 100vh !important;
+  flex: none;
+  aspect-ratio: auto;
+}
+
+.in-jogar--salto.is-deitado .in-jogar__tela {
+  border-radius: 0;
+  box-shadow: none;
+  object-fit: contain;
+}
+
+/* Deitado, o ✕ e o som vão para baixo (em cima fica a distância e o tempo do jogo). */
+.in-jogar--salto.is-deitado .in-jogar__fechar {
+  top: auto;
+  bottom: 8px;
+  right: 8px;
+  left: auto;
+  transform: none;
+  width: 34px;
+  height: 34px;
+  background: rgb(0 0 0 / 45%);
+}
+
+.in-jogar--salto.is-deitado .in-jogar__sons {
+  top: auto;
+  bottom: 10px;
+  right: 50px;
+}
+
+/* O placar dos cards: os metros nunca quebram (o nome encolhe). */
+.in-jogo .in-rank__pts {
+  white-space: nowrap;
 }

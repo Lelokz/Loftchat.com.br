@@ -203,7 +203,11 @@ export class PegaPresente {
   readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly fundo: HTMLCanvasElement;
-  private readonly treno = trenoDeLadoNovo();
+  private treno = trenoDeLadoNovo();
+  /** O trenó dourado (quem chegou na Vila no Rumo à Vila). */
+  set dourado(sim: boolean) {
+    this.treno = trenoDeLadoNovo(sim);
+  }
   private readonly bons = BONS.map((c) => presenteNovo(c));
   private readonly pedra = carvaoNovo();
   private readonly sortear: () => number;

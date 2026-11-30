@@ -1,6 +1,6 @@
 import { el } from '../../lib/dom';
 import { caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, diaDoEvento } from '../../lib/eventos';
-import type { Evento, Premio } from '../../lib/eventos';
+import type { Evento, Premio, Recordes } from '../../lib/eventos';
 import { abrirCaixa, agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvento, missaoLiberadaNoApp, resgatarDegrau, verEvento } from '../../lib/eventos-app';
 import type { MeuEvento } from '../../lib/eventos-app';
 import { COSMETICO_POR_ID } from '../../lib/cosmeticos';
@@ -8,11 +8,11 @@ import { showToast } from '../toast/toast';
 import { imagemDaPeca } from '../natal/arte';
 import { efeito } from '../natal/som';
 import type { PecaDoEvento } from '../natal/arte';
-import { abrirJanela, amostra, barra, botao, card, cenaDaCorrida, cenaDoPega, imagemDaCena, linkDoCard, moeda, numero, raridade } from './comum';
+import { abrirJanela, amostra, barra, botao, card, cenaDaCorrida, cenaDoPega, cenaDoSalto, imagemDaCena, linkDoCard, moeda, numero, raridade } from './comum';
 import type { Eu } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { aoMudarPrivado, dadosDoPrivado, recordesDosAmigos, recordesJaLidos } from './dados';
-import { jogar, placar } from './jogar';
+import { jogar, pontosDoJogo, placar } from './jogar';
 import { alternarUso } from './usar';
 
 /**
@@ -131,7 +131,7 @@ export function listaDeMissoesDoEvento(ev: Evento, meu: MeuEvento, noAr: boolean
   const deAmanha = noAr ? ev.missoes.filter((m) => m.libera === amanha).length : 0;
   const linha = (m: (typeof ev.missoes)[number]): HTMLElement => {
     const feito = Math.min(m.alvo, contadorDoEvento(meu, m.conta));
-    const texto = !noAr ? `libera em ${diaMes(ev.inicio)}` : m.unidade === 'min' ? `${feito} de ${m.alvo} min` : `${feito} de ${m.alvo}`;
+    const texto = !noAr ? `libera em ${diaMes(ev.inicio)}` : m.unidade === 'min' ? `${feito} de ${m.alvo} min` : `${numero(feito)} de ${numero(m.alvo)}${m.conta === 'recordes.salto' ? ' m' : ''}`;
     const premio = (m.premio.flocos ?? 0) > 0 ? [peca('floco', 13), ` ${m.premio.flocos}`] : [];
     const moedas = (m.premio.moedas ?? 0) > 0 ? [` +${m.premio.moedas}`, moeda()] : [];
     return el('div', { class: `in-m${noAr ? '' : ' in-m--trancada'}${m.libera === hoje && noAr ? ' in-m--nova' : ''}`, 'data-missao': m.id }, [
@@ -168,6 +168,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
   const capa = imagemDaCena('in-cabeca__cena', () => cenaDaCorrida(560, 150, { z: 300, faixa: 1, sacola: 0, pegos: 0, recorde: 0, vazia: true }));
   const fotoPega = imagemDaCena('', () => cenaDoPega({ pegos: 37, x: 96, coisas: [{ x: 40, y: 150, bom: true, cor: 1 }, { x: 128, y: 190, bom: false, cor: 0 }, { x: 70, y: 220, bom: true, cor: 2 }, { x: 100, y: 245, bom: true, cor: 0 }] }), 'object-position:50% 85%');
   const fotoCorrida = imagemDaCena('', () => cenaDaCorrida(320, 180, { z: 96, faixa: 1, sacola: 143, pegos: 171, recorde: 160 }, { treno: true }));
+  const fotoSalto = imagemDaCena('', () => cenaDoSalto(), 'object-position:30% 50%');
   let relogio: number | undefined;
 
   // O evento pode mudar com a tela aberta (o criador lançou; no teste, trocou o dia): `desenhar` lê de novo.
@@ -310,7 +311,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
   }
 
   function jogos(ev: Evento, meu: MeuEvento): HTMLElement {
-    const cartao = (id: 'pega' | 'corrida', foto: HTMLElement, titulo: string): HTMLElement => {
+    const cartao = (id: 'pega' | 'corrida' | 'salto', foto: HTMLElement, titulo: string): HTMLElement => {
       const j = ev.jogos.find((x) => x.id === id)!;
       const acao =
         noAr !== null
@@ -321,11 +322,11 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
               return b;
             })();
       return el('div', { class: 'in-jogo', 'data-jogo': id }, [
-        el('div', { class: 'in-jogo__img' }, [foto, ...(id === 'corrida' ? [el('span', { class: 'in-selo', style: 'position:absolute;left:12px;top:12px' }, ['Novo'])] : [])]),
-        el('div', { class: 'in-jogo__info' }, [el('h4', { class: 'in__px' }, [titulo]), el('p', {}, [j.desc]), noAr !== null ? placar(ctx, id, meu.recordes[id]) : false, acao]),
+        el('div', { class: 'in-jogo__img' }, [foto, ...(id !== 'pega' ? [el('span', { class: 'in-selo', style: 'position:absolute;left:12px;top:12px' }, ['Novo'])] : [])]),
+        el('div', { class: 'in-jogo__info' }, [el('h4', { class: 'in__px' }, [titulo]), el('p', {}, [j.desc]), noAr !== null ? placar(ctx, id, meu.recordes[id], 3, meu.recordes.presentes[id] ?? 0, false) : false, acao]),
       ]);
     };
-    return el('div', { class: 'in-jogos' }, [cartao('pega', fotoPega, 'PEGA-PRESENTE'), cartao('corrida', fotoCorrida, 'CORRIDA DO TRENÓ')]);
+    return el('div', { class: 'in-jogos' }, [cartao('pega', fotoPega, 'PEGA-PRESENTE'), cartao('corrida', fotoCorrida, 'CORRIDA DO TRENÓ'), cartao('salto', fotoSalto, 'RUMO À VILA')]);
   }
 
   function caixinhas(ev: Evento, meu: MeuEvento): HTMLElement {
@@ -416,27 +417,33 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
 
   function jogosCelular(ev: Evento, meu: MeuEvento): HTMLElement {
     const recordes = recordesJaLidos() ?? new Map();
-    const posicao = (jogo: 'pega' | 'corrida'): string => {
+    type Jogo = 'pega' | 'corrida' | 'salto';
+    const posicao = (jogo: Jogo): string => {
       const mine = meu.recordes[jogo];
       if (mine === 0) return '—';
-      return `${[...recordes.entries()].filter(([u, r]) => u !== ctx.uid && r[jogo] > mine).length + 1}º`;
+      const meusPresentes = meu.recordes.presentes[jogo] ?? 0;
+      // Na Vila (metros), empate desempata pelos presentes.
+      const naFrente = (r: Recordes): boolean => r[jogo] > mine || (jogo === 'salto' && r[jogo] === mine && (r.presentes[jogo] ?? 0) > meusPresentes);
+      return `${[...recordes.entries()].filter(([u, r]) => u !== ctx.uid && naFrente(r)).length + 1}º`;
     };
-    const b = (id: 'pega' | 'corrida', nome: string): HTMLButtonElement => {
-      const x = botao([nome], 'in-btn--natal', () => void jogar(ctx, ev, id), `Jogar ${id === 'pega' ? 'Pega-presente' : 'Corrida do Trenó'}`);
+    const nomes: Record<Jogo, string> = { pega: 'Pega-presente', corrida: 'Corrida do Trenó', salto: 'Rumo à Vila' };
+    // O ícone em cima e o nome embaixo (os três cabem lado a lado).
+    const b = (id: Jogo, icone: string, nome: string): HTMLButtonElement => {
+      const x = botao([el('span', { class: 'in-minijogo__ic', 'aria-hidden': 'true' }, [icone]), el('span', {}, [nome])], 'in-btn--natal in-minijogo', () => void jogar(ctx, ev, id), `Jogar ${nomes[id]}`);
       x.disabled = noAr === null;
       x.dataset['jogo'] = id;
       return x;
     };
     return card(['🎮 Mini-jogos'], [
-      el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, [b('pega', '🛷 Pega-presente'), b('corrida', '🏁 Corrida')]),
+      el('div', { class: 'in-minijogos' }, [b('pega', '🛷', 'Pega-presente'), b('corrida', '🏁', 'Corrida'), b('salto', '🏔️', 'Rumo à Vila')]),
       el('p', { style: 'margin:8px 0 0;font:600 12px var(--font-sans);color:var(--text-muted)' }, [
         noAr === null
           ? `Liberam em ${diaMes(ev.inicio)}`
-          : meu.recordes.pega + meu.recordes.corrida === 0
+          : meu.recordes.pega + meu.recordes.corrida + meu.recordes.salto === 0
             ? 'Jogue pra entrar no placar dos amigos.'
-            : (['pega', 'corrida'] as const)
+            : (['pega', 'corrida', 'salto'] as const)
                 .filter((j) => meu.recordes[j] > 0)
-                .map((j) => `${j === 'pega' ? 'Pega' : 'Corrida'}: ${numero(meu.recordes[j])} (${posicao(j)} dos amigos)`)
+                .map((j) => `${{ pega: 'Pega', corrida: 'Corrida', salto: 'Vila' }[j]}: ${pontosDoJogo(j, meu.recordes[j])} (${posicao(j)} dos amigos)`)
                 .join(' · '),
       ]),
     ]);

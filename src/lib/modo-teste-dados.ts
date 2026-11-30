@@ -1,6 +1,6 @@
 import { COSMETICO_POR_ID } from './cosmeticos';
 import type { Visual } from './cosmeticos';
-import { caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, diaDeBrasilia, EVENTOS, ganhosDaPartida, maximoPossivel, missaoLiberada } from './eventos';
+import { bateuRecorde, caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, contaDoJogo, diaDeBrasilia, EVENTOS, ganhosDaPartida, JOGOS_EM_METROS, maximoPossivel, METROS_DA_VILA, missaoLiberada, presentesPossiveis, recordesVazios } from './eventos';
 import type { Evento, JogoDoEvento, Premio } from './eventos';
 import type { MeuEvento, ResultadoDaPartida } from './eventos-app';
 import { INSIGNIAS } from './insignias';
@@ -56,7 +56,7 @@ function novo(dia: DiaDoTeste): Estado {
     dia,
     tem: new Set(base.tem),
     visual: { ...base.visual, ...(base.visual.adesivos === undefined ? {} : { adesivos: [...base.visual.adesivos] }) },
-    evento: { flocos: 0, caixas: new Set(), missoes: {}, recordes: { pega: 0, corrida: 0 }, pegas: new Set(), trilha: new Set(), moedasHoje: 0, partida: null, flocosHoje: 0 },
+    evento: { flocos: 0, caixas: new Set(), missoes: {}, recordes: recordesVazios(), pegas: new Set(), trilha: new Set(), moedasHoje: 0, partida: null, flocosHoje: 0 },
     missoes: { dia: {}, semana: {}, pegoDia: new Set(), pegoSemana: new Set() },
     lembrete: false,
   };
@@ -212,13 +212,15 @@ export function flocosNoTeste(n: number): void {
 }
 
 export function comecarPartidaNoTeste(jogo: JogoDoEvento): string {
+  // O modo sem fim só para quem já chegou na Vila (igual ao carteiro).
+  if (jogo === 'semfim' && e().evento.recordes.salto < METROS_DA_VILA) throw new Error('Chegue na Vila primeiro.');
   const id = Math.random().toString(36).slice(2, 12);
   e().evento.partida = { id, jogo, em: Date.now() };
   return id;
 }
 
 /** O fim (ou o parcial) de uma partida — a mesma conta do carteiro. */
-export function mandarPartidaNoTeste(ev: Evento, jogo: JogoDoEvento, partida: string, pontos: number, segundos: number, parcial: boolean): ResultadoDaPartida {
+export function mandarPartidaNoTeste(ev: Evento, jogo: JogoDoEvento, partida: string, pontos: number, segundos: number, parcial: boolean, presentes = 0): ResultadoDaPartida {
   const meu = e().evento;
   const aberta = meu.partida;
   if (aberta === null || aberta.id !== partida || aberta.jogo !== jogo) throw new Error('Essa partida não começou aqui. Jogue de novo.');
@@ -228,22 +230,28 @@ export function mandarPartidaNoTeste(ev: Evento, jogo: JogoDoEvento, partida: st
     avisarTeste();
     throw new Error('Essa pontuação não bate com o tempo de jogo, então não valeu.');
   }
+  const emMetros = JOGOS_EM_METROS.includes(jogo);
+  const pegou = emMetros ? Math.max(0, Math.min(Math.floor(presentes), presentesPossiveis(pontos))) : 0;
   const antes = meu.recordes[jogo];
-  const novoRecorde = pontos > antes;
-  if (novoRecorde) meu.recordes[jogo] = pontos;
+  const novoRecorde = bateuRecorde(jogo, pontos, pegou, antes, meu.recordes.presentes[jogo] ?? 0);
+  if (novoRecorde) {
+    meu.recordes[jogo] = pontos;
+    if (emMetros) meu.recordes.presentes[jogo] = pegou;
+  }
   let moedas = 0;
   let flocos = 0;
   if (!parcial) {
-    const g = ganhosDaPartida(jogo, pontos, antes);
+    const g = ganhosDaPartida(jogo, pontos, antes, novoRecorde);
     moedas = Math.max(0, Math.min(g.moedas, ev.tetoMoedasDosJogos - meu.moedasHoje));
     flocos = Math.max(0, Math.min(g.flocos, ev.tetoFlocosDosJogos - meu.flocosHoje));
     meu.moedasHoje += moedas;
     meu.flocosHoje += flocos;
     meu.flocos += flocos;
     meu.partida = null;
-    const qual = jogo === 'pega' ? 'Pega' : 'Corrida';
+    const qual = contaDoJogo(jogo);
+    const somar = emMetros ? pegou : pontos;
     meu.missoes[`partidas${qual}`] = (meu.missoes[`partidas${qual}`] ?? 0) + 1;
-    if (pontos > 0) meu.missoes[`presentes${qual}`] = (meu.missoes[`presentes${qual}`] ?? 0) + pontos;
+    if (somar > 0) meu.missoes[`presentes${qual}`] = (meu.missoes[`presentes${qual}`] ?? 0) + somar;
   }
   const missoes = pagarMissoesAqui(ev);
   avisarTeste();

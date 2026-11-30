@@ -111,6 +111,44 @@ e zz-olhar-modo-teste.spec.ts.
   as regras só sobem junto da liberação (publicar o carteiro liga a contagem
   das missões para todo mundo).
 
+### Rumo à Vila, o 3º jogo do Natal (30/11)
+
+Ideia do Léo ("tipo o dinossauro do Google"); plano e fotos aprovados ("Ficou
+bom"). Fotos de antes: Loft 0.19.5 - telas novas (29-11)/rumo-a-vila-*.jpg;
+do jogo pronto: .../rumo-a-vila-pronto/ (roteiro em
+scripts-de-teste/zz-fotos-salto.spec.ts).
+
+- **O jogo** (`natal/jogo-salto.ts`, `RumoAVila`): corre sozinho, toque =
+  pulinho, segurar = mais alto (até 0,38 s ≈ 58 px). 5 obstáculos (carvão,
+  bola de neve rolando, boneco, pinheiro — batida em TRIÂNGULO, não caixa —,
+  lago rachado). Caminho FIXO (semente 2026) de 5.000 m em 5 trechos, dia →
+  entardecer → noite, 3 gorros. Chegada: o trenó para na fábrica, os presentes
+  voam para a porta contados ("ENTREGUES 114 / 312"), duendes e fogos.
+- **Modo sem fim** (`semfim`, recorde separado): caminho sorteado a cada
+  partida, montado à frente do trenó, 170 → 250 px/s; só para quem chegou na
+  Vila (o carteiro recusa 'comecar' com 403 antes disso).
+- **Trenó dourado** (`arte.ts` DOURADO: corpo dourado, frisos/esquis
+  vermelhos) nos 3 jogos para quem chegou (`recordes.salto >= 5000`).
+- **Pontos = metros**; empate (todo mundo que chega faz 5.000) desempata pelos
+  presentes: `recordesP.{salto,semfim}` (`bateuRecorde`, `presentesPossiveis`
+  limita ao que o caminho tem). Teto de velocidade 26 m/s (sem fim 31 m/s) =
+  `maximoPossivel`. Missões novas (salto/psalto/tsalto, "Chegue à Vila" = 150
+  flocos + 60 moedas) repartidas pelos dias NUMA LEVA SEPARADA (as antigas não
+  mudaram de dia — o teste do modo de teste depende disso).
+- **Tela**: PC igual ao Pega (regras | jogo | recorde+placar), Espaço/▲/W ou
+  clique; celular em pé: jogo em cima, placar, botão PULAR; deitado: jogo na
+  tela toda (`is-deitado`, ✕ e som embaixo). Cards: 3 colunas; celular: 3
+  botões com ícone em cima.
+- **Achados**: o pinheiro de 48 px era IMPOSSÍVEL (o pulo chegava a 46) — o
+  robô achou; o 1º quadro do jogo podia vir com dt negativo (trecho -1 →
+  erro); um Esc logo ao abrir o jogo se perdia (o teclado agora liga antes de
+  carregar). A barra da Corrida ainda dizia "perde 5 → 10 → 20 → 40" (corrigido).
+- **Testes**: `salto-justo.spec.ts` (robô planeja cada pulo numa cópia do jogo
+  — `clonar()` — e escolhe o meio da janela; normal até a Vila + 8 sem fim até
+  9.000 m sem perder gorro; folga mínima de 8 quadros por obstáculo);
+  natal-0195 (salto no carteiro: 422, 403 do sem fim, desempate) e
+  modo-teste-0195 (partida, Espaço pula, sem fim abre depois da Vila).
+
 ## 0.19.0 (29/11/2026) — figurinhas novas (vídeo e áudio)
 
 Plano e maquete aprovados (Arquivo/Loft-desktop/maquete-figurinhas; roteiro

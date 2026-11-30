@@ -3,8 +3,9 @@ import type { Unsubscribe } from 'firebase/firestore';
 
 import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { auth, db, USING_EMULATOR } from './firebase';
-import { diaDeBrasilia, EVENTOS, missaoLiberada } from './eventos';
-import type { Evento, JogoDoEvento, MissaoDoEvento, Premio } from './eventos';
+import { diaDeBrasilia, EVENTOS, missaoLiberada, recordesVazios } from './eventos';
+import type { Evento, JogoDoEvento, MissaoDoEvento, Premio, Recordes } from './eventos';
+export type { Recordes } from './eventos';
 import { aoMudarTeste, emTeste } from './modo-teste';
 import {
   abrirCaixaNoTeste,
@@ -136,7 +137,7 @@ export interface MeuEvento {
   flocos: number;
   caixas: Set<string>;
   missoes: Record<string, number>;
-  recordes: Record<JogoDoEvento, number>;
+  recordes: Recordes;
   /** Missões do evento já pagas. */
   pegas: Set<string>;
   /** Degraus da trilha já dados ("t0", "t1"…). */
@@ -149,7 +150,7 @@ export const EVENTO_VAZIO: MeuEvento = {
   flocos: 0,
   caixas: new Set(),
   missoes: {},
-  recordes: { pega: 0, corrida: 0 },
+  recordes: recordesVazios(),
   pegas: new Set(),
   trilha: new Set(),
   moedasHoje: 0,
@@ -161,13 +162,20 @@ function lerMeuEvento(d: Record<string, unknown> | undefined): MeuEvento {
   const missoes: Record<string, number> = {};
   for (const [k, v] of Object.entries(mapa(d?.['missoes']))) missoes[k] = num(v);
   const recordes = mapa(d?.['recordes']);
+  const presentes = mapa(d?.['recordesP']);
   const hoje = mapa(d?.['hoje']);
   const dia = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
   return {
     flocos: num(d?.['flocos']),
     caixas: new Set(Object.keys(mapa(d?.['caixas']))),
     missoes,
-    recordes: { pega: num(recordes['pega']), corrida: num(recordes['corrida']) },
+    recordes: {
+      pega: num(recordes['pega']),
+      corrida: num(recordes['corrida']),
+      salto: num(recordes['salto']),
+      semfim: num(recordes['semfim']),
+      presentes: { salto: num(presentes['salto']), semfim: num(presentes['semfim']) },
+    },
     pegas: new Set(Object.keys(mapa(d?.['pegas']))),
     trilha: new Set(Object.keys(mapa(d?.['trilha']))),
     moedasHoje: hoje['dia'] === dia ? num(hoje['moedas']) : 0,
@@ -187,16 +195,16 @@ export function ouvirMeuEvento(uid: string, e: Evento, aoMudar: (m: MeuEvento) =
 }
 
 /** Os recordes de cada amigo nos mini-jogos (uma leitura por amigo, ao abrir). */
-export async function recordesDe(uids: string[], e: Evento): Promise<Map<string, Record<JogoDoEvento, number>>> {
+export async function recordesDe(uids: string[], e: Evento): Promise<Map<string, Recordes>> {
   const lidos = await Promise.all(
     uids.slice(0, 50).map((u) =>
       getDoc(doc(db, 'eventos', `${u}_${e.id}`)).then(
-        (s) => [u, lerMeuEvento(s.data()).recordes] as const,
-        () => [u, { pega: 0, corrida: 0 }] as const,
+        (s): readonly [string, Recordes] => [u, lerMeuEvento(s.data()).recordes],
+        (): readonly [string, Recordes] => [u, recordesVazios()],
       ),
     ),
   );
-  return new Map(lidos.filter(([, r]) => r.pega > 0 || r.corrida > 0));
+  return new Map(lidos.filter(([, r]) => r.pega > 0 || r.corrida > 0 || r.salto > 0 || r.semfim > 0));
 }
 
 async function pedir(corpo: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -255,13 +263,14 @@ export interface ResultadoDaPartida {
   missoes: string[];
 }
 
-export async function mandarPartida(jogo: JogoDoEvento, partida: string, pontos: number, segundos: number, parcial = false): Promise<ResultadoDaPartida> {
+/** O fim da partida. `presentes`: só no Rumo à Vila (os pontos lá são os metros). */
+export async function mandarPartida(jogo: JogoDoEvento, partida: string, pontos: number, segundos: number, parcial = false, presentes = 0): Promise<ResultadoDaPartida> {
   if (emTeste()) {
     const e = eventoNoAr();
     if (e === null) throw new Error('Nenhum evento no ar agora.');
-    return mandarPartidaNoTeste(e, jogo, partida, pontos, segundos, parcial);
+    return mandarPartidaNoTeste(e, jogo, partida, pontos, segundos, parcial, presentes);
   }
-  const r = await pedir({ acao: 'partida', jogo, partida, pontos, segundos, parcial });
+  const r = await pedir({ acao: 'partida', jogo, partida, pontos, segundos, parcial, presentes });
   const n = (k: string): number => Number(r[k] ?? 0);
   return {
     recorde: n('recorde'),

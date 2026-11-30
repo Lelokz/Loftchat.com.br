@@ -191,6 +191,24 @@ export async function cenaDoPega(montar: { pegos: number; x: number; coisas: Arr
   return url;
 }
 
+/** Uma imagem do Rumo à Vila (a capa do cartão do jogo): o trenó pulando o boneco de neve, de dia. */
+export async function cenaDoSalto(): Promise<string> {
+  const pronta = cenas.get('salto');
+  if (pronta !== undefined) return pronta;
+  await document.fonts.load('8px Silkscreen').catch(() => undefined);
+  const { RumoAVila } = await import('../natal/jogo-salto');
+  const j = new RumoAVila();
+  j.mostrarPlacar = false;
+  // O primeiro boneco depois dos 380 m, com o trenó bem em cima dele.
+  const boneco = j.caminho.find((c) => c.tipo === 'boneco' && c.x > 380 * 8);
+  j.montarCena({ metros: ((boneco?.x ?? 3200) - 8) / 8, altura: 34 });
+  j.passo(0.0001);
+  j.desenhar();
+  const url = j.canvas.toDataURL();
+  cenas.set('salto', url);
+  return url;
+}
+
 /** Um <img> que recebe a cena quando ficar pronta. */
 export function imagemDaCena(classe: string, fazer: () => Promise<string>, estilo = ''): HTMLImageElement {
   const img = el('img', { class: classe, alt: '', draggable: 'false', style: estilo }) as HTMLImageElement;

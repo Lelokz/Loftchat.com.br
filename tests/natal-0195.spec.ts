@@ -230,6 +230,31 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   // O placar do jogo mostra o meu recorde.
   await expect(page.locator('.in-jogo[data-jogo="pega"] .in-rank')).toContainText('30');
 
+  // Rumo à Vila: o modo sem fim só depois de chegar na Vila.
+  expect((await pedir(token, { acao: 'comecar', jogo: 'semfim' })).status).toBe(403);
+  // 5.000 m em 60 s é impossível (o teto é 26 m/s).
+  const p4 = String((await pedir(token, { acao: 'comecar', jogo: 'salto' })).corpo['partida']);
+  expect((await pedir(token, { acao: 'partida', jogo: 'salto', partida: p4, pontos: 5000, segundos: 60, presentes: 100 })).status).toBe(422);
+  // Chegou na Vila (5.000 m em 4 min 15 s) com 300 presentes: recorde, missões do jogo pagas.
+  const p5 = String((await pedir(token, { acao: 'comecar', jogo: 'salto' })).corpo['partida']);
+  await mesclarComoDono(doc, { partida: { id: p5, jogo: 'salto', em: Date.now() - 260_000 } });
+  const r5 = await pedir(token, { acao: 'partida', jogo: 'salto', partida: p5, pontos: 5000, segundos: 255, presentes: 300 });
+  expect(r5.status).toBe(200);
+  expect(r5.corpo['novo']).toBe(true);
+  expect(r5.corpo['missoes']).toEqual(expect.arrayContaining(['salto-500', 'salto-5000', 'psalto-1', 'tsalto-250']));
+  // Empatou nos metros: vale quem pegou mais presentes.
+  const vila = async (presentes: number): Promise<boolean> => {
+    const id = String((await pedir(token, { acao: 'comecar', jogo: 'salto' })).corpo['partida']);
+    await mesclarComoDono(doc, { partida: { id, jogo: 'salto', em: Date.now() - 260_000 } });
+    return (await pedir(token, { acao: 'partida', jogo: 'salto', partida: id, pontos: 5000, segundos: 255, presentes })).corpo['novo'] === true;
+  };
+  expect(await vila(280)).toBe(false);
+  expect(await vila(320)).toBe(true);
+  expect(Number((dentro(await lerComoDono(doc), 'recordesP', 'salto') as { integerValue?: string } | undefined)?.integerValue)).toBe(320);
+  // Agora o sem fim abre.
+  expect((await pedir(token, { acao: 'comecar', jogo: 'semfim' })).status).toBe(200);
+  await expect(page.locator('.in-jogo[data-jogo="salto"] .in-rank')).toContainText('5.000 m');
+
   // ------------------------------------------------ a Loja do Natal
   await comoDono(`moedas/${uid}`, { saldo: 500, ganho: 500, inicial: 1 });
   await page.locator('.in-nav__item[data-tela="loja"]').click();

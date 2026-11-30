@@ -483,15 +483,26 @@ export function carvaoNovo(): Desenho {
   return contornar(daGrade(S.CARVAO), '#b2392a');
 }
 
-/** O trenó de lado (Pega-presente), desenhado à mão. */
-export function trenoDeLadoNovo(): Desenho {
-  return daGrade(S.TRENODELADO);
+/**
+ * 0.19.5 O TRENÓ DOURADO (o prêmio de quem chega na Vila no Rumo à Vila): o
+ * mesmo desenho, com o corpo dourado e os frisos, os esquis e os enfeites em
+ * vermelho — o contrário do vermelho de sempre.
+ */
+const DOURADO: Record<string, string> = {
+  R: '#f3b62c', r: '#b06a16', Q: '#fff0a0',
+  G: '#d8323c', g: '#8e1f33', Y: '#ff6b5e',
+};
+
+/** O trenó de lado (Pega-presente e Rumo à Vila), desenhado à mão. */
+export function trenoDeLadoNovo(dourado = false): Desenho {
+  return daGrade(S.TRENODELADO, dourado ? DOURADO : {});
 }
 
 /** O trenó de costas com as renas (Corrida); `cor` muda o trenó dos rivais. */
-export function trenoDeCostasNovo(cor: 'vermelho' | 'verde' | 'azul' = 'vermelho'): Desenho {
+export function trenoDeCostasNovo(cor: 'vermelho' | 'verde' | 'azul' | 'dourado' = 'vermelho'): Desenho {
   const t: Record<string, Record<string, string>> = {
     vermelho: {},
+    dourado: DOURADO,
     verde: { R: '#2fa84f', r: '#1d6b3c', Q: '#6fdc84' },
     azul: { R: '#3f86e8', r: '#25509c', Q: '#86b4ff' },
   };

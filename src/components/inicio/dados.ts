@@ -1,7 +1,7 @@
 import { publicProfile } from '../../lib/friends';
 import { EVENTO_VAZIO, eventoChegando, eventoNoAr, ouvirMeuEvento, pediLembrete, recordesDe } from '../../lib/eventos-app';
 import type { MeuEvento } from '../../lib/eventos-app';
-import type { Evento, JogoDoEvento } from '../../lib/eventos';
+import type { Evento, Recordes } from '../../lib/eventos';
 import { mudarMeuSom, ouvirCosmeticos, ouvirMoedas, ouvirVendas } from '../../lib/loja';
 import type { MinhasMoedas } from '../../lib/loja';
 import type { Visual } from '../../lib/cosmeticos';
@@ -25,7 +25,7 @@ let perfil: UserProfile | null = null;
 let meuEvento: MeuEvento = EVENTO_VAZIO;
 let vendas = new Map<string, number>();
 let lembrete: boolean | null = null;
-let recordes: { quando: number; mapa: Map<string, Record<JogoDoEvento, number>> } | null = null;
+let recordes: { quando: number; mapa: Map<string, Recordes> } | null = null;
 
 function avisar(): void {
   window.dispatchEvent(new Event(EVENTO));
@@ -67,15 +67,15 @@ export function mudarLembrete(quer: boolean): void {
 }
 
 /** Os recordes dos amigos no evento (lê de novo no máximo a cada 60 s). */
-export async function recordesDosAmigos(uids: string[], e: Evento, forcar = false): Promise<Map<string, Record<JogoDoEvento, number>>> {
+export async function recordesDosAmigos(uids: string[], e: Evento, forcar = false): Promise<Map<string, Recordes>> {
   if (!forcar && recordes !== null && Date.now() - recordes.quando < 60_000) return recordes.mapa;
-  const mapa = await recordesDe(uids, e).catch(() => new Map<string, Record<JogoDoEvento, number>>());
+  const mapa = await recordesDe(uids, e).catch(() => new Map<string, Recordes>());
   recordes = { quando: Date.now(), mapa };
   avisar();
   return mapa;
 }
 
-export function recordesJaLidos(): Map<string, Record<JogoDoEvento, number>> | null {
+export function recordesJaLidos(): Map<string, Recordes> | null {
   return recordes?.mapa ?? null;
 }
 
