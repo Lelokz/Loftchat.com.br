@@ -74,6 +74,8 @@ export interface FimDoSalto {
   segundos: number;
   chegou: boolean;
   semFim: boolean;
+  /** O bônus em Loft Coins (antes do teto): presentes + metros, cada um pelos gorros que tinha na hora. */
+  bonus: number;
 }
 
 /** O modo sem fim (liberado para quem chegou na Vila): começa mais rápido e acelera até este teto. */
@@ -226,6 +228,8 @@ export class RumoAVila {
   private segurou = 0;
   vidas = 3;
   presentes = 0;
+  /** O bônus: cada presente vale 1 e cada 30 m depois dos 1.000 valem 1, vezes os gorros/3 NA HORA. */
+  bonus = 0;
   private piscando = 0;
   private tremor = 0;
   acabou: FimDoSalto | null = null;
@@ -402,7 +406,10 @@ export class RumoAVila {
     }
 
     const v = this.velocidade();
+    const antes = this.x / PX;
     this.x += v * dt;
+    const depois = this.x / PX;
+    if (depois > 1000) this.bonus += ((depois - Math.max(1000, antes)) / 30) * (this.vidas / 3);
     // Sem fim: monta o caminho à frente e esquece o que ficou para trás.
     if (this.semFim && !this.simulando && this.proximo < this.x + LARGURA * 3) {
       this.montarCaminho(this.x + LARGURA * 4);
@@ -441,6 +448,7 @@ export class RumoAVila {
         if (c.x < t.dir && c.x + c.l > t.esq && c.y < t.cima && c.y + c.a > t.baixo) {
           c.pego = true;
           this.presentes++;
+          this.bonus += this.vidas / 3;
           this.som('pegar');
           // Pegou vários seguidos: o mesmo aviso vai somando (+2, +3…) em vez de empilhar.
           const ultimo = this.avisos.find((a) => a.texto.startsWith('+'));
@@ -520,7 +528,7 @@ export class RumoAVila {
   }
 
   private fim(chegou: boolean): void {
-    this.acabou = { metros: this.metros, presentes: this.presentes, segundos: Math.round(this.t), chegou, semFim: this.semFim };
+    this.acabou = { metros: this.metros, presentes: this.presentes, segundos: Math.round(this.t), chegou, semFim: this.semFim, bonus: Math.floor(this.bonus) };
     if (this.simulando) return;
     setTimeout(() => this.aoAcabar(this.acabou!), chegou ? 200 : 900);
   }

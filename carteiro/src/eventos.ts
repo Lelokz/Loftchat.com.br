@@ -26,7 +26,7 @@
  */
 
 import { COSMETICO_POR_ID } from '../../src/lib/cosmeticos';
-import { bateuRecorde, caixasDo, chaveDaCaixa, contadorDoEvento, contaDoJogo, diaDeBrasilia, EVENTOS, ganhosDaPartida, JOGOS_EM_METROS, maximoPossivel, METROS_DA_VILA, missaoLiberada, nomeDoJogo, presentesPossiveis } from '../../src/lib/eventos';
+import { baseDoJogo, bateuRecorde, caixasDo, chaveDaCaixa, contadorDoEvento, contaDoJogo, diaDeBrasilia, ehSemFim, EVENTOS, ganhosDaPartida, JOGOS_EM_METROS, maximoPossivel, missaoLiberada, nomeDoJogo, PARA_ZERAR, presentesPossiveis } from '../../src/lib/eventos';
 import type { Evento, JogoDoEvento, Premio } from '../../src/lib/eventos';
 import { avisarPessoa, json, ler, quemChamou } from './index';
 import { criadorDe } from './especiais';
@@ -183,7 +183,7 @@ export function somaDaReacao(env: EnvEventos, emoji: string): Record<string, num
 
 /* ------------------------------- as ações ------------------------------- */
 
-const JOGOS: JogoDoEvento[] = ['pega', 'corrida', 'salto', 'semfim'];
+const JOGOS: JogoDoEvento[] = ['pega', 'corrida', 'salto', 'semfim', 'pegasemfim', 'corridasemfim'];
 
 async function partida(env: Env & EnvEventos, uid: string, e: Evento, doc: Dados, corpo: Dados): Promise<Response> {
   const jogo = corpo['jogo'] as JogoDoEvento;
@@ -216,17 +216,24 @@ async function partida(env: Env & EnvEventos, uid: string, e: Evento, doc: Dados
 
   let moedas = 0;
   let flocos = 0;
+  let bonus = 0;
   const hoje = diaDeBrasilia();
   const doDia = (doc['hoje'] ?? {}) as Dados;
-  const jaMoedas = doDia['dia'] === hoje ? Number(doDia['moedas'] ?? 0) : 0;
-  const jaFlocos = doDia['dia'] === hoje ? Number(doDia['flocos'] ?? 0) : 0;
+  const deHoje = doDia['dia'] === hoje;
+  const jaMoedas = deHoje ? Number(doDia['moedas'] ?? 0) : 0;
+  const jaFlocos = deHoje ? Number(doDia['flocos'] ?? 0) : 0;
+  // 30/11: só a MELHOR partida do dia de cada jogo paga moedas (melhorou: paga a diferença).
+  const base = baseDoJogo(jogo);
+  const bonusDeHoje = { pega: 0, corrida: 0, salto: 0, ...(deHoje ? ((doDia['bonus'] ?? {}) as Record<string, number>) : {}) };
+  const jaBonus = Number(bonusDeHoje[base] ?? 0);
   const escritas: Escrita[] = [];
   if (!parcial) {
-    const g = ganhosDaPartida(jogo, pontos, recordeAntes, recordeNovo);
-    moedas = Math.max(0, Math.min(g.moedas, e.tetoMoedasDosJogos - jaMoedas));
+    const g = ganhosDaPartida(jogo, pontos, recordeAntes, recordeNovo, presentes, Number(corpo['bonus'] ?? 0) || 0);
+    bonus = g.moedas;
+    moedas = Math.max(0, bonus - jaBonus);
     flocos = Math.max(0, Math.min(g.flocos, e.tetoFlocosDosJogos - jaFlocos));
     definir['partida'] = {};
-    definir['hoje'] = { dia: hoje, moedas: jaMoedas + moedas, flocos: jaFlocos + flocos };
+    definir['hoje'] = { dia: hoje, moedas: jaMoedas + moedas, flocos: jaFlocos + flocos, bonus: { ...bonusDeHoje, [base]: Math.max(jaBonus, bonus) } };
     if (moedas > 0) escritas.push(escritaDeMoedas(uid, moedas, `${e.nome}: ${nomeDoJogo(jogo)}`));
   }
   const conta = contaDoJogo(jogo);
@@ -246,8 +253,8 @@ async function partida(env: Env & EnvEventos, uid: string, e: Evento, doc: Dados
     novo: recordeNovo,
     moedas,
     flocos,
-    moedasHoje: jaMoedas + moedas,
-    tetoMoedas: e.tetoMoedasDosJogos,
+    bonus,
+    melhorHoje: Math.max(jaBonus, bonus),
     flocosTotal: Number(doc['flocos'] ?? 0) + flocos + pagas.reduce((s, id) => s + (e.missoes.find((m) => m.id === id)?.premio.flocos ?? 0), 0),
     missoes: pagas,
   });
@@ -295,8 +302,9 @@ async function acao(env: Env & EnvEventos, uid: string, corpo: Dados): Promise<R
   if (corpo['acao'] === 'comecar') {
     const jogo = corpo['jogo'] as JogoDoEvento;
     if (!JOGOS.includes(jogo)) return json({ erro: 'jogo' }, 400);
-    // O modo sem fim do Rumo à Vila é o prêmio de quem chegou na Vila.
-    if (jogo === 'semfim' && Number(((doc['recordes'] ?? {}) as Dados)['salto'] ?? 0) < METROS_DA_VILA) return json({ erro: 'Chegue na Vila primeiro.' }, 403);
+    // O modo sem fim de cada jogo: só para quem já zerou o jogo.
+    const b = baseDoJogo(jogo);
+    if (ehSemFim(jogo) && Number(((doc['recordes'] ?? {}) as Dados)[b] ?? 0) < PARA_ZERAR[b]) return json({ erro: b === 'salto' ? 'Chegue na Vila primeiro.' : 'Zere o jogo primeiro.' }, 403);
     const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
     await gravarTudo(env, [{ caminho: caminho(uid, e), definir: { ...base, partida: { id, jogo, em: Date.now() } } }]);
     return json({ ok: true, partida: id });

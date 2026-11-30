@@ -1,6 +1,6 @@
 import { COSMETICO_POR_ID } from './cosmeticos';
 import type { Visual } from './cosmeticos';
-import { bateuRecorde, caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, contaDoJogo, diaDeBrasilia, EVENTOS, ganhosDaPartida, JOGOS_EM_METROS, maximoPossivel, METROS_DA_VILA, missaoLiberada, presentesPossiveis, recordesVazios } from './eventos';
+import { baseDoJogo, bateuRecorde, caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, contaDoJogo, diaDeBrasilia, EVENTOS, ganhosDaPartida, JOGOS_EM_METROS, maximoPossivel, missaoLiberada, PARA_ZERAR, ehSemFim, presentesPossiveis, recordesVazios } from './eventos';
 import type { Evento, JogoDoEvento, Premio } from './eventos';
 import type { MeuEvento, ResultadoDaPartida } from './eventos-app';
 import { INSIGNIAS } from './insignias';
@@ -56,7 +56,7 @@ function novo(dia: DiaDoTeste): Estado {
     dia,
     tem: new Set(base.tem),
     visual: { ...base.visual, ...(base.visual.adesivos === undefined ? {} : { adesivos: [...base.visual.adesivos] }) },
-    evento: { flocos: 0, caixas: new Set(), missoes: {}, recordes: recordesVazios(), pegas: new Set(), trilha: new Set(), moedasHoje: 0, partida: null, flocosHoje: 0 },
+    evento: { flocos: 0, caixas: new Set(), missoes: {}, recordes: recordesVazios(), pegas: new Set(), trilha: new Set(), bonusHoje: { pega: 0, corrida: 0, salto: 0 }, partida: null, flocosHoje: 0 },
     missoes: { dia: {}, semana: {}, pegoDia: new Set(), pegoSemana: new Set() },
     lembrete: false,
   };
@@ -88,7 +88,7 @@ export function diaDoTeste(): DiaDoTeste {
 export function escolherDia(dia: DiaDoTeste): void {
   e().dia = dia;
   // Outro dia: as partidas de hoje (os tetos) recomeçam.
-  e().evento.moedasHoje = 0;
+  e().evento.bonusHoje = { pega: 0, corrida: 0, salto: 0 };
   e().evento.flocosHoje = 0;
   // As missões que liberaram nesse dia e já estavam completas pagam.
   const ev = eventoDoTeste();
@@ -212,15 +212,16 @@ export function flocosNoTeste(n: number): void {
 }
 
 export function comecarPartidaNoTeste(jogo: JogoDoEvento): string {
-  // O modo sem fim só para quem já chegou na Vila (igual ao carteiro).
-  if (jogo === 'semfim' && e().evento.recordes.salto < METROS_DA_VILA) throw new Error('Chegue na Vila primeiro.');
+  // O modo sem fim só para quem já zerou o jogo (igual ao carteiro).
+  const base = baseDoJogo(jogo);
+  if (ehSemFim(jogo) && e().evento.recordes[base] < PARA_ZERAR[base]) throw new Error(base === 'salto' ? 'Chegue na Vila primeiro.' : 'Zere o jogo primeiro.');
   const id = Math.random().toString(36).slice(2, 12);
   e().evento.partida = { id, jogo, em: Date.now() };
   return id;
 }
 
 /** O fim (ou o parcial) de uma partida — a mesma conta do carteiro. */
-export function mandarPartidaNoTeste(ev: Evento, jogo: JogoDoEvento, partida: string, pontos: number, segundos: number, parcial: boolean, presentes = 0): ResultadoDaPartida {
+export function mandarPartidaNoTeste(ev: Evento, jogo: JogoDoEvento, partida: string, pontos: number, segundos: number, parcial: boolean, presentes = 0, bonusDoJogo = 0): ResultadoDaPartida {
   const meu = e().evento;
   const aberta = meu.partida;
   if (aberta === null || aberta.id !== partida || aberta.jogo !== jogo) throw new Error('Essa partida não começou aqui. Jogue de novo.');
@@ -240,11 +241,15 @@ export function mandarPartidaNoTeste(ev: Evento, jogo: JogoDoEvento, partida: st
   }
   let moedas = 0;
   let flocos = 0;
+  let bonus = 0;
+  const base = baseDoJogo(jogo);
   if (!parcial) {
-    const g = ganhosDaPartida(jogo, pontos, antes, novoRecorde);
-    moedas = Math.max(0, Math.min(g.moedas, ev.tetoMoedasDosJogos - meu.moedasHoje));
+    // Só a melhor partida do dia de cada jogo paga (melhorou: paga a diferença).
+    const g = ganhosDaPartida(jogo, pontos, antes, novoRecorde, pegou, bonusDoJogo);
+    bonus = g.moedas;
+    moedas = Math.max(0, bonus - meu.bonusHoje[base]);
+    meu.bonusHoje[base] = Math.max(meu.bonusHoje[base], bonus);
     flocos = Math.max(0, Math.min(g.flocos, ev.tetoFlocosDosJogos - meu.flocosHoje));
-    meu.moedasHoje += moedas;
     meu.flocosHoje += flocos;
     meu.flocos += flocos;
     meu.partida = null;
@@ -255,7 +260,7 @@ export function mandarPartidaNoTeste(ev: Evento, jogo: JogoDoEvento, partida: st
   }
   const missoes = pagarMissoesAqui(ev);
   avisarTeste();
-  return { recorde: Math.max(pontos, antes), novo: novoRecorde, moedas, flocos, moedasHoje: meu.moedasHoje, tetoMoedas: ev.tetoMoedasDosJogos, flocosTotal: meu.flocos, missoes };
+  return { recorde: Math.max(pontos, antes), novo: novoRecorde, moedas, flocos, bonus, melhorHoje: meu.bonusHoje[base], flocosTotal: meu.flocos, missoes };
 }
 
 /** Completa uma missão do evento (o painel de teste). */

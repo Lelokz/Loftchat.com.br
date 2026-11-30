@@ -158,8 +158,10 @@ export class CorridaDoTreno {
   mostrarPlacar = true;
   /** Sem o trenó do jogador (banner). */
   mostrarTreno = true;
-  /** Chegou a 500 na sacola (a tela pausa e pergunta se continua). */
+  /** Chegou a 500 na sacola (só o banner do Início usa; no jogo, o modo normal acaba aí). */
   aoCompletar: (() => void) | null = null;
+  /** Modo sem fim (liberado para quem zerou): não para nos 500, mais obstáculos e menos presentes a cada fase. */
+  readonly semFim: boolean;
   /** Os efeitos sonoros (a tela liga em som.ts). */
   som: (e: Efeito) => void = () => undefined;
   /** Parado (a pergunta da corrida completa está na tela). */
@@ -170,7 +172,9 @@ export class CorridaDoTreno {
     altura: number,
     private readonly aoAcabar: (f: FimDaCorrida) => void = () => undefined,
     semente = Date.now(),
+    opcoes: { semFim?: boolean } = {},
   ) {
+    this.semFim = opcoes.semFim === true;
     this.W = largura;
     this.H = altura;
     const deitado = largura > altura;
@@ -243,22 +247,25 @@ export class CorridaDoTreno {
     while (this.proximaColocacao < aqui + VISTA) {
       const nivel = nivelPor(this.sacola);
       const r = this.sortear();
-      const chanceObstaculo = Math.min(0.55, 0.28 + nivel * 0.04);
+      // A cada fase, mais obstáculos e menos presentes (no sem fim, bem mais).
+      const chanceObstaculo = this.semFim ? Math.min(0.72, 0.3 + nivel * 0.05) : Math.min(0.55, 0.28 + nivel * 0.04);
+      const chanceFila = this.semFim ? Math.max(0.16, 0.45 - nivel * 0.035) : Math.max(0.27, 0.45 - nivel * 0.025);
+      const naFila = this.semFim && nivel >= 8 ? 3 : nivel >= 6 ? 4 : 5;
       // A fila anterior acabou bem aqui (nada entre ela e o que vem agora)?
       const colada = this.ultimaFila !== null && this.ultimaFila.ate === this.proximaColocacao;
-      if (r < 0.45) {
+      if (r < chanceFila) {
         // Fila de presentes numa faixa (5 seguidos, de 2 em 2 fatias). 0.19.5: duas
         // filas na MESMA faixa emendam no mesmo ritmo (antes ficava um buraco a
         // cada 5, e o som de pegar "parava e recomeçava" no meio da fileira).
         const faixa = Math.floor(this.sortear() * 3);
         if (colada && this.ultimaFila!.faixa !== faixa) this.proximaColocacao += 2; // tempo de trocar de faixa
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < naFila; k++) {
           const g = this.fatiaEm((this.proximaColocacao + k * 2) * SEGMENTO);
           g.coisas.push({ desenho: this.desenhos.bons[(k + faixa) % 4]!, x: FAIXAS[faixa]!, largura: 230, tipo: 'bom' });
         }
         this.proximaColocacao += 10;
         this.ultimaFila = { ate: this.proximaColocacao, faixa };
-      } else if (r < 0.45 + chanceObstaculo) {
+      } else if (r < chanceFila + chanceObstaculo) {
         if (colada) this.proximaColocacao += 2; // o mesmo respiro de antes depois de uma fila
         // Obstáculo: nunca nas 3 faixas de uma vez, e sempre com tempo de chegar
         // na faixa livre desde a fileira anterior (trocar de faixa leva ~0,13 s
@@ -369,15 +376,14 @@ export class CorridaDoTreno {
     this.pegos++;
     this.som('pegar');
     this.recorde = Math.max(this.recorde, this.sacola);
-    if (this.sacola >= 500 && !this.completou) {
+    // Zerou (modo normal): 500 na sacola = corrida completa, e a partida acaba aqui.
+    if (this.sacola >= 500 && !this.completou && !this.semFim) {
       this.completou = true;
-      // Com a janela de "corrida completa" o letreiro ficaria repetido atrás dela.
-      if (this.aoCompletar !== null) {
-        this.pausado = true;
-        this.aoCompletar();
-      } else {
-        this.avisos.push({ texto: 'CORRIDA COMPLETA!', vida: 2.4, cor: COR.amareloClaro });
-      }
+      this.som('recorde');
+      this.avisos.push({ texto: 'CORRIDA COMPLETA!', vida: 2.4, cor: COR.amareloClaro });
+      if (this.aoCompletar !== null) this.aoCompletar();
+      else this.fim();
+      return;
     }
     const antes = nivelPor(this.sacola - 1);
     if (nivelPor(this.sacola) !== antes) {

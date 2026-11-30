@@ -4,7 +4,7 @@ import type { Unsubscribe } from 'firebase/firestore';
 import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { auth, db, USING_EMULATOR } from './firebase';
 import { diaDeBrasilia, EVENTOS, missaoLiberada, recordesVazios } from './eventos';
-import type { Evento, JogoDoEvento, MissaoDoEvento, Premio, Recordes } from './eventos';
+import type { Evento, JogoBase, JogoDoEvento, MissaoDoEvento, Premio, Recordes } from './eventos';
 export type { Recordes } from './eventos';
 import { aoMudarTeste, emTeste } from './modo-teste';
 import {
@@ -142,8 +142,8 @@ export interface MeuEvento {
   pegas: Set<string>;
   /** Degraus da trilha já dados ("t0", "t1"…). */
   trilha: Set<string>;
-  /** As moedas que as partidas já deram hoje (o teto). */
-  moedasHoje: number;
+  /** O bônus da melhor partida de hoje de cada jogo (só a melhor paga; melhorou, paga a diferença). */
+  bonusHoje: Record<JogoBase, number>;
 }
 
 export const EVENTO_VAZIO: MeuEvento = {
@@ -153,7 +153,7 @@ export const EVENTO_VAZIO: MeuEvento = {
   recordes: recordesVazios(),
   pegas: new Set(),
   trilha: new Set(),
-  moedasHoje: 0,
+  bonusHoje: { pega: 0, corrida: 0, salto: 0 },
 };
 
 function lerMeuEvento(d: Record<string, unknown> | undefined): MeuEvento {
@@ -174,11 +174,16 @@ function lerMeuEvento(d: Record<string, unknown> | undefined): MeuEvento {
       corrida: num(recordes['corrida']),
       salto: num(recordes['salto']),
       semfim: num(recordes['semfim']),
+      pegasemfim: num(recordes['pegasemfim']),
+      corridasemfim: num(recordes['corridasemfim']),
       presentes: { salto: num(presentes['salto']), semfim: num(presentes['semfim']) },
     },
     pegas: new Set(Object.keys(mapa(d?.['pegas']))),
     trilha: new Set(Object.keys(mapa(d?.['trilha']))),
-    moedasHoje: hoje['dia'] === dia ? num(hoje['moedas']) : 0,
+    bonusHoje: (() => {
+      const b = hoje['dia'] === dia ? mapa(hoje['bonus']) : {};
+      return { pega: num(b['pega']), corrida: num(b['corrida']), salto: num(b['salto']) };
+    })(),
   };
 }
 
@@ -255,30 +260,32 @@ export async function comecarPartida(jogo: JogoDoEvento): Promise<string | null>
 export interface ResultadoDaPartida {
   recorde: number;
   novo: boolean;
+  /** As moedas pagas agora (a diferença para a melhor partida de hoje). */
   moedas: number;
   flocos: number;
-  moedasHoje: number;
-  tetoMoedas: number;
+  /** O bônus desta partida e o da melhor de hoje (depois desta). */
+  bonus: number;
+  melhorHoje: number;
   flocosTotal: number;
   missoes: string[];
 }
 
-/** O fim da partida. `presentes`: só no Rumo à Vila (os pontos lá são os metros). */
-export async function mandarPartida(jogo: JogoDoEvento, partida: string, pontos: number, segundos: number, parcial = false, presentes = 0): Promise<ResultadoDaPartida> {
+/** O fim da partida. `presentes` e `bonus` (a conta dos gorros): só no Rumo à Vila (os pontos lá são os metros). */
+export async function mandarPartida(jogo: JogoDoEvento, partida: string, pontos: number, segundos: number, parcial = false, presentes = 0, bonus = 0): Promise<ResultadoDaPartida> {
   if (emTeste()) {
     const e = eventoNoAr();
     if (e === null) throw new Error('Nenhum evento no ar agora.');
-    return mandarPartidaNoTeste(e, jogo, partida, pontos, segundos, parcial, presentes);
+    return mandarPartidaNoTeste(e, jogo, partida, pontos, segundos, parcial, presentes, bonus);
   }
-  const r = await pedir({ acao: 'partida', jogo, partida, pontos, segundos, parcial, presentes });
+  const r = await pedir({ acao: 'partida', jogo, partida, pontos, segundos, parcial, presentes, bonus });
   const n = (k: string): number => Number(r[k] ?? 0);
   return {
     recorde: n('recorde'),
     novo: r['novo'] === true,
     moedas: n('moedas'),
     flocos: n('flocos'),
-    moedasHoje: n('moedasHoje'),
-    tetoMoedas: n('tetoMoedas'),
+    bonus: n('bonus'),
+    melhorHoje: n('melhorHoje'),
     flocosTotal: n('flocosTotal'),
     missoes: Array.isArray(r['missoes']) ? (r['missoes'] as string[]) : [],
   };

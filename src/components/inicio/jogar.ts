@@ -1,6 +1,6 @@
 import { avatarEl, el } from '../../lib/dom';
 import { USING_EMULATOR } from '../../lib/firebase';
-import { JOGOS_EM_METROS, METROS_DA_VILA } from '../../lib/eventos';
+import { baseDoJogo, ehSemFim, JOGOS_EM_METROS, METROS_DA_VILA, PARA_ZERAR, SEM_FIM_DO_JOGO } from '../../lib/eventos';
 import type { Evento, JogoDoEvento, Recordes } from '../../lib/eventos';
 import { comecarPartida, mandarPartida } from '../../lib/eventos-app';
 import type { ResultadoDaPartida } from '../../lib/eventos-app';
@@ -76,7 +76,7 @@ function teclas(...t: string[]): HTMLElement[] {
   return t.map((x) => el('span', { class: 'in-tecla' }, [x]));
 }
 
-const NOMES: Record<JogoDoEvento, string> = { pega: 'Pega-presente', corrida: 'Corrida do Trenó', salto: 'Rumo à Vila', semfim: 'Rumo à Vila: sem fim' };
+const NOMES: Record<JogoDoEvento, string> = { pega: 'Pega-presente', corrida: 'Corrida do Trenó', salto: 'Rumo à Vila', semfim: 'Rumo à Vila: sem fim', pegasemfim: 'Pega-presente: sem fim', corridasemfim: 'Corrida do Trenó: sem fim' };
 
 /** Chegou na Vila (o recorde do Rumo à Vila é 5.000): trenó dourado nos 3 jogos e o modo sem fim. */
 function chegouNaVila(): boolean {
@@ -90,6 +90,15 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
   const noCelular = celular();
   // O Rumo à Vila (normal ou sem fim) tem a tela própria: pular em vez das setas.
   const salto = jogo === 'salto' || jogo === 'semfim';
+  const base = baseDoJogo(jogo);
+  /** Já zerou este jogo (o sem fim dele está liberado)? */
+  const zerou = (): boolean => dadosDoPrivado.meuEvento().recordes[base] >= PARA_ZERAR[base];
+  /** O botão que troca entre o modo normal e o sem fim deste jogo. */
+  const nomeDaTroca = (): string => (ehSemFim(jogo) ? (salto ? '🏔️ Caminho da Vila' : '◀ Modo normal') : '∞ Modo sem fim');
+  const irPraOutroModo = (): void => {
+    fecharTudo();
+    void jogar(ctx, e, ehSemFim(jogo) ? base : SEM_FIM_DO_JOGO[base]);
+  };
 
   const raiz = el('div', { class: `in-jogar in-jogar--${salto ? 'salto' : jogo}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': NOMES[jogo], tabindex: -1 });
   const palco = el('div', { class: 'in-jogar__palco' });
@@ -136,7 +145,7 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
     raiz.querySelector('.in-fim-veu')?.remove();
     if (salto) {
       const { RumoAVila, LARGURA, ALTURA } = await import('../natal/jogo-salto');
-      const j = new RumoAVila((f) => void acabou(f.metros, f.segundos, f.chegou ? 'você chegou na Vila do Papai Noel!' : 'acabaram os gorros', 0, f.chegou ? 'CHEGOU NA VILA!' : 'FIM DE JOGO', f.presentes, f.chegou), { semFim: jogo === 'semfim' });
+      const j = new RumoAVila((f) => void acabou(f.metros, f.segundos, f.chegou ? 'você chegou na Vila do Papai Noel!' : 'acabaram os gorros', 0, f.chegou ? 'CHEGOU NA VILA!' : 'FIM DE JOGO', f.presentes, f.chegou, f.bonus), { semFim: jogo === 'semfim' });
       j.som = efeito;
       j.dourado = chegouNaVila();
       motor = j;
@@ -157,9 +166,16 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
         palco.style.width = `${Math.round(LARGURA * inteiro)}px`;
         palco.style.height = `${Math.round(ALTURA * inteiro)}px`;
       };
-    } else if (jogo === 'pega') {
+    } else if (base === 'pega') {
       const { PegaPresente, LARGURA, ALTURA } = await import('../natal/jogo-pega-presente');
-      const j = new PegaPresente((f) => void acabou(f.pegos, f.segundos, f.motivo === 'carvao' ? 'uma pedra de carvão bateu no trenó' : 'um presente caiu no chão', f.nivel + 1));
+      const j = new PegaPresente(
+        (f) =>
+          void (f.motivo === 'zerou'
+            ? acabou(f.pegos, f.segundos, 'você pegou 200 presentes numa partida!', f.nivel + 1, 'ZEROU!')
+            : acabou(f.pegos, f.segundos, f.motivo === 'carvao' ? 'uma pedra de carvão bateu no trenó' : 'um presente caiu no chão', f.nivel + 1)),
+        Date.now(),
+        { semFim: jogo === 'pegasemfim' },
+      );
       j.som = efeito;
       j.dourado = chegouNaVila();
       motor = j;
@@ -183,9 +199,9 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
     } else {
       const { CorridaDoTreno } = await import('../natal/jogo-corrida');
       const fim = (f: { recorde: number; segundos: number; completou: boolean }): void =>
-        void acabou(f.recorde, f.segundos, f.completou ? 'você parou com a corrida completa' : 'bateu com a sacola vazia', 0, f.completou ? 'FIM DA CORRIDA' : 'FIM DE JOGO');
-      const j = noCelular ? new CorridaDoTreno(180, 300, fim) : new CorridaDoTreno(320, 180, fim);
-      j.aoCompletar = () => void completou(j);
+        void acabou(f.recorde, f.segundos, f.completou ? 'você chegou a 500 na sacola!' : 'bateu com a sacola vazia', 0, f.completou ? 'CORRIDA COMPLETA!' : 'FIM DE JOGO');
+      const modo = { semFim: jogo === 'corridasemfim' };
+      const j = noCelular ? new CorridaDoTreno(180, 300, fim, Date.now(), modo) : new CorridaDoTreno(320, 180, fim, Date.now(), modo);
       j.som = efeito;
       j.dourado = chegouNaVila();
       motor = j;
@@ -217,9 +233,9 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
   }
 
   /* ------------------------------- o fim ------------------------------- */
-  async function acabou(pontos: number, segundos: number, motivo: string, fase: number, titulo = 'FIM DE JOGO', presentes = 0, chegou = false): Promise<void> {
+  async function acabou(pontos: number, segundos: number, motivo: string, fase: number, titulo = 'FIM DE JOGO', presentes = 0, chegou = false, bonus = 0): Promise<void> {
     const antes = recorde();
-    const jaTinhaAVila = chegouNaVila();
+    const jaZerado = zerou();
     const ganhos = el('div', { class: 'in-fim__ganhos' }, [el('span', {}, ['…'])]);
     const selo = el('div');
     const liberou = el('div');
@@ -231,17 +247,12 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
       void novoJogo();
     });
     const sair = botao(['Sair'], 'in-btn--sec', fecharTudo);
-    // Rumo à Vila: trocar entre o caminho e o modo sem fim (só para quem chegou na Vila).
+    // Trocar entre o modo normal e o sem fim (só para quem já zerou o jogo).
     const trocaDeModo = el('div', { style: 'display:contents' });
-    let vila = jaTinhaAVila;
+    let liberado = jaZerado;
     const mostrarTroca = (): void => {
-      if (!salto || !vila) return;
-      trocaDeModo.replaceChildren(
-        botao([jogo === 'semfim' ? '🏔️ Caminho da Vila' : '∞ Modo sem fim'], 'in-btn--sec', () => {
-          fecharTudo();
-          void jogar(ctx, e, jogo === 'semfim' ? 'salto' : 'semfim');
-        }),
-      );
+      if (!liberado) return;
+      trocaDeModo.replaceChildren(botao([nomeDaTroca()], 'in-btn--sec', irPraOutroModo));
     };
     mostrarTroca();
     const caixa = el('div', { class: 'in-fim', role: 'alertdialog', 'aria-label': titulo }, [
@@ -265,7 +276,7 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
     if (id === null) erro = 'Sem internet: essa partida não contou.';
     else {
       try {
-        r = await mandarPartida(jogo, id, pontos, segundos, false, presentes);
+        r = await mandarPartida(jogo, id, pontos, segundos, false, presentes, bonus);
       } catch (x) {
         erro = x instanceof Error ? x.message : 'Não deu para guardar agora.';
       }
@@ -278,16 +289,17 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
       selo.replaceChildren(el('span', { class: 'in-fim__rec in__px' }, ['★ NOVO RECORDE ★']));
       efeito('recorde');
     }
-    // Chegou na Vila pela primeira vez: o prêmio do jogo.
-    if (jogo === 'salto' && !jaTinhaAVila && r.recorde >= METROS_DA_VILA) {
+    // Zerou o jogo pela primeira vez: o prêmio (500 Loft Coins da missão de zerar e o modo sem fim).
+    if (!ehSemFim(jogo) && !jaZerado && r.recorde >= PARA_ZERAR[base]) {
       liberou.replaceChildren(
         el('div', { class: 'in-fim__liberou' }, [
           el('b', { class: 'in__px' }, ['PRÊMIO LIBERADO']),
-          el('span', {}, ['🛷 Trenó dourado nos 3 jogos']),
-          el('span', {}, ['∞ Modo sem fim do Rumo à Vila']),
+          el('span', {}, [moeda(), ' 500 Loft Coins por zerar']),
+          ...(salto ? [el('span', {}, ['🛷 Trenó dourado nos 3 jogos'])] : []),
+          el('span', {}, [`∞ Modo sem fim do ${NOMES[base]}`]),
         ]),
       );
-      vila = true;
+      liberado = true;
       mostrarTroca();
     }
     ganhos.replaceChildren(
@@ -297,39 +309,8 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
     );
     await recordesDosAmigos(ctx.amigos(), e, true);
     rank.replaceChildren(placar(ctx, jogo, Math.max(r.recorde, pontos), 3, dadosDoPrivado.meuEvento().recordes.presentes[jogo] ?? presentes));
-    teto.textContent = `Loft Coins dos jogos: ${r.moedasHoje} de ${r.tetoMoedas} hoje`;
-  }
-
-  /* ---------------------- a corrida completa (500) ---------------------- */
-  async function completou(j: { agora(): { recorde: number; segundos: number; batidas: number }; pausado: boolean; encerrar(): void }): Promise<void> {
-    const agora = j.agora();
-    const continuar = botao(['Continuar correndo'], 'in-btn--natal', () => {
-      veu.remove();
-      j.pausado = false;
-      ultimo = performance.now();
-    });
-    const parar = botao(['Parar aqui'], 'in-btn--sec', () => {
-      veu.remove();
-      j.encerrar();
-    });
-    const m = Math.floor(agora.segundos / 60);
-    const s = agora.segundos % 60;
-    const veu = el('div', { class: 'in-fim-veu' }, [
-      el('div', { class: 'in-fim', role: 'alertdialog', 'aria-label': 'Corrida completa' }, [
-        el('span', { style: 'font-size:64px;line-height:1', 'aria-hidden': 'true' }, ['🏆']),
-        el('h2', { class: 'in__px' }, ['CORRIDA COMPLETA!']),
-        el('div', { class: 'in-fim__num' }, ['500']),
-        el('small', {}, [`presentes na sacola · ${agora.batidas} ${agora.batidas === 1 ? 'batida' : 'batidas'} · ${m} min ${String(s).padStart(2, '0')} s`]),
-        el('div', { class: 'in-fim__ganhos' }, [el('span', {}, [moeda(), '+60']), el('span', {}, ['❄ +150']), el('span', {}, ['🏅 Insígnia'])]),
-        el('div', { class: 'in-fim__botoes' }, [continuar, parar]),
-        el('small', {}, ['continuando, vale só o recorde (o máximo da sacola)']),
-      ]),
-    ]);
-    palco.append(veu);
-    continuar.focus({ preventScroll: true });
-    // O recorde de 500 já vai agora (o prêmio da missão sai na hora).
-    const id = await partida;
-    if (id !== null) void mandarPartida('corrida', id, agora.recorde, agora.segundos, true).catch(() => undefined);
+    // Só a melhor partida do dia de cada jogo paga: melhorou, ganha a diferença.
+    teto.textContent = r.bonus > 0 && r.moedas === 0 ? `Sua melhor partida de hoje já pagou ${r.melhorHoje} Loft Coins — faça melhor pra ganhar a diferença` : `Só a melhor partida do dia paga · melhor de hoje: ${r.melhorHoje} Loft Coins`;
   }
 
   /* ------------------------------ controles ------------------------------ */
@@ -458,11 +439,12 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
       fechar,
       sons,
     );
-  } else if (jogo === 'pega') {
+  } else if (base === 'pega') {
     const nivelAgora = MARCOS.findIndex((m) => meu < m);
+    const ok = zerou();
     raiz.append(
       el('div', { class: 'in-lado' }, [
-        el('h2', { class: 'in__px' }, ['PEGA-PRESENTE']),
+        el('h2', { class: 'in__px' }, [jogo === 'pegasemfim' ? 'SEM FIM' : 'PEGA-PRESENTE']),
         el('p', {}, [...teclas('A', 'D'), ' ou ', ...teclas('◀', '▶'), ' pra mexer o trenó']),
         el('p', { class: 'in-regra' }, [peca('presente', 22), el('span', {}, ['Pegue ', el('b', {}, ['todos os presentes']), ' que caem. Deixou um cair no chão: acabou.'])]),
         el('p', { class: 'in-regra' }, [peca('carvao', 22), el('span', {}, ['Desvie das ', el('b', { style: 'color:#ff7a6e' }, ['pedras de carvão']), ': bateu no trenó, explode.'])]),
@@ -474,11 +456,19 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
             MARCOS.map((m, i) => el('span', { class: meu >= m ? 'is-ok' : i === nivelAgora ? 'is-agora' : '' }, [String(m)])),
           ),
         ]),
+        jogo === 'pegasemfim'
+          ? el('p', {}, ['Não para nos 200: cada fase mais rápida e com mais carvão. Vale o recorde do sem fim.'])
+          : el('p', { class: `in-premio-vila${ok ? ' is-ok' : ''}` }, [
+              el('b', {}, [ok ? '✓ Você zerou o Pega-presente' : 'Zere: 200 presentes numa partida']),
+              el('br'),
+              ok ? 'Modo sem fim liberado.' : 'Prêmio: 500 Loft Coins e o modo sem fim.',
+            ]),
+        ok ? botao([nomeDaTroca()], 'in-btn--sec in-trocar-modo', irPraOutroModo) : false,
       ]),
       palco,
       el('div', { class: 'in-lado in-lado--extra' }, [
         el('section', { class: 'in-card' }, [el('h3', {}, ['🏆 Seu recorde']), el('b', { class: 'in__px', style: 'font-size:34px' }, [String(meu)])]),
-        el('section', { class: 'in-card' }, [el('h3', {}, ['Placar dos amigos']), placar(ctx, 'pega', meu, 4)]),
+        el('section', { class: 'in-card' }, [el('h3', {}, ['Placar dos amigos']), placar(ctx, jogo, meu, 4)]),
         el('p', { style: 'font-size:13px' }, ['Esc pra sair · o recorde é conferido pelo Loft (pontuação impossível não vale)']),
       ]),
       fechar,
@@ -492,7 +482,8 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
         el('b', { class: 'in__px', style: 'color:#fff1a2;font-size:20px' }, ['CORRIDA DO TRENÓ']),
         el('span', {}, [...teclas('A', 'D'), ' trocar de faixa']),
         el('span', { class: 'in-regra' }, [peca('presente', 16), 'sacola = vida · bateu, perde presentes (carvão < boneco < trenó; mais a cada fase)']),
-        el('span', {}, ['meta: 500 na sacola']),
+        el('span', {}, [jogo === 'corridasemfim' ? 'sem fim: mais obstáculos e menos presentes a cada fase' : zerou() ? '✓ zerada (500 na sacola)' : 'zere: 500 na sacola (500 Loft Coins e o sem fim)']),
+        zerou() ? botao([nomeDaTroca()], 'in-btn--sec in-trocar-modo', irPraOutroModo) : false,
         el('span', {}, ['Esc pra sair']),
       ]),
       fechar,

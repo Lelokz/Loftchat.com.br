@@ -51,14 +51,19 @@ export function nivelPor(pegos: number): number {
 }
 
 /** Velocidades de cada nível (pixels por segundo; intervalo em segundos). */
-export function ritmo(nivel: number): { queda: number; treno: number; intervalo: number; chanceRuim: number } {
+export function ritmo(nivel: number, semFim = false): { queda: number; treno: number; intervalo: number; chanceRuim: number } {
+  // Quanto mais alta a fase, menos presentes (mais carvão). No sem fim, o carvão
+  // e o ritmo continuam subindo bem depois do teto do modo normal.
   return {
     queda: 62 * 1.17 ** nivel,
     treno: 160 * 1.13 ** nivel,
-    intervalo: Math.max(0.26, 1.05 * 0.86 ** nivel),
-    chanceRuim: Math.min(0.42, 0.22 + 0.035 * nivel),
+    intervalo: Math.max(semFim ? 0.2 : 0.26, 1.05 * 0.86 ** nivel),
+    chanceRuim: Math.min(semFim ? 0.6 : 0.42, 0.22 + 0.035 * nivel),
   };
 }
+
+/** Presentes numa partida para ZERAR o Pega-presente (o modo normal acaba aí). */
+export const PARA_ZERAR_O_PEGA = 200;
 
 
 interface Coisa {
@@ -97,7 +102,7 @@ export interface Fim {
   pegos: number;
   nivel: number;
   segundos: number;
-  motivo: 'carvao' | 'chao';
+  motivo: 'carvao' | 'chao' | 'zerou';
 }
 
 const BONS: CorDoPresenteNovo[] = ['vermelho', 'verde', 'azul', 'roxo'];
@@ -235,7 +240,11 @@ export class PegaPresente {
   /** Só para o teste do robô: quantas vezes o jogo deixou de soltar algo por não ser justo. */
   recusas = 0;
 
-  constructor(private readonly aoAcabar: (f: Fim) => void = () => undefined, semente = Date.now()) {
+  /** Modo sem fim (liberado para quem zerou): não para nos 200 e fica cada vez mais difícil. */
+  readonly semFim: boolean;
+
+  constructor(private readonly aoAcabar: (f: Fim) => void = () => undefined, semente = Date.now(), opcoes: { semFim?: boolean } = {}) {
+    this.semFim = opcoes.semFim === true;
     this.canvas = tela(LARGURA, ALTURA);
     this.canvas.className = 'natal-jogo__tela';
     this.ctx = ctx2d(this.canvas);
@@ -251,7 +260,7 @@ export class PegaPresente {
 
   /** Para o robô do teste: onde está o trenó, o tempo e o que está no ar. */
   get estado(): { x: number; t: number; velocidade: number; coisas: NoAr[]; acabou: Fim | null } {
-    return { x: this.x, t: this.t, velocidade: ritmo(this.nivel).treno, coisas: this.coisas.map((c) => this.noAr(c)), acabou: this.acabou };
+    return { x: this.x, t: this.t, velocidade: ritmo(this.nivel, this.semFim).treno, coisas: this.coisas.map((c) => this.noAr(c)), acabou: this.acabou };
   }
 
   private noAr(c: Coisa): NoAr {
@@ -293,7 +302,7 @@ export class PegaPresente {
       return;
     }
 
-    const r = ritmo(this.nivel);
+    const r = ritmo(this.nivel, this.semFim);
     const dir = (this.direita ? 1 : 0) - (this.esquerda ? 1 : 0);
     this.x = Math.max(MARGEM_X, Math.min(LARGURA - MARGEM_X, this.x + dir * r.treno * dt));
 
@@ -344,6 +353,18 @@ export class PegaPresente {
     this.som('pegar');
     this.avisos.push({ texto: '+1', x: c.x, y: TRENO_Y - 8, vida: 0.6, cor: COR.amareloClaro });
     for (let i = 0; i < 8; i++) this.particulas.push({ x: c.x, y: TRENO_Y + 4, vx: (this.sortear() - 0.5) * 80, vy: -50 - this.sortear() * 60, vida: 0.45, cor: [COR.amareloClaro, COR.branco, COR.amarelo][i % 3]!, tam: 1 + (i % 2) });
+    // Zerou (modo normal): 200 presentes numa partida. Fogos dourados e fim.
+    if (!this.semFim && this.pegos >= PARA_ZERAR_O_PEGA) {
+      this.som('recorde');
+      for (let i = 0; i < 70; i++) {
+        const a = this.sortear() * Math.PI * 2;
+        const v = 40 + this.sortear() * 150;
+        this.particulas.push({ x: this.x, y: TRENO_Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, vida: 0.8 + this.sortear() * 0.8, cor: [COR.amareloClaro, COR.amarelo, COR.branco, COR.vermelho][i % 4]!, tam: this.sortear() < 0.3 ? 3 : 2 });
+      }
+      this.acabou = { pegos: this.pegos, nivel: this.nivel, segundos: Math.round(this.t), motivo: 'zerou' };
+      this.fimEm = this.t;
+      return;
+    }
     const novo = nivelPor(this.pegos);
     if (novo !== this.nivel) {
       this.nivel = novo;
@@ -371,7 +392,7 @@ export class PegaPresente {
 
   /** Solta uma coisa nova — só se, com ela, ainda existir caminho para pegar tudo. */
   private soltar(): void {
-    const r = ritmo(this.nivel);
+    const r = ritmo(this.nivel, this.semFim);
     const bom = this.sortear() >= r.chanceRuim;
     const desenho = bom ? this.bons[Math.floor(this.sortear() * this.bons.length)]! : this.pedra;
     const y = -desenho.height / 2;
@@ -450,7 +471,7 @@ export class PegaPresente {
       }
     }
 
-    if (this.acabou === null || this.acabou.motivo === 'chao') {
+    if (this.acabou === null || this.acabou.motivo !== 'carvao') {
       const aperta = this.apertado > 0 ? 1 : 0;
       const tw = this.treno.width;
       const th = this.treno.height;
@@ -478,6 +499,7 @@ export class PegaPresente {
     // Placar: presente + número grande.
     c.drawImage(this.bons[0]!, 8, 8);
     escrever(c, String(this.pegos), 30, 8, { tamanho: 16, cor: COR.branco, sombra: COR.roxo });
+    if (this.semFim) escrever(c, 'SEM FIM', 8, 30, { cor: COR.amareloClaro, sombra: COR.roxo });
     // Nível e barra até o próximo marco.
     const anterior = this.nivel === 0 ? 0 : marco(this.nivel - 1);
     const proximo = marco(this.nivel);

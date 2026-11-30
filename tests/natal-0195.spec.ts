@@ -189,26 +189,43 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   const r1 = await pedir(token, { acao: 'partida', jogo: 'pega', partida: p1, pontos: 30, segundos: 40 });
   expect(r1.status).toBe(200);
   expect(r1.corpo['novo']).toBe(true);
-  expect(r1.corpo['moedas']).toBe(7);
+  // 30/11: bônus = 1,5 por presente depois dos 20 → 15.
+  expect(r1.corpo['moedas']).toBe(15);
   expect(r1.corpo['flocos']).toBe(20);
   await expect.poll(pegas).toEqual(expect.arrayContaining(['pega-20', 'ppega-1']));
+  // Só a melhor partida do dia paga: uma pior não paga nada; uma melhor paga só a diferença.
+  const jogarPega = async (pontos: number): Promise<{ status: number; corpo: Record<string, unknown> }> => {
+    const id = String((await pedir(token, { acao: 'comecar', jogo: 'pega' })).corpo['partida']);
+    await mesclarComoDono(doc, { partida: { id, jogo: 'pega', em: Date.now() - 45_000 } });
+    return pedir(token, { acao: 'partida', jogo: 'pega', partida: id, pontos, segundos: 40 });
+  };
+  const pior = await jogarPega(25);
+  expect(pior.corpo['moedas']).toBe(0);
+  expect(pior.corpo['melhorHoje']).toBe(15);
+  const melhor = await jogarPega(40);
+  expect(melhor.corpo['moedas']).toBe(15);
+  expect(melhor.corpo['melhorHoje']).toBe(30);
+  // O sem fim do Pega só depois de zerar (200).
+  expect((await pedir(token, { acao: 'comecar', jogo: 'pegasemfim' })).status).toBe(403);
   // Impossível: 500 pontos em 3 segundos não valem.
   const p2 = String((await pedir(token, { acao: 'comecar', jogo: 'pega' })).corpo['partida']);
   const r2 = await pedir(token, { acao: 'partida', jogo: 'pega', partida: p2, pontos: 500, segundos: 3 });
   expect(r2.status).toBe(422);
-  expect(Number((dentro(await lerComoDono(doc), 'recordes', 'pega') as { integerValue?: string } | undefined)?.integerValue)).toBe(30);
+  expect(Number((dentro(await lerComoDono(doc), 'recordes', 'pega') as { integerValue?: string } | undefined)?.integerValue)).toBe(40);
   // Sem começar no carteiro, também não vale.
   expect((await pedir(token, { acao: 'partida', jogo: 'pega', partida: 'inventada', pontos: 5, segundos: 5 })).status).toBe(409);
 
-  // Corrida: 500 na sacola (depois de 3 minutos) paga a missão — 150 flocos, 60 moedas e a insígnia Piloto.
+  // Corrida: 500 na sacola (depois de 3 minutos) zera: a missão paga 150 flocos, 500 moedas e a insígnia Piloto.
   const moedasAntes = numero(await lerComoDono(`moedas/${uid}`), 'saldo');
   const p3 = String((await pedir(token, { acao: 'comecar', jogo: 'corrida' })).corpo['partida']);
   await mesclarComoDono(doc, { partida: { id: p3, jogo: 'corrida', em: Date.now() - 180_000 } });
   const r3 = await pedir(token, { acao: 'partida', jogo: 'corrida', partida: p3, pontos: 500, segundos: 175, parcial: true });
   expect(r3.status).toBe(200);
   expect(r3.corpo['missoes']).toEqual(expect.arrayContaining(['corrida', 'corrida-50', 'corrida-400']));
-  // 60 da missão + 150 da insígnia Piloto (lendária), no mínimo (a de "Junte 100 flocos" paga moedas também).
-  await expect.poll(async () => numero(await lerComoDono(`moedas/${uid}`), 'saldo')).toBeGreaterThanOrEqual(moedasAntes + 60 + 150);
+  // 500 da missão de zerar + 150 da insígnia Piloto (lendária), no mínimo (a de "Junte 100 flocos" paga moedas também).
+  await expect.poll(async () => numero(await lerComoDono(`moedas/${uid}`), 'saldo')).toBeGreaterThanOrEqual(moedasAntes + 500 + 150);
+  // Zerou a Corrida: o sem fim dela libera.
+  expect((await pedir(token, { acao: 'comecar', jogo: 'corridasemfim' })).status).toBe(200);
   await expect.poll(async () => JSON.stringify(await lerComoDono(`insignias/${uid}`))).toContain('treno2026');
   expect(await flocos()).toBeGreaterThanOrEqual(200);
   // Resgata a Árvore 2026 e as 150 Loft Coins na trilha.
@@ -228,7 +245,7 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   await page.screenshot({ path: `${PASTA}/2-natal.png` });
 
   // O placar do jogo mostra o meu recorde.
-  await expect(page.locator('.in-jogo[data-jogo="pega"] .in-rank')).toContainText('30');
+  await expect(page.locator('.in-jogo[data-jogo="pega"] .in-rank')).toContainText('40');
 
   // Rumo à Vila: o modo sem fim só depois de chegar na Vila.
   expect((await pedir(token, { acao: 'comecar', jogo: 'semfim' })).status).toBe(403);
@@ -238,8 +255,10 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   // Chegou na Vila (5.000 m em 4 min 15 s) com 300 presentes: recorde, missões do jogo pagas.
   const p5 = String((await pedir(token, { acao: 'comecar', jogo: 'salto' })).corpo['partida']);
   await mesclarComoDono(doc, { partida: { id: p5, jogo: 'salto', em: Date.now() - 260_000 } });
-  const r5 = await pedir(token, { acao: 'partida', jogo: 'salto', partida: p5, pontos: 5000, segundos: 255, presentes: 300 });
+  // O bônus que o jogo manda (pelos gorros) não passa do máximo: 300 presentes + 4.000 m / 30 = 433.
+  const r5 = await pedir(token, { acao: 'partida', jogo: 'salto', partida: p5, pontos: 5000, segundos: 255, presentes: 300, bonus: 99_999 });
   expect(r5.status).toBe(200);
+  expect(r5.corpo['bonus']).toBe(433);
   expect(r5.corpo['novo']).toBe(true);
   expect(r5.corpo['missoes']).toEqual(expect.arrayContaining(['salto-500', 'salto-5000', 'psalto-1', 'tsalto-250']));
   // Empatou nos metros: vale quem pegou mais presentes.

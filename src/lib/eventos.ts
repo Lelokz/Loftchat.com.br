@@ -23,10 +23,33 @@ export interface Premio {
 
 /**
  * Os mini-jogos. 'salto' é o Rumo à Vila (os pontos são os METROS, até 5.000 =
- * chegou na Vila); 'semfim' é o modo sem fim dele (liberado para quem chegou),
- * com recorde separado. Nos dois, empatou nos metros, vale quem pegou mais presentes.
+ * chegou na Vila); 'semfim' é o modo sem fim dele. Nos dois, empatou nos
+ * metros, vale quem pegou mais presentes.
+ *
+ * 30/11: os TRÊS têm um objetivo que "zera" o jogo (Pega: 200 presentes numa
+ * partida; Corrida: 500 na sacola; Rumo à Vila: chegar na Vila) e, depois de
+ * zerar, um modo sem fim (cada vez mais difícil), com recorde separado.
  */
-export type JogoDoEvento = 'pega' | 'corrida' | 'salto' | 'semfim';
+export type JogoDoEvento = 'pega' | 'corrida' | 'salto' | 'semfim' | 'pegasemfim' | 'corridasemfim';
+
+/** Os 3 jogos (o modo normal de cada um). */
+export type JogoBase = 'pega' | 'corrida' | 'salto';
+
+/** O objetivo que zera cada jogo (e libera o sem fim dele). */
+export const PARA_ZERAR: Record<JogoBase, number> = { pega: 200, corrida: 500, salto: 5000 };
+
+/** O modo sem fim de cada jogo. */
+export const SEM_FIM_DO_JOGO: Record<JogoBase, JogoDoEvento> = { pega: 'pegasemfim', corrida: 'corridasemfim', salto: 'semfim' };
+
+/** De que jogo é este modo (o sem fim é do mesmo jogo). */
+export function baseDoJogo(jogo: JogoDoEvento): JogoBase {
+  return jogo === 'pegasemfim' ? 'pega' : jogo === 'corridasemfim' ? 'corrida' : jogo === 'semfim' ? 'salto' : jogo;
+}
+
+/** É um modo sem fim? */
+export function ehSemFim(jogo: JogoDoEvento): boolean {
+  return baseDoJogo(jogo) !== jogo;
+}
 
 /**
  * Os recordes de cada jogo e, nos jogos em metros (Rumo à Vila), os presentes
@@ -35,7 +58,7 @@ export type JogoDoEvento = 'pega' | 'corrida' | 'salto' | 'semfim';
 export type Recordes = Record<JogoDoEvento, number> & { presentes: Partial<Record<JogoDoEvento, number>> };
 
 export function recordesVazios(): Recordes {
-  return { pega: 0, corrida: 0, salto: 0, semfim: 0, presentes: {} };
+  return { pega: 0, corrida: 0, salto: 0, semfim: 0, pegasemfim: 0, corridasemfim: 0, presentes: {} };
 }
 
 /** Os jogos que medem em metros (e desempatam pelos presentes). */
@@ -79,9 +102,8 @@ export interface Evento {
   missoes: MissaoDoEvento[];
   trilha: DegrauDaTrilha[];
   jogos: Array<{ id: JogoDoEvento; nome: string; desc: string }>;
-  /** Teto de flocos e de Loft Coins por dia vindos das partidas. */
+  /** Teto de flocos por dia vindos das partidas (as moedas: só a melhor partida do dia de cada jogo paga). */
   tetoFlocosDosJogos: number;
-  tetoMoedasDosJogos: number;
   /** Os emojis que contam como "reação do evento". */
   emojis: string[];
   /** O texto que conta como "mensagem do evento". */
@@ -114,7 +136,7 @@ interface Escada {
 }
 
 const ESCADAS_DO_NATAL: Escada[] = [
-  { base: 'pega', icone: '🛷', conta: 'recordes.pega', alvos: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], nome: (n) => `Faça ${n} pontos numa partida do Pega-presente`, de: 10, ate: 60, ids: { 100: 'pega' } },
+  { base: 'pega', icone: '🛷', conta: 'recordes.pega', alvos: [20, 40, 60, 80, 100, 130, 160, 200], nome: (n) => (n === 200 ? 'Zere o Pega-presente (200 presentes numa partida)' : `Faça ${n} pontos numa partida do Pega-presente`), de: 10, ate: 60, ids: { 100: 'pega' } },
   { base: 'corrida', icone: '🏁', conta: 'recordes.corrida', alvos: [50, 100, 150, 200, 250, 300, 400, 500], nome: (n) => (n === 500 ? 'Chegue a 500 na Corrida do Trenó' : `Chegue a ${n} na sacola da Corrida do Trenó`), de: 10, ate: 150, ids: { 500: 'corrida' } },
   { base: 'ppega', icone: '🎮', conta: 'partidasPega', alvos: [1, 3, 5, 10, 15, 20, 30, 40], nome: (n) => (n === 1 ? 'Jogue uma partida do Pega-presente' : `Jogue ${n} partidas do Pega-presente`), de: 5, ate: 40 },
   { base: 'pcorrida', icone: '🎮', conta: 'partidasCorrida', alvos: [1, 3, 5, 10, 15, 20, 30, 40], nome: (n) => (n === 1 ? 'Jogue uma partida da Corrida do Trenó' : `Jogue ${n} partidas da Corrida do Trenó`), de: 5, ate: 40 },
@@ -154,8 +176,10 @@ function repartir(escadas: Escada[], inicio: string, dias: number): MissaoDoEven
   return degraus.map(({ e, n, k }, pos) => {
     const valor = Math.round((e.de + (e.ate - e.de) * k) / 5) * 5;
     const premio: Premio = e.moedas === true ? { moedas: valor } : { flocos: valor };
-    if (e.base === 'corrida' && n === 500) Object.assign(premio, { flocos: 150, moedas: 60, insignia: { conta: 'evt_treno2026', nivel: 1 } });
-    if (e.base === 'salto' && n === 5000) Object.assign(premio, { flocos: 150, moedas: 60 });
+    // Zerar um jogo (só uma vez): 500 Loft Coins.
+    if (e.base === 'pega' && n === PARA_ZERAR.pega) Object.assign(premio, { flocos: 150, moedas: 500 });
+    if (e.base === 'corrida' && n === PARA_ZERAR.corrida) Object.assign(premio, { flocos: 150, moedas: 500, insignia: { conta: 'evt_treno2026', nivel: 1 } });
+    if (e.base === 'salto' && n === PARA_ZERAR.salto) Object.assign(premio, { flocos: 150, moedas: 500 });
     return { id: e.ids?.[n] ?? `${e.base}-${n}`, icone: e.icone, nome: e.nome(n), conta: e.conta, alvo: n, ...(e.unidade !== undefined ? { unidade: e.unidade } : {}), premio, libera: dia(Math.floor((pos * dias) / degraus.length)) };
   });
 }
@@ -194,12 +218,11 @@ export const NATAL_2026: Evento = {
     { flocos: 1200, icone: '👑', nome: 'Insígnia Natal III', tipo: 'Insígnia', premio: { insignia: { conta: 'evt_natal2026', nivel: 3 } } },
   ],
   jogos: [
-    { id: 'pega', nome: 'Pega-presente', desc: 'Pegue os coloridos, desvie dos pretos e não deixe nenhum cair. Fica mais rápido a cada marco.' },
-    { id: 'corrida', nome: 'Corrida do Trenó', desc: 'Corrida sem fim: a sacola é a vida. Bateu, perde presentes. Chegue a 500 pra completar.' },
+    { id: 'pega', nome: 'Pega-presente', desc: 'Pegue os coloridos, desvie dos pretos e não deixe nenhum cair. Pegue 200 numa partida pra zerar.' },
+    { id: 'corrida', nome: 'Corrida do Trenó', desc: 'A sacola é a vida: bateu, perde presentes. Chegue a 500 na sacola pra zerar.' },
     { id: 'salto', nome: 'Rumo à Vila', desc: 'Pule os obstáculos e pegue os presentes até a Vila do Papai Noel, 5.000 m adiante. Toque = pulinho; segure = pula alto.' },
   ],
   tetoFlocosDosJogos: 200,
-  tetoMoedasDosJogos: 60,
   emojis: ['🎄', '🎅', '🎁', '⛄', '☃️', '❄️', '⭐', '🌟', '🤶'],
   frase: /feliz\s+natal/i,
 };
@@ -262,15 +285,39 @@ export function contadorDoEvento(
 
 /* ------------------------------ os mini-jogos ------------------------------ */
 
+/** O máximo de Loft Coins que UMA partida dá (o bônus). */
+export const TETO_DO_BONUS = 450;
+
 /**
- * O que uma partida dá (antes dos tetos do dia). `pontos`: os presentes do
- * Pega-presente, ou o máximo da sacola na Corrida.
+ * 30/11 (economia nova, pedido do Léo): o BÔNUS de uma partida em Loft Coins,
+ * pelo que a pessoa fez. Só a MELHOR partida do dia de cada jogo paga (o
+ * carteiro paga a diferença quando ela melhora), então não dá para "farmar".
+ * Zerar o jogo paga 500 à parte, uma vez só (a missão de zerar).
+ *
+ *   - Pega-presente: 1,5 por presente depois dos 20 primeiros.
+ *   - Corrida: 0,75 por presente na sacola (o máximo) depois dos 50.
+ *   - Rumo à Vila: 1 por presente + 1 a cada 30 m depois dos 1.000 m, cada um
+ *     valendo pelos gorros que ela tinha NA HORA (3 = cheio, 2 = 2/3, 1 = 1/3).
+ *     O jogo manda essa conta (`bonus`); o carteiro só aceita até o máximo sem
+ *     gorro perdido (presentes + metros).
  */
-export function ganhosDaPartida(jogo: JogoDoEvento, pontos: number, recordeAntes: number, recordeNovo = pontos > recordeAntes && pontos > 0): { moedas: number; flocos: number; recordeNovo: boolean } {
-  // Por partida: Pega 4 presentes = 1 moeda; Corrida 20 na sacola; Rumo à Vila 300 m (as duas com teto de 15).
-  const porMoeda = { pega: 4, corrida: 20, salto: 300, semfim: 300 }[jogo];
-  const porFloco = { pega: 3, corrida: 15, salto: 250, semfim: 250 }[jogo];
-  const moedas = Math.min(15, Math.floor(pontos / porMoeda));
+export function bonusDaPartida(jogo: JogoDoEvento, pontos: number, presentes = 0, bonusDoJogo = 0): number {
+  const base = baseDoJogo(jogo);
+  let b: number;
+  if (base === 'pega') b = Math.max(0, pontos - 20) * 1.5;
+  else if (base === 'corrida') b = Math.max(0, pontos - 50) * 0.75;
+  else b = Math.min(Math.max(0, bonusDoJogo), presentes + Math.max(0, pontos - 1000) / 30);
+  return Math.max(0, Math.min(TETO_DO_BONUS, Math.floor(b)));
+}
+
+/**
+ * O que uma partida dá: o bônus em moedas (antes de descontar o que a melhor
+ * partida de hoje já pagou) e os flocos (com teto do dia). `pontos`: os
+ * presentes do Pega-presente, o máximo da sacola na Corrida, os metros no Rumo à Vila.
+ */
+export function ganhosDaPartida(jogo: JogoDoEvento, pontos: number, recordeAntes: number, recordeNovo = pontos > recordeAntes && pontos > 0, presentes = 0, bonusDoJogo = 0): { moedas: number; flocos: number; recordeNovo: boolean } {
+  const porFloco = { pega: 3, corrida: 15, salto: 250 }[baseDoJogo(jogo)];
+  const moedas = bonusDaPartida(jogo, pontos, presentes, bonusDoJogo);
   const flocos = Math.min(20, Math.floor(pontos / porFloco)) + (recordeNovo && pontos > 0 ? 10 : 0);
   return { moedas, flocos, recordeNovo: recordeNovo && pontos > 0 };
 }
@@ -298,17 +345,21 @@ export function maximoPossivel(jogo: JogoDoEvento, segundos: number): number {
   // Rumo à Vila: no máximo 27,5 m/s (o teto da velocidade); o sem fim, 32,5 m/s.
   if (jogo === 'salto') return Math.min(METROS_DA_VILA, Math.ceil(20 + segundos * 29));
   if (jogo === 'semfim') return Math.ceil(20 + segundos * 34);
-  return jogo === 'pega' ? Math.ceil(6 + segundos * 4.2) : Math.ceil(12 + segundos * 14);
+  // O Pega e a Corrida normais acabam quando zeram (200 / 500); os sem fim, não.
+  if (jogo === 'pega') return Math.min(PARA_ZERAR.pega, Math.ceil(6 + segundos * 4.2));
+  if (jogo === 'pegasemfim') return Math.ceil(6 + segundos * 5);
+  if (jogo === 'corrida') return Math.min(PARA_ZERAR.corrida, Math.ceil(12 + segundos * 14));
+  return Math.ceil(12 + segundos * 16);
 }
 
 /** O nome do contador de missões de cada jogo ("Pega" → partidasPega, presentesPega). */
 export function contaDoJogo(jogo: JogoDoEvento): string {
-  return { pega: 'Pega', corrida: 'Corrida', salto: 'Salto', semfim: 'Salto' }[jogo];
+  return { pega: 'Pega', corrida: 'Corrida', salto: 'Salto' }[baseDoJogo(jogo)];
 }
 
 /** O nome do jogo para o extrato de moedas. */
 export function nomeDoJogo(jogo: JogoDoEvento): string {
-  return { pega: 'Pega-presente', corrida: 'Corrida do Trenó', salto: 'Rumo à Vila', semfim: 'Rumo à Vila (sem fim)' }[jogo];
+  return { pega: 'Pega-presente', corrida: 'Corrida do Trenó', salto: 'Rumo à Vila', semfim: 'Rumo à Vila (sem fim)', pegasemfim: 'Pega-presente (sem fim)', corridasemfim: 'Corrida do Trenó (sem fim)' }[jogo];
 }
 
 /** A missão já liberou? (`hoje` aaaa-mm-dd; `forcar` = testes, tudo liberado). */
