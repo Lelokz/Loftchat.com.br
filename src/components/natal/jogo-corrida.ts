@@ -767,13 +767,16 @@ export class CorridaDoTreno {
     c.fillRect(W - 57, 18, 50, 4);
     c.fillStyle = COR.amarelo;
     c.fillRect(W - 57, 18, Math.round(50 * k), 4);
-    // Meta da corrida: 500 na sacola.
-    const meta = Math.min(1, this.sacola / 500);
-    escrever(c, 'META 500', W - 6, 26, { cor: COR.neveSombra }, 'fim');
-    c.fillStyle = COR.contorno;
-    c.fillRect(W - 58, 37, 52, 4);
-    c.fillStyle = COR.verdeClaro;
-    c.fillRect(W - 57, 38, Math.round(50 * meta), 2);
+    // Meta da corrida: 500 na sacola (no sem fim, não tem meta).
+    if (this.semFim) escrever(c, 'SEM FIM', W - 6, 26, { cor: COR.amareloClaro }, 'fim');
+    else {
+      const meta = Math.min(1, this.sacola / 500);
+      escrever(c, 'META 500', W - 6, 26, { cor: COR.neveSombra }, 'fim');
+      c.fillStyle = COR.contorno;
+      c.fillRect(W - 58, 37, 52, 4);
+      c.fillStyle = COR.verdeClaro;
+      c.fillRect(W - 57, 38, Math.round(50 * meta), 2);
+    }
     let y = Math.round(this.H * 0.3);
     for (const a of this.avisos) {
       // O "-N" da batida sai grande e com um pulinho no começo.

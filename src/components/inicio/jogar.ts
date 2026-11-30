@@ -100,7 +100,7 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
     void jogar(ctx, e, ehSemFim(jogo) ? base : SEM_FIM_DO_JOGO[base]);
   };
 
-  const raiz = el('div', { class: `in-jogar in-jogar--${salto ? 'salto' : jogo}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': NOMES[jogo], tabindex: -1 });
+  const raiz = el('div', { class: `in-jogar in-jogar--${salto ? 'salto' : baseDoJogo(jogo)}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': NOMES[jogo], tabindex: -1 });
   const palco = el('div', { class: 'in-jogar__palco' });
   const fechar = el('button', { class: 'in-jogar__fechar', type: 'button', 'aria-label': 'Sair do jogo' }, ['✕']);
   const setaEsq = el('button', { class: 'in-seta', type: 'button', 'aria-label': 'Esquerda' }, ['◀']);
