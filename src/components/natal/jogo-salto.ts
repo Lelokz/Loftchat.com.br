@@ -2,6 +2,7 @@ import { COR, bonecoDeNeve, carvaoNovo, casinha, contornar, ctx2d, deTexto, pinh
 import type { Desenho } from './arte';
 import type { Efeito } from './som';
 import { escrever } from './texto-pixel';
+import { bengalaDoce, bonecoDeGengibre, casaDeGengibre, cercaDeMadeira, coruja, placa, posteDeLuz, rocha } from './arte-vila';
 
 /**
  * RUMO À VILA (0.19.5, o 3º jogo do Natal, ideia do Léo): o trenó corre sozinho
@@ -39,7 +40,19 @@ const GRAVIDADE_SEGURANDO = 260;
 const IMPULSO = 236;
 const SEGURAR_MAX = 0.25;
 
-export type Obstaculo = 'carvao' | 'bola' | 'boneco' | 'pinheiro' | 'lago';
+export type Obstaculo = 'carvao' | 'bola' | 'boneco' | 'pinheiro' | 'lago' | 'bengala' | 'gengibre' | 'casa' | 'cerca' | 'arremesso' | 'coruja';
+
+/** Os obstáculos do ar: passa por baixo, no chão (pular é bater). */
+export const NO_AR: readonly Obstaculo[] = ['arremesso', 'coruja'];
+
+/** Os obstáculos de cada mapa (o primeiro de cada lista aparece mais). */
+export const OBSTACULOS_DO_TRECHO: Obstaculo[][] = [
+  ['carvao', 'carvao', 'boneco', 'boneco'],
+  ['lago', 'lago', 'carvao', 'bola'],
+  ['boneco', 'cerca', 'bola', 'arremesso'],
+  ['pinheiro', 'pinheiro', 'lago', 'coruja'],
+  ['gengibre', 'casa', 'bengala', 'arremesso'],
+];
 
 interface Coisa {
   tipo: Obstaculo | 'presente';
@@ -118,7 +131,7 @@ const ENTREGA_DURA = 3;
 const VOO = 0.5;
 
 /** A beira do lago rachado (o buraco é desenhado na hora). */
-const LAGO_L = 56;
+const LAGO_L = 100;
 
 /** A fábrica de presentes da Vila (a chegada). */
 function fabrica(): Desenho {
@@ -182,9 +195,23 @@ export class RumoAVila {
     gorroVazio: gorro(false),
     fabrica: fabrica(),
     duendes: [duende(false), duende(true), duende(false, 'R'), duende(true, 'R')],
-    pinheirosLonge: [pinheiro(22, 1), pinheiro(28, 2), pinheiro(34, 4)],
+    bengala: bengalaDoce(),
+    gengibre: bonecoDeGengibre(),
+    casa: casaDeGengibre(),
+    cerca: cercaDeMadeira(),
+    coruja: [coruja(0), coruja(1)],
+    // O cenário em 3 camadas: longe (pequeno), meio e perto (grande).
+    pinheiros: [
+      [pinheiro(14, 1), pinheiro(17, 2), pinheiro(20, 3)],
+      [pinheiro(24, 4), pinheiro(28, 5), pinheiro(32, 6)],
+      [pinheiro(40, 7), pinheiro(46, 8), pinheiro(52, 9)],
+    ],
+    rochas: [[rocha(0, 1), rocha(0, 2)], [rocha(1, 3), rocha(1, 4)], [rocha(2, 5), rocha(2, 6)]],
     casas: [casinha(2), casinha(5), casinha(9)],
+    poste: posteDeLuz(),
+    bengalaLonge: bengalaDoce(),
   };
+  private readonly placas = new Map<number, HTMLCanvasElement>();
   private coisas: Coisa[] = [];
   private readonly montanhas: HTMLCanvasElement;
   private readonly estrelas: Array<[number, number, number]> = [];
@@ -253,10 +280,10 @@ export class RumoAVila {
     return this.semFim ? Math.min(SEM_FIM_ATE, SEM_FIM_DE + this.x / PX / 75) : velocidadeEm(this.x);
   }
 
-  /** O trecho do cenário (no sem fim, os 4 primeiros se repetem; a Vila não aparece). */
+  /** O trecho do cenário (no sem fim, os 5 mapas se repetem; a fábrica não aparece). */
   private trechoEm(metros: number): number {
     const k = Math.max(0, Math.floor(metros / 1000));
-    return this.semFim ? k % 4 : Math.min(4, k);
+    return this.semFim ? k % 5 : Math.min(4, k);
   }
 
   /** Dia/noite: no normal anoitece até a Vila; no sem fim vai e volta a cada 6.000 m. */
@@ -271,31 +298,27 @@ export class RumoAVila {
   /** Monta o caminho até `ate` (px no mundo). */
   private montarCaminho(ate: number): void {
     const r = this.sortear;
-    // Que obstáculos aparecem em cada trecho (o do trecho aparece mais).
-    const porTrecho: Obstaculo[][] = [
-      ['carvao', 'carvao', 'boneco', 'pinheiro'],
-      ['lago', 'lago', 'carvao', 'bola', 'boneco'],
-      ['boneco', 'boneco', 'carvao', 'bola', 'lago'],
-      ['pinheiro', 'pinheiro', 'bola', 'lago', 'boneco'],
-      ['carvao', 'bola', 'boneco', 'pinheiro', 'lago'],
-    ];
     let x = this.proximo;
     while (x < ate) {
-      const trecho = this.semFim ? 4 : Math.min(4, Math.floor(x / PX / 1000));
+      const trecho = this.trechoEm(x / PX);
       const v = this.semFim ? Math.min(SEM_FIM_ATE, SEM_FIM_DE + x / PX / 75) : velocidadeEm(x);
       // Os primeiros 300 m só têm o carvão baixinho (aprender o toque); no sem fim, já vale tudo.
-      const lista = !this.semFim && x < 300 * PX ? (['carvao'] as Obstaculo[]) : porTrecho[trecho]!;
+      const lista = !this.semFim && x < 300 * PX ? (['carvao'] as Obstaculo[]) : OBSTACULOS_DO_TRECHO[trecho]!;
       const tipo = lista[Math.floor(r() * lista.length)]!;
       const o = this.obstaculo(tipo, x);
       this.coisas.push(o);
-      // Presentes: no arco do pulo por cima do obstáculo, ou uma fila no chão depois dele.
-      const alto = tipo === 'pinheiro' ? 54 : tipo === 'boneco' ? 40 : tipo === 'lago' ? 34 : 26;
-      if (r() < 0.55) {
-        for (let k = -1; k <= 1; k++) this.coisas.push(this.presente(o.x + o.l / 2 - 8 + k * 18, alto - Math.abs(k) * 8));
+      const noAr = NO_AR.includes(tipo);
+      // Presentes: num arco BEM por cima do obstáculo (na altura do pulo que ele pede);
+      // nada em cima do que anda (bola, bola arremessada, coruja): esses deixam uma fila no chão.
+      const alto: Partial<Record<Obstaculo, number>> = { carvao: 44, bengala: 44, boneco: 58, gengibre: 58, cerca: 56, pinheiro: 70, casa: 70, lago: 40 };
+      const arco = alto[tipo];
+      if (arco !== undefined && r() < 0.55) {
+        const meio = o.x + o.l / 2 - 8;
+        for (let k = -1; k <= 1; k++) this.coisas.push(this.presente(meio + k * 18, arco - Math.abs(k) * 9));
       }
       // Espaço até o próximo: tempo de cair + reagir, e mais um pouco sorteado.
-      const respiro = v * (1.05 + r() * 1.3) + o.l;
-      if (r() < 0.45) {
+      const respiro = v * (1.05 + r() * 1.3) + o.l + (noAr || tipo === 'bola' ? v * 0.6 : 0);
+      if (r() < (noAr ? 0.8 : 0.45)) {
         const n = 3 + Math.floor(r() * 3);
         const de = o.x + o.l + v * 0.5;
         for (let k = 0; k < n; k++) this.coisas.push(this.presente(de + k * 20, 0));
@@ -317,6 +340,19 @@ export class RumoAVila {
         return { tipo, x, y: 0, l: this.des.pinheiro.width, a: this.des.pinheiro.height, d: this.des.pinheiro };
       case 'lago':
         return { tipo, x, y: 0, l: LAGO_L, a: 0, d: null };
+      case 'bengala':
+        return { tipo, x, y: 0, l: this.des.bengala.width, a: this.des.bengala.height, d: this.des.bengala };
+      case 'gengibre':
+        return { tipo, x, y: 0, l: this.des.gengibre.width, a: this.des.gengibre.height, d: this.des.gengibre };
+      case 'casa':
+        return { tipo, x, y: 0, l: this.des.casa.width, a: this.des.casa.height, d: this.des.casa };
+      case 'cerca':
+        return { tipo, x, y: 0, l: this.des.cerca.width, a: this.des.cerca.height, d: this.des.cerca };
+      // Do ar: a bola arremessada vem rápido na altura do pulo; a coruja, devagar, batendo asa.
+      case 'arremesso':
+        return { tipo, x: x + 120, y: 25, l: 16, a: 16, d: null, vx: -120 };
+      case 'coruja':
+        return { tipo, x: x + 40, y: 27, l: this.des.coruja[0]!.width, a: this.des.coruja[0]!.height, d: null, vx: -35 };
     }
   }
 
@@ -417,14 +453,16 @@ export class RumoAVila {
       }
       if (this.piscando > 0) continue;
       let bateu: boolean;
-      if (c.tipo === 'lago') bateu = this.y === 0 && meio > c.x + 4 && meio < c.x + c.l - 4;
-      else if (c.tipo === 'pinheiro') {
-        // O pinheiro é um triângulo: a altura que vale é a do ponto dele mais perto do trenó.
+      if (c.tipo === 'lago') bateu = this.y === 0 && meio > c.x + 8 && meio < c.x + c.l - 8;
+      else if (c.tipo === 'pinheiro' || c.tipo === 'casa') {
+        // Pinheiro (triângulo) e casinha (parede + telhado): a altura que vale é a do ponto mais perto do trenó.
         const centro = c.x + c.l / 2;
         const longe = Math.max(0, t.esq - centro, centro - t.dir);
-        const alto = c.a * (1 - longe / (c.l / 2));
+        const parede = c.tipo === 'casa' ? 22 : 0;
+        const alto = parede + (c.a - parede) * Math.max(0, 1 - longe / (c.l / 2));
         bateu = c.x + 3 < t.dir && c.x + c.l - 3 > t.esq && t.baixo < alto - 3;
-      } else bateu = c.x + 3 < t.dir && c.x + c.l - 3 > t.esq && t.baixo < c.a - 3;
+      } else if (NO_AR.includes(c.tipo)) bateu = c.x + 3 < t.dir && c.x + c.l - 3 > t.esq && t.cima > c.y + 3 && t.baixo < c.y + c.a - 3;
+      else bateu = c.x + 3 < t.dir && c.x + c.l - 3 > t.esq && t.baixo < c.a - 3;
       if (!bateu) continue;
       c.pego = true;
       this.vidas--;
@@ -600,17 +638,8 @@ export class RumoAVila {
     const pintadas = this.montanhasPintadas(montanha, neveDaMontanha);
     for (const off of [mx - W * 2, mx]) c.drawImage(pintadas, off, 0);
 
-    // Morros e o cenário do trecho (mais perto, anda mais rápido).
-    this.cenario(c, trecho, n);
-
-    // Névoa por cima do fundo: o que está lá atrás fica clarinho e não parece obstáculo.
-    const nevoa = c.createLinearGradient(0, 70, 0, CHAO);
-    const cor = n < 0.5 ? '225,235,255' : '58,46,120';
-    const forca = n < 0.5 ? 0.5 : 0.32;
-    nevoa.addColorStop(0, `rgba(${cor},0)`);
-    nevoa.addColorStop(1, `rgba(${cor},${forca})`);
-    c.fillStyle = nevoa;
-    c.fillRect(0, 70, W, CHAO - 70);
+    // O cenário em 3 camadas (longe, meio, perto), cada uma com o seu morro e a sua névoa.
+    this.cenario(c, n);
 
     // O chão de neve.
     c.fillStyle = n < 0.6 ? '#eef3ff' : mistura('#eef3ff', '#9aa4d6', (n - 0.6) / 0.4);
@@ -639,6 +668,20 @@ export class RumoAVila {
       if (o.tipo === 'bola') {
         const q = this.des.bola[Math.floor((this.t * 10 + o.x) % 4)]!;
         c.drawImage(q, sx + 1, CHAO - 17);
+        continue;
+      }
+      if (o.tipo === 'arremesso') {
+        // Bola de neve voando reto, com o rastro de neve atrás.
+        const q = this.des.bola[Math.floor((this.t * 16) % 4)]!;
+        const y = CHAO - o.y - o.a;
+        c.fillStyle = n > 0.6 ? 'rgba(200,210,255,0.5)' : 'rgba(255,255,255,0.75)';
+        for (let k = 1; k <= 3; k++) c.fillRect(sx + 14 + k * 5, y + 4 + k, 4, 2);
+        c.drawImage(q, sx, y);
+        continue;
+      }
+      if (o.tipo === 'coruja') {
+        const q = this.des.coruja[Math.floor(this.t * 6) % 2]!;
+        c.drawImage(q, sx, CHAO - o.y - o.a + Math.round(Math.sin(this.t * 6) * 1.2));
         continue;
       }
       c.drawImage(o.d!, sx, CHAO - o.a + (o.tipo === 'pinheiro' ? 2 : 1));
@@ -703,87 +746,165 @@ export class RumoAVila {
     return tmp;
   }
 
-  /** Morros e o que tem em cada trecho (pinheiros, lago, casas, pedras, a Vila). */
-  private cenario(c: CanvasRenderingContext2D, trecho: number, n: number): void {
+  /**
+   * O cenário em 3 camadas, cada uma com o seu morro de neve e o que tem em
+   * cima (nada flutua: tudo pousa no morro da sua camada). Longe = pequeno,
+   * devagar e apagado pela névoa; perto = grande e mais rápido. Cada peça é
+   * do mapa do lugar onde ELA está, então o mapa novo entra pela direita aos
+   * poucos (e a placa com o nome do lugar passa na troca).
+   */
+  private cenario(c: CanvasRenderingContext2D, n: number): void {
     const W = LARGURA;
+    const nevoaCor = n < 0.5 ? '225,235,255' : '46,36,104';
+    const camadas = [
+      { f: 0.2, base: CHAO - 34, morro: 12, onda: 110, cor: '#d3def8', passo: 30, nevoa: n < 0.5 ? 0.5 : 0.45 },
+      { f: 0.4, base: CHAO - 18, morro: 9, onda: 80, cor: '#dfe7fb', passo: 44, nevoa: n < 0.5 ? 0.32 : 0.3 },
+      { f: 0.65, base: CHAO - 11, morro: 6, onda: 60, cor: '#e9effd', passo: 70, nevoa: n < 0.5 ? 0.26 : 0.3 },
+    ];
     const escuro = (cor: string): string => (n > 0.6 ? misturaHex(cor, '#1a1440', (n - 0.6) * 1.2) : cor);
-    // Morro do meio.
-    c.fillStyle = escuro('#dfe7fb');
-    const off = this.x * 0.3;
-    for (let i = 0; i < W; i++) {
-      const wx = i + off;
-      const h = 14 + Math.sin(wx / 60) * 8 + Math.sin(wx / 23) * 3;
-      c.fillRect(i, CHAO - h, 1, h);
-    }
-    // Enfeites do trecho, numa fileira que anda a 0,55 da velocidade.
-    const passo = 46;
-    const base = Math.floor((this.x * 0.55) / passo);
-    for (let k = -1; k < W / passo + 2; k++) {
-      const id = base + k;
-      const sx = Math.round(id * passo - this.x * 0.55);
-      const r = sorteador(id * 31 + trecho * 7)();
-      if (trecho === 0 || trecho === 3) {
-        const p = this.des.pinheirosLonge[Math.floor(r * 3)]!;
-        c.drawImage(p, sx, CHAO - p.height - 9);
-      } else if (trecho === 2 || (trecho === 4 && r < 0.5)) {
-        if (r < 0.6) {
-          const casa = this.des.casas[id % 3]!;
-          c.drawImage(casa, sx, CHAO - casa.height - 9);
-        } else c.drawImage(this.des.pinheirosLonge[0]!, sx + 8, CHAO - this.des.pinheirosLonge[0]!.height - 9);
-      } else if (trecho === 1) {
-        // O lago grande ao fundo: gelo azul com reflexo.
-        c.fillStyle = escuro('#a9d4f5');
-        c.fillRect(sx, CHAO - 6, passo, 4);
-        c.fillStyle = escuro('#e6f4ff');
-        if (r < 0.5) c.fillRect(sx + 6, CHAO - 5, 10, 1);
-      } else {
-        // Bengalas de doce na Vila.
-        c.fillStyle = COR.contorno;
-        c.fillRect(sx + 10, CHAO - 22, 4, 20);
-        for (let y = 0; y < 18; y++) {
-          c.fillStyle = y % 4 < 2 ? COR.vermelho : COR.branco;
-          c.fillRect(sx + 11, CHAO - 21 + y, 2, 1);
-        }
+    camadas.forEach((cam, nivel) => {
+      const off = this.x * cam.f;
+      const morro = (i: number): number => {
+        const wx = i + off + nivel * 977;
+        return Math.round(cam.base - cam.morro * (0.5 + 0.5 * Math.sin(wx / cam.onda)) - Math.sin(wx / (cam.onda * 0.37)) * 2);
+      };
+      // As peças (atrás do morro: o pé delas afunda na neve).
+      const primeira = Math.floor((off - 60) / cam.passo);
+      for (let id = primeira; id * cam.passo - off < W + 60; id++) {
+        const sorte = sorteador(id * 131 + nivel * 7919);
+        const r = sorte();
+        const X = id * cam.passo + Math.floor(sorte() * cam.passo * 0.5);
+        const sx = Math.round(X - off);
+        // De que mapa é esta peça: o do lugar onde o trenó estará quando ela passar por ele.
+        const trecho = this.trechoEm((X - TRENO_X) / cam.f / PX);
+        const d = this.pecaDoCenario(trecho, nivel, r, id);
+        if (d === null) continue;
+        const pe = morro(sx + Math.floor(d.width / 2));
+        c.drawImage(d, sx, pe - d.height + 3);
       }
+      // A placa do lugar novo, na camada da frente, quando o mapa troca.
+      if (nivel === 2) this.placaDoLugar(c, cam.f, morro);
+      // O morro desta camada (por cima do pé das peças).
+      c.fillStyle = escuro(cam.cor);
+      for (let i = 0; i < W; i++) {
+        const y = morro(i);
+        c.fillRect(i, y, 1, CHAO - y);
+      }
+      c.fillStyle = escuro('#ffffff');
+      for (let i = 0; i < W; i++) if ((i + Math.floor(off)) % 9 < 5) c.fillRect(i, morro(i), 1, 1);
+      // A névoa desta camada: o que está mais longe fica mais clarinho (e não parece obstáculo).
+      if (cam.nevoa > 0) {
+        const topo = cam.base - 70;
+        const g = c.createLinearGradient(0, topo, 0, CHAO);
+        g.addColorStop(0, `rgba(${nevoaCor},0)`);
+        g.addColorStop(1, `rgba(${nevoaCor},${cam.nevoa})`);
+        c.fillStyle = g;
+        c.fillRect(0, topo, W, CHAO - topo);
+      }
+    });
+  }
+
+  /** O que aparece no cenário de cada mapa, em cada camada (null = um vão). */
+  private pecaDoCenario(trecho: number, nivel: number, r: number, id: number): HTMLCanvasElement | null {
+    const d = this.des;
+    // O id pode ser negativo no começo do caminho (as peças antes do zero).
+    const k = Math.abs(id);
+    const pin = (): HTMLCanvasElement => d.pinheiros[nivel]![k % 3]!;
+    const roc = (): HTMLCanvasElement => d.rochas[nivel]![k % 2]!;
+    if (r < (nivel === 2 ? 0.35 : 0.15)) return null;
+    switch (trecho) {
+      case 0: // Floresta: pinheiros fechados e umas pedras.
+        return r < 0.85 ? pin() : roc();
+      case 1: // Lago congelado: poucas árvores, muitas pedras de beira de lago.
+        return r < 0.55 ? roc() : nivel === 2 && r < 0.75 ? null : pin();
+      case 2: // Vilarejo: casinhas no meio, postes de luz na frente.
+        if (nivel === 0) return pin();
+        if (nivel === 1) return r < 0.75 ? d.casas[k % 3]! : pin();
+        return r < 0.6 ? d.poste : d.casas[k % 3]!;
+      case 3: // Montanha: pinheiros grandes e rochas.
+        return r < 0.6 ? pin() : roc();
+      default: // Vila do Papai Noel: pinheiros com luzes, bengalas e casinhas de gengibre.
+        if (nivel === 0) return pin();
+        if (nivel === 1) return r < 0.5 ? d.bengalaLonge : pin();
+        // Na frente, nada de bengala (igual à do caminho, confundiria com obstáculo).
+        return r < 0.65 ? d.casas[k % 3]! : pin();
+    }
+  }
+
+  /** A placa com o nome do lugar: passa pelo trenó logo depois de cada troca de mapa. */
+  private placaDoLugar(c: CanvasRenderingContext2D, f: number, morro: (i: number) => number): void {
+    const m0 = Math.floor(this.metros / 1000) * 1000;
+    for (const m of [m0, m0 + 1000]) {
+      if (m <= 0 || (!this.semFim && m >= META)) continue;
+      const X = (m + 15) * PX * f + TRENO_X;
+      const sx = Math.round(X - this.x * f);
+      if (sx < -120 || sx > LARGURA + 10) continue;
+      const nome = TRECHOS[this.trechoEm(m)]!.toUpperCase();
+      let p = this.placas.get(m % 5000);
+      if (p === undefined) {
+        const largura = nome.length * 6 + 18;
+        p = placa(largura);
+        escrever(ctx2d(p), nome, Math.floor(p.width / 2), 4, { cor: COR.amareloClaro }, 'meio');
+        this.placas.set(m % 5000, p);
+      }
+      c.drawImage(p, sx, morro(sx + 10) - p.height + 4);
     }
   }
 
   private lago(c: CanvasRenderingContext2D, sx: number, n: number): void {
-    // Buraco no gelo: beira de gelo quebrada em dentes, água escura com ondinhas e lascas boiando.
-    const agua = n > 0.6 ? '#162252' : '#245394';
-    const aguaClara = n > 0.6 ? '#2e4a8c' : '#4a86d0';
-    const gelo = n > 0.6 ? '#9fb6e6' : '#d6ecff';
-    const fundo = ALTURA - CHAO;
-    for (let i = -3; i < LAGO_L + 3; i++) {
-      // Os dentes da beira: o buraco fica mais estreito embaixo.
-      const borda = i < 0 || i >= LAGO_L;
-      const dente = (Math.abs((i * 7) % 5) === 0 ? 2 : 0) + (i % 4 === 0 ? 1 : 0);
-      if (borda) {
-        c.fillStyle = gelo;
-        c.fillRect(sx + i, CHAO, 1, 3 + dente);
-        continue;
+    // Um lago de verdade: a margem de neve em volta, a água funda no meio (bem
+    // escura), a superfície com gelo fino e brilho, e placas de gelo boiando.
+    const agua = n > 0.6 ? '#152052' : '#1f4f94';
+    const aguaClara = n > 0.6 ? '#2a4688' : '#3f7fd0';
+    const gelo = n > 0.6 ? '#9fb6e6' : '#cfe8ff';
+    const L = LAGO_L;
+    const fundo = 16;
+    // A margem de neve: dois montinhos nas pontas.
+    c.fillStyle = n > 0.6 ? '#b9c3ea' : COR.neve;
+    for (let i = -10; i < 6; i++) {
+      const h = Math.round(3 * Math.cos(((i + 2) / 8) * Math.PI * 0.5));
+      if (h > 0) {
+        c.fillRect(sx + i, CHAO - h, 1, h);
+        c.fillRect(sx + L - 1 - i, CHAO - h, 1, h);
       }
+    }
+    for (let i = 0; i < L; i++) {
+      const u = (i + 0.5) / L * 2 - 1;
+      const prof = Math.round(fundo * Math.sqrt(Math.max(0, 1 - u * u)));
+      if (prof <= 0) continue;
+      // Contorno da margem, água (mais escura no fundo) e a linha de gelo da superfície.
       c.fillStyle = COR.contorno;
-      c.fillRect(sx + i, CHAO, 1, 1 + dente);
+      c.fillRect(sx + i, CHAO + prof, 1, 1);
       c.fillStyle = agua;
-      c.fillRect(sx + i, CHAO + 1 + dente, 1, fundo);
-    }
-    // Ondinhas que andam.
-    c.fillStyle = aguaClara;
-    for (let k = 0; k < 7; k++) c.fillRect(sx + 3 + ((k * 13 + Math.floor(this.t * 8)) % (LAGO_L - 10)), CHAO + 7 + ((k * 5) % 18), 4 + (k % 3), 1);
-    // Lascas de gelo boiando.
-    for (const [dx, dy, l] of [[8, 6, 8], [31, 15, 10], [44, 5, 5]] as const) {
-      const sobe = Math.round(Math.sin(this.t * 3 + dx) * 0.6);
-      c.fillStyle = COR.contorno;
-      c.fillRect(sx + dx - 1, CHAO + dy - 1 + sobe, l + 2, 4);
+      c.fillRect(sx + i, CHAO + 2, 1, prof - 2);
+      c.fillStyle = aguaClara;
+      c.fillRect(sx + i, CHAO + 2, 1, Math.max(1, Math.floor(prof / 3)));
       c.fillStyle = gelo;
-      c.fillRect(sx + dx, CHAO + dy + sobe, l, 2);
-      c.fillStyle = COR.branco;
-      c.fillRect(sx + dx, CHAO + dy + sobe, Math.ceil(l / 2), 1);
+      c.fillRect(sx + i, CHAO, 1, 2);
     }
-    // Rachaduras saindo do buraco pela neve.
+    // As pontas da margem descem em curva (a água não é um quadrado).
+    c.fillStyle = COR.contorno;
+    c.fillRect(sx - 1, CHAO, 1, 2);
+    c.fillRect(sx + L, CHAO, 1, 2);
+    // Brilhos que andam na água.
+    c.fillStyle = n > 0.6 ? '#4c6cc0' : '#9fd0ff';
+    for (let k = 0; k < 6; k++) {
+      const bx = 12 + ((k * 17 + Math.floor(this.t * 6)) % (L - 24));
+      c.fillRect(sx + bx, CHAO + 4 + (k % 3) * 3, 3 + (k % 2) * 2, 1);
+    }
+    // Placas de gelo boiando (sobem e descem um pouquinho).
+    for (const [dx, l] of [[14, 12], [46, 8], [70, 14]] as const) {
+      const sobe = Math.round(Math.sin(this.t * 2.5 + dx) * 0.6);
+      c.fillStyle = COR.contorno;
+      c.fillRect(sx + dx - 1, CHAO - 1 + sobe, l + 2, 3);
+      c.fillStyle = COR.branco;
+      c.fillRect(sx + dx, CHAO - 1 + sobe, l, 1);
+      c.fillStyle = gelo;
+      c.fillRect(sx + dx, CHAO + sobe, l, 1);
+    }
+    // Rachaduras no gelo da beira.
     c.fillStyle = n > 0.6 ? '#5f6fa8' : '#8fb7e8';
-    for (const [dx, dy, l] of [[-9, 2, 5], [-14, 5, 4], [-6, 7, 3], [LAGO_L + 3, 2, 6], [LAGO_L + 7, 6, 4]] as const) c.fillRect(sx + dx, CHAO + dy, l, 1);
+    for (const [dx, dy, l] of [[-9, 2, 5], [-14, 5, 4], [L + 3, 2, 6], [L + 8, 5, 4]] as const) c.fillRect(sx + dx, CHAO + dy, l, 1);
   }
 
   private vila(c: CanvasRenderingContext2D, fx: number): void {

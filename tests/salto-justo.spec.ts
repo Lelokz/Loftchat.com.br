@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
  * várias sementes) sem perder nenhum gorro. Antes de cada obstáculo ele
  * experimenta, numa cópia do jogo, esperar N quadros e pular segurando H
  * segundos; escolhe o meio da janela que funciona (não o último quadro
- * possível). Carvão e bola só valem com TOQUE (sem segurar). Se algum obstáculo não tivesse pulo possível — ou viesse colado
+ * possível). Carvão, bola e bengala só valem com TOQUE (sem segurar). Se algum obstáculo não tivesse pulo possível — ou viesse colado
  * demais no anterior —, o robô perderia um gorro e o teste falha.
  */
 test('Rumo à Vila: todo obstáculo tem pulo possível (normal e sem fim)', async ({ page }) => {
@@ -89,7 +89,7 @@ test('Rumo à Vila: todo obstáculo tem pulo possível (normal e sem fim)', asyn
         const boas: Array<{ espera: number; h: number }> = [];
         // Carvão e bola são "pulo de toque": o robô só pode tocar (sem segurar).
         const tipoAlvo = k.caminho[alvo]?.tipo;
-        const deToque = tipoAlvo === 'carvao' || tipoAlvo === 'bola';
+        const deToque = tipoAlvo === 'carvao' || tipoAlvo === 'bola' || tipoAlvo === 'bengala';
         for (let espera = 0; espera <= OLHA; espera++) {
           let morreuEsperando = false;
           for (const h of deToque ? [0] : SEGURAR) {

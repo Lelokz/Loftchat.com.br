@@ -426,11 +426,12 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
         el('p', { class: 'in-regra' }, [peca('presente', 22), el('span', {}, ['Pegue os ', el('b', {}, ['presentes']), ' do caminho; os do alto pedem o pulo certo.'])]),
         el('p', { class: 'in-regra' }, [peca('carvao', 22), el('span', {}, ['Bateu num obstáculo, ', el('b', { style: 'color:#ff7a6e' }, ['perde um gorro']), '. São 3.'])]),
         el('div', { class: 'in-obstaculos' }, [
-          el('span', {}, ['Carvão: toque']),
-          el('span', {}, ['Bola de neve: na hora certa']),
-          el('span', {}, ['Boneco: segure um pouco']),
-          el('span', {}, ['Pinheiro: segure até o fim']),
-          el('span', {}, ['Lago: pule cedo']),
+          el('span', {}, ['Carvão e bengala: toque']),
+          el('span', {}, ['Bola rolando: na hora certa']),
+          el('span', {}, ['Bonecos e cerca: segure um pouco']),
+          el('span', {}, ['Pinheiro e casinha: segure até o fim']),
+          el('span', {}, ['Lago: segure e pule cedo']),
+          el('span', {}, ['Coruja e bola voando: fique no chão']),
         ]),
         jogo === 'semfim'
           ? el('p', {}, ['O caminho muda a cada partida e vai acelerando. Vale o recorde de metros.'])
