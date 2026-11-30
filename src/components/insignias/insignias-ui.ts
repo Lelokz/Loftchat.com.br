@@ -90,7 +90,7 @@ export function medalha(ins: Insignia, tamanho: number, estado: EstadoDaMedalha 
       : '';
   const nivel =
     ins.nivel !== undefined && !escondida
-      ? `<g transform="translate(32 55)"><rect x="-9" y="-6" width="18" height="12" rx="6" fill="${apagada ? '#2a2440' : '#120d1f'}" stroke="${borda}" stroke-width="1.2"/><text x="0" y="3.4" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="8.5" fill="${apagada ? '#8a83a3' : '#fff'}">${['I', 'II', 'III', 'IV', 'V'][ins.nivel - 1]}</text></g>`
+      ? `<g transform="translate(32 55)"><rect x="-9" y="-6" width="18" height="12" rx="6" fill="${apagada ? '#2a2440' : '#120d1f'}" stroke="${borda}" stroke-width="1.2"/><text x="0" y="3.4" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="8.5" fill="${apagada ? '#8a83a3' : '#fff'}">${['I', 'II', 'III', 'IV', 'V', 'VI'][ins.nivel - 1]}</text></g>`
       : '';
   const span = el('span', {
     class: `ins-med${brilho ? ` ins-med--${cromo !== null ? `cromo-${ins.cromo!}` : ins.raridade}` : ''}${apagada ? ' ins-med--apagada' : ''}`,
