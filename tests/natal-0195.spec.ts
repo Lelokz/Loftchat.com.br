@@ -4,7 +4,7 @@ import { activeGroupId, createGroupThroughUi, limparTudo, newAccount, resolveTok
 import type { TestAccount } from './helpers';
 import { CARTEIRO, avisar, canaisDoGrupo, comoDono, lerComoDono, ligarCarteiroLocal, mesclarComoDono } from './carteiro-local';
 import { CATALOGO_DE_JOGOS } from '../src/lib/catalogo-de-jogos';
-import { deJogoDe, diaDeHoje, diariasDe, JOGO_POR_ID } from '../src/lib/missoes';
+import { deJogoDe, diaDeHoje, diariasDe, domingoDe, JOGO_POR_ID, semanaisDe } from '../src/lib/missoes';
 
 /**
  * 0.19.5 — INÍCIO, LOJA, MISSÕES E O NATAL NO LOFT REFEITO.
@@ -43,7 +43,7 @@ async function pedir(token: string, corpo: Record<string, unknown>): Promise<{ s
 }
 
 test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, recorde conferido) e Loja do Natal', async ({ browser }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(480_000);
   const ana = newAccount('Ana');
   ana.displayName = 'Ana';
   contas.push(ana);
@@ -90,12 +90,21 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   const PELA_REST: Record<string, string> = { mensagens: 'text', grupo: 'text', figurinhas: 'sticker', midia: 'image', audios: 'audio', reacoes: 'reagir' };
   const minutosDeHoje = Math.floor((Date.now() - Date.parse(`${hoje}T03:00:00Z`)) / 60_000);
   const deJogo = deJogoDe(uid, hoje).filter((m) => m.semanal !== true && !m.conta.startsWith('ja_') && m.conta !== 'jogoAmigoTotal' && m.alvo <= minutosDeHoje - 1);
-  const escolha = diariasDe(uid, hoje).find((m) => PELA_REST[m.conta] !== undefined && m.alvo <= 20) ?? deJogo[0]!;
+  // Se o sorteio de hoje desta conta não tiver nenhuma (acontece cedo, antes de dar tempo
+  // de jogo), vale uma semanal que dá para fazer mandando mensagens.
+  const pelaRest = (m: { conta: string; alvo: number }): boolean => PELA_REST[m.conta] !== undefined && m.alvo <= 30;
+  const escolha = diariasDe(uid, hoje).find(pelaRest) ?? deJogo[0] ?? semanaisDe(uid, domingoDe(hoje)).find(pelaRest)!;
   expect(escolha, 'alguma missão de hoje que dá para fazer pelo teste').toBeDefined();
   const mandar = async (kind: string, corpo = 'oi'): Promise<string> => {
     const id = `m${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     await comoDono(`messages/${id}`, { groupId: grupo, channelId: canal.id, authorId: uid, kind, body: corpo, sentAt: new Date().toISOString() });
-    expect((await avisar(token, { tipo: 'grupo', id })).status).toBe(202);
+    let r = await avisar(token, { tipo: 'grupo', id });
+    // O carteiro aceita 40 avisos por minuto por pessoa: passou, espera a janela virar.
+    if (r.status === 429) {
+      await new Promise((ok) => setTimeout(ok, 61_000));
+      r = await avisar(token, { tipo: 'grupo', id });
+    }
+    expect(r.status).toBe(202);
     return id;
   };
   const tipo = PELA_REST[escolha.conta];
@@ -120,7 +129,8 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
     });
     expect(r.status).toBe(200);
   }
-  await expect.poll(async () => JSON.stringify(dentro(await lerComoDono(`missoes/${uid}_${hoje}`), 'pego', escolha.id) ?? null), { timeout: 20_000 }).not.toBe('null');
+  const docDaMissao = semanaisDe(uid, domingoDe(hoje)).some((m) => m.id === escolha.id) ? `missoes/${uid}_s${domingoDe(hoje)}` : `missoes/${uid}_${hoje}`;
+  await expect.poll(async () => JSON.stringify(dentro(await lerComoDono(docDaMissao), 'pego', escolha.id) ?? null), { timeout: 20_000 }).not.toBe('null');
   await expect.poll(async () => numero(await lerComoDono(`moedas/${uid}`), 'saldo')).toBeGreaterThanOrEqual(escolha.moedas);
   await page.locator('.in-nav__item[data-tela="missoes"]').click();
   await expect(page.locator(`.in-m[data-missao="${escolha.id}"]`)).toContainText('✓ Pego');
@@ -161,7 +171,8 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   expect(JSON.stringify(await lerComoDono(`insignias/${uid}`) ?? {})).not.toContain('natal2026');
   const degrau0 = page.locator('.in-trilha [data-degrau="0"]');
   await expect(degrau0).toHaveClass(/is-liberado/);
-  await expect(page.locator('.in-trilha [data-degrau="1"]')).toHaveClass(/is-trancado/);
+  // O 2º degrau (100 flocos) só fica trancado se a missão sorteada lá em cima não deu flocos a mais.
+  await expect(page.locator('.in-trilha [data-degrau="1"]')).toHaveClass((await flocos()) >= 100 ? /is-liberado/ : /is-trancado/);
   await degrau0.getByRole('button', { name: /Resgatar/ }).click();
   await expect(page.getByRole('dialog', { name: /Prêmio da trilha: Insígnia Natal I/ })).toBeVisible();
   await page.getByRole('button', { name: 'Legal!' }).click();
