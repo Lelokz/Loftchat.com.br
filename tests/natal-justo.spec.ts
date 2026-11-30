@@ -27,7 +27,7 @@ test('Pega-presente: nenhuma partida tem situação sem saída', async ({ page }
         // Próximo presente a chegar: o robô prefere ir na direção dele.
         const alvo = e.coisas.filter((c) => c.bom && c.chega > e.t).sort((a, b) => a.chega - b.chega)[0];
         const opcoes = [-1, 0, 1].map((d) => {
-          const x = Math.max(30, Math.min(m.LARGURA - 30, e.x + d * e.velocidade * dt));
+          const x = Math.max(m.MARGEM_X, Math.min(m.LARGURA - m.MARGEM_X, e.x + d * e.velocidade * dt));
           return { d, x, ok: m.temCaminho(x, e.t + dt, e.velocidade, e.coisas, 1) };
         });
         const boas = opcoes.filter((o) => o.ok);

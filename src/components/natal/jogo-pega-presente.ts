@@ -28,12 +28,14 @@ import { escrever } from './texto-pixel';
 export const LARGURA = 240;
 export const ALTURA = 400;
 const CHAO = 378; // onde o presente "cai no chão"
-const TRENO_Y = 340; // topo do desenho do trenó (o saco)
-const LINHA_DE_PEGAR = TRENO_Y + 12; // a boca do trenó
-const PEGA = 24; // |dx| até onde pega (trenó ~ 27 de cada lado + folga do presente)
-const CORPO = { esq: -21, dir: 17, cima: TRENO_Y + 14, baixo: TRENO_Y + 30 }; // onde a pedra bate (sem o saco, o esqui e a ponta)
+// 0.19.5: o trenó ficou 20% menor (46×33 com o contorno; era 56×41). Grande
+// demais, ele pegava o presente E o carvão do lado sem dar tempo de desviar.
+const TRENO_Y = 348; // topo do desenho do trenó (o saco); o esqui continua no chão
+const LINHA_DE_PEGAR = TRENO_Y + 9; // a boca do trenó
+const PEGA = 19; // |dx| até onde pega (trenó ~ 22 de cada lado + folga do presente)
+const CORPO = { esq: -16, dir: 13, cima: TRENO_Y + 11, baixo: TRENO_Y + 21 }; // onde a pedra bate (sem o saco, o esqui e a ponta)
 const MIOLO = 4.5; // raio do miolo da pedra
-const MARGEM_X = 30; // o trenó nunca passa daqui (metade dele)
+export const MARGEM_X = 24; // o trenó nunca passa daqui (metade dele)
 
 /** Os marcos: 10, 25, 50, 100, 200, 500 e depois dobrando. */
 export function marco(n: number): number {
