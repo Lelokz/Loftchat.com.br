@@ -32,7 +32,7 @@ const EFEITOS: Record<Efeito, string> = { pegar, moeda, faixa, bater, explodir, 
 const MUSICAS = [musicaJingle, musicaNoiteFeliz, musicaAlegria, musicaCarol, musicaWewish, musicaTannenbaum, musicaDeck];
 
 /** Volume de cada efeito (os que tocam toda hora ficam mais baixos). */
-const VOLUME: Record<Efeito, number> = { pegar: 0.55, moeda: 0.7, faixa: 0.3, bater: 0.85, explodir: 0.9, fase: 0.8, recorde: 0.85, caixinha: 0.85, fim: 0.8 };
+const VOLUME: Record<Efeito, number> = { pegar: 0.2, moeda: 0.7, faixa: 0.3, bater: 0.85, explodir: 0.9, fase: 0.8, recorde: 0.85, caixinha: 0.85, fim: 0.8 };
 
 const CHAVE = 'loft:natal-som';
 
