@@ -150,6 +150,20 @@ test('carteiro: avisa quem é do grupo e do PV, com o texto cortado e a foto', a
   // Parou de tocar (atendeu/recusou) ou é velha: nada de aviso.
   await comoDono(`chamadas/${dupla}`, { de: a, para: b, estado: 'recusada', criadaEm: ligouEm });
   expect((await avisarComo(ana, { tipo: 'chamada', id: dupla })).status).toBe(409);
+  // 29/11: PAROU de tocar — os aparelhos do Beto recebem "chamada-parou" (o celular para de tocar, o PC fecha).
+  expect((await avisarComo(caio, { tipo: 'chamada-parou', id: dupla })).status).toBe(403);
+  expect((await avisarComo(beto, { tipo: 'chamada-parou', id: dupla })).status).toBe(202);
+  const parou = `parou-${Date.parse(ligouEm)}-recusada`;
+  await expect.poll(async () => (await envios()).filter((e) => e['mensagem'] === parou).length).toBeGreaterThan(0);
+  const fim = (await envios()).filter((e) => e['mensagem'] === parou);
+  expect(fim.every((e) => e['para'] === b && e['tipo'] === 'chamada-parou' && e['conversa'] === `pv:${a}`)).toBe(true);
+  const fimNoPc = (await (await fetch(`${FS}/avisos/${b}`, { headers: { authorization: 'Bearer owner' } })).json()) as {
+    fields?: { ultimo?: { mapValue?: { fields?: Record<string, { stringValue?: string }> } } };
+  };
+  expect(fimNoPc.fields?.ultimo?.mapValue?.fields?.['tipo']?.stringValue).toBe('chamada-parou');
+  // Ainda tocando: não é "parou".
+  await comoDono(`chamadas/${dupla}`, { de: a, para: b, estado: 'tocando', criadaEm: new Date().toISOString() });
+  expect((await avisarComo(ana, { tipo: 'chamada-parou', id: dupla })).status).toBe(409);
   await comoDono(`chamadas/${dupla}`, { de: a, para: b, estado: 'tocando', criadaEm: new Date(Date.now() - 60_000).toISOString() });
   expect((await avisarComo(ana, { tipo: 'chamada', id: dupla })).status).toBe(409);
 });

@@ -95,15 +95,16 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   await tela.getByRole('tab', { name: 'Meus itens' }).click();
   await expect(tela.locator('.in-it.is-usando[data-item="aro-neon"]')).toBeVisible();
 
-  // De insígnia (Navegar → Adesivos): sem a insígnia, não pega; com ela, pega de graça.
+  // De insígnia (Navegar → Adesivos): não tem botão de pegar (29/11) — a janela mostra
+  // a insígnia e o progresso; quando a pessoa ganha a insígnia, o item chega sozinho.
   await tela.getByRole('tab', { name: 'Navegar' }).click();
   await tela.getByRole('tab', { name: 'Adesivos' }).click();
   await tela.locator('.in-it[data-item="ad-joaninha"]').click();
-  await page.getByRole('button', { name: /^Pegar/ }).click();
-  await expect(page.locator('.toast')).toContainText('Precisa da insígnia');
+  await expect(page.locator('.in-vem-com')).toContainText('Vem com a insígnia');
+  await expect(page.getByRole('button', { name: /^Pegar/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await comoDono(`insignias/${ana.uid}`, { tem: { bug1: agora }, n: { historico: 1, bugs: 1 } });
-  await page.getByRole('button', { name: /^Pegar/ }).click();
-  await expect(tela.locator('.in-it[data-item="ad-joaninha"]')).toContainText('É seu');
+  await expect(tela.locator('.in-it[data-item="ad-joaninha"]')).toContainText('É seu', { timeout: 20_000 });
   await expect(tela.locator('.in-saldo')).toContainText('280 Loft Coins');
 
   // O cartão (Meu perfil) mostra a moldura e o adesivo.

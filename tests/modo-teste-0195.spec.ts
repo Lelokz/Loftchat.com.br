@@ -91,14 +91,28 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await page.locator('.in-cx--hoje').click();
   await expect(page.locator('.in-modal')).toContainText('Caixinha');
   await page.keyboard.press('Escape');
-  await expect(painel.locator('.mt-flocos')).toContainText('30');
+  // 30 da caixinha + 10 da missão "Abra uma caixinha" (paga sozinha).
+  await expect(painel.locator('.mt-flocos')).toContainText('40');
   // A caixinha do dia 16 ainda não chegou; no dia 16, chega.
   await painel.locator('.mt-dia[data-dia="2026-12-16"]').click();
   await expect(page.locator('.in-cx--hoje')).toBeVisible();
-  // +50 flocos: passa de 50 → Insígnia Natal I (o aviso aparece, só no teste).
+  // +50 flocos: libera a Insígnia Natal I na trilha — ela só vem no clique em Resgatar (o aviso aparece, só no teste).
   await painel.getByRole('button', { name: '+50', exact: true }).click();
-  await expect(painel.locator('.mt-flocos')).toContainText('80');
+  await expect(painel.locator('.mt-flocos')).toContainText('90');
+  await expect(page.locator('.ins-aviso')).toHaveCount(0);
+  await painel.locator('.mt-painel__x').click();
+  const degrau0 = page.locator('.in-trilha [data-degrau="0"]');
+  await expect(degrau0).toHaveClass(/is-liberado/);
+  await degrau0.getByRole('button', { name: /Resgatar/ }).click();
+  await page.getByRole('dialog', { name: /Prêmio da trilha: Insígnia Natal I/ }).getByRole('button', { name: 'Legal!' }).click();
+  await expect(degrau0).toHaveClass(/is-pego/);
   await expect(page.locator('.ins-aviso').first()).toBeVisible({ timeout: 10_000 });
+  await page.locator('.mt-faixa').getByRole('button', { name: 'Painel de teste' }).click();
+  // A missão "Resgate um prêmio da trilha" só libera no dia 17: nada ainda.
+  await expect(painel.locator('.mt-flocos')).toContainText('90');
+  await painel.locator('.mt-dia[data-dia="2026-12-17"]').click();
+  // No dia 17 ela libera e paga sozinha (+10).
+  await expect(painel.locator('.mt-flocos')).toContainText('100');
 
   // ---------------------------------------- uma partida do Pega-presente
   await painel.locator('.mt-painel__x').click();
@@ -108,7 +122,8 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
     (window as unknown as { __loftJogo: { pegos: number } }).__loftJogo.pegos = 18;
   });
   await expect(page.locator('.in-fim')).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator('.in-fim')).toContainText('18');
+  // 18 pegos (pode pegar mais um antes de cair).
+  expect(Number(await page.locator('.in-fim__num').textContent())).toBeGreaterThanOrEqual(18);
   await page.keyboard.press('Escape');
 
   // ---------------------------------------- Loja: comprar, pegar o do evento, usar
@@ -119,7 +134,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await expect(page.locator('.in-it').first()).toContainText('É seu');
   await page.getByRole('tab', { name: /Natal/ }).click();
   await page.locator('.in-it[data-item="ad-arvore-2026"]').click();
-  await page.getByRole('button', { name: '🧪 Pegar no teste' }).click();
+  await page.getByRole('button', { name: 'Experimentar no teste' }).click();
   await expect(page.locator('.in-it[data-item="ad-arvore-2026"]')).toContainText('É seu');
 
   // ---------------------------------------- missões pelo painel

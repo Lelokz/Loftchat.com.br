@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 import { activeGroupId, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { CARTEIRO, avisar, canaisDoGrupo, comoDono, lerComoDono, ligarCarteiroLocal, mesclarComoDono } from './carteiro-local';
-import { diaDeHoje, diariasDe } from '../src/lib/missoes';
+import { CATALOGO_DE_JOGOS } from '../src/lib/catalogo-de-jogos';
+import { deJogoDe, diaDeHoje, diariasDe, JOGO_POR_ID } from '../src/lib/missoes';
 
 /**
  * 0.19.5 — INÍCIO, LOJA, MISSÕES E O NATAL NO LOFT REFEITO.
@@ -84,25 +85,40 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
 
   // ------------------------------------------------ uma missão do dia paga sozinha
   const hoje = diaDeHoje();
-  const doDia = diariasDe(uid, hoje);
-  const escolha = doDia.find((m) => ['d-foto', 'd-audio', 'd-figurinhas', 'd-grupo', 'd-reagir'].includes(m.id))!;
-  expect(escolha, 'alguma das diárias que dá para fazer pela REST').toBeDefined();
+  // As missões são sorteadas por pessoa e por dia: escolhe uma que dá para fazer daqui
+  // (mensagem, foto, áudio, figurinha, reação — ou jogo, mandando a sessão como o celular manda).
+  const PELA_REST: Record<string, string> = { mensagens: 'text', grupo: 'text', figurinhas: 'sticker', midia: 'image', audios: 'audio', reacoes: 'reagir' };
+  const minutosDeHoje = Math.floor((Date.now() - Date.parse(`${hoje}T03:00:00Z`)) / 60_000);
+  const deJogo = deJogoDe(uid, hoje).filter((m) => m.semanal !== true && !m.conta.startsWith('ja_') && m.conta !== 'jogoAmigoTotal' && m.alvo <= minutosDeHoje - 1);
+  const escolha = diariasDe(uid, hoje).find((m) => PELA_REST[m.conta] !== undefined && m.alvo <= 20) ?? deJogo[0]!;
+  expect(escolha, 'alguma missão de hoje que dá para fazer pelo teste').toBeDefined();
   const mandar = async (kind: string, corpo = 'oi'): Promise<string> => {
     const id = `m${Date.now()}${Math.floor(Math.random() * 1e6)}`;
     await comoDono(`messages/${id}`, { groupId: grupo, channelId: canal.id, authorId: uid, kind, body: corpo, sentAt: new Date().toISOString() });
     expect((await avisar(token, { tipo: 'grupo', id })).status).toBe(202);
     return id;
   };
-  if (escolha.id === 'd-reagir') {
+  const tipo = PELA_REST[escolha.conta];
+  if (tipo === 'reagir') {
     const ids: string[] = [];
-    for (let i = 0; i < 10; i++) ids.push(await mandar('text'));
+    for (let i = 0; i < escolha.alvo; i++) ids.push(await mandar('text'));
     for (const id of ids) {
       await mesclarComoDono(`messages/${id}`, { reacoes: { [uid]: ['😂'] } });
       await fetch(`${CARTEIRO}/conquistas`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ evento: 'reagir', tipo: 'grupo', id, emoji: '😂' }) });
     }
+  } else if (tipo !== undefined) {
+    for (let i = 0; i < escolha.alvo; i++) await mandar(tipo);
   } else {
-    const kind = escolha.id === 'd-foto' ? 'image' : escolha.id === 'd-audio' ? 'audio' : escolha.id === 'd-figurinhas' ? 'sticker' : 'text';
-    for (let i = 0; i < escolha.alvo; i++) await mandar(kind);
+    // De jogo: o jogo da missão (ou um do gênero, ou qualquer um), pelo "Acesso ao uso" do celular.
+    const genero = escolha.conta.startsWith('g_') ? escolha.conta.slice(2) : null;
+    const jogo = escolha.jogo !== undefined ? JOGO_POR_ID.get(escolha.jogo)! : CATALOGO_DE_JOGOS.find((j) => genero === null || j.genero === genero)!;
+    const fim = Date.now();
+    const r = await fetch(`${CARTEIRO}/conquistas`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ evento: 'sessoes', sessoes: [{ nome: jogo.nome, inicio: fim - (escolha.alvo + 1) * 60_000, fim }] }),
+    });
+    expect(r.status).toBe(200);
   }
   await expect.poll(async () => JSON.stringify(dentro(await lerComoDono(`missoes/${uid}_${hoje}`), 'pego', escolha.id) ?? null), { timeout: 20_000 }).not.toBe('null');
   await expect.poll(async () => numero(await lerComoDono(`moedas/${uid}`), 'saldo')).toBeGreaterThanOrEqual(escolha.moedas);
@@ -121,20 +137,40 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   const base = numero(await lerComoDono(`moedas/${uid}`), 'saldo');
   const doc = `eventos/${uid}_natal2026`;
 
-  // Caixinha do dia 15: 20 Loft Coins e 30 flocos, uma vez só.
+  const pegas = async (): Promise<string[]> => Object.keys(((await lerComoDono(doc))?.['pegas'] as { mapValue?: { fields?: Record<string, unknown> } } | undefined)?.mapValue?.fields ?? {});
+  const flocos = async (): Promise<number> => numero(await lerComoDono(doc), 'flocos');
+
+  // Caixinha do dia 15: 20 Loft Coins e 30 flocos, uma vez só (e paga a missão "Abra uma caixinha").
   await page.locator('.in-cx--hoje').click();
   await expect(page.getByRole('dialog', { name: /Caixinha de 15\/12/ })).toContainText('20 LOFT COINS');
   await page.getByRole('button', { name: 'Legal!' }).click();
   await expect.poll(async () => numero(await lerComoDono(`moedas/${uid}`), 'saldo')).toBe(base + 20);
-  await expect.poll(async () => numero(await lerComoDono(doc), 'flocos')).toBe(30);
+  await expect.poll(pegas).toContain('caixas-1');
+  expect(await flocos()).toBeGreaterThanOrEqual(30 + 10);
   expect((await pedir(token, { acao: 'abrir', dia: '2026-12-15' })).status).toBe(409);
 
-  // "feliz natal" 5 vezes: a missão paga 40 flocos sozinha → 70 → a trilha dá a Insígnia Natal I (50).
+  // "feliz natal" 5 vezes: as missões de 1, 3 e 5 pagam sozinhas (5 + 10 + 20 flocos).
+  const antesDoFeliz = await flocos();
   for (let i = 0; i < 5; i++) await mandar('text', 'Feliz Natal, galera! 🎄');
-  await expect.poll(async () => numero(await lerComoDono(doc), 'flocos'), { timeout: 20_000 }).toBe(70);
+  await expect.poll(pegas, { timeout: 20_000 }).toEqual(expect.arrayContaining(['feliz-1', 'feliz-3', 'feliz']));
+  expect(await flocos()).toBeGreaterThanOrEqual(antesDoFeliz + 35);
+  // Paga uma vez só: a missão some da lista (só ficam as que faltam).
+  await expect(page.locator('.in-m[data-missao="feliz"]')).toHaveCount(0);
+
+  // A trilha NÃO dá sozinha: com 50 flocos o 1º degrau fica liberado e o prêmio vem no clique.
+  expect(JSON.stringify(await lerComoDono(`insignias/${uid}`) ?? {})).not.toContain('natal2026');
+  const degrau0 = page.locator('.in-trilha [data-degrau="0"]');
+  await expect(degrau0).toHaveClass(/is-liberado/);
+  await expect(page.locator('.in-trilha [data-degrau="1"]')).toHaveClass(/is-trancado/);
+  await degrau0.getByRole('button', { name: /Resgatar/ }).click();
+  await expect(page.getByRole('dialog', { name: /Prêmio da trilha: Insígnia Natal I/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Legal!' }).click();
   await expect.poll(async () => JSON.stringify(await lerComoDono(`insignias/${uid}`)), { timeout: 15_000 }).toContain('natal2026');
-  await expect(page.locator('.in-m[data-missao="feliz"]')).toContainText('✓ Pego');
-  await expect(page.locator('.in-trilha .in-no').first()).toHaveClass(/is-ok/);
+  await expect(degrau0).toHaveClass(/is-pego/);
+  await expect.poll(pegas).toContain('trilha-1');
+  // Duas vezes não; sem flocos, não.
+  expect((await pedir(token, { acao: 'resgatar', degrau: 0 })).status).toBe(409);
+  expect((await pedir(token, { acao: 'resgatar', degrau: 9 })).status).toBe(403);
 
   // Partida do Pega-presente: 30 pontos em 40 s valem (recorde, moedas e flocos).
   const p1 = String((await pedir(token, { acao: 'comecar', jogo: 'pega' })).corpo['partida']);
@@ -144,6 +180,7 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   expect(r1.corpo['novo']).toBe(true);
   expect(r1.corpo['moedas']).toBe(7);
   expect(r1.corpo['flocos']).toBe(20);
+  await expect.poll(pegas).toEqual(expect.arrayContaining(['pega-20', 'ppega-1']));
   // Impossível: 500 pontos em 3 segundos não valem.
   const p2 = String((await pedir(token, { acao: 'comecar', jogo: 'pega' })).corpo['partida']);
   const r2 = await pedir(token, { acao: 'partida', jogo: 'pega', partida: p2, pontos: 500, segundos: 3 });
@@ -152,20 +189,31 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   // Sem começar no carteiro, também não vale.
   expect((await pedir(token, { acao: 'partida', jogo: 'pega', partida: 'inventada', pontos: 5, segundos: 5 })).status).toBe(409);
 
-  // Corrida: 500 na sacola (depois de 3 minutos) paga a missão — 150 flocos, 60 moedas e a insígnia.
+  // Corrida: 500 na sacola (depois de 3 minutos) paga a missão — 150 flocos, 60 moedas e a insígnia Piloto.
   const moedasAntes = numero(await lerComoDono(`moedas/${uid}`), 'saldo');
   const p3 = String((await pedir(token, { acao: 'comecar', jogo: 'corrida' })).corpo['partida']);
   await mesclarComoDono(doc, { partida: { id: p3, jogo: 'corrida', em: Date.now() - 180_000 } });
   const r3 = await pedir(token, { acao: 'partida', jogo: 'corrida', partida: p3, pontos: 500, segundos: 175, parcial: true });
   expect(r3.status).toBe(200);
-  expect(r3.corpo['missoes']).toEqual(['corrida']);
-  await expect.poll(async () => numero(await lerComoDono(doc), 'flocos')).toBe(70 + 20 + 150);
-  // 60 da missão + 150 da insígnia Piloto (lendária) + 150 do degrau "150 Loft Coins" da trilha.
-  await expect.poll(async () => numero(await lerComoDono(`moedas/${uid}`), 'saldo')).toBe(moedasAntes + 60 + 150 + 150);
+  expect(r3.corpo['missoes']).toEqual(expect.arrayContaining(['corrida', 'corrida-50', 'corrida-400']));
+  // 60 da missão + 150 da insígnia Piloto (lendária), no mínimo (a de "Junte 100 flocos" paga moedas também).
+  await expect.poll(async () => numero(await lerComoDono(`moedas/${uid}`), 'saldo')).toBeGreaterThanOrEqual(moedasAntes + 60 + 150);
   await expect.poll(async () => JSON.stringify(await lerComoDono(`insignias/${uid}`))).toContain('treno2026');
-  // A trilha: 240 flocos → até o degrau de 200 (Árvore 2026 e 150 Loft Coins).
+  expect(await flocos()).toBeGreaterThanOrEqual(200);
+  // Resgata a Árvore 2026 e as 150 Loft Coins na trilha.
+  const antesDaTrilha = numero(await lerComoDono(`moedas/${uid}`), 'saldo');
+  for (const i of [1, 2]) {
+    const d = page.locator(`.in-trilha [data-degrau="${i}"]`);
+    await expect(d).toHaveClass(/is-liberado/);
+    await d.getByRole('button', { name: /Resgatar/ }).click();
+    await expect(page.getByRole('dialog', { name: /Prêmio da trilha/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: /Prêmio da trilha/ })).toHaveCount(0);
+    await expect(d).toHaveClass(/is-pego/);
+  }
   await expect.poll(async () => JSON.stringify(await lerComoDono(`cosmeticos/${uid}`))).toContain('ad-arvore-2026');
-  await expect(page.locator('.in-trilha .in-no.is-ok')).toHaveCount(3);
+  await expect.poll(async () => numero(await lerComoDono(`moedas/${uid}`), 'saldo')).toBeGreaterThanOrEqual(antesDaTrilha + 150);
+  await expect(page.locator('.in-trilha .is-pego')).toHaveCount(3);
   await page.screenshot({ path: `${PASTA}/2-natal.png` });
 
   // O placar do jogo mostra o meu recorde.

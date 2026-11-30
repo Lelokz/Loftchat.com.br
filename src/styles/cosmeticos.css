@@ -135,19 +135,30 @@
   }
 }
 
-/* Pisca-pisca: lâmpadas coloridas no fio verde, piscando. */
-.cos-moldura--aro-pisca-2026 {
-  --aro: 7px;
-  --aro-fundo: repeating-conic-gradient(#e43b44 0 10deg, #1e6f3c 10deg 15deg, #ffcd3c 15deg 25deg, #1e6f3c 25deg 30deg, #3cb4ff 30deg 40deg, #1e6f3c 40deg 45deg, #3cb44b 45deg 55deg, #1e6f3c 55deg 60deg);
+/*
+ * 29/11 MOLDURAS DESENHADAS (pixel art, components/natal/adesivos.ts): o anel
+ * vem pronto numa imagem (--aro-img, posta pelo cosmeticos-ui.ts) um pouco
+ * maior que a foto; nada de máscara nem de girar (girar borra o pixel).
+ */
+.cos--moldura.cos--moldura-px::after {
+  inset: -19%;
+  border-radius: 0;
+  background: var(--aro-img) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  -webkit-mask: none;
+  mask: none;
 }
-.cos-moldura--aro-pisca-2026::after { animation: cos-pisca 1.1s steps(2) infinite; filter: drop-shadow(0 0 5px rgb(255 220 120 / 70%)); }
-
-/* Bengala doce: as listras girando. */
-.cos-moldura--aro-bengala-2026 { --aro: 7px; --aro-fundo: repeating-conic-gradient(#e11d2e 0 12deg, #ffffff 12deg 24deg); }
-.cos-moldura--aro-bengala-2026::after { animation: cos-gira 6s linear infinite; filter: drop-shadow(0 0 5px rgb(255 80 80 / 60%)); }
-
-/* Azevinho: as folhas e as frutinhas. */
-.cos-moldura--aro-azevinho-2026 { --aro: 7px; --aro-fundo: repeating-conic-gradient(#1e6f3c 0 18deg, #3cb44b 18deg 26deg, #1e6f3c 26deg 34deg, #e43b44 34deg 40deg, #1e6f3c 40deg 45deg); }
+/* Pisca-pisca: as lâmpadas acendem e apagam. */
+.cos-moldura--aro-pisca-2026::after { animation: cos-acende 1.2s steps(2) infinite; }
+@keyframes cos-acende {
+  0% { filter: brightness(1) drop-shadow(0 0 2px rgb(255 220 120 / 40%)); }
+  50% { filter: brightness(1.35) drop-shadow(0 0 6px rgb(255 220 120 / 85%)); }
+}
+.cos-moldura--aro-estrelas-2026::after { animation: cos-cintila 2.4s ease-in-out infinite; }
+.cos-moldura--aro-gelo-2026::after { filter: drop-shadow(0 0 4px rgb(160 230 255 / 70%)); }
+@keyframes cos-cintila {
+  50% { filter: brightness(1.25) drop-shadow(0 0 6px rgb(255 214 90 / 80%)); }
+}
 
 /* --- 0.19.5 FUNDOS do cartão --------------------------------------------------- */
 .cos-fundo--fundo-por-do-sol {
@@ -166,15 +177,25 @@
     radial-gradient(circle at 82% 60%, #fff 0 1px, transparent 2px), radial-gradient(circle at 40% 70%, #fff 0 1px, transparent 2px),
     radial-gradient(circle at 30% 40%, #c2467e 0, transparent 45%), radial-gradient(circle at 72% 58%, #2f6fd6 0, transparent 50%), #140d24;
 }
-.cos-fundo--fundo-noite-2026 {
-  --cos-fundo:
-    radial-gradient(circle at 80% 18%, #f8f1d6 0 7%, rgb(248 241 214 / 25%) 9%, transparent 16%),
-    radial-gradient(circle at 15% 15%, #fff 0 1px, transparent 2px), radial-gradient(circle at 45% 25%, #fff 0 1px, transparent 2px), radial-gradient(circle at 62% 8%, #fff 0 1px, transparent 2px),
-    radial-gradient(ellipse 70% 30% at 20% 100%, #e9efff 0 60%, transparent 61%), radial-gradient(ellipse 80% 26% at 85% 100%, #b9c5ee 0 60%, transparent 61%),
-    linear-gradient(180deg, #0b0a26, #2b1c5c);
+/*
+ * 29/11: os fundos do Natal são cenas em pixel art (components/natal/fundos).
+ * No cartão a cena fica no topo, como capa, e escurece para baixo (o nome e o
+ * @ ficam legíveis); na amostra da Loja e na capa do perfil, a cena inteira.
+ */
+.cos-fundo--fundo-noite-2026 { --cos-cena: url('../components/natal/fundos/noite.png'); }
+.cos-fundo--fundo-lareira-2026 { --cos-cena: url('../components/natal/fundos/lareira.png'); }
+.cos-fundo--fundo-praia-2026 { --cos-cena: url('../components/natal/fundos/praia.png'); }
+.cos-fundo--fundo-floresta-2026 { --cos-cena: url('../components/natal/fundos/floresta.png'); }
+:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) {
+  --cos-fundo: linear-gradient(180deg, rgb(20 14 36 / 0%) 0, rgb(20 14 36 / 0%) 22%, rgb(20 14 36 / 94%) 46%), var(--cos-cena) top center / 100% auto no-repeat, #140e24;
+  image-rendering: pixelated;
 }
-.cos-fundo--fundo-lareira-2026 {
-  --cos-fundo: radial-gradient(ellipse 60% 45% at 50% 100%, #ffcd3c 0, #ff8a2a 30%, #9e2438 60%, transparent 80%), linear-gradient(180deg, #2a1736, #3a1d2a);
+:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) > * {
+  image-rendering: auto;
+}
+.in-amostra-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026),
+.pfc__banner.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) {
+  background: var(--cos-cena) center / cover no-repeat !important;
 }
 .cos-fundo--fundo-lareira-2026.person-card,
 .cos-fundo--fundo-lareira-2026.pfc__banner {

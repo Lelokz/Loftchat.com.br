@@ -1,121 +1,39 @@
 /**
- * 0.19.5 OS ADESIVOS DESENHADOS (o plano pediu "adesivos desenhados de
- * verdade, fora os emojis"): pixel art do mesmo jeito dos mini-jogos. Cada
- * um vira uma imagem pequena que a tela amplia sem suavizar; o contorno
- * branco de adesivo vem do CSS (.cos-adesivo).
+ * 0.19.5 A COLEÇÃO DE NATAL desenhada (o Léo pediu desenhos de verdade, nada
+ * de emoji): os adesivos e as molduras em pixel art, das grades geradas em
+ * `colecao.ts`. Cada um vira uma imagem pequena que a tela amplia sem
+ * suavizar; o contorno branco de adesivo vem do CSS (.cos-adesivo).
  */
 
-import { bonecoDeNeve, contornar, COR, deTexto, pinheiro, presente, trenoDeLado } from './arte';
-import type { Desenho } from './arte';
+import { contornar, deTexto } from './arte';
+import { ADESIVOS_DO_NATAL, MOLDURAS_DO_NATAL, PALETA_DA_COLECAO } from './colecao';
 
-const FLOCO = [
-  '......w......',
-  '.w....w....w.',
-  '..w..bwb..w..',
-  '...w..w..w...',
-  '....w.w.w....',
-  '..b..www..b..',
-  'wwwwwwwwwwwww',
-  '..b..www..b..',
-  '....w.w.w....',
-  '...w..w..w...',
-  '..w..bwb..w..',
-  '.w....w....w.',
-  '......w......',
-];
-
-const GORRO = [
-  '...........ww.',
-  '..........wwww',
-  '.........rrww.',
-  '.......rrrr...',
-  '......rrrrR...',
-  '.....rrrrRR...',
-  '....rrrrrRR...',
-  '...rrrrrrrR...',
-  '..rrrrrrrrRR..',
-  '.wwwwwwwwwwww.',
-  'wwwwwwwwwwwwww',
-  'swwwwwwwwwwwws',
-  '.ssssssssssss.',
-];
-
-const BISCOITO = [
-  '....mmmm....',
-  '...mmmmmm...',
-  '...mkmmkm...',
-  '...mmmmmm...',
-  '...mwmmwm...',
-  '....mwwm....',
-  '.mmmmmmmmmm.',
-  'mmwmmrrmmwmm',
-  'mm.mmmmmm.mm',
-  '...mmrrmm...',
-  '...mmmmmm...',
-  '..mmm..mmm..',
-  '.mmm....mmm.',
-  '.wmm....mmw.',
-];
-
-const RENA = [
-  'B..B......B..B',
-  '.B.B......B.B.',
-  '..BB......BB..',
-  '...BB....BB...',
-  '.bb.bbbbbb.bb.',
-  'bbb.bbbbbb.bbb',
-  '..bkbbbbbbkb..',
-  '..bbbbbbbbbb..',
-  '...bccccccb...',
-  '...cccrrccc...',
-  '...ccrrrrcc...',
-  '....cccccc....',
-];
-
-const PALETA: Record<string, string> = {
-  w: COR.branco,
-  b: COR.marrom,
-  B: COR.marromEscuro,
-  c: COR.marromClaro,
-  r: COR.vermelho,
-  R: COR.vermelhoEscuro,
-  s: COR.neveSombra,
-  m: COR.marromClaro,
-  k: COR.contorno,
-};
-
-function desenho(arte: string): Desenho | null {
-  switch (arte) {
-    case 'floco':
-      return contornar(deTexto(FLOCO, { ...PALETA, b: '#8fdcff' }));
-    case 'gorro':
-      return contornar(deTexto(GORRO, PALETA));
-    case 'biscoito':
-      return contornar(deTexto(BISCOITO, { ...PALETA, r: COR.vermelho }));
-    case 'rena':
-      return contornar(deTexto(RENA, PALETA));
-    case 'arvore':
-      return pinheiro(26, 2);
-    case 'boneco':
-      return bonecoDeNeve();
-    case 'presente':
-      return presente('vermelho');
-    case 'treno':
-      return trenoDeLado();
-    default:
-      return null;
-  }
-}
+/** Nomes antigos de arte (itens que já existiam) → o desenho novo. */
+const NOVO_NOME: Record<string, string> = { presente: 'presentes' };
 
 const cache = new Map<string, string>();
 
-/** A imagem do adesivo (data: URL), ou null se a arte não existe. */
-export function imagemDoAdesivo(arte: string): string | null {
-  const pronta = cache.get(arte);
+function guardar(chave: string, fazer: () => HTMLCanvasElement | null): string | null {
+  const pronta = cache.get(chave);
   if (pronta !== undefined) return pronta;
-  const d = desenho(arte);
+  const d = fazer();
   if (d === null) return null;
   const url = d.toDataURL();
-  cache.set(arte, url);
+  cache.set(chave, url);
   return url;
 }
+
+/** A imagem do adesivo (data: URL), ou null se a arte não existe. */
+export function imagemDoAdesivo(arte: string): string | null {
+  const grade = ADESIVOS_DO_NATAL[NOVO_NOME[arte] ?? arte];
+  return guardar(`a:${arte}`, () => (grade === undefined ? null : contornar(deTexto(grade, PALETA_DA_COLECAO))));
+}
+
+/** A imagem da moldura (o anel em volta da foto), ou null se não é desenhada. */
+export function imagemDaMoldura(arte: string): string | null {
+  const grade = MOLDURAS_DO_NATAL[arte];
+  return guardar(`m:${arte}`, () => (grade === undefined ? null : contornar(deTexto(grade, PALETA_DA_COLECAO))));
+}
+
+/** Os nomes das artes de adesivo (para os testes e a Loja). */
+export const ARTES_DE_ADESIVO: readonly string[] = Object.keys(ADESIVOS_DO_NATAL);

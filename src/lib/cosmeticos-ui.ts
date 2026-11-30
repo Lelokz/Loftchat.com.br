@@ -1,6 +1,6 @@
 import '../styles/cosmeticos.css';
 
-import { imagemDoAdesivo } from '../components/natal/adesivos';
+import { imagemDaMoldura, imagemDoAdesivo } from '../components/natal/adesivos';
 import { COSMETICO_POR_ID } from './cosmeticos';
 import type { Cosmetico, Visual } from './cosmeticos';
 
@@ -13,8 +13,15 @@ export function comVisual(avatar: HTMLElement, visual: Visual | undefined): HTML
   if (visual === undefined || (visual.moldura === undefined && visual.aura === undefined)) return avatar;
   const caixa = document.createElement('span');
   caixa.className = 'cos';
-  if (visual.moldura !== undefined && COSMETICO_POR_ID.has(visual.moldura)) {
-    caixa.classList.add('cos--moldura', `cos-moldura--${visual.moldura}`);
+  const moldura = visual.moldura === undefined ? undefined : COSMETICO_POR_ID.get(visual.moldura);
+  if (moldura !== undefined) {
+    caixa.classList.add('cos--moldura', `cos-moldura--${moldura.id}`);
+    // 29/11: a moldura desenhada (pixel art) vem numa imagem.
+    const img = moldura.arte === undefined ? null : imagemDaMoldura(moldura.arte);
+    if (img !== null) {
+      caixa.classList.add('cos--moldura-px');
+      caixa.style.setProperty('--aro-img', `url("${img}")`);
+    }
   }
   if (visual.aura !== undefined && COSMETICO_POR_ID.has(visual.aura)) {
     caixa.classList.add('cos--aura', `cos-aura--${visual.aura}`);
