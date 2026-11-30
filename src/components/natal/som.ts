@@ -6,17 +6,18 @@ import fase from './sons/fase.ogg';
 import fim from './sons/fim.ogg';
 import moeda from './sons/moeda.ogg';
 import musicaDeck from './sons/musica-deck.ogg';
+import musicaAlegria from './sons/musica-alegria.ogg';
+import musicaCarol from './sons/musica-carol.ogg';
 import musicaJingle from './sons/musica-jingle.ogg';
-import musicaNeve from './sons/musica-neve.ogg';
+import musicaNoiteFeliz from './sons/musica-noitefeliz.ogg';
 import musicaTannenbaum from './sons/musica-tannenbaum.ogg';
-import musicaTreno from './sons/musica-treno.ogg';
 import musicaWewish from './sons/musica-wewish.ogg';
 import pegar from './sons/pegar.ogg';
 import recorde from './sons/recorde.ogg';
 
 /**
  * O SOM DO NATAL NO LOFT (29/11): as músicas dos mini-jogos (chiptune feito
- * para o Loft, com melodias de Natal de domínio público e duas originais) e
+ * para o Loft, com 7 clássicas de Natal de domínio público) e
  * os efeitos. As músicas tocam SORTEADAS, uma depois da outra, sem repetir a
  * que acabou de tocar, nos dois jogos.
  *
@@ -27,7 +28,8 @@ import recorde from './sons/recorde.ogg';
 export type Efeito = 'pegar' | 'moeda' | 'faixa' | 'bater' | 'explodir' | 'fase' | 'recorde' | 'caixinha' | 'fim';
 
 const EFEITOS: Record<Efeito, string> = { pegar, moeda, faixa, bater, explodir, fase, recorde, caixinha, fim };
-const MUSICAS = [musicaJingle, musicaDeck, musicaWewish, musicaTannenbaum, musicaTreno, musicaNeve];
+// 30/11: só clássicas de Natal (aprovadas pelo Léo em áudio); as duas melodias inventadas saíram.
+const MUSICAS = [musicaJingle, musicaNoiteFeliz, musicaAlegria, musicaCarol, musicaWewish, musicaTannenbaum, musicaDeck];
 
 /** Volume de cada efeito (os que tocam toda hora ficam mais baixos). */
 const VOLUME: Record<Efeito, number> = { pegar: 0.55, moeda: 0.7, faixa: 0.3, bater: 0.85, explodir: 0.9, fase: 0.8, recorde: 0.85, caixinha: 0.85, fim: 0.8 };
