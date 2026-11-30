@@ -216,15 +216,21 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
         const olhando = naFrente && (aviso.tipo === 'chamada' || aviso.conversa === aberta);
         if (olhando) return;
         let corpo = `${aviso.onde ?? ''} · ${hora(aviso.quando)}\n${aviso.texto ?? ''}`;
+        let titulo = aviso.de ?? 'Loftchat';
         if (aviso.tipo !== 'chamada' && aviso.conversa !== undefined) {
           const ehGrupo = !aviso.conversa.startsWith('pv:');
           const linha = ehGrupo ? `${aviso.de ?? ''}: ${aviso.texto ?? ''}` : (aviso.texto ?? '');
           const lista = [...(recentes.get(aviso.conversa) ?? []), linha].slice(-6);
           recentes.set(aviso.conversa, lista);
-          corpo = `${aviso.onde ?? ''} · ${hora(aviso.quando)}${lista.length > 1 ? ` · ${lista.length} mensagens` : ''}\n${lista.join('\n')}`;
+          // Uma só: como sempre (quem mandou no título). Várias: todas juntas
+          // (no grupo, o nome do grupo no título e "Fulano: texto" em cada linha).
+          if (lista.length > 1) {
+            corpo = `${aviso.onde ?? ''} · ${hora(aviso.quando)} · ${lista.length} mensagens\n${lista.join('\n')}`;
+            if (ehGrupo) titulo = aviso.onde ?? 'Loftchat';
+          }
         }
         void desktop.avisar?.({
-          titulo: aviso.conversa !== undefined && !aviso.conversa.startsWith('pv:') && aviso.tipo !== 'chamada' ? (aviso.onde ?? 'Loftchat') : (aviso.de ?? 'Loftchat'),
+          titulo,
           corpo,
           rota: aviso.abrir ?? '',
           foto: aviso.foto ?? '',
