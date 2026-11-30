@@ -121,6 +121,8 @@ export class CorridaDoTreno {
   private proximaColocacao = 30;
   /** A última fileira de obstáculos: em que fatia e qual faixa ficou livre. */
   private ultimoObstaculo: { fatia: number; livres: number[] } = { fatia: -999, livres: [1] };
+  /** A última fila de presentes: onde ela acabou e em que faixa (para emendar a próxima). */
+  private ultimaFila: { ate: number; faixa: number } | null = null;
   /** Sem o placar (o banner do Início usa a cena sem números). */
   mostrarPlacar = true;
   /** Sem o trenó do jogador (banner). */
@@ -205,15 +207,22 @@ export class CorridaDoTreno {
       const nivel = nivelPor(this.sacola);
       const r = this.sortear();
       const chanceObstaculo = Math.min(0.55, 0.28 + nivel * 0.04);
+      // A fila anterior acabou bem aqui (nada entre ela e o que vem agora)?
+      const colada = this.ultimaFila !== null && this.ultimaFila.ate === this.proximaColocacao;
       if (r < 0.45) {
-        // Fila de presentes numa faixa (5 seguidos).
+        // Fila de presentes numa faixa (5 seguidos, de 2 em 2 fatias). 0.19.5: duas
+        // filas na MESMA faixa emendam no mesmo ritmo (antes ficava um buraco a
+        // cada 5, e o som de pegar "parava e recomeçava" no meio da fileira).
         const faixa = Math.floor(this.sortear() * 3);
+        if (colada && this.ultimaFila!.faixa !== faixa) this.proximaColocacao += 2; // tempo de trocar de faixa
         for (let k = 0; k < 5; k++) {
           const g = this.fatiaEm((this.proximaColocacao + k * 2) * SEGMENTO);
           g.coisas.push({ desenho: this.desenhos.bons[(k + faixa) % 4]!, x: FAIXAS[faixa]!, largura: 230, tipo: 'bom' });
         }
-        this.proximaColocacao += 12;
+        this.proximaColocacao += 10;
+        this.ultimaFila = { ate: this.proximaColocacao, faixa };
       } else if (r < 0.45 + chanceObstaculo) {
+        if (colada) this.proximaColocacao += 2; // o mesmo respiro de antes depois de uma fila
         // Obstáculo: nunca nas 3 faixas de uma vez, e sempre com tempo de chegar
         // na faixa livre desde a fileira anterior (trocar de faixa leva ~0,13 s
         // por faixa, mais ~0,45 s de reação), na velocidade da fase seguinte.
