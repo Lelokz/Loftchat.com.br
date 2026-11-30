@@ -515,7 +515,9 @@ export class CorridaDoTreno {
     const w = Math.max(1, Math.round(l));
     // Pinheiros e casinhas: desenhados direto no tamanho (nítidos em qualquer um).
     const ip = this.desenhos.pinheiros.indexOf(original);
-    if (ip >= 0) return this.feito(`p${ip}:${Math.max(12, Math.round((w - 4) / 0.66 / 2) * 2)}`, (k) => pinheiro(Number(k.split(':')[1]), [1, 2, 3][ip]!));
+    // Só ATÉ o tamanho original: perto da câmera ele ficava com milhares de pixels e
+    // desenhar ponto a ponto travava o celular (01/12). Maior que isso: os degraus 2×, 3×, 4×.
+    if (ip >= 0 && w <= original.width) return this.feito(`p${ip}:${Math.max(12, Math.round((w - 4) / 0.66 / 2) * 2)}`, (k) => pinheiro(Number(k.split(':')[1]), [1, 2, 3][ip]!));
     const ic = this.desenhos.casas.indexOf(original);
     if (ic >= 0 && w < original.width) return this.feito(`c${ic}:${Math.max(6, w)}`, (k) => casinhaEm(Number(k.split(':')[1]), [1, 5, 8][ic]!));
     // O resto: o degrau pronto mais perto (à mão nos pequenos; o original e 2×, 3×, 4× nos grandes),

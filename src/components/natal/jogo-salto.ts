@@ -653,10 +653,12 @@ export class RumoAVila {
     c.fillStyle = n < 0.6 ? '#eef3ff' : mistura('#eef3ff', '#9aa4d6', (n - 0.6) / 0.4);
     c.fillRect(0, CHAO, W, ALTURA - CHAO);
     c.fillStyle = n < 0.6 ? '#c9d3f3' : mistura('#c9d3f3', '#6f78b0', (n - 0.6) / 0.4);
+    c.beginPath();
     for (let i = 0; i < W; i += 1) {
       const wx = Math.floor(this.x) + i;
-      if ((wx * 13) % 29 === 0) c.fillRect(i, CHAO + 6 + ((wx * 7) % 18), 2, 1);
+      if ((wx * 13) % 29 === 0) c.rect(i, CHAO + 6 + ((wx * 7) % 18), 2, 1);
     }
+    c.fill();
     c.fillRect(0, CHAO, W, 1);
 
     // Os obstáculos e os presentes.
@@ -793,13 +795,23 @@ export class RumoAVila {
       // A placa do lugar novo, na camada da frente, quando o mapa troca.
       if (nivel === 2) this.placaDoLugar(c, cam.f, morro);
       // O morro desta camada (por cima do pé das peças).
+      // Tudo num caminho só por cor (eram ~1.000 fillRect por quadro e travava celular fraco, 01/12).
+      const ys: number[] = [];
+      for (let i = 0; i < W; i++) ys.push(morro(i));
       c.fillStyle = escuro(cam.cor);
-      for (let i = 0; i < W; i++) {
-        const y = morro(i);
-        c.fillRect(i, y, 1, CHAO - y);
+      c.beginPath();
+      for (let i = 0; i < W; ) {
+        const y = ys[i]!;
+        let fim = i + 1;
+        while (fim < W && ys[fim] === y) fim++;
+        c.rect(i, y, fim - i, CHAO - y);
+        i = fim;
       }
+      c.fill();
       c.fillStyle = escuro('#ffffff');
-      for (let i = 0; i < W; i++) if ((i + Math.floor(off)) % 9 < 5) c.fillRect(i, morro(i), 1, 1);
+      c.beginPath();
+      for (let i = 0; i < W; i++) if ((i + Math.floor(off)) % 9 < 5) c.rect(i, ys[i]!, 1, 1);
+      c.fill();
       // A névoa desta camada: o que está mais longe fica mais clarinho (e não parece obstáculo).
       if (cam.nevoa > 0) {
         const topo = cam.base - 70;

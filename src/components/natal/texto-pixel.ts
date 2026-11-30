@@ -16,14 +16,17 @@ export interface OpcoesDoTexto {
   sombra?: string | null;
 }
 
-function render(texto: string, o: Required<OpcoesDoTexto>): HTMLCanvasElement {
-  const chave = `${texto}|${o.cor}|${o.tamanho}|${o.contorno}|${o.sombra}`;
+/**
+ * O desenho de um texto. `parte`: 'fundo' = só contorno e sombra, 'frente' = só a
+ * letra. As frases são montadas letra a letra (cada letra feita uma vez só): o
+ * placar muda a cada quadro e refazer a frase inteira travava celular fraco (01/12).
+ */
+function render(texto: string, o: Required<OpcoesDoTexto>, parte: 'tudo' | 'fundo' | 'frente' = 'tudo'): HTMLCanvasElement {
+  const chave = `${texto}|${o.cor}|${o.tamanho}|${o.contorno}|${o.sombra}|${parte}`;
   const pronto = cache.get(chave);
   if (pronto !== undefined) return pronto;
 
-  const medida = document.createElement('canvas').getContext('2d')!;
-  medida.font = `${o.tamanho}px Silkscreen`;
-  const l = Math.ceil(medida.measureText(texto).width) + 4;
+  const l = Math.ceil(medir(texto, o.tamanho)) + 4;
   const a = o.tamanho + 4;
   const base = document.createElement('canvas');
   base.width = l;
@@ -40,7 +43,7 @@ function render(texto: string, o: Required<OpcoesDoTexto>): HTMLCanvasElement {
   c.width = l;
   c.height = a + 1;
   const x = c.getContext('2d')!;
-  for (let y = 0; y < a; y++) {
+  if (parte !== 'frente') for (let y = 0; y < a; y++) {
     for (let i = 0; i < l; i++) {
       if (cheio(i, y)) continue;
       if (o.contorno !== null && (cheio(i - 1, y) || cheio(i + 1, y) || cheio(i, y - 1) || cheio(i, y + 1))) {
@@ -49,7 +52,7 @@ function render(texto: string, o: Required<OpcoesDoTexto>): HTMLCanvasElement {
       }
     }
   }
-  for (let y = 0; y < a; y++) {
+  if (parte !== 'frente') for (let y = 0; y < a; y++) {
     for (let i = 0; i < l; i++) {
       if (!cheio(i, y)) continue;
       if (o.sombra !== null) {
@@ -59,14 +62,41 @@ function render(texto: string, o: Required<OpcoesDoTexto>): HTMLCanvasElement {
     }
   }
   x.fillStyle = o.cor;
-  for (let y = 0; y < a; y++) for (let i = 0; i < l; i++) if (cheio(i, y)) x.fillRect(i, y, 1, 1);
+  if (parte !== 'fundo') for (let y = 0; y < a; y++) for (let i = 0; i < l; i++) if (cheio(i, y)) x.fillRect(i, y, 1, 1);
   cache.set(chave, c);
   return c;
 }
 
+let medidor: CanvasRenderingContext2D | null = null;
+const larguras = new Map<string, number>();
+
+/** A largura de um pedaço de texto na Silkscreen (guardada: as letras se repetem). */
+function medir(texto: string, tamanho: number): number {
+  const chave = `${tamanho}|${texto}`;
+  let w = larguras.get(chave);
+  if (w === undefined) {
+    medidor ??= document.createElement('canvas').getContext('2d')!;
+    medidor.font = `${tamanho}px Silkscreen`;
+    w = medidor.measureText(texto).width;
+    if (texto.length === 1) larguras.set(chave, w);
+  }
+  return w;
+}
+
+/** Onde cada letra começa (soma das larguras das anteriores) e a largura total. */
+function letras(texto: string, tamanho: number): { pos: number[]; total: number } {
+  const pos: number[] = [];
+  let soma = 0;
+  for (const ch of texto) {
+    pos.push(soma);
+    soma += medir(ch, tamanho);
+  }
+  return { pos, total: soma };
+}
+
 /** Largura do texto em pixels do jogo. */
 export function larguraDoTexto(texto: string, o: OpcoesDoTexto = {}): number {
-  return render(texto, completar(o)).width - 4;
+  return Math.ceil(letras(texto, completar(o).tamanho).total);
 }
 
 function completar(o: OpcoesDoTexto): Required<OpcoesDoTexto> {
@@ -75,8 +105,14 @@ function completar(o: OpcoesDoTexto): Required<OpcoesDoTexto> {
 
 /** Escreve o texto. `alinhar`: onde fica o `x` (começo, meio ou fim do texto). */
 export function escrever(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, o: OpcoesDoTexto = {}, alinhar: 'inicio' | 'meio' | 'fim' = 'inicio'): void {
-  const c = render(texto, completar(o));
-  const l = c.width - 4;
+  const oc = completar(o);
+  const { pos, total } = letras(texto, oc.tamanho);
+  const l = Math.ceil(total);
   const dx = alinhar === 'meio' ? Math.round(l / 2) : alinhar === 'fim' ? l : 0;
-  ctx.drawImage(c, Math.round(x - dx - 2), Math.round(y - 1));
+  const x0 = Math.round(x - dx - 2);
+  const y0 = Math.round(y - 1);
+  const cs = [...texto];
+  // Primeiro o contorno e a sombra de todas as letras, depois as letras (uma não cobre a outra).
+  if (oc.contorno !== null || oc.sombra !== null) cs.forEach((ch, i) => { if (ch !== ' ') ctx.drawImage(render(ch, oc, 'fundo'), x0 + Math.round(pos[i]!), y0); });
+  cs.forEach((ch, i) => { if (ch !== ' ') ctx.drawImage(render(ch, oc, 'frente'), x0 + Math.round(pos[i]!), y0); });
 }
