@@ -56,7 +56,11 @@ const PREFIXO = `ins${Math.random().toString(36).slice(2, 7)}`;
 export type EstadoDaMedalha = 'tem' | 'falta' | 'secreta';
 
 /** O escudo da insígnia (SVG). */
-export function medalha(ins: Insignia, tamanho: number, estado: EstadoDaMedalha = 'tem'): HTMLElement {
+/**
+ * `animada` = false: a cromada fica com o brilho parado. Na grade com TODAS as
+ * insígnias a animação fazia o celular redesenhar a tela sem parar e travava (01/12).
+ */
+export function medalha(ins: Insignia, tamanho: number, estado: EstadoDaMedalha = 'tem', animada = true): HTMLElement {
   const r = RARIDADES[ins.raridade];
   const id = `${PREFIXO}${seq++}`;
   const apagada = estado !== 'tem';
@@ -77,8 +81,8 @@ export function medalha(ins: Insignia, tamanho: number, estado: EstadoDaMedalha 
   const holo =
     cromo === null
       ? ''
-      : `<linearGradient id="${id}h" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff5fd2"/><stop offset=".2" stop-color="#ffb35c"/><stop offset=".4" stop-color="#f7ff7a"/><stop offset=".6" stop-color="#6dffc4"/><stop offset=".8" stop-color="#5cc8ff"/><stop offset="1" stop-color="#b57bff"/><animateTransform attributeName="gradientTransform" type="translate" values="-.6 0;.6 0;-.6 0" dur="5s" repeatCount="indefinite"/></linearGradient>
-       <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".65" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-1 -1;1 1" dur="3.2s" repeatCount="indefinite"/></linearGradient>`;
+      : `<linearGradient id="${id}h" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff5fd2"/><stop offset=".2" stop-color="#ffb35c"/><stop offset=".4" stop-color="#f7ff7a"/><stop offset=".6" stop-color="#6dffc4"/><stop offset=".8" stop-color="#5cc8ff"/><stop offset="1" stop-color="#b57bff"/>${animada ? '<animateTransform attributeName="gradientTransform" type="translate" values="-.6 0;.6 0;-.6 0" dur="5s" repeatCount="indefinite"/>' : ''}</linearGradient>
+       <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".65" stop-color="#fff" stop-opacity="0"/>${animada ? '<animateTransform attributeName="gradientTransform" type="translate" values="-1 -1;1 1" dur="3.2s" repeatCount="indefinite"/>' : ''}</linearGradient>`;
   const camadas = cromo === null ? '' : `<path d="${escudo}" fill="url(#${id}h)" opacity="${cromo.holo}" style="mix-blend-mode:overlay"/><path d="${escudo}" fill="url(#${id}s)" opacity=".55"/>`;
   const estrelinhas =
     cromo !== null && ins.raridade === 'especial'
@@ -233,7 +237,7 @@ export function abaInsignias(dados: DadosDeInsignias, celular: boolean): HTMLEle
       filhos.push(el('h5', { class: 'ins-grade__cat' }, [cat]));
       for (const ins of daqui) {
         const estado: EstadoDaMedalha = dados.tem.has(ins.id) ? 'tem' : ins.secreta === true ? 'secreta' : 'falta';
-        filhos.push(comDica(el('span', { class: 'ins-grade__item', 'data-insignia': ins.id }, [medalha(ins, celular ? 48 : 50, estado)]), ins, estado, () => dados));
+        filhos.push(comDica(el('span', { class: 'ins-grade__item', 'data-insignia': ins.id }, [medalha(ins, celular ? 48 : 50, estado, false)]), ins, estado, () => dados));
       }
     }
     if (filhos.length === 0) filhos.push(el('p', { class: 'ins-grade__vazio' }, [filtro === 'tem' ? 'Nenhuma ainda.' : 'Ganhou todas!']));
