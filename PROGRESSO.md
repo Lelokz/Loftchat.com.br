@@ -4493,3 +4493,24 @@ hora não adianta, ao contrário do throttle do Auth.
 navegador (`auth/too-many-requests`) depois de muitas execuções seguidas da
 suíte. Quando isso acontece, os testes falham no cadastro, antes de qualquer
 código do produto. Espere alguns minutos e rode de novo.
+
+## Natal: mapas, Corrida nítida, zerar + sem fim e economia nova (30/11)
+
+- Rumo à Vila: obstáculos próprios de cada mapa (bengala doce, boneco e casinha
+  de gengibre, cerca, coruja e bola arremessada no ar), lago novo (oval, segurar),
+  fundo em 3 camadas (`arte-vila.ts`), troca de mapa aos poucos com placa,
+  presentes do arco bem mais altos e nenhum em cima do que anda.
+- Corrida nítida: o embaçado era o computador encolhendo/esticando o desenho a
+  cada tamanho. Agora cada item tem tamanhos prontos (pequenos desenhados à mão
+  em `arte.ts`, o original e 2×/3×/4×), pinheiros e casinhas desenhados no
+  tamanho, sempre 1 pixel = 1 pixel; ampliação inteira no PC.
+- Os 3 jogos ZERAM (Pega 200 numa partida, Corrida 500 na sacola, Vila 5.000 m)
+  e liberam um modo sem fim cada (`pegasemfim`, `corridasemfim`, `semfim`), com
+  recorde próprio; o carteiro recusa (403) o sem fim de quem não zerou. A cada
+  fase, mais carvão/obstáculos e menos presentes.
+- Economia (pedido do Léo): bônus por partida (Pega 1,5 por presente depois de
+  20; Corrida 0,75 depois de 50; Vila presentes + metros/30 depois de 1.000,
+  cada um pelos gorros da hora), teto 450, e SÓ A MELHOR PARTIDA DO DIA de cada
+  jogo paga (melhorou, paga a diferença). Zerar = 500 Loft Coins uma vez (missão).
+- Fim do jogo: botões presos embaixo da caixa (o Sair sempre aparece).
+- Natal agora de 15 a 30/12 (31 é dia normal). Prazo: lançar até 15/12.
