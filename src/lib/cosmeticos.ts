@@ -71,9 +71,9 @@ export const MOEDAS_POR_BUG = 50;
 const loja = (preco: number, ate?: string): ComoGanha => (ate === undefined ? { tipo: 'loja', preco } : { tipo: 'loja', preco, ate });
 const insignia = (id: string): ComoGanha => ({ tipo: 'insignia', insignia: id });
 const evento = (id: string): ComoGanha => ({ tipo: 'evento', evento: id });
-/** Adesivos da coleção de Natal à venda (até 31/12): [id, nome, arte, emoji de reserva]. */
+/** Adesivos da coleção de Natal à venda (até 30/12): [id, nome, arte, emoji de reserva]. */
 const natal = (tipo: 'adesivo', raridade: Raridade, preco: number, itens: Array<[string, string, string, string]>): Cosmetico[] =>
-  itens.map(([id, nome, arte, emoji]) => ({ id, tipo, nome, raridade, como: loja(preco, '2026-12-31'), emoji, arte, ano: 2026, colecao: 'natal2026' }));
+  itens.map(([id, nome, arte, emoji]) => ({ id, tipo, nome, raridade, como: loja(preco, '2026-12-30'), emoji, arte, ano: 2026, colecao: 'natal2026' }));
 
 export const COSMETICOS: Cosmetico[] = [
   /* --- molduras ----------------------------------------------------------- */
@@ -144,7 +144,7 @@ export const COSMETICOS: Cosmetico[] = [
   { id: 'fundo-noite-2026', tipo: 'fundo', nome: 'Noite de Natal 2026', raridade: 'lendaria', como: evento('natal2026'), ano: 2026, colecao: 'natal2026', desc: 'A lua, as estrelas e a vila nevada atrás do seu cartão.' },
   { id: 'aro-bengala-2026', tipo: 'moldura', nome: 'Bengala doce 2026', raridade: 'lendaria', como: evento('natal2026'), arte: 'bengala', ano: 2026, colecao: 'natal2026', desc: 'Listras de bengala doce em volta da foto.' },
   { id: 'tema-natal-2026', tipo: 'tema', nome: 'Tema de Natal 2026', raridade: 'lendaria', como: evento('natal2026'), ano: 2026, colecao: 'natal2026', desc: 'O Loft inteiro com as cores da noite de Natal.' },
-  // Pra comprar (só até 31/12).
+  // Pra comprar (só até 30/12).
   ...natal('adesivo', 'incomum', 150, [['ad-gorro-2026', 'Gorro de Noel', 'gorro', '🎅'], ['ad-biscoito-2026', 'Biscoito de gengibre', 'biscoito', '🍪']]),
   ...natal('adesivo', 'rara', 220, [['ad-rena-2026', 'Rena', 'rena', '🦌'], ['ad-noel-2026', 'Papai Noel', 'noel', '🎅'], ['ad-casinha-2026', 'Casinha de gengibre', 'casinha', '🏠'], ['ad-globo-2026', 'Globo de neve', 'globo', '🔮']]),
   ...natal('adesivo', 'rara', 200, [['ad-coqueiro-2026', 'Natal na praia', 'coqueiro', '🌴'], ['ad-fogos-2026', 'Fogos de Réveillon', 'fogos', '🎆'], ['ad-pinguim-2026', 'Pinguim', 'pinguim', '🐧']]),
@@ -154,16 +154,16 @@ export const COSMETICOS: Cosmetico[] = [
   ...natal('adesivo', 'incomum', 120, [['ad-picole-2026', 'Picolé no calor', 'picole', '🍦'], ['ad-chinelo-2026', 'Chinelo de Natal', 'chinelo', '🩴'], ['ad-ursinho-2026', 'Ursinho', 'ursinho', '🧸'], ['ad-relogio-2026', 'Virada do ano', 'relogio', '🕛'], ['ad-chester-2026', 'Chester', 'chester', '🍗']]),
   ...natal('adesivo', 'comum', 70, [['ad-laco-2026', 'Laço', 'laco', '🎀']]),
   ...natal('adesivo', 'comum', 70, [['ad-bola-2026', 'Bola vermelha', 'bola', '🔴'], ['ad-bola-azul-2026', 'Bola azul', 'bola-azul', '🔵'], ['ad-bola-roxa-2026', 'Bola roxa', 'bola-roxa', '🟣']]),
-  { id: 'aro-azevinho-2026', tipo: 'moldura', nome: 'Azevinho', raridade: 'rara', como: loja(380, '2026-12-31'), arte: 'azevinho', ano: 2026, colecao: 'natal2026', desc: 'Folhas de azevinho com frutinhas vermelhas em volta da foto.' },
-  { id: 'aro-gelo-2026', tipo: 'moldura', nome: 'Gelo', raridade: 'rara', como: loja(380, '2026-12-31'), arte: 'gelo', ano: 2026, colecao: 'natal2026', desc: 'Um anel de gelo com flocos azuis.' },
-  { id: 'aro-biscoito-2026', tipo: 'moldura', nome: 'Biscoito', raridade: 'rara', como: loja(380, '2026-12-31'), arte: 'biscoito', ano: 2026, colecao: 'natal2026', desc: 'Biscoito de gengibre com glacê e confeitos.' },
-  { id: 'aro-pinheiro-2026', tipo: 'moldura', nome: 'Pinheiro', raridade: 'rara', como: loja(420, '2026-12-31'), arte: 'pinheiro', ano: 2026, colecao: 'natal2026', desc: 'Um ramo de pinheiro com bolinhas coloridas.' },
-  { id: 'aro-fita-2026', tipo: 'moldura', nome: 'Fita de presente', raridade: 'epica', como: loja(550, '2026-12-31'), arte: 'fita', ano: 2026, colecao: 'natal2026', desc: 'A sua foto embrulhada pra presente, com laço.' },
-  { id: 'aro-estrelas-2026', tipo: 'moldura', nome: 'Estrelas douradas', raridade: 'epica', como: loja(550, '2026-12-31'), arte: 'estrelas', ano: 2026, colecao: 'natal2026', desc: 'Oito estrelas douradas que cintilam em volta da foto.' },
-  { id: 'fundo-lareira-2026', tipo: 'fundo', nome: 'Lareira', raridade: 'epica', como: loja(600, '2026-12-31'), ano: 2026, colecao: 'natal2026', desc: 'O fogo da lareira e as meias penduradas atrás do seu cartão.' },
-  { id: 'fundo-praia-2026', tipo: 'fundo', nome: 'Natal na praia', raridade: 'epica', como: loja(600, '2026-12-31'), ano: 2026, colecao: 'natal2026', desc: 'Pôr do sol no mar, coqueiros com pisca-pisca e um presente na areia.' },
-  { id: 'fundo-floresta-2026', tipo: 'fundo', nome: 'Floresta nevada', raridade: 'rara', como: loja(450, '2026-12-31'), ano: 2026, colecao: 'natal2026', desc: 'Pinheiros cobertos de neve e um boneco de neve.' },
-  { id: 'som-sinos-2026', tipo: 'som', nome: 'Sinos', raridade: 'rara', como: loja(250, '2026-12-31'), ano: 2026, colecao: 'natal2026', desc: 'Sininhos de Natal quando chega mensagem.' },
+  { id: 'aro-azevinho-2026', tipo: 'moldura', nome: 'Azevinho', raridade: 'rara', como: loja(380, '2026-12-30'), arte: 'azevinho', ano: 2026, colecao: 'natal2026', desc: 'Folhas de azevinho com frutinhas vermelhas em volta da foto.' },
+  { id: 'aro-gelo-2026', tipo: 'moldura', nome: 'Gelo', raridade: 'rara', como: loja(380, '2026-12-30'), arte: 'gelo', ano: 2026, colecao: 'natal2026', desc: 'Um anel de gelo com flocos azuis.' },
+  { id: 'aro-biscoito-2026', tipo: 'moldura', nome: 'Biscoito', raridade: 'rara', como: loja(380, '2026-12-30'), arte: 'biscoito', ano: 2026, colecao: 'natal2026', desc: 'Biscoito de gengibre com glacê e confeitos.' },
+  { id: 'aro-pinheiro-2026', tipo: 'moldura', nome: 'Pinheiro', raridade: 'rara', como: loja(420, '2026-12-30'), arte: 'pinheiro', ano: 2026, colecao: 'natal2026', desc: 'Um ramo de pinheiro com bolinhas coloridas.' },
+  { id: 'aro-fita-2026', tipo: 'moldura', nome: 'Fita de presente', raridade: 'epica', como: loja(550, '2026-12-30'), arte: 'fita', ano: 2026, colecao: 'natal2026', desc: 'A sua foto embrulhada pra presente, com laço.' },
+  { id: 'aro-estrelas-2026', tipo: 'moldura', nome: 'Estrelas douradas', raridade: 'epica', como: loja(550, '2026-12-30'), arte: 'estrelas', ano: 2026, colecao: 'natal2026', desc: 'Oito estrelas douradas que cintilam em volta da foto.' },
+  { id: 'fundo-lareira-2026', tipo: 'fundo', nome: 'Lareira', raridade: 'epica', como: loja(600, '2026-12-30'), ano: 2026, colecao: 'natal2026', desc: 'O fogo da lareira e as meias penduradas atrás do seu cartão.' },
+  { id: 'fundo-praia-2026', tipo: 'fundo', nome: 'Natal na praia', raridade: 'epica', como: loja(600, '2026-12-30'), ano: 2026, colecao: 'natal2026', desc: 'Pôr do sol no mar, coqueiros com pisca-pisca e um presente na areia.' },
+  { id: 'fundo-floresta-2026', tipo: 'fundo', nome: 'Floresta nevada', raridade: 'rara', como: loja(450, '2026-12-30'), ano: 2026, colecao: 'natal2026', desc: 'Pinheiros cobertos de neve e um boneco de neve.' },
+  { id: 'som-sinos-2026', tipo: 'som', nome: 'Sinos', raridade: 'rara', como: loja(250, '2026-12-30'), ano: 2026, colecao: 'natal2026', desc: 'Sininhos de Natal quando chega mensagem.' },
 ];
 
 export const COSMETICO_POR_ID: ReadonlyMap<string, Cosmetico> = new Map(COSMETICOS.map((c) => [c.id, c]));

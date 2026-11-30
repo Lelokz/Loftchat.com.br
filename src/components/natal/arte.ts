@@ -339,6 +339,17 @@ export function pinheiro(altura = 40, luzes = 1): Desenho {
   const x = ctx2d(c);
   x.drawImage(contornar(d), 1, 3);
   const m = Math.floor((L + 4) / 2);
+  // A estrela acompanha o tamanho da árvore (numa árvore pequena, uma estrelinha de 3 px).
+  if (altura < 26) {
+    x.fillStyle = COR.contorno;
+    x.fillRect(m - 1, 1, 3, 3);
+    x.fillStyle = COR.amarelo;
+    x.fillRect(m, 1, 1, 3);
+    x.fillRect(m - 1, 2, 3, 1);
+    x.fillStyle = COR.amareloClaro;
+    x.fillRect(m, 2, 1, 1);
+    return c;
+  }
   x.fillStyle = COR.contorno;
   x.fillRect(m - 2, 0, 5, 5);
   x.fillStyle = COR.amarelo;
@@ -481,6 +492,87 @@ export function presenteNovo(cor: CorDoPresenteNovo): Desenho {
 export function carvaoNovo(): Desenho {
   // Contorno escuro e, por fora, um anel de brasa: a pedra salta do céu escuro.
   return contornar(daGrade(S.CARVAO), '#b2392a');
+}
+
+/* ------------------------------------------------------------------ */
+/* VERSÕES DE LONGE (30/11): cada item desenhado à mão em tamanhos      */
+/* pequenos, para a Corrida usar sempre 1 pixel = 1 pixel (o computador  */
+/* encolhendo o desenho grande é o que deixava tudo embaçado).          */
+/* ------------------------------------------------------------------ */
+
+const PRESENTES_PEQUENOS: string[][] = [
+  ['.Y.Y.', 'QQGRR', 'GGGgg', 'RRGrr', 'rrgrr'],
+  ['..Y..Y..', '..GYYG..', 'QQQGGRRR', 'GYGGGGgg', 'QRRGGRRr', 'RRRGgRrr', 'rrrggrrr'],
+  ['...YY.YY...', '...GYGYG...', '....GGG....', 'QQQQGGGRRRR', 'GYYYGGGGGgg', 'QRRRGGGRRRr', 'QRRRGGgRRRr', 'RRRRGGgRRrr', 'RRRRGGgRrrr', 'rrrrgggrrrr'],
+];
+
+/** O presente em tamanhos pequenos (do menor para o maior), nas cores do `presenteNovo`. */
+export function presentesPequenos(cor: CorDoPresenteNovo): Desenho[] {
+  const caixa: Record<CorDoPresenteNovo, [string, string, string]> = {
+    vermelho: ['#d8323c', '#8e1f33', '#ff6b5e'],
+    verde: ['#2fa84f', '#1d6b3c', '#6fdc84'],
+    azul: ['#3f86e8', '#25509c', '#86b4ff'],
+    roxo: ['#7b3fe4', '#4a2296', '#a77bff'],
+    dourado: ['#f3b62c', '#b06a16', '#fff0a0'],
+  };
+  const fita: Record<CorDoPresenteNovo, [string, string, string]> = {
+    vermelho: ['#f3b62c', '#b06a16', '#fff0a0'],
+    verde: ['#d8323c', '#8e1f33', '#ff8a7e'],
+    azul: ['#ffffff', '#a9b4dc', '#ffffff'],
+    roxo: ['#f3b62c', '#b06a16', '#fff0a0'],
+    dourado: ['#d8323c', '#8e1f33', '#ff8a7e'],
+  };
+  const [a, A, z] = caixa[cor];
+  const [f, F, s] = fita[cor];
+  return PRESENTES_PEQUENOS.map((g) => daGrade(g, { R: a, r: A, Q: z, G: f, g: F, Y: s }));
+}
+
+/** A pedra de carvão em tamanhos pequenos (com o anel de brasa). */
+export function carvoesPequenos(): Desenho[] {
+  const grades = [
+    ['.iO.', 'iOeo', 'OOoo', '.oo.'],
+    ['..iO..', '.iOOo.', 'iOeOoo', 'OOOOoo', '.oOoo.', '..oo..'],
+    ['...iOO...', '..iOOOOo.', '.iOOeOOoo', 'iOOeEeOoo', 'OOOOeOOoo', 'oOOOOOOoo', '.ooOOiOo.', '..ooooo..'],
+    ['....iOOO....', '..iiOOOOOo..', '.iOOOOeOOoo.', '.iOOOeEeOOo.', 'iOOeOOeOOOoo', 'OOeEeOOOOOoo', 'OOOeOOOiOOoo', 'oOOOOOOOOeoo', '.ooOOOOOeEo.', '..oooOOOOo..', '...ooooooo..'],
+  ];
+  return grades.map((g) => contornar(daGrade(g), '#b2392a'));
+}
+
+/** O boneco de neve em tamanhos pequenos. */
+export function bonecosPequenos(): Desenho[] {
+  const cores = { W: COR.branco, w: COR.neveSombra, k: COR.preto, R: COR.vermelho, N: '#ff8a2a' };
+  const grades = [
+    ['.kk.', '.WW.', 'RRRw', 'WWWw', '.ww.'],
+    ['..kkk..', '.kkkkk.', '..WWW..', '..WNW..', '.RRRRw.', '.WWWWw.', 'WWWWWww', 'WWWWWww', '.wwwww.'],
+    ['...kkkk...', '...kkkk...', '..RRRRRR..', '..kkkkkk..', '...WWWw...', '...kWkw...', '...WNNw...', '..RRRRRR..', '...WWWRw..', '..WWkWWww.', '..WWWWWww.', '.WWWkWWwww', '.WWWWWWwww', '..wwwwwww.'],
+  ];
+  return grades.map((g) => contornar(deTexto(g, cores)));
+}
+
+/** Uma casinha desenhada direto no tamanho pedido (largura `L`), nítida em qualquer tamanho. */
+export function casinhaEm(L: number, semente = 1): Desenho {
+  const r = sorteador(semente);
+  const paredes = [COR.parede, '#5a2f45', '#3a3f6e'];
+  const parede = paredes[Math.floor(r() * paredes.length)]!;
+  const A = Math.max(5, Math.round(L * 0.85));
+  const telhadoAte = Math.round(A * 0.45);
+  const d = pintar(L, A, (x, y) => {
+    const cx = x - (L - 1) / 2;
+    const telhado = (telhadoAte * Math.abs(cx)) / (L / 2) * 0.9;
+    if (y < telhado) return null;
+    if (y < telhadoAte) return y < telhado + Math.max(1, L / 12) ? COR.branco : COR.neve;
+    if (y === telhadoAte && L >= 12) return COR.paredeEscura;
+    // Janelas acesas (1 em casa pequena, 2 nas maiores) e a porta.
+    const meio = Math.round(A * 0.68);
+    if (L >= 9) {
+      const jx = L >= 16 ? Math.round(L * 0.28) : 0;
+      const jan = (x0: number): boolean => Math.abs(cx - x0) <= Math.max(0.6, L / 14) && Math.abs(y - meio) <= Math.max(0.6, L / 16);
+      if ((jx > 0 && (jan(-jx) || jan(jx))) || (jx === 0 && jan(-L * 0.22))) return COR.janela;
+      if (L >= 16 && Math.abs(cx) <= L / 14 + 0.4 && y >= A - Math.round(A * 0.28)) return COR.marrom;
+    }
+    return x < Math.max(1, L / 10) ? COR.paredeEscura : parede;
+  });
+  return contornar(d);
 }
 
 /**

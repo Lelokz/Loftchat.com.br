@@ -1611,6 +1611,15 @@ button.in-cx:hover {
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+  /* Sempre à vista: com a caixa cheia (prêmio, placar...), os botões ficam presos embaixo. */
+  position: sticky;
+  bottom: -26px;
+  width: calc(100% + 48px);
+  margin: 0 -24px -26px;
+  padding: 12px 24px 20px;
+  background: #140d24;
+  box-shadow: 0 -12px 14px -4px #140d24;
+  z-index: 1;
 }
 
 /* ------------------------------ janela pequena e celular ------------------------------ */

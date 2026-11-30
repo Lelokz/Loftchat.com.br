@@ -201,9 +201,11 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
           palco.style.height = '';
           return;
         }
+        // Ampliação inteira (3×, 4×...): todo pixel do jogo vira um quadrado do mesmo tamanho.
         const k = Math.max(1, Math.min((innerHeight - 140) / 180, (innerWidth - 80) / 320));
-        palco.style.width = `${Math.round(320 * k)}px`;
-        palco.style.height = `${Math.round(180 * k)}px`;
+        const inteiro = k >= 2 ? Math.floor(k) : k;
+        palco.style.width = `${Math.round(320 * inteiro)}px`;
+        palco.style.height = `${Math.round(180 * inteiro)}px`;
       };
     }
     motor.canvas.className = 'in-jogar__tela';
@@ -223,7 +225,8 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
     const liberou = el('div');
     const rank = el('div', { style: 'width:100%;text-align:left' });
     const teto = el('small');
-    const novo = botao(['▶ Jogar de novo'], 'in-btn--natal', () => {
+    // Nomes que dizem o que acontece ("de novo" e "sem fim" pareciam a mesma coisa).
+    const novo = botao([jogo === 'salto' ? '▶ De novo até a Vila' : jogo === 'semfim' ? '▶ Sem fim de novo' : '▶ Jogar de novo'], 'in-btn--natal', () => {
       partida = comecarPartida(jogo);
       void novoJogo();
     });
@@ -234,7 +237,7 @@ export async function jogar(ctx: ContextoDoPrivado, e: Evento, jogo: JogoDoEvent
     const mostrarTroca = (): void => {
       if (!salto || !vila) return;
       trocaDeModo.replaceChildren(
-        botao([jogo === 'semfim' ? '🏔️ Rumo à Vila' : '∞ Modo sem fim'], 'in-btn--sec', () => {
+        botao([jogo === 'semfim' ? '🏔️ Caminho da Vila' : '∞ Modo sem fim'], 'in-btn--sec', () => {
           fecharTudo();
           void jogar(ctx, e, jogo === 'semfim' ? 'salto' : 'semfim');
         }),

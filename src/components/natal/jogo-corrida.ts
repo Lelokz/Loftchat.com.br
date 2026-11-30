@@ -1,4 +1,4 @@
-import { COR, bonecoDeNeve, carvaoNovo, casinha, ctx2d, pinheiro, placaLoft, poste, presenteNovo, sorteador, tela, trenoDeCostasLonge, trenoDeCostasNovo } from './arte';
+import { COR, bonecoDeNeve, carvaoNovo, casinha, ctx2d, pinheiro, placaLoft, poste, presenteNovo, sorteador, tela, trenoDeCostasLonge, trenoDeCostasNovo, presentesPequenos, carvoesPequenos, bonecosPequenos, casinhaEm } from './arte';
 import type { Desenho } from './arte';
 import { marco, nivelPor } from './jogo-pega-presente';
 import type { Efeito } from './som';
@@ -180,6 +180,10 @@ export class CorridaDoTreno {
     this.canvas.className = 'natal-jogo__tela';
     this.ctx = ctx2d(this.canvas);
     this.sortear = sorteador(semente);
+    // As versões pequenas desenhadas à mão (do menor para o maior).
+    (['vermelho', 'verde', 'azul', 'roxo'] as const).forEach((cor, i) => this.desenhos.longe.set(this.desenhos.bons[i]!, presentesPequenos(cor)));
+    this.desenhos.longe.set(this.desenhos.carvao, carvoesPequenos());
+    this.desenhos.longe.set(this.desenhos.boneco, bonecosPequenos());
     this.desenhos.longe.set(this.desenhos.rivais[0]!, [trenoDeCostasLonge('verde', true), trenoDeCostasLonge('verde')]);
     this.desenhos.longe.set(this.desenhos.rivais[1]!, [trenoDeCostasLonge('azul', true), trenoDeCostasLonge('azul')]);
     this.montarPista();
@@ -463,6 +467,35 @@ export class CorridaDoTreno {
 
   /* ------------------------------ desenho ------------------------------ */
 
+  private readonly prontos = new Map<string, HTMLCanvasElement>();
+  private readonly escadas = new Map<Desenho, HTMLCanvasElement[]>();
+
+  /** Um desenho feito sob medida, guardado pela chave. */
+  private feito(chave: string, fazer: (chave: string) => HTMLCanvasElement): HTMLCanvasElement {
+    let d = this.prontos.get(chave);
+    if (d === undefined) {
+      d = fazer(chave);
+      this.prontos.set(chave, d);
+    }
+    return d;
+  }
+
+  /** Os tamanhos prontos de um desenho: os pequenos feitos à mão, o original e ele 2×, 3× e 4× (pixel inteiro). */
+  private degraus(original: Desenho): HTMLCanvasElement[] {
+    let lista = this.escadas.get(original);
+    if (lista === undefined) {
+      const grandes = [2, 3, 4].map((k) => {
+        const t = tela(original.width * k, original.height * k);
+        const x = ctx2d(t);
+        x.drawImage(original, 0, 0, t.width, t.height);
+        return t;
+      });
+      lista = [...(this.desenhos.longe.get(original) ?? []), original, ...grandes];
+      this.escadas.set(original, lista);
+    }
+    return lista;
+  }
+
   private readonly reduzidas = new Map<Desenho, { metades: HTMLCanvasElement[]; cores: number[][]; prontas: Map<number, HTMLCanvasElement> }>();
 
   /**
@@ -474,15 +507,20 @@ export class CorridaDoTreno {
    */
   private versao(original: Desenho, l: number): HTMLCanvasElement {
     const w = Math.max(1, Math.round(l));
-    if (w >= original.width * 0.8) return original;
-    // Pequeno: parte do desenho feito para longe (do menor para o maior), quando existe.
+    // Pinheiros e casinhas: desenhados direto no tamanho (nítidos em qualquer um).
+    const ip = this.desenhos.pinheiros.indexOf(original);
+    if (ip >= 0) return this.feito(`p${ip}:${Math.max(12, Math.round((w - 4) / 0.66 / 2) * 2)}`, (k) => pinheiro(Number(k.split(':')[1]), [1, 2, 3][ip]!));
+    const ic = this.desenhos.casas.indexOf(original);
+    if (ic >= 0 && w < original.width) return this.feito(`c${ic}:${Math.max(6, w)}`, (k) => casinhaEm(Number(k.split(':')[1]), [1, 5, 8][ic]!));
+    // O resto: o degrau pronto mais perto (à mão nos pequenos; o original e 2×, 3×, 4× nos grandes),
+    // sempre 1 pixel = 1 pixel. O item cresce em degraus, como nos jogos de corrida antigos.
+    const degraus = this.degraus(original);
+    let escolhido: HTMLCanvasElement | null = null;
+    for (const d of degraus) if (d.width <= w * 1.15) escolhido = d;
+    if (escolhido !== null) return escolhido;
+    // Menor que o menor degrau: só os enfeites sem versão à mão chegam aqui (bem longe, pequenininhos).
+    if (this.desenhos.longe.has(original)) return degraus[0]!;
     let d = original;
-    for (const longe of this.desenhos.longe.get(original) ?? []) {
-      if (w > longe.width * 1.25) continue;
-      if (w >= longe.width) return longe;
-      d = longe;
-      break;
-    }
     let r = this.reduzidas.get(d);
     if (r === undefined) {
       const metades: HTMLCanvasElement[] = [];
@@ -628,19 +666,12 @@ export class CorridaDoTreno {
         const sx = p1.x + (coisa.x * p1.w);
         const topo = p1.y - a;
         if (topo >= clip) continue;
-        const visivel = Math.min(a, clip - topo);
-        // Longe: uma versão própria daquele tamanho, em pixel nítido (sem pular
-        // pixel, que picotava, e sem suavizar, que embaçava). Perto: o desenho.
+        // Sempre um tamanho pronto, 1 pixel = 1 pixel (nada esticado nem encolhido na hora),
+        // apoiado no chão pela base.
         const d = this.versao(coisa.desenho, l);
-        if (d === coisa.desenho) {
-          c.drawImage(d, 0, 0, d.width, (d.height * visivel) / a, Math.round(sx - l / 2), Math.round(topo), Math.round(l), Math.round(visivel));
-        } else {
-          // A versão de longe já tem o tamanho certo: 1 pixel = 1 pixel, nada esticado.
-          // Apoiada no chão pela base (o desenho de longe tem outra proporção).
-          const y0 = Math.round(p1.y - d.height);
-          const vis = Math.min(d.height, Math.round(clip - y0));
-          if (vis > 0) c.drawImage(d, 0, 0, d.width, vis, Math.round(sx - d.width / 2), y0, d.width, vis);
-        }
+        const y0 = Math.round(p1.y - d.height);
+        const vis = Math.min(d.height, Math.round(clip - y0));
+        if (vis > 0) c.drawImage(d, 0, 0, d.width, vis, Math.round(sx - d.width / 2), y0, d.width, vis);
       }
     }
 

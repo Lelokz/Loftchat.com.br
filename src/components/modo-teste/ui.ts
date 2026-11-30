@@ -147,7 +147,7 @@ export function cartaoDoModoTeste(ligado: boolean, aoAlternar: () => void): HTML
 export interface CartaoDoEvento {
   icone: string;
   nome: string;
-  /** "15/12 a 31/12". */
+  /** "15/12 a 30/12". */
   datas: string;
   /** null = ainda não lançado; senão "15/12 às 09:12". */
   lancadoEm: string | null;

@@ -86,7 +86,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await painel.locator('.mt-dia[data-dia="antes"]').click();
   await expect(page.locator('.in-cont')).toBeVisible();
   await painel.locator('.mt-dia[data-dia="2026-12-15"]').click();
-  await expect(page.locator('.in-banner--durante')).toContainText('Dia 1 de 17');
+  await expect(page.locator('.in-banner--durante')).toContainText('Dia 1 de 16');
   await page.locator('.in-nav__item[data-tela="eventos"]').click();
   await page.locator('.in-cx--hoje').click();
   await expect(page.locator('.in-modal')).toContainText('Caixinha');

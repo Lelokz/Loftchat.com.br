@@ -165,7 +165,7 @@ export const NATAL_2026: Evento = {
   nome: 'Natal no Loft',
   ano: 2026,
   inicio: '2026-12-15',
-  fim: '2026-12-31',
+  fim: '2026-12-30',
   emoji: '🎄',
   caixas: {
     '2026-12-15': { flocos: CAIXA, moedas: 20 },
@@ -180,7 +180,7 @@ export const NATAL_2026: Evento = {
     '2026-12-24': { flocos: CAIXA, cosmetico: 'ad-floco-2026' },
     '2026-12-25': { flocos: CAIXA * 2, cosmetico: 'aura-estrela-2026', moedas: 100 },
   },
-  missoes: missoesDoNatal('2026-12-15', 17),
+  missoes: missoesDoNatal('2026-12-15', 16),
   trilha: [
     { flocos: 50, icone: '🏅', nome: 'Insígnia Natal I', tipo: 'Insígnia', premio: { insignia: { conta: 'evt_natal2026', nivel: 1 } } },
     { flocos: 100, icone: '🎄', nome: 'Árvore 2026', tipo: 'Adesivo', premio: { cosmetico: 'ad-arvore-2026' } },

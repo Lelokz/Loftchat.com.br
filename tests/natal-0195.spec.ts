@@ -141,7 +141,7 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   await page.reload();
   await expect(page.locator('.in--missoes, .in--inicio')).toBeVisible({ timeout: 30_000 });
   await page.locator('.in-nav__item[data-tela="inicio"]').click();
-  await expect(page.locator('.in-banner')).toContainText('Dia 1 de 17');
+  await expect(page.locator('.in-banner')).toContainText('Dia 1 de 16');
   await expect(page.locator('.in-nav__item[data-tela="eventos"]')).toContainText('NOVO');
   await page.locator('.in-nav__item[data-tela="eventos"]').click();
   const base = numero(await lerComoDono(`moedas/${uid}`), 'saldo');

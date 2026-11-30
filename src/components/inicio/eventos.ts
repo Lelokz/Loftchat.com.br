@@ -459,7 +459,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
       rolar.replaceChildren(
         ...(chips === null ? [] : [chips]),
         el('div', { class: 'in-topo' }, [el('h1', {}, ['Eventos'])]),
-        card(['🎉 Nenhum evento agora'], [el('p', { class: 'in-vazio' }, ['Os eventos do Loft aparecem aqui quando chegam (o Natal no Loft foi de 15 a 31/12). Fica de olho no Início!'])]),
+        card(['🎉 Nenhum evento agora'], [el('p', { class: 'in-vazio' }, ['Os eventos do Loft aparecem aqui quando chegam (o Natal no Loft foi de 15 a 30/12). Fica de olho no Início!'])]),
       );
       return;
     }
