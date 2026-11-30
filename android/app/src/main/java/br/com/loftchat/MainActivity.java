@@ -29,6 +29,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PluginDoAtualizador.class);
         registerPlugin(PluginDosAvisos.class);
         registerPlugin(PluginDoCompartilhar.class);
+        registerPlugin(PluginDosJogos.class);
         super.onCreate(savedInstanceState);
         // 0.16.5: abriu pelo "Compartilhar" de outro app.
         PluginDoCompartilhar.receber(this, getIntent());

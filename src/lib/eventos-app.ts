@@ -3,13 +3,14 @@ import type { Unsubscribe } from 'firebase/firestore';
 
 import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { auth, db, USING_EMULATOR } from './firebase';
-import { diaDeBrasilia, EVENTOS } from './eventos';
-import type { Evento, JogoDoEvento, Premio } from './eventos';
+import { diaDeBrasilia, EVENTOS, missaoLiberada } from './eventos';
+import type { Evento, JogoDoEvento, MissaoDoEvento, Premio } from './eventos';
 import { aoMudarTeste, emTeste } from './modo-teste';
 import {
   abrirCaixaNoTeste,
   agoraDoTeste,
   comecarPartidaNoTeste,
+  pagarNoTeste,
   resgatarNoTeste,
   eventoDoTeste,
   lembreteNoTeste,
@@ -106,6 +107,22 @@ export function esperandoLancar(e: Evento): boolean {
 
 export function testeDeEvento(): boolean {
   return forcado() || emTeste();
+}
+
+/** A missão do evento já liberou (pelo dia do evento)? No emulador forçado tudo libera (como o carteiro de teste); no modo de teste vale o dia escolhido. */
+export function missaoLiberadaNoApp(m: MissaoDoEvento, e: Evento): boolean {
+  return missaoLiberada(m, hojeNoEvento(e), forcado() && !emTeste());
+}
+
+/** Abriu a tela do evento: o carteiro paga as missões que liberaram hoje e já estavam completas. */
+export function verEvento(): void {
+  const e = eventoNoAr();
+  if (e === null) return;
+  if (emTeste()) {
+    pagarNoTeste(e);
+    return;
+  }
+  void pedir({ acao: 'ver' }).catch(() => undefined);
 }
 
 /** O dia de hoje no evento (nos testes, fora da data, vale o primeiro dia). */

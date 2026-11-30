@@ -32,6 +32,8 @@ export interface MissaoDoEvento {
   alvo: number;
   unidade?: 'min';
   premio: Premio;
+  /** O dia em que ela LIBERA (aaaa-mm-dd). As de antes continuam valendo até o fim. */
+  libera: string;
 }
 
 export interface DegrauDaTrilha {
@@ -67,6 +69,62 @@ export interface Evento {
 
 const CAIXA = 30;
 
+/**
+ * AS MISSÕES DO EVENTO (29/11, pedido do Léo: "no mínimo 100 por evento").
+ * Escadas por contador (cada degrau pede mais), liberando aos poucos: umas 7
+ * novas por dia; as de antes continuam valendo até o fim do evento. Todas dá
+ * para TODO MUNDO fazer (nada de jogo que a pessoa pode não ter): os dois
+ * mini-jogos, caixinhas, a frase e os emojis do evento, call, mensagens,
+ * figurinhas, fotos, áudios, flocos e a trilha.
+ */
+interface Escada {
+  base: string;
+  icone: string;
+  conta: string;
+  unidade?: 'min';
+  alvos: number[];
+  nome: (n: number) => string;
+  /** Flocos (ou moedas, nas de flocos) do primeiro e do último degrau. */
+  de: number;
+  ate: number;
+  moedas?: boolean;
+  /** Ids antigos (0.19.5) de alguns degraus, para quem já tinha. */
+  ids?: Record<number, string>;
+}
+
+const ESCADAS_DO_NATAL: Escada[] = [
+  { base: 'pega', icone: '🛷', conta: 'recordes.pega', alvos: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], nome: (n) => `Faça ${n} pontos numa partida do Pega-presente`, de: 10, ate: 60, ids: { 100: 'pega' } },
+  { base: 'corrida', icone: '🏁', conta: 'recordes.corrida', alvos: [50, 100, 150, 200, 250, 300, 400, 500], nome: (n) => (n === 500 ? 'Chegue a 500 na Corrida do Trenó' : `Chegue a ${n} na sacola da Corrida do Trenó`), de: 10, ate: 150, ids: { 500: 'corrida' } },
+  { base: 'ppega', icone: '🎮', conta: 'partidasPega', alvos: [1, 3, 5, 10, 15, 20, 30, 40], nome: (n) => (n === 1 ? 'Jogue uma partida do Pega-presente' : `Jogue ${n} partidas do Pega-presente`), de: 5, ate: 40 },
+  { base: 'pcorrida', icone: '🎮', conta: 'partidasCorrida', alvos: [1, 3, 5, 10, 15, 20, 30, 40], nome: (n) => (n === 1 ? 'Jogue uma partida da Corrida do Trenó' : `Jogue ${n} partidas da Corrida do Trenó`), de: 5, ate: 40 },
+  { base: 'tpega', icone: '🎁', conta: 'presentesPega', alvos: [50, 100, 250, 500, 800, 1200, 1600, 2000], nome: (n) => `Pegue ${n} presentes no Pega-presente (somando as partidas)`, de: 10, ate: 50 },
+  { base: 'tcorrida', icone: '🎁', conta: 'presentesCorrida', alvos: [100, 250, 500, 1000, 1500, 2000, 3000], nome: (n) => `Junte ${n} presentes na Corrida (somando as partidas)`, de: 10, ate: 50 },
+  { base: 'caixas', icone: '🎀', conta: 'caixas', alvos: [1, 3, 5, 7, 9, 11], nome: (n) => (n === 1 ? 'Abra uma caixinha' : `Abra ${n} caixinhas`), de: 10, ate: 40 },
+  { base: 'feliz', icone: '💬', conta: 'felizNatal', alvos: [1, 3, 5, 10, 15, 20, 30, 45], nome: (n) => (n === 1 ? 'Mande "feliz natal" para alguém' : `Mande "feliz natal" ${n} vezes`), de: 5, ate: 50, ids: { 5: 'feliz' } },
+  { base: 'clima', icone: '🎄', conta: 'reacoesNatal', alvos: [5, 10, 15, 25, 40, 60, 80, 100], nome: (n) => `Reaja ${n} vezes com 🎄🎅🎁⛄`, de: 5, ate: 50, ids: { 15: 'clima' } },
+  { base: 'ceia', icone: '🎧', conta: 'minutosCall', unidade: 'min', alvos: [15, 30, 60, 90, 120, 180, 240, 360], nome: (n) => (n < 60 ? `${n} min em call com amigos` : `Ceia em call: ${n % 60 === 0 ? `${n / 60} h` : `${Math.floor(n / 60)} h ${n % 60}`} com amigos`), de: 10, ate: 80, ids: { 60: 'ceia' } },
+  { base: 'msg', icone: '✉️', conta: 'mensagensEvento', alvos: [10, 25, 50, 100, 150, 200, 300], nome: (n) => `Mande ${n} mensagens durante o evento`, de: 5, ate: 40 },
+  { base: 'fig', icone: '🖼️', conta: 'figurinhasEvento', alvos: [1, 5, 10, 20, 30], nome: (n) => (n === 1 ? 'Mande uma figurinha' : `Mande ${n} figurinhas`), de: 5, ate: 35 },
+  { base: 'foto', icone: '📸', conta: 'fotosEvento', alvos: [1, 3, 5, 10], nome: (n) => (n === 1 ? 'Mande uma foto ou um vídeo' : `Mande ${n} fotos ou vídeos`), de: 5, ate: 30 },
+  { base: 'audio', icone: '🎙️', conta: 'audiosEvento', alvos: [1, 3, 5, 10], nome: (n) => (n === 1 ? 'Mande um áudio' : `Mande ${n} áudios`), de: 5, ate: 30 },
+  { base: 'flocos', icone: '❄️', conta: 'flocos', alvos: [100, 250, 500, 750, 1000], nome: (n) => `Junte ${n} flocos`, de: 20, ate: 100, moedas: true },
+  { base: 'trilha', icone: '🛷', conta: 'trilha', alvos: [1, 3, 5, 7, 10], nome: (n) => (n === 1 ? 'Resgate um prêmio da trilha' : `Resgate ${n} prêmios da trilha`), de: 10, ate: 60 },
+];
+
+function missoesDoNatal(inicio: string, dias: number): MissaoDoEvento[] {
+  const dia = (k: number): string => new Date(Date.parse(`${inicio}T12:00:00Z`) + k * 86_400_000).toISOString().slice(0, 10);
+  // Todos os degraus de todas as escadas, do mais fácil (começo de cada escada) ao mais difícil,
+  // repartidos por igual entre os dias: uns 6 ou 7 novos por dia.
+  const degraus = ESCADAS_DO_NATAL.flatMap((e, ordem) => e.alvos.map((n, i) => ({ e, n, i, ordem, k: e.alvos.length === 1 ? 0 : i / (e.alvos.length - 1) })));
+  degraus.sort((a, b) => a.k - b.k || a.ordem - b.ordem);
+  return degraus.map(({ e, n, k }, pos) => {
+    const valor = Math.round((e.de + (e.ate - e.de) * k) / 5) * 5;
+    const premio: Premio = e.moedas === true ? { moedas: valor } : { flocos: valor };
+    if (e.base === 'corrida' && n === 500) Object.assign(premio, { flocos: 150, moedas: 60, insignia: { conta: 'evt_treno2026', nivel: 1 } });
+    return { id: e.ids?.[n] ?? `${e.base}-${n}`, icone: e.icone, nome: e.nome(n), conta: e.conta, alvo: n, ...(e.unidade !== undefined ? { unidade: e.unidade } : {}), premio, libera: dia(Math.floor((pos * dias) / degraus.length)) };
+  });
+}
+
 export const NATAL_2026: Evento = {
   id: 'natal2026',
   nome: 'Natal no Loft',
@@ -87,20 +145,7 @@ export const NATAL_2026: Evento = {
     '2026-12-24': { flocos: CAIXA, cosmetico: 'ad-floco-2026' },
     '2026-12-25': { flocos: CAIXA * 2, cosmetico: 'aura-estrela-2026', moedas: 100 },
   },
-  missoes: [
-    { id: 'feliz', icone: '💬', nome: 'Mande "feliz natal" 5 vezes', conta: 'felizNatal', alvo: 5, premio: { flocos: 40 } },
-    { id: 'clima', icone: '🎄', nome: 'Reaja 15 vezes com 🎄🎅🎁⛄', conta: 'reacoesNatal', alvo: 15, premio: { flocos: 40 } },
-    { id: 'ceia', icone: '🎧', nome: 'Ceia em call: 1 hora com amigos', conta: 'minutosCall', alvo: 60, unidade: 'min', premio: { flocos: 80 } },
-    { id: 'pega', icone: '🛷', nome: 'Faça 100 pontos no Pega-presente', conta: 'recordes.pega', alvo: 100, premio: { flocos: 60 } },
-    {
-      id: 'corrida',
-      icone: '🏁',
-      nome: 'Chegue a 500 na Corrida do Trenó',
-      conta: 'recordes.corrida',
-      alvo: 500,
-      premio: { flocos: 150, moedas: 60, insignia: { conta: 'evt_treno2026', nivel: 1 } },
-    },
-  ],
+  missoes: missoesDoNatal('2026-12-15', 17),
   trilha: [
     { flocos: 50, icone: '🏅', nome: 'Insígnia Natal I', tipo: 'Insígnia', premio: { insignia: { conta: 'evt_natal2026', nivel: 1 } } },
     { flocos: 100, icone: '🎄', nome: 'Árvore 2026', tipo: 'Adesivo', premio: { cosmetico: 'ad-arvore-2026' } },
@@ -169,8 +214,13 @@ export function chaveDaCaixa(dia: string): string {
 }
 
 /** O valor de um contador de missão no documento do evento. */
-export function contadorDoEvento(doc: { missoes?: Record<string, number>; recordes?: Record<string, number> }, conta: string): number {
+export function contadorDoEvento(
+  doc: { missoes?: Record<string, number>; recordes?: Record<string, number>; flocos?: number; trilha?: ReadonlySet<string> | Record<string, unknown> },
+  conta: string,
+): number {
   if (conta.startsWith('recordes.')) return Number(doc.recordes?.[conta.slice(9)] ?? 0);
+  if (conta === 'flocos') return Number(doc.flocos ?? 0);
+  if (conta === 'trilha') return doc.trilha instanceof Set ? doc.trilha.size : Object.keys(doc.trilha ?? {}).length;
   return Number(doc.missoes?.[conta] ?? 0);
 }
 
@@ -194,4 +244,9 @@ export function ganhosDaPartida(jogo: JogoDoEvento, pontos: number, recordeAntes
  */
 export function maximoPossivel(jogo: JogoDoEvento, segundos: number): number {
   return jogo === 'pega' ? Math.ceil(6 + segundos * 4.2) : Math.ceil(12 + segundos * 14);
+}
+
+/** A missão já liberou? (`hoje` aaaa-mm-dd; `forcar` = testes, tudo liberado). */
+export function missaoLiberada(m: MissaoDoEvento, hoje: string, forcar = false): boolean {
+  return forcar || m.libera <= hoje;
 }

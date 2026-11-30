@@ -30,6 +30,7 @@ import type { Compartilhado } from './lib/compartilhar';
 import { aoMudarFoguinho, foguinhoCom, ligarFoguinhos, PRECO_REACENDER, reacender, seloDoFoguinho } from './lib/foguinho';
 import { ehAniversarioHoje, seloDeAniversario } from './lib/aniversario';
 import { eventoChegando, eventoNoAr, hojeNoEvento, ligarLancamentos } from './lib/eventos-app';
+import { ligarJogosDoCelular } from './lib/jogando-celular';
 import { ligarControleDoTeste } from './components/modo-teste/controle';
 import { chaveDaCaixa } from './lib/eventos';
 import { menuDoPrivado, chipsDoPrivado } from './components/inicio/menu';
@@ -41,7 +42,7 @@ import { renderEventos } from './components/inicio/eventos';
 import type { ContextoDoPrivado, TelaMontada } from './components/inicio/contexto';
 import { aoMudarPrivado, dadosDoPrivado, ligarDadosDoPrivado } from './components/inicio/dados';
 import { aoMudarMissoes, progressoDasMissoes } from './lib/missoes-app';
-import { deJogoDe, diaDeHoje, diariasDe, feitoDe, jogosDasMissoes, pega } from './lib/missoes';
+import { deJogoDe, diaDeHoje, diariasDe, feitoDe, pega } from './lib/missoes';
 import type { TelaDoPrivado } from './state/store';
 import { acompanharPresenca, aoMudarPresenca, ligarMinhaPresenca, pararPresenca } from './lib/presenca';
 import { estaSilenciado, ligarSilencios, ouvirSilencios, reativar, silenciadoAte, textoDoSilencio } from './lib/silencios';
@@ -1695,7 +1696,7 @@ export function mountApp(
     } catch {
       viuMissoes = false;
     }
-    const doDia = [...diariasDe(user.uid, hoje), ...deJogoDe(jogosDasMissoes(dadosDoPrivado.perfil()?.jogos)).filter((m) => m.semanal !== true)];
+    const doDia = [...diariasDe(user.uid, hoje), ...deJogoDe(user.uid, hoje).filter((m) => m.semanal !== true)];
     const faltam = viuMissoes ? 0 : doDia.filter((m) => !pega(m, p) && feitoDe(m, p) < m.alvo).length;
     const ev = eventoNoAr();
     let evento: Bolinhas['evento'] = null;
@@ -4381,6 +4382,8 @@ export function mountApp(
   const pararDadosDoPrivado = ligarDadosDoPrivado(user.uid);
   // 0.19.5: o que o criador lançou (o evento só começa assim) e o modo de teste (faixa + painel).
   const pararLancamentos = ligarLancamentos();
+  // 29/11: no Android, as sessões de jogo (histórico de uso) vão para as missões.
+  const pararJogosDoCelular = ligarJogosDoCelular();
   const pararControleDoTeste = ligarControleDoTeste(
     user.uid,
     () => dadosDoPrivado.perfil(),
@@ -4587,6 +4590,7 @@ export function mountApp(
       pararMeusCosmeticos();
       pararDadosDoPrivado();
       pararLancamentos();
+      pararJogosDoCelular();
       pararControleDoTeste();
       pararMenuPrivado();
       pararMenuMissoes();

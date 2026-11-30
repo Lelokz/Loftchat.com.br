@@ -1,16 +1,18 @@
 import { el } from '../../lib/dom';
-import { comecoDe, contadorDoEvento } from '../../lib/eventos';
+import { comecoDe } from '../../lib/eventos';
 import type { Evento } from '../../lib/eventos';
 import { agoraDoEvento, eventoChegando, eventoNoAr } from '../../lib/eventos-app';
-import { deJogoDe, diaDeHoje, diariasDe, domingoDe, jogosDasMissoes, semanaisDe } from '../../lib/missoes';
+import { deJogoDe, diaDeHoje, diariasDe, domingoDe, ondeJoga, semanaisDe } from '../../lib/missoes';
 import { aoMudarMissoes, ateAmanha, progressoDasMissoes } from '../../lib/missoes-app';
-import { abas, barra, card, linhaDeMissao, moeda, numero } from './comum';
+import { abas, card, linhaDeMissao, moeda, numero } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
+import { listaDeMissoesDoEvento } from './eventos';
 import { aoMudarPrivado, dadosDoPrivado } from './dados';
 
 /**
  * 0.19.5 MISSÕES: diárias (trocam à meia-noite), semanais (trocam domingo),
- * de jogo (pelo "Jogando agora" do PC) e as do evento, com a marca dele.
+ * de jogo (contam pelo PC — o programa vê o jogo aberto — e pelo celular,
+ * com o "Acesso ao uso" liberado) e as do evento, com a marca dele.
  * Completou: as Loft Coins caem sozinhas (o carteiro paga).
  */
 
@@ -28,27 +30,10 @@ export function renderMissoes(ctx: ContextoDoPrivado): TelaMontada {
   function doEvento(e: Evento, noAr: boolean): HTMLElement {
     const meu = dadosDoPrivado.meuEvento();
     const dias = diasPara(e.inicio);
-    const libera = `${e.inicio.slice(8)}/${e.inicio.slice(5, 7)}`;
     return card(
       [`${e.emoji} ${e.nome}`, el('span', { class: 'in-card__nota', style: 'color:#ff9a90' }, [noAr ? `acaba ${e.fim.slice(8)}/${e.fim.slice(5, 7)}` : dias === 0 ? 'começa em breve' : `começa em ${dias} ${dias === 1 ? 'dia' : 'dias'}`])],
       [
-        el(
-          'div',
-          { class: 'in-mis' },
-          e.missoes.map((m) => {
-            const feito = Math.min(m.alvo, contadorDoEvento(meu, m.conta));
-            const pego = meu.pegas.has(m.id);
-            return el('div', { class: `in-m${noAr ? '' : ' in-m--trancada'}`, 'data-missao': m.id }, [
-              el('span', { class: 'in-m__ic', 'aria-hidden': 'true' }, [m.icone]),
-              el('div', {}, [
-                el('b', {}, [m.nome, el('span', { class: 'in-tag in-tag--natal' }, ['natal'])]),
-                barra(noAr ? (feito / m.alvo) * 100 : 0, pego ? 'ok' : 'natal'),
-                el('small', {}, [!noAr ? `libera em ${libera}` : pego ? 'feito' : m.unidade === 'min' ? `${feito} de ${m.alvo} min` : `${feito} de ${m.alvo}`]),
-              ]),
-              pego ? el('span', { class: 'in-m__pr in-m__pr--feito' }, ['✓ Pego']) : el('span', { class: 'in-m__pr' }, [`❄ ${m.premio.flocos ?? 0}`]),
-            ]);
-          }),
-        ),
+        listaDeMissoesDoEvento(e, meu, noAr, 4),
       ],
       'in-card--natal',
     );
@@ -58,7 +43,7 @@ export function renderMissoes(ctx: ContextoDoPrivado): TelaMontada {
     const topo = rolar.scrollTop;
     const p = progressoDasMissoes();
     const hoje = diaDeHoje();
-    const jogos = deJogoDe(jogosDasMissoes(dadosDoPrivado.perfil()?.jogos));
+    const jogos = deJogoDe(ctx.uid, diaDeHoje());
     const noAr = eventoNoAr();
     const e = noAr ?? eventoChegando();
     const mostrarNatal = e !== null && (noAr !== null || comecoDe(e) - agoraDoEvento() < 30 * 86_400_000);
@@ -69,8 +54,8 @@ export function renderMissoes(ctx: ContextoDoPrivado): TelaMontada {
     const semanais = (): HTMLElement =>
       card(['📅 Semanais', curta ? false : el('span', { class: 'in-card__nota' }, ['trocam domingo'])], [el('div', { class: 'in-mis' }, semanaisDe(ctx.uid, domingoDe(hoje)).map((m) => linhaDeMissao(m, p, { curta })))]);
     const deJogo = (): HTMLElement =>
-      card(['🎮 De jogo', curta ? false : el('span', { class: 'in-card__nota' }, ['o PC vê o jogo aberto pelo "Jogando agora"'])], [
-        el('div', { class: 'in-mis' }, jogos.map((m) => linhaDeMissao(m, p, curta ? { curta } : m.id === 'j-amigo' ? { nota: 'com um amigo no mesmo jogo' } : m.semanal === true ? { nota: 'na semana' } : {}))),
+      card(['🎮 De jogo', curta ? false : el('span', { class: 'in-card__nota' }, ['contam no PC e no celular · "com um amigo" = vocês dois no mesmo jogo, ao mesmo tempo'])], [
+        el('div', { class: 'in-mis' }, jogos.map((m) => linhaDeMissao(m, p, curta ? { curta } : { ...(ondeJoga(m) !== null ? { nota: ondeJoga(m)! } : m.semanal === true ? { nota: 'na semana' } : {}) }))),
       ]);
     if (aba === 'todas') cartoes.push(...(curta ? [diarias(), deJogo(), semanais()] : [diarias(), semanais(), deJogo()]));
     else if (aba === 'loft') cartoes.push(diarias(), semanais());

@@ -11,6 +11,7 @@ import { closeIcon, plusIcon, searchIcon } from '../../lib/icons';
 import { buscarJogos } from '../../lib/catalogo-jogos';
 import type { JogoDoCatalogo } from '../../lib/catalogo-jogos';
 import { mostrarJogando, mudarMostrarJogando } from '../../lib/jogando';
+import { acessoAoUsoLiberado, contaJogosDoCelular, pedirAcessoAoUso } from '../../lib/jogando-celular';
 import { contarConquista } from '../../lib/conquistas';
 import { ETIQUETAS, MAX_ETIQUETAS, MAX_MAIS_FAVORITOS, MAX_NOTA, MAX_QUERO, MAX_ULTIMAMENTE, paraGravar } from '../../lib/jogos-perfil';
 import type { JogoDoPerfil, JogosDoPerfil } from '../../lib/jogos-perfil';
@@ -104,6 +105,29 @@ export function renderJogosSection(
       chave,
     ]),
   ]);
+
+  /* --- 29/11: os jogos do celular (Android) contam nas missões ---------------- */
+  const estadoDoCelular = el('span', {}, ['Conferindo…']);
+  const botaoDoCelular = el('button', { class: 'settings__button', type: 'button' }, ['Liberar']) as HTMLButtonElement;
+  const conferirCelular = (): void => {
+    void acessoAoUsoLiberado().then((ok) => {
+      estadoDoCelular.textContent = ok
+        ? 'Ligado: o tempo nos seus jogos do celular conta nas missões de jogo (e "com um amigo" quando vocês jogam juntos).'
+        : 'Para as missões de jogo contarem no celular, libere o "Acesso ao uso" para o Loftchat. Ele lê só QUAIS JOGOS você abriu e por quanto tempo — nunca os outros apps.';
+      botaoDoCelular.hidden = ok;
+    });
+  };
+  botaoDoCelular.addEventListener('click', () => pedirAcessoAoUso());
+  const blocoDoCelular = el('div', { class: 'jg-cfg__bloco' }, [
+    el('div', { class: 'jg-cfg__chave' }, [el('div', {}, [el('b', {}, ['Jogos do celular nas missões']), estadoDoCelular]), botaoDoCelular]),
+  ]);
+  if (contaJogosDoCelular()) {
+    conferirCelular();
+    // Voltou da tela do Android: confere de novo.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') conferirCelular();
+    });
+  }
 
   /* --- favorito ------------------------------------------------------------ */
 
@@ -466,6 +490,7 @@ export function renderJogosSection(
       'Aparecem no seu cartão e no seu perfil. Vale jogo de qualquer loja — Steam, Epic, GOG, Battle.net, Riot, Xbox, EA, Ubisoft — e os sem loja, como Minecraft e Roblox.',
     ]),
     blocoMostrar,
+    ...(contaJogosDoCelular() ? [blocoDoCelular] : []),
     corpo,
   ];
 }

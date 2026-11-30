@@ -25,7 +25,7 @@
  */
 
 import { COSMETICO_POR_ID } from '../../src/lib/cosmeticos';
-import { caixasDo, chaveDaCaixa, contadorDoEvento, diaDeBrasilia, EVENTOS, ganhosDaPartida, maximoPossivel } from '../../src/lib/eventos';
+import { caixasDo, chaveDaCaixa, contadorDoEvento, diaDeBrasilia, EVENTOS, ganhosDaPartida, maximoPossivel, missaoLiberada } from '../../src/lib/eventos';
 import type { Evento, JogoDoEvento, Premio } from '../../src/lib/eventos';
 import { avisarPessoa, json, ler, quemChamou } from './index';
 import { criadorDe } from './especiais';
@@ -57,13 +57,18 @@ function nasDatas(env: EnvEventos): Evento | null {
 }
 
 /** O que o criador lançou: `config/eventos` → { id: lancadoEm }. */
+let guardado: { em: number; mapa: Map<string, string> } | null = null;
+
 export async function lancamentos(env: Env): Promise<Map<string, string>> {
+  // Guardado por 1 min (durante o evento, toda mensagem pergunta): lançar/tirar limpa.
+  if (guardado !== null && Date.now() - guardado.em < 60_000) return guardado.mapa;
   const d = (await ler(env, 'config/eventos')) ?? {};
   const mapa = new Map<string, string>();
   for (const [id, v] of Object.entries(d)) {
     const em = (v as Dados | null)?.['lancadoEm'];
     if (typeof em === 'string' && em !== '') mapa.set(id, em);
   }
+  guardado = { em: Date.now(), mapa };
   return mapa;
 }
 
@@ -111,16 +116,25 @@ async function resgatarDegrau(env: Env, uid: string, e: Evento, i: number): Prom
   ]);
   if (!ok) return json({ erro: 'Esse você já pegou.' }, 409);
   await darInsignia(env, uid, degrau.premio);
+  await pagarTudo(env, uid, e);
   return json({ ok: true, premio: degrau.premio });
 }
 
 /** Paga as missões do evento que acabaram de completar (de `antes` para `depois`). */
-async function pagarMissoes(env: Env, uid: string, e: Evento, antes: Dados, depois: (conta: string) => number): Promise<string[]> {
+/**
+ * Paga TODAS as missões do evento já LIBERADAS (pelo dia) que completaram e
+ * ainda não foram pagas. Lê o documento na hora (depois das somas): várias
+ * coisas chegando juntas somam cada uma a sua e quem ler por último paga.
+ * Uma vez só por missão (a marca garante).
+ */
+async function pagarTudo(env: Env & EnvEventos, uid: string, e: Evento): Promise<string[]> {
+  const doc = ((await ler(env, caminho(uid, e))) ?? {}) as Dados;
+  const jaPagas = (doc['pegas'] ?? {}) as Dados;
+  const hoje = diaDeBrasilia();
   const pagas: string[] = [];
-  const jaPagas = (antes['pegas'] ?? {}) as Dados;
   for (const m of e.missoes) {
-    if (jaPagas[m.id] !== undefined) continue;
-    if (depois(m.conta) < m.alvo) continue;
+    if (jaPagas[m.id] !== undefined || !missaoLiberada(m, hoje, env.EVENTO_TESTE !== undefined)) continue;
+    if (contadorDoEvento(doc as never, m.conta) < m.alvo) continue;
     const ok = await gravarTudo(env, [
       marca(`evt_${uid}_${e.id}_m_${m.id}`),
       { caminho: caminho(uid, e), definir: { uid, evento: e.id, [`pegas.${m.id}`]: new Date().toISOString() } },
@@ -151,8 +165,7 @@ export async function contarNoEvento(env: Env & EnvEventos, uid: string, somar: 
   ]);
   // Lê DEPOIS de somar: várias mensagens chegando juntas somam cada uma a sua, e
   // a última a ler vê o total (ler antes deixava a missão sem pagar).
-  const doc = (await ler(env, caminho(uid, e))) ?? {};
-  await pagarMissoes(env, uid, e, doc, (conta) => contadorDoEvento(doc as never, conta));
+  await pagarTudo(env, uid, e);
 }
 
 /** O que uma mensagem conta no evento ("feliz natal"). */
@@ -208,8 +221,16 @@ async function partida(env: Env & EnvEventos, uid: string, e: Evento, doc: Dados
     definir['hoje'] = { dia: hoje, moedas: jaMoedas + moedas, flocos: jaFlocos + flocos };
     if (moedas > 0) escritas.push(escritaDeMoedas(uid, moedas, `${e.nome}: ${jogo === 'pega' ? 'Pega-presente' : 'Corrida do Trenó'}`));
   }
-  await gravarTudo(env, [{ caminho: caminho(uid, e), definir, somar: { ...(parcial ? {} : { partidas: 1 }), ...(flocos > 0 ? { flocos } : {}) } }, ...escritas]);
-  const pagas = recordeNovo ? await pagarMissoes(env, uid, e, doc, (conta) => (conta === `recordes.${jogo}` ? pontos : contadorDoEvento(doc as never, conta))) : [];
+  const contaDoJogo = jogo === 'pega' ? 'Pega' : 'Corrida';
+  await gravarTudo(env, [
+    {
+      caminho: caminho(uid, e),
+      definir,
+      somar: { ...(parcial ? {} : { partidas: 1, [`missoes.partidas${contaDoJogo}`]: 1, ...(pontos > 0 ? { [`missoes.presentes${contaDoJogo}`]: pontos } : {}) }), ...(flocos > 0 ? { flocos } : {}) },
+    },
+    ...escritas,
+  ]);
+  const pagas = await pagarTudo(env, uid, e);
   return json({
     ok: true,
     recorde: Math.max(pontos, recordeAntes),
@@ -240,7 +261,8 @@ async function acao(env: Env & EnvEventos, uid: string, corpo: Dados): Promise<R
   const doc = (await ler(env, caminho(uid, e))) ?? {};
   const base: Dados = { uid, evento: e.id };
 
-  if (corpo['acao'] === 'ver') return json({ ok: true });
+  // Abriu a tela do evento: paga as missões que liberaram hoje e já estavam completas.
+  if (corpo['acao'] === 'ver') return json({ ok: true, missoes: await pagarTudo(env, uid, e) });
 
   if (corpo['acao'] === 'resgatar') return resgatarDegrau(env, uid, e, Number(corpo['degrau']));
 
@@ -252,11 +274,12 @@ async function acao(env: Env & EnvEventos, uid: string, corpo: Dados): Promise<R
     const chave = chaveDaCaixa(dia);
     const ok = await gravarTudo(env, [
       marca(`evt_${uid}_${e.id}_${chave}`),
-      { caminho: caminho(uid, e), definir: { ...base, [`caixas.${chave}`]: new Date().toISOString() } },
+      { caminho: caminho(uid, e), definir: { ...base, [`caixas.${chave}`]: new Date().toISOString() }, somar: { 'missoes.caixas': 1 } },
       ...escritasDoPremio(uid, e, caixa.premio, `${e.nome}: caixinha do dia ${dia.slice(8)}`),
     ]);
     if (!ok) return json({ erro: 'Essa você já abriu.' }, 409);
     await darInsignia(env, uid, caixa.premio);
+    await pagarTudo(env, uid, e);
     return json({ ok: true, premio: caixa.premio });
   }
 
@@ -288,6 +311,7 @@ async function lancar(env: Env & EnvEventos, uid: string, corpo: Dados): Promise
   const e = EVENTOS.find((x) => x.id === corpo['evento']);
   if (e === undefined) return json({ erro: 'Esse evento não existe.' }, 404);
   const lancando = corpo['acao'] === 'lancar';
+  guardado = null;
   await gravarTudo(env, [{ caminho: 'config/eventos', definir: { [e.id]: lancando ? { lancadoEm: new Date().toISOString(), por: uid } : { lancadoEm: '', tiradoEm: new Date().toISOString(), por: uid } } }]);
   const avisos = lancando ? await avisarComecoDoEvento(env) : 0;
   return json({ ok: true, avisos });

@@ -9,8 +9,8 @@
  * semana) dessa pessoa usa.
  */
 
-import { deJogoDe, diaDeHoje, diariasDe, docDaSemana, docDoDia, domingoDe, jogosDasMissoes, semanaisDe } from '../../src/lib/missoes';
-import type { JogosDasMissoes, Missao } from '../../src/lib/missoes';
+import { deJogoDe, diaDeHoje, diariasDe, docDaSemana, docDoDia, domingoDe, semanaisDe } from '../../src/lib/missoes';
+import type { Missao } from '../../src/lib/missoes';
 import { ler, lerVarios } from './index';
 import type { Env } from './index';
 import { gravarTudo } from './insignias';
@@ -26,8 +26,6 @@ export interface Contagem {
   maximo?: Record<string, number>;
   /** Um jogo novo na semana (a chave do jogo). */
   jogoDaSemana?: string;
-  /** Os jogos do perfil já lidos (quem conta jogo lê `users/{uid}`). */
-  jogos?: JogosDasMissoes;
 }
 
 const valorDe = (doc: Dados | null, conta: string): number => Number(((doc?.['n'] ?? {}) as Dados)[conta] ?? 0);
@@ -47,8 +45,7 @@ export async function contarMissoes(env: Env, uid: string, c: Contagem): Promise
 async function contar(env: Env, uid: string, c: Contagem): Promise<void> {
   const dia = diaDeHoje();
   const domingo = domingoDe(dia);
-  const jogos = c.jogos ?? {};
-  const deJogo = deJogoDe(jogos);
+  const deJogo = deJogoDe(uid, dia);
   const doDia = [...diariasDe(uid, dia), ...deJogo.filter((m) => m.semanal !== true)];
   const daSemana = [...semanaisDe(uid, domingo), ...deJogo.filter((m) => m.semanal === true)];
   const usa = (lista: Missao[], conta: string): boolean => lista.some((m) => m.conta === conta);
@@ -112,8 +109,3 @@ async function contar(env: Env, uid: string, c: Contagem): Promise<void> {
   }
 }
 
-/** Os jogos do perfil para as missões de jogo (uma leitura, só quando está jogando). */
-export async function jogosDoPerfil(env: Env, uid: string): Promise<JogosDasMissoes> {
-  const usuario = await ler(env, `users/${uid}`).catch(() => null);
-  return jogosDasMissoes(usuario?.['jogos']);
-}

@@ -7,7 +7,7 @@ import { diasAte, textoDoAniversario } from '../../lib/aniversario';
 import { chaveDaCaixa, comecoDe, diaDoEvento } from '../../lib/eventos';
 import type { Evento } from '../../lib/eventos';
 import { agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvento, pedirLembrete } from '../../lib/eventos-app';
-import { deJogoDe, diaDeHoje, diariasDe, feitoDe, jogosDasMissoes, pega } from '../../lib/missoes';
+import { deJogoDe, diaDeHoje, diariasDe, feitoDe, ondeJoga, pega } from '../../lib/missoes';
 import { aoMudarMissoes, progressoDasMissoes } from '../../lib/missoes-app';
 import { showToast } from '../toast/toast';
 import { botao, card, cenaDaCorrida, imagemDaCena, linhaDeMissao, linkDoCard } from './comum';
@@ -201,9 +201,8 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
 
   function missoes(): HTMLElement {
     const p = progressoDasMissoes();
-    const jogos = jogosDasMissoes(dadosDoPrivado.perfil()?.jogos);
-    const lista = [...diariasDe(ctx.uid, diaDeHoje()).slice(0, 2), deJogoDe(jogos)[0]!];
-    return card(['🎯 Missões de hoje', linkDoCard('Ver todas', () => ctx.abrirTela('missoes'))], [el('div', { class: 'in-mis' }, lista.map((m) => linhaDeMissao(m, p, m.tipo === 'jogo' ? { nota: 'o Loft vê pelo "Jogando agora"' } : {})))]);
+    const lista = [...diariasDe(ctx.uid, diaDeHoje()).slice(0, 2), deJogoDe(ctx.uid, diaDeHoje())[0]!];
+    return card(['🎯 Missões de hoje', linkDoCard('Ver todas', () => ctx.abrirTela('missoes'))], [el('div', { class: 'in-mis' }, lista.map((m) => linhaDeMissao(m, p, ondeJoga(m) !== null ? { nota: ondeJoga(m)! } : {})))]);
   }
 
   function novidades(): HTMLElement {
@@ -307,8 +306,7 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
   /** As missões num cartão só: quantas feitas e a barrinha de cada uma (o detalhe fica na tela Missões). */
   function missoesCelular(): HTMLElement {
     const p = progressoDasMissoes();
-    const jogos = jogosDasMissoes(dadosDoPrivado.perfil()?.jogos);
-    const lista = [...diariasDe(ctx.uid, diaDeHoje()), deJogoDe(jogos)[0]!];
+    const lista = [...diariasDe(ctx.uid, diaDeHoje()), deJogoDe(ctx.uid, diaDeHoje())[0]!];
     const feitas = lista.filter((m) => pega(m, p)).length;
     const b = el('button', { class: 'in-cel-missoes', type: 'button', 'aria-label': `Missões de hoje: ${feitas} de ${lista.length} feitas` }, [
       el('div', { class: 'in-cel-missoes__topo' }, [el('b', {}, ['Missões de hoje']), el('span', {}, [`${feitas} de ${lista.length}`])]),

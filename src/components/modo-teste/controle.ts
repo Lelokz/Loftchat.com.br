@@ -1,8 +1,9 @@
 import { contadorDoEvento } from '../../lib/eventos';
 import type { Evento } from '../../lib/eventos';
-import { deJogoDe, diaDeHoje, diariasDe, domingoDe, feitoDe, jogosDasMissoes, pega, semanaisDe, textoDoProgresso } from '../../lib/missoes';
+import { deJogoDe, diaDeHoje, diariasDe, domingoDe, feitoDe, pega, semanaisDe, textoDoProgresso } from '../../lib/missoes';
 import type { Missao } from '../../lib/missoes';
 import { aoMudarTeste, emTeste, entrarNoTeste, sairDoTeste } from '../../lib/modo-teste';
+import { missaoLiberadaNoApp } from '../../lib/eventos-app';
 import {
   completarMissaoDoEventoNoTeste,
   completarMissaoNoTeste,
@@ -32,7 +33,6 @@ let painel: HTMLElement | null = null;
 let painelAberto = false;
 let confirmandoReset = false;
 let uid = '';
-let perfil: () => UserProfile | null = () => null;
 
 function dias(e: Evento): DiaDoTeste[] {
   const lista: DiaDoTeste[] = [{ id: 'antes', nome: 'Antes', largo: true }];
@@ -47,7 +47,8 @@ function missoes(e: Evento | null): Array<MissaoDoTeste & { completar: () => voi
   const lista: Array<MissaoDoTeste & { completar: () => void }> = [];
   if (e !== null && diaDoTeste() !== 'antes' && diaDoTeste() !== 'fim') {
     const meu = meuEventoNoTeste();
-    for (const m of e.missoes) {
+    // Só as já liberadas no dia escolhido (são mais de 100 no evento).
+    for (const m of e.missoes.filter((x) => missaoLiberadaNoApp(x, e))) {
       const feito = Math.min(m.alvo, contadorDoEvento(meu, m.conta));
       lista.push({
         id: m.id,
@@ -61,7 +62,7 @@ function missoes(e: Evento | null): Array<MissaoDoTeste & { completar: () => voi
   }
   const p = missoesNoTeste();
   const hoje = diaDeHoje();
-  const doLoft: Missao[] = [...diariasDe(uid, hoje), ...deJogoDe(jogosDasMissoes(perfil()?.jogos)), ...semanaisDe(uid, domingoDe(hoje))];
+  const doLoft: Missao[] = [...diariasDe(uid, hoje), ...deJogoDe(uid, hoje), ...semanaisDe(uid, domingoDe(hoje))];
   for (const m of doLoft) {
     lista.push({ id: m.id, icone: m.icone, nome: m.nome, progresso: textoDoProgresso(m, feitoDe(m, p)), feita: pega(m, p), completar: () => completarMissaoNoTeste(m) });
   }
@@ -132,9 +133,8 @@ function desenhar(): void {
 }
 
 /** Uma vez, ao montar o app: a faixa e o painel seguem o modo de teste. */
-export function ligarControleDoTeste(meuUid: string, meuPerfil: () => UserProfile | null, aoVerInsignia: () => void): () => void {
+export function ligarControleDoTeste(meuUid: string, _meuPerfil: () => UserProfile | null, aoVerInsignia: () => void): () => void {
   uid = meuUid;
-  perfil = meuPerfil;
   quandoGanharInsigniaNoTeste((ins) => mostrarAvisoDeInsignia(ins, { onVer: aoVerInsignia }));
   const parar = aoMudarTeste(desenhar);
   const tecla = (ev: KeyboardEvent): void => {

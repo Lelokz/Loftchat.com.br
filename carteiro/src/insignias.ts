@@ -21,8 +21,9 @@ import { lancamentoDoJogo } from './jogos';
 import { retroDaMensagem, retroDaReacao, retroDaVoz, retroDoJogo } from './retrospectiva';
 import { moedasDasInsignias, moedasIniciais } from './moedas';
 import { contarNoEvento, somaDaMensagem, somaDaReacao } from './eventos';
-import { contarMissoes, jogosDoPerfil } from './missoes';
-import { mesmoJogo } from '../../src/lib/missoes';
+import { contarMissoes } from './missoes';
+import { anotarSessaoDoPc, sessoesDoCelular } from './jogos-celular';
+import { contaDoGenero, contaDoJogo, contaDoJogoComAmigo, jogoDoCatalogo } from '../../src/lib/missoes';
 import { criadorDe } from './especiais';
 import { conferirNosGrupos, contarJogoNoGrupo, contarMensagemNoGrupo, contarReacaoNoGrupo, contarVozNoGrupo } from './insignias-grupo';
 
@@ -272,8 +273,15 @@ export async function contarMensagem(env: Env, uid: string, tipo: 'grupo' | 'pv'
       ...(kind === 'audio' ? { audios: 1 } : {}),
     },
   });
-  const doEvento = somaDaMensagem(env, corpo);
-  if (doEvento !== null) await contarNoEvento(env, uid, doEvento).catch(grupoFalhou);
+  // O evento (29/11): toda mensagem conta (e a figurinha, a foto, o áudio, a frase do evento).
+  const doEvento = {
+    mensagensEvento: 1,
+    ...(kind === 'sticker' ? { figurinhasEvento: 1 } : {}),
+    ...(kind === 'image' || kind === 'video' ? { fotosEvento: 1 } : {}),
+    ...(kind === 'audio' ? { audiosEvento: 1 } : {}),
+    ...(somaDaMensagem(env, corpo) ?? {}),
+  };
+  await contarNoEvento(env, uid, doEvento).catch(grupoFalhou);
   // 0.12.5: as insígnias do servidor também contam.
   if (tipo === 'grupo') await contarMensagemNoGrupo(env, uid, msg).catch(grupoFalhou);
 }
@@ -473,6 +481,7 @@ async function jogo(env: Env, uid: string): Promise<string[]> {
     (o) => o.id !== uid && agora - Date.parse(String(o.dados['visto'] ?? '')) < VISTO_VALE_MS,
   );
   let comAmigo = false;
+  const amigosJuntos: string[] = [];
   if (outros.length > 0 && minutos > 0) {
     const amizades = await consultar(env, 'friendships', [['members', 'ARRAY_CONTAINS', uid]], ['members', 'status'], 500);
     const amigos = new Set(amizades.filter((a) => a.dados['status'] === 'accepted').flatMap((a) => (a.dados['members'] as string[]) ?? []));
@@ -480,6 +489,7 @@ async function jogo(env: Env, uid: string): Promise<string[]> {
     for (const o of outros) {
       if (!amigos.has(o.id)) continue;
       comAmigo = true;
+      amigosJuntos.push(o.id);
       const total = Number(dupla[o.id] ?? 0) + minutos;
       definirInterno[`dupla.${o.id}`] = total;
       maximo['maiorDuplaMin'] = Math.max(maximo['maiorDuplaMin'] ?? 0, total);
@@ -502,19 +512,19 @@ async function jogo(env: Env, uid: string): Promise<string[]> {
   const extrasJogo: Escrita[] = [{ caminho: `insigniasInterno/${uid}`, definir: definirInterno }];
   if (retroJogo !== null) extrasJogo.push(retroJogo);
   const novas = (await contarPara(env, uid, { somar, maximo }, undefined, extrasJogo)) ?? [];
-  // 0.19.5: as missões de jogo (o favorito com um amigo, outro jogo do perfil, jogos diferentes na semana).
+  // Missões de jogo (29/11): o tempo no jogo, com um amigo nele e no gênero dele
+  // (só os jogos do catálogo têm missão própria; qualquer jogo conta no total).
   if (minutos > 0) {
-    const jogos = await jogosDoPerfil(env, uid);
-    await contarMissoes(env, uid, {
-      jogos,
-      jogoDaSemana: chave,
-      somar: {
-        jogoTotal: minutos,
-        jogoAmigoTotal: comAmigo ? minutos : 0,
-        jogoA: comAmigo && mesmoJogo(nome, jogos.a) ? minutos : 0,
-        jogoB: mesmoJogo(nome, jogos.b) ? minutos : 0,
-      },
-    });
+    const doCatalogo = jogoDoCatalogo(nome);
+    const somarMissoes: Record<string, number> = { jogoTotal: minutos, jogoAmigoTotal: comAmigo ? minutos : 0 };
+    if (doCatalogo !== null) {
+      somarMissoes[contaDoJogo(doCatalogo.id)] = minutos;
+      if (comAmigo) somarMissoes[contaDoJogoComAmigo(doCatalogo.id)] = minutos;
+      somarMissoes[contaDoGenero(doCatalogo.genero)] = minutos;
+    }
+    await contarMissoes(env, uid, { jogoDaSemana: chave, somar: somarMissoes });
+    // A sessão fica anotada (para cruzar com quem joga o mesmo jogo no celular).
+    await anotarSessaoDoPc(env, uid, nome, agora - minutos * MINUTO, agora, amigosJuntos).catch(grupoFalhou);
   }
   await contarJogoNoGrupo(env, uid, nome, outros.map((o) => o.id), minutos).catch(grupoFalhou);
   return novas;
@@ -659,6 +669,8 @@ export async function rotaConquistas(req: Request, env: Env): Promise<Response> 
               ? await votar(env, uid, corpo)
             : evento === 'jogo'
               ? await jogo(env, uid)
+              : evento === 'sessoes'
+                ? await sessoesDoCelular(env, uid, corpo)
               : evento === 'conferir'
                 ? await conferir(env, uid)
                 : null;

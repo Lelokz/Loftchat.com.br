@@ -1,7 +1,7 @@
 import { el } from '../../lib/dom';
 import { caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, diaDoEvento } from '../../lib/eventos';
 import type { Evento, Premio } from '../../lib/eventos';
-import { abrirCaixa, agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvento, resgatarDegrau } from '../../lib/eventos-app';
+import { abrirCaixa, agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvento, missaoLiberadaNoApp, resgatarDegrau, verEvento } from '../../lib/eventos-app';
 import type { MeuEvento } from '../../lib/eventos-app';
 import { COSMETICO_POR_ID } from '../../lib/cosmeticos';
 import { showToast } from '../toast/toast';
@@ -112,6 +112,54 @@ export function mostrarPremio(ctx: ContextoDoPrivado, selo: string, rotulo: stri
 
 /* ------------------------------- a trilha ------------------------------- */
 
+/* -------------------------- as missões do evento -------------------------- */
+
+/**
+ * As missões do evento (são mais de 100, liberando umas 7 por dia): as
+ * liberadas que faltam (as mais perto de completar primeiro), um "ver mais",
+ * quantas já foram e quantas liberam amanhã. Antes do evento: as do 1º dia,
+ * trancadas.
+ */
+export function listaDeMissoesDoEvento(ev: Evento, meu: MeuEvento, noAr: boolean, mostrar = 6): HTMLElement {
+  const liberadas = noAr ? ev.missoes.filter((m) => missaoLiberadaNoApp(m, ev)) : ev.missoes.filter((m) => m.libera === ev.inicio);
+  const faltam = liberadas
+    .filter((m) => !meu.pegas.has(m.id))
+    .sort((a, b) => contadorDoEvento(meu, b.conta) / b.alvo - contadorDoEvento(meu, a.conta) / a.alvo);
+  const feitas = ev.missoes.filter((m) => meu.pegas.has(m.id)).length;
+  const hoje = hojeNoEvento(ev);
+  const amanha = new Date(Date.parse(`${hoje}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const deAmanha = noAr ? ev.missoes.filter((m) => m.libera === amanha).length : 0;
+  const linha = (m: (typeof ev.missoes)[number]): HTMLElement => {
+    const feito = Math.min(m.alvo, contadorDoEvento(meu, m.conta));
+    const texto = !noAr ? `libera em ${diaMes(ev.inicio)}` : m.unidade === 'min' ? `${feito} de ${m.alvo} min` : `${feito} de ${m.alvo}`;
+    const premio = (m.premio.flocos ?? 0) > 0 ? [peca('floco', 13), ` ${m.premio.flocos}`] : [];
+    const moedas = (m.premio.moedas ?? 0) > 0 ? [` +${m.premio.moedas}`, moeda()] : [];
+    return el('div', { class: `in-m${noAr ? '' : ' in-m--trancada'}${m.libera === hoje && noAr ? ' in-m--nova' : ''}`, 'data-missao': m.id }, [
+      el('span', { class: 'in-m__ic', 'aria-hidden': 'true' }, [m.icone]),
+      el('div', {}, [el('b', {}, [m.nome, m.libera === hoje && noAr ? el('span', { class: 'in-tag in-tag--natal' }, ['nova']) : false]), barra((feito / m.alvo) * 100, 'natal'), el('small', {}, [texto])]),
+      el('span', { class: 'in-m__pr' }, [...premio, ...moedas]),
+    ]);
+  };
+  const lista = el('div', { class: 'in-mis' }, faltam.slice(0, mostrar).map(linha));
+  const rodape: HTMLElement[] = [];
+  if (faltam.length > mostrar) {
+    const mais = el('button', { class: 'in-card__link', type: 'button' }, [`Ver mais ${faltam.length - mostrar}`]);
+    mais.addEventListener('click', () => {
+      lista.replaceChildren(...faltam.map(linha));
+      mais.remove();
+    });
+    rodape.push(mais);
+  }
+  const info = [
+    noAr ? `${feitas} de ${ev.missoes.length} feitas` : `${ev.missoes.length} missões no evento`,
+    deAmanha > 0 ? `amanhã liberam mais ${deAmanha}` : '',
+  ].filter(Boolean).join(' · ');
+  return el('div', { class: 'in-mis-evento' }, [
+    faltam.length === 0 && noAr ? el('p', { class: 'in-vazio' }, ['Todas as de hoje foram feitas! Volte amanhã para as novas.']) : lista,
+    el('div', { class: 'in-mis-evento__rodape' }, [el('small', {}, [info]), ...rodape]),
+  ]);
+}
+
 /* -------------------------------- a tela -------------------------------- */
 
 export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
@@ -130,6 +178,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
     const ev = noAr;
     if (ev === null || jaConferido === ev.id) return;
     jaConferido = ev.id;
+    verEvento();
     void recordesDosAmigos(ctx.amigos(), ev, true);
     // Viu o evento: some o "NOVO" do menu.
     try {
@@ -308,23 +357,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
   }
 
   function missoes(ev: Evento, meu: MeuEvento): HTMLElement {
-    return card(['🎯 Missões do evento'], [
-      el(
-        'div',
-        { class: 'in-mis' },
-        ev.missoes.map((m) => {
-          const feito = Math.min(m.alvo, contadorDoEvento(meu, m.conta));
-          const pego = meu.pegas.has(m.id);
-          const texto = noAr === null ? `libera em ${diaMes(ev.inicio)}` : pego ? 'feito' : m.unidade === 'min' ? `${feito} de ${m.alvo} min` : `${feito} de ${m.alvo}`;
-          const premio = [`❄ ${m.premio.flocos ?? 0}`, (m.premio.moedas ?? 0) > 0 ? ` +${m.premio.moedas}` : ''].join('');
-          return el('div', { class: `in-m${noAr === null ? ' in-m--trancada' : ''}`, 'data-missao': m.id }, [
-            el('span', { class: 'in-m__ic', 'aria-hidden': 'true' }, [m.icone]),
-            el('div', {}, [el('b', {}, [m.nome]), barra((feito / m.alvo) * 100, pego ? 'ok' : 'natal'), el('small', {}, [texto])]),
-            pego ? el('span', { class: 'in-m__pr in-m__pr--feito' }, ['✓ Pego']) : el('span', { class: 'in-m__pr' }, [premio, (m.premio.moedas ?? 0) > 0 ? moeda() : false]),
-          ]);
-        }),
-      ),
-    ]);
+    return card(['🎯 Missões do evento'], [listaDeMissoesDoEvento(ev, meu, noAr !== null)]);
   }
 
   /* ------------------------------- o celular ------------------------------- */

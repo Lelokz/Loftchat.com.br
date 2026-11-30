@@ -17,6 +17,8 @@ type Evento =
   | { evento: 'voz' }
   | { evento: 'votar'; tipo: 'grupo' | 'pv'; id: string }
   | { evento: 'jogo' }
+  /** 29/11: as sessões de jogo lidas do histórico do Android. */
+  | { evento: 'sessoes'; sessoes: Array<{ nome: string; inicio: number; fim: number }> }
   | { evento: 'conferir' };
 
 /** Manda e esquece: nunca atrapalha o que a pessoa fez. */

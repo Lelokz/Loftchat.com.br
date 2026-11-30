@@ -1,6 +1,6 @@
 import { COSMETICO_POR_ID } from './cosmeticos';
 import type { Visual } from './cosmeticos';
-import { caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, diaDeBrasilia, EVENTOS, ganhosDaPartida, maximoPossivel } from './eventos';
+import { caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, diaDeBrasilia, EVENTOS, ganhosDaPartida, maximoPossivel, missaoLiberada } from './eventos';
 import type { Evento, JogoDoEvento, Premio } from './eventos';
 import type { MeuEvento, ResultadoDaPartida } from './eventos-app';
 import { INSIGNIAS } from './insignias';
@@ -90,6 +90,9 @@ export function escolherDia(dia: DiaDoTeste): void {
   // Outro dia: as partidas de hoje (os tetos) recomeçam.
   e().evento.moedasHoje = 0;
   e().evento.flocosHoje = 0;
+  // As missões que liberaram nesse dia e já estavam completas pagam.
+  const ev = eventoDoTeste();
+  if (ev !== null) pagarMissoesAqui(ev);
   avisarTeste();
 }
 
@@ -160,15 +163,18 @@ export function resgatarNoTeste(ev: Evento, i: number): Premio {
   if (meu.trilha.has(`t${i}`)) throw new Error('Esse você já pegou.');
   meu.trilha.add(`t${i}`);
   darPremio({ ...degrau.premio, flocos: 0 });
+  pagarMissoesAqui(ev);
   avisarTeste();
   return degrau.premio;
 }
 
-/** As missões do evento que completaram e ainda não foram pagas. */
+/** As missões do evento JÁ LIBERADAS (pelo dia do teste) que completaram e ainda não foram pagas. */
 function pagarMissoesAqui(ev: Evento): string[] {
   const meu = e().evento;
   const pagas: string[] = [];
+  const dia = e().dia;
   for (const m of ev.missoes) {
+    if (dia === 'antes' || !missaoLiberada(m, dia === 'fim' ? ev.fim : dia)) continue;
     if (meu.pegas.has(m.id) || contadorDoEvento(meu, m.conta) < m.alvo) continue;
     meu.pegas.add(m.id);
     darPremio(m.premio);
@@ -178,6 +184,11 @@ function pagarMissoesAqui(ev: Evento): string[] {
 }
 
 
+/** Abriu a tela do evento (ou mudou algo): paga as liberadas completas. */
+export function pagarNoTeste(ev: Evento): void {
+  if (pagarMissoesAqui(ev).length > 0) avisarTeste();
+}
+
 export function abrirCaixaNoTeste(ev: Evento, dia: string): Premio {
   const caixa = caixasDo(ev).find((c) => c.dia === dia);
   if (caixa === undefined) throw new Error('Essa caixinha não existe.');
@@ -186,13 +197,17 @@ export function abrirCaixaNoTeste(ev: Evento, dia: string): Premio {
   const chave = chaveDaCaixa(dia);
   if (e().evento.caixas.has(chave)) throw new Error('Essa você já abriu.');
   e().evento.caixas.add(chave);
+  e().evento.missoes['caixas'] = (e().evento.missoes['caixas'] ?? 0) + 1;
   darPremio(caixa.premio);
+  pagarMissoesAqui(ev);
   avisarTeste();
   return caixa.premio;
 }
 
 export function flocosNoTeste(n: number): void {
   e().evento.flocos += n;
+  const ev = eventoDoTeste();
+  if (ev !== null) pagarMissoesAqui(ev);
   avisarTeste();
 }
 
@@ -226,8 +241,11 @@ export function mandarPartidaNoTeste(ev: Evento, jogo: JogoDoEvento, partida: st
     meu.flocosHoje += flocos;
     meu.flocos += flocos;
     meu.partida = null;
+    const qual = jogo === 'pega' ? 'Pega' : 'Corrida';
+    meu.missoes[`partidas${qual}`] = (meu.missoes[`partidas${qual}`] ?? 0) + 1;
+    if (pontos > 0) meu.missoes[`presentes${qual}`] = (meu.missoes[`presentes${qual}`] ?? 0) + pontos;
   }
-  const missoes = novoRecorde ? pagarMissoesAqui(ev) : [];
+  const missoes = pagarMissoesAqui(ev);
   avisarTeste();
   return { recorde: Math.max(pontos, antes), novo: novoRecorde, moedas, flocos, moedasHoje: meu.moedasHoje, tetoMoedas: ev.tetoMoedasDosJogos, flocosTotal: meu.flocos, missoes };
 }
