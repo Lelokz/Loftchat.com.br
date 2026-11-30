@@ -32,6 +32,8 @@ const FAIXAS = [-2 / 3, 0, 2 / 3];
 const ALTURA_DA_CAMERA = 820;
 const PROFUNDIDADE = 1 / Math.tan(((96 / 2) * Math.PI) / 180);
 const VISTA = 110;
+/** Largura mínima (em pixels da tela do jogo) dos itens da pista lá longe. */
+const LONGE_MINIMO = 11;
 const LISTRA = 3; // fatias por listra (zebra da beira, faixa da pista)
 /** O trenó fica esta distância à frente da câmera. */
 const FRENTE = ALTURA_DA_CAMERA * PROFUNDIDADE;
@@ -376,14 +378,21 @@ export class CorridaDoTreno {
 
   /* ------------------------------ desenho ------------------------------ */
 
-  private readonly reduzidas = new Map<Desenho, HTMLCanvasElement[]>();
+  private readonly reduzidas = new Map<Desenho, { metades: HTMLCanvasElement[]; cores: number[][]; prontas: Map<number, HTMLCanvasElement> }>();
 
-  /** O desenho para a largura `l`: ele mesmo (perto) ou a metade/quarto/oitavo suavizados (longe). */
+  /**
+   * O desenho para a largura `l`. Perto: ele mesmo. Longe: uma versão própria
+   * naquele tamanho exato, em PIXEL NÍTIDO (0.19.5: a versão suavizada deixava
+   * tudo embaçado). Ela é reduzida com média e depois "limpa": cada pixel volta
+   * para a cor mais próxima do desenho original e a borda fica dura (sem
+   * meio-transparente), então continua parecendo pixel art e se lê de longe.
+   */
   private versao(d: Desenho, l: number): HTMLCanvasElement {
-    if (l >= d.width * 0.8) return d;
-    let lista = this.reduzidas.get(d);
-    if (lista === undefined) {
-      lista = [];
+    const w = Math.max(1, Math.round(l));
+    if (w >= d.width * 0.8) return d;
+    let r = this.reduzidas.get(d);
+    if (r === undefined) {
+      const metades: HTMLCanvasElement[] = [];
       let atual: HTMLCanvasElement = d;
       while (atual.width > 4) {
         const menor = tela(Math.max(1, Math.round(atual.width / 2)), Math.max(1, Math.round(atual.height / 2)));
@@ -391,15 +400,61 @@ export class CorridaDoTreno {
         x.imageSmoothingEnabled = true;
         x.imageSmoothingQuality = 'high';
         x.drawImage(atual, 0, 0, menor.width, menor.height);
-        lista.push(menor);
+        metades.push(menor);
         atual = menor;
       }
-      this.reduzidas.set(d, lista);
+      // As cores do desenho (a paleta para onde cada pixel reduzido volta).
+      const px = d.getContext('2d')!.getImageData(0, 0, d.width, d.height).data;
+      const vistas = new Set<number>();
+      const cores: number[][] = [];
+      for (let i = 0; i < px.length; i += 4) {
+        if (px[i + 3]! < 128) continue;
+        const k = (px[i]! << 16) | (px[i + 1]! << 8) | px[i + 2]!;
+        if (vistas.has(k)) continue;
+        vistas.add(k);
+        cores.push([px[i]!, px[i + 1]!, px[i + 2]!]);
+      }
+      r = { metades, cores, prontas: new Map() };
+      this.reduzidas.set(d, r);
     }
-    // A menor versão que ainda é maior que o tamanho pedido.
-    let escolhida: HTMLCanvasElement = d;
-    for (const v of lista) if (v.width >= l) escolhida = v;
-    return escolhida;
+    const pronta = r.prontas.get(w);
+    if (pronta !== undefined) return pronta;
+    // Parte da menor metade que ainda é maior (a média fica boa, sem pular pixel).
+    let fonte: HTMLCanvasElement = d;
+    for (const m of r.metades) if (m.width >= w) fonte = m;
+    const h = Math.max(1, Math.round((w * d.height) / d.width));
+    const v = tela(w, h);
+    const x = v.getContext('2d', { willReadFrequently: true })!;
+    x.imageSmoothingEnabled = true;
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(fonte, 0, 0, w, h);
+    const img = x.getImageData(0, 0, w, h);
+    const q = img.data;
+    for (let i = 0; i < q.length; i += 4) {
+      if (q[i + 3]! < 110) {
+        q[i + 3] = 0;
+        continue;
+      }
+      // A cor tinha sido misturada com o transparente: desfaz antes de comparar.
+      const a = q[i + 3]! / 255;
+      const [cr, cg, cb] = [q[i]! / a, q[i + 1]! / a, q[i + 2]! / a];
+      let melhor = r.cores[0] ?? [cr, cg, cb];
+      let dist = Infinity;
+      for (const c of r.cores) {
+        const dd = (c[0]! - cr) ** 2 * 0.3 + (c[1]! - cg) ** 2 * 0.59 + (c[2]! - cb) ** 2 * 0.11;
+        if (dd < dist) {
+          dist = dd;
+          melhor = c;
+        }
+      }
+      q[i] = melhor[0]!;
+      q[i + 1] = melhor[1]!;
+      q[i + 2] = melhor[2]!;
+      q[i + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    r.prontas.set(w, v);
+    return v;
   }
 
   private projetar(xMundo: number, yMundo: number, zMundo: number, camX: number, camY: number, camZ: number): Projetado {
@@ -465,20 +520,27 @@ export class CorridaDoTreno {
       const { f, p1, clip } = pintadas[i]!;
       if (p1.escala <= 0) continue;
       for (const coisa of f.coisas) {
-        const l = coisa.largura * p1.escala * (W / 2);
+        const real = coisa.largura * p1.escala * (W / 2);
+        if (real < 1) continue;
+        // O que está NA PISTA (presente, carvão, boneco, trenó) fica um pouco maior
+        // de longe, para dar para saber o que é antes de chegar (a batida não muda:
+        // ela usa a faixa e a distância, não o desenho).
+        const l = coisa.tipo === 'enfeite' ? real : Math.max(real, Math.min(LONGE_MINIMO * Math.sqrt(coisa.largura / 230), real * 2));
         const a = (l * coisa.desenho.height) / coisa.desenho.width;
-        if (l < 1) continue;
         const sx = p1.x + (coisa.x * p1.w);
         const topo = p1.y - a;
         if (topo >= clip) continue;
         const visivel = Math.min(a, clip - topo);
-        // Longe (menor que o desenho): uma versão já reduzida com suavização, em vez
-        // de pular pixels (era o que deixava o fundo "picotado"). Perto: pixel nítido.
+        // Longe: uma versão própria daquele tamanho, em pixel nítido (sem pular
+        // pixel, que picotava, e sem suavizar, que embaçava). Perto: o desenho.
         const d = this.versao(coisa.desenho, l);
-        c.imageSmoothingEnabled = d !== coisa.desenho;
-        c.imageSmoothingQuality = 'high';
-        c.drawImage(d, 0, 0, d.width, (d.height * visivel) / a, Math.round(sx - l / 2), Math.round(topo), Math.round(l), Math.round(visivel));
-        c.imageSmoothingEnabled = false;
+        if (d === coisa.desenho) {
+          c.drawImage(d, 0, 0, d.width, (d.height * visivel) / a, Math.round(sx - l / 2), Math.round(topo), Math.round(l), Math.round(visivel));
+        } else {
+          // A versão de longe já tem o tamanho certo: 1 pixel = 1 pixel, nada esticado.
+          const vis = Math.min(d.height, Math.round((d.height * visivel) / a));
+          if (vis > 0) c.drawImage(d, 0, 0, d.width, vis, Math.round(sx - d.width / 2), Math.round(topo), d.width, vis);
+        }
       }
     }
 
