@@ -1,4 +1,4 @@
-import { COR, bonecoDeNeve, carvaoNovo, casinha, ctx2d, pinheiro, placaLoft, poste, presenteNovo, sorteador, tela, trenoDeCostasNovo } from './arte';
+import { COR, bonecoDeNeve, carvaoNovo, casinha, ctx2d, pinheiro, placaLoft, poste, presenteNovo, sorteador, tela, trenoDeCostasLonge, trenoDeCostasNovo } from './arte';
 import type { Desenho } from './arte';
 import { marco, nivelPor } from './jogo-pega-presente';
 import type { Efeito } from './som';
@@ -11,8 +11,9 @@ import { escrever } from './texto-pixel';
  * - O trenó troca de faixa (3 faixas): A/D ou setas; no celular, as duas setas.
  * - Na pista: presentes BONS para pegar; presentes de carvão, bonecos de neve
  *   e trenós rivais para desviar.
- * - A SACOLA é a vida (como os anéis): bateu = perde presentes, e cada batida
- *   perde mais que a anterior (5, 10, 20, 40…). Parte deles cai espalhada na
+ * - A SACOLA é a vida (como os anéis): bateu = perde presentes. 0.19.5: quanto
+ *   perde depende DO QUE bateu (carvão < boneco < trenó) e DA FASE (tabela
+ *   `PERDA`); antes dobrava a cada batida e duas batidas zeravam 400. Parte cai na
  *   pista e dá para pegar de volta. Bateu com a sacola vazia = fim.
  * - A FASE e a velocidade seguem a SACOLA (os marcos do Pega-presente): perdeu
  *   presentes e voltou para baixo de um marco = volta para a fase de antes,
@@ -46,6 +47,8 @@ interface Coisa {
   /** Largura no mundo. */
   largura: number;
   tipo: 'enfeite' | 'bom' | 'ruim' | 'rival';
+  /** No que bate (decide quanto perde). */
+  qual?: Obstaculo;
   /** Rival: anda sozinho (fatias por segundo). */
   vel?: number;
   z?: number;
@@ -74,9 +77,24 @@ export interface FimDaCorrida {
   batidas: number;
 }
 
-/** Quanto se perde na batida número `n` (0 = a primeira). */
-export function perdaNaBatida(n: number): number {
-  return 5 * 2 ** n;
+export type Obstaculo = 'carvao' | 'boneco' | 'treno';
+
+/**
+ * Quanto cada coisa tira da sacola em cada fase (fase 1 = índice 0). Combinado
+ * com o Léo (30/11): o carvão tira menos, o trenó rival mais, o boneco no meio;
+ * sobe com a fase e, se a fase cair, cai junto. Das fases 4 a 6 são os números
+ * dele; antes disso a sacola é pequena e a perda também.
+ */
+const PERDA: Record<Obstaculo, readonly number[]> = {
+  carvao: [2, 4, 6, 10, 20, 35, 50],
+  boneco: [3, 6, 10, 25, 45, 60, 80],
+  treno: [5, 10, 15, 50, 75, 90, 120],
+};
+
+/** Quanto se perde batendo em `o` na fase `nivel` (0 = fase 1). */
+export function perdaNaBatida(nivel: number, o: Obstaculo): number {
+  const t = PERDA[o];
+  return t[Math.max(0, Math.min(nivel, t.length - 1))]!;
 }
 
 export class CorridaDoTreno {
@@ -98,6 +116,8 @@ export class CorridaDoTreno {
     carvao: carvaoNovo(),
     boneco: bonecoDeNeve(),
     rivais: [trenoDeCostasNovo('verde'), trenoDeCostasNovo('azul')],
+    /** Os desenhos feitos para longe (o grande reduzido não se reconhecia). */
+    longe: new Map<Desenho, Desenho[]>(),
     pinheiros: [pinheiro(48, 1), pinheiro(60, 2), pinheiro(40, 3)],
     casas: [casinha(1), casinha(5), casinha(8)],
     poste: poste(),
@@ -115,7 +135,14 @@ export class CorridaDoTreno {
   private piscando = 0;
   private deslocCeu = 0;
   private particulas: Array<{ x: number; y: number; vx: number; vy: number; vida: number; d: Desenho | null; cor: string }> = [];
-  private avisos: Array<{ texto: string; vida: number; cor: string }> = [];
+  private avisos: Array<{ texto: string; vida: number; cor: string; grande?: boolean }> = [];
+  /** A batida (0.19.5): a tela treme, pisca vermelho, o trenó derrapa e freia. */
+  private tremor = 0;
+  private clarao = 0;
+  private derrapa = 0;
+  private freio = 0;
+  /** Os presentes que saem voando do trenó: sobem girando, quicam na neve e rolam para fora. */
+  private voando: Array<{ x: number; y: number; vx: number; vy: number; d: Desenho; chao: number; quiques: number; vida: number; giro: number }> = [];
   private acabou: FimDaCorrida | null = null;
   private completou = false;
   private proximaColocacao = 30;
@@ -149,6 +176,8 @@ export class CorridaDoTreno {
     this.canvas.className = 'natal-jogo__tela';
     this.ctx = ctx2d(this.canvas);
     this.sortear = sorteador(semente);
+    this.desenhos.longe.set(this.desenhos.rivais[0]!, [trenoDeCostasLonge('verde', true), trenoDeCostasLonge('verde')]);
+    this.desenhos.longe.set(this.desenhos.rivais[1]!, [trenoDeCostasLonge('azul', true), trenoDeCostasLonge('azul')]);
     this.montarPista();
     this.ceu = this.desenharCeu();
     this.montanhas = this.desenharMontanhas();
@@ -239,9 +268,9 @@ export class CorridaDoTreno {
         for (let fx = 0; fx < 3; fx++) {
           if (!ocupa[fx]) continue;
           const tipo = this.sortear();
-          if (tipo < 0.4) f.coisas.push({ desenho: this.desenhos.carvao, x: FAIXAS[fx]!, largura: 240, tipo: 'ruim' });
-          else if (tipo < 0.75) f.coisas.push({ desenho: this.desenhos.boneco, x: FAIXAS[fx]!, largura: 420, tipo: 'ruim' });
-          else f.coisas.push({ desenho: this.desenhos.rivais[Math.floor(this.sortear() * 2)]!, x: FAIXAS[fx]!, largura: 560, tipo: 'rival' });
+          if (tipo < 0.4) f.coisas.push({ desenho: this.desenhos.carvao, x: FAIXAS[fx]!, largura: 240, tipo: 'ruim', qual: 'carvao' });
+          else if (tipo < 0.75) f.coisas.push({ desenho: this.desenhos.boneco, x: FAIXAS[fx]!, largura: 420, tipo: 'ruim', qual: 'boneco' });
+          else f.coisas.push({ desenho: this.desenhos.rivais[Math.floor(this.sortear() * 2)]!, x: FAIXAS[fx]!, largura: 560, tipo: 'rival', qual: 'treno' });
         }
         this.proximaColocacao += 9;
       } else this.proximaColocacao += 5;
@@ -260,7 +289,7 @@ export class CorridaDoTreno {
 
   private velocidade(): number {
     // Fatias por segundo; sobe a cada marco.
-    return 15 * 1.12 ** nivelPor(this.sacola);
+    return 15 * 1.12 ** nivelPor(this.sacola) * (1 - 0.45 * this.freio);
   }
 
   passo(dt: number): void {
@@ -268,6 +297,27 @@ export class CorridaDoTreno {
     this.t += dt;
     this.piscando = Math.max(0, this.piscando - dt);
     this.avisos = this.avisos.filter((a) => (a.vida -= dt) > 0);
+    this.tremor = Math.max(0, this.tremor - dt);
+    this.clarao = Math.max(0, this.clarao - dt);
+    this.derrapa = Math.max(0, this.derrapa - dt);
+    this.freio = Math.max(0, this.freio - dt * 0.9);
+    this.voando = this.voando.filter((v) => {
+      v.vida -= dt;
+      v.x += v.vx * dt;
+      v.y += v.vy * dt;
+      if (v.quiques < 2) v.vy += 520 * dt;
+      if (v.y >= v.chao && v.vy > 0) {
+        v.y = v.chao;
+        v.quiques++;
+        // Primeiro quique alto, o segundo baixinho, depois rola pela neve até sair.
+        if (v.quiques === 1) v.vy *= -0.42;
+        else if (v.quiques === 2) v.vy *= -0.2;
+        else v.vy = 0;
+        v.vx *= 0.75;
+        if (v.quiques >= 2) v.vx += Math.sign(v.vx || 1) * 30;
+      }
+      return v.vida > 0 && v.x > -12 && v.x < this.W + 12;
+    });
     this.particulas = this.particulas.filter((p) => {
       p.vida -= dt;
       p.x += p.vx * dt;
@@ -298,7 +348,7 @@ export class CorridaDoTreno {
         if (perto > (c.tipo === 'bom' ? 0.42 : 0.22)) continue;
         atual.coisas.splice(atual.coisas.indexOf(c), 1);
         if (c.tipo === 'bom') this.pegar();
-        else this.bater();
+        else this.bater(c.qual ?? (c.tipo === 'rival' ? 'treno' : 'carvao'));
       }
     }
     // Limpa o que ficou para trás (deixa os enfeites, que são fixos).
@@ -328,7 +378,7 @@ export class CorridaDoTreno {
     }
   }
 
-  private bater(): void {
+  private bater(qual: Obstaculo): void {
     if (this.piscando > 0) return;
     if (this.sacola === 0) {
       this.som('explodir');
@@ -336,28 +386,50 @@ export class CorridaDoTreno {
       return;
     }
     this.som('bater');
-    const perde = Math.min(this.sacola, perdaNaBatida(this.batidas));
     const faseAntes = nivelPor(this.sacola);
+    const perde = Math.min(this.sacola, perdaNaBatida(faseAntes, qual));
     this.batidas++;
     this.sacola -= perde;
     const faseAgora = nivelPor(this.sacola);
-    if (faseAgora < faseAntes) this.avisos.push({ texto: `VOLTOU P/ FASE ${faseAgora + 1}`, vida: 1.6, cor: COR.vermelhoClaro });
     this.piscando = 1.8;
-    this.avisos.push({ texto: `-${perde}`, vida: 1.2, cor: COR.vermelhoClaro });
-    // Os presentes voam do trenó…
+    this.tremor = 0.35;
+    this.clarao = 0.22;
+    this.derrapa = 0.6;
+    this.freio = 1;
+    const cor = qual === 'carvao' ? '#ffb03a' : qual === 'boneco' ? '#4f9dff' : COR.vermelhoClaro;
+    this.avisos.push({ texto: `-${perde}`, vida: 1.3, cor, grande: true });
+    if (faseAgora < faseAntes) this.avisos.push({ texto: `VOLTOU P/ FASE ${faseAgora + 1}`, vida: 1.6, cor: COR.vermelhoClaro });
+    // Os presentes saem DO TRENÓ voando para os lados, giram, quicam na neve e rolam para fora.
     const px = this.W / 2;
-    const py = this.H - 18;
-    for (let i = 0; i < Math.min(perde, 24); i++) {
-      const a = -Math.PI / 2 + (this.sortear() - 0.5) * 2.4;
-      const v = 80 + this.sortear() * 90;
-      this.particulas.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 0.9, d: this.desenhos.bons[i % 4]!, cor: '' });
+    const py = this.H - 22;
+    const quantos = Math.max(3, Math.min(16, Math.round(perde / 3)));
+    for (let i = 0; i < quantos; i++) {
+      const lado = i % 2 === 0 ? -1 : 1;
+      const a = -Math.PI / 2 + lado * (0.35 + this.sortear() * 0.9);
+      const v = 170 + this.sortear() * 120;
+      this.voando.push({
+        x: px + lado * this.sortear() * 10,
+        y: py,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v - 40,
+        d: this.desenhos.bons[i % 4]!,
+        chao: this.H - 8 - Math.round(this.sortear() * 14),
+        quiques: 0,
+        vida: 2.2,
+        giro: this.sortear() * 6,
+      });
     }
-    // …e metade cai espalhada na pista à frente (dá para pegar de volta).
-    const volta = Math.floor(perde / 2);
+    // Uns poucos caem na pista à frente, espalhados (dá para pegar de volta): no
+    // máximo 10, cada um numa fatia diferente e nunca em cima de um obstáculo.
+    const volta = Math.min(10, Math.floor(perde / 4));
     const aqui = Math.floor(this.z / SEGMENTO);
+    let onde = aqui + 14;
     for (let i = 0; i < volta; i++) {
-      const f = this.fatiaEm((aqui + 12 + Math.floor(this.sortear() * 40)) * SEGMENTO);
-      f.coisas.push({ desenho: this.desenhos.bons[i % 3]!, x: FAIXAS[Math.floor(this.sortear() * 3)]!, largura: 230, tipo: 'bom' });
+      onde += 4 + Math.floor(this.sortear() * 3);
+      const f = this.fatiaEm(onde * SEGMENTO);
+      const fx = Math.floor(this.sortear() * 3);
+      if (f.coisas.some((c) => c.tipo !== 'enfeite' && Math.abs(c.x - FAIXAS[fx]!) < 0.3)) continue;
+      f.coisas.push({ desenho: this.desenhos.bons[i % 4]!, x: FAIXAS[fx]!, largura: 230, tipo: 'bom' });
     }
   }
 
@@ -396,9 +468,17 @@ export class CorridaDoTreno {
    * para a cor mais próxima do desenho original e a borda fica dura (sem
    * meio-transparente), então continua parecendo pixel art e se lê de longe.
    */
-  private versao(d: Desenho, l: number): HTMLCanvasElement {
+  private versao(original: Desenho, l: number): HTMLCanvasElement {
     const w = Math.max(1, Math.round(l));
-    if (w >= d.width * 0.8) return d;
+    if (w >= original.width * 0.8) return original;
+    // Pequeno: parte do desenho feito para longe (do menor para o maior), quando existe.
+    let d = original;
+    for (const longe of this.desenhos.longe.get(original) ?? []) {
+      if (w > longe.width * 1.25) continue;
+      if (w >= longe.width) return longe;
+      d = longe;
+      break;
+    }
     let r = this.reduzidas.get(d);
     if (r === undefined) {
       const metades: HTMLCanvasElement[] = [];
@@ -481,6 +561,11 @@ export class CorridaDoTreno {
     const c = this.ctx;
     const W = this.W;
     const H = this.H;
+    c.save();
+    if (this.tremor > 0) {
+      const forca = this.tremor / 0.35;
+      c.translate(Math.round((this.sortear() - 0.5) * 8 * forca), Math.round((this.sortear() - 0.5) * 5 * forca));
+    }
     const n = this.fatias.length;
     const base = this.fatiaEm(this.z);
     const k = (this.z % SEGMENTO) / SEGMENTO;
@@ -547,19 +632,24 @@ export class CorridaDoTreno {
           c.drawImage(d, 0, 0, d.width, (d.height * visivel) / a, Math.round(sx - l / 2), Math.round(topo), Math.round(l), Math.round(visivel));
         } else {
           // A versão de longe já tem o tamanho certo: 1 pixel = 1 pixel, nada esticado.
-          const vis = Math.min(d.height, Math.round((d.height * visivel) / a));
-          if (vis > 0) c.drawImage(d, 0, 0, d.width, vis, Math.round(sx - d.width / 2), Math.round(topo), d.width, vis);
+          // Apoiada no chão pela base (o desenho de longe tem outra proporção).
+          const y0 = Math.round(p1.y - d.height);
+          const vis = Math.min(d.height, Math.round(clip - y0));
+          if (vis > 0) c.drawImage(d, 0, 0, d.width, vis, Math.round(sx - d.width / 2), y0, d.width, vis);
         }
       }
     }
 
     // O trenó do jogador (pisca depois de bater).
-    if (this.mostrarTreno && this.acabou === null && (this.piscando === 0 || Math.floor(this.t * 12) % 2 === 0)) {
+    // (Durante a derrapada ele aparece sempre: dá para ver a batida acontecendo.)
+    if (this.mostrarTreno && this.acabou === null && (this.piscando === 0 || this.derrapa > 0 || Math.floor(this.t * 12) % 2 === 0)) {
       // No tamanho do desenho (1 pixel = 1 pixel): nítido, sem esticar.
       const l = this.jogador.width;
       const a = this.jogador.height;
       const balanco = Math.round(Math.sin(this.t * 14) * 0.8);
-      const inclina = Math.round((FAIXAS[this.faixa]! - this.xJogador) * 10);
+      // Derrapada da batida: o trenó escorrega de um lado para o outro e para.
+      const derrapada = this.derrapa > 0 ? Math.round(Math.sin(this.derrapa * 34) * 7 * (this.derrapa / 0.6)) : 0;
+      const inclina = Math.round((FAIXAS[this.faixa]! - this.xJogador) * 10) + derrapada;
       c.fillStyle = 'rgba(40,40,90,0.35)';
       c.fillRect(Math.round(W / 2 - l * 0.42) + inclina, H - 6, Math.round(l * 0.84), 3);
       c.drawImage(this.jogador, Math.round(W / 2 - l / 2) + inclina, H - a - 4 + balanco, l, a);
@@ -572,6 +662,21 @@ export class CorridaDoTreno {
         c.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
       }
     }
+    // Os presentes da batida: "giram" estreitando e alargando (o jeito pixel art de
+    // girar sem borrar) e piscam no fim antes de sumir.
+    for (const v of this.voando) {
+      if (v.vida < 0.4 && Math.floor(v.vida * 16) % 2 === 0) continue;
+      const rodando = v.quiques < 3;
+      const larg = rodando ? Math.max(6, Math.round(Math.abs(Math.cos(this.t * 6 + v.giro)) * 16)) : 16;
+      c.fillStyle = 'rgba(40,40,90,0.3)';
+      c.fillRect(Math.round(v.x - 6), v.chao + 7, 12, 2);
+      c.drawImage(v.d, Math.round(v.x - larg / 2), Math.round(v.y - 8), larg, 16);
+    }
+    if (this.clarao > 0) {
+      c.fillStyle = `rgba(255,60,60,${(0.38 * this.clarao) / 0.22})`;
+      c.fillRect(-8, -8, W + 16, H + 16);
+    }
+    c.restore();
     if (this.mostrarPlacar) this.hud();
   }
 
@@ -630,8 +735,11 @@ export class CorridaDoTreno {
     c.fillRect(W - 57, 38, Math.round(50 * meta), 2);
     let y = Math.round(this.H * 0.3);
     for (const a of this.avisos) {
-      escrever(c, a.texto, W / 2, y, { tamanho: 16, cor: a.cor, sombra: COR.vermelhoEscuro }, 'meio');
-      y += 20;
+      // O "-N" da batida sai grande e com um pulinho no começo.
+      const t = a.grande === true ? 24 : 16;
+      const pulo = a.grande === true && a.vida > 1.1 ? -3 : 0;
+      escrever(c, a.texto, W / 2, y + pulo, { tamanho: t, cor: a.cor, sombra: COR.vermelhoEscuro }, 'meio');
+      y += t + 4;
     }
   }
 
@@ -737,11 +845,8 @@ export class CorridaDoTreno {
     if (cena.batida === true) {
       this.sacola += 20;
       this.batidas = 2;
-      this.bater();
-      for (const p of this.particulas) {
-        p.x += p.vx * 0.4;
-        p.y += p.vy * 0.4 + 260 * 0.08;
-      }
+      this.bater('boneco');
+      for (let i = 0; i < 24; i++) this.passo(1 / 60);
       this.piscando = 1.5;
       this.t = 2.04;
     }

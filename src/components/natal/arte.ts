@@ -498,6 +498,21 @@ export function trenoDeCostasNovo(cor: 'vermelho' | 'verde' | 'azul' = 'vermelho
   return daGrade(S.TRENODECOSTAS, t[cor]);
 }
 
+/**
+ * 0.19.5: o trenó de costas desenhado PARA LONGE (28 px, e 18 px bem longe). Reduzido, o desenho
+ * grande virava "uma caixinha com uma mancha marrom em cima"; este tem as
+ * renas com galhada e rabinho branco, os presentes e os esquis curvos.
+ */
+export function trenoDeCostasLonge(cor: 'vermelho' | 'verde' | 'azul' = 'vermelho', bemLonge = false): Desenho {
+  const t: Record<string, Record<string, string>> = {
+    vermelho: { R: '#d8323c', r: '#8e1f33', Q: '#ff6b5e' },
+    verde: { R: '#2fa84f', r: '#1d6b3c', Q: '#6fdc84' },
+    azul: { R: '#3f86e8', r: '#25509c', Q: '#86b4ff' },
+  };
+  // Os presentes do saco: verde (P/V) e vermelho (C) sem mudar com a cor do trenó.
+  return daGrade(bemLonge ? S.TRENODECOSTASLONGE2 : S.TRENODECOSTASLONGE, { ...t[cor], C: '#d8323c' });
+}
+
 /** As peças desenhadas das telas do evento (caixinhas, floco, medalha, moeda). */
 export type PecaDoEvento = 'caixaFechada' | 'caixaAberta' | 'floco' | 'medalha' | 'moeda' | 'presente' | 'carvao';
 
