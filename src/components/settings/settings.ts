@@ -17,6 +17,9 @@ import { renderInsigniasSection } from './insignias-section';
 import type { SecaoDeInsignias } from './insignias-section';
 import { openConfirmDialog } from '../modal/dialogs';
 import { renderNotificacoesSection } from './notificacoes-section';
+import { blocoDosItens } from './itens-do-perfil';
+import type { ItensDoPerfil } from './itens-do-perfil';
+import { dadosDoPrivado } from '../inicio/dados';
 import { renderJogosSection } from './jogos-section';
 import { blocoJogandoAgora, blocosDosJogos } from '../jogos/jogos-ui';
 import { jogandoDe } from '../../lib/jogando';
@@ -102,6 +105,8 @@ export interface SettingsOptions {
   fundoCanal?: { id: string; label: string };
   /** 0.12.5: sou o criador do Loftchat → aparece a seção Criador. */
   criador?: boolean;
+  /** 0.20: "Ver mais na Loja" (Itens do perfil) fecha aqui e abre a Loja. */
+  abrirLoja?: () => void;
 }
 
 export type Secao = 'criador' | 'perfil' | 'jogos' | 'insignias' | 'conta' | 'grupos' | 'aparencia' | 'voz' | 'notificacoes' | 'janela' | 'bug' | 'sobre';
@@ -411,6 +416,8 @@ export function openSettings(options: SettingsOptions): void {
         photo: atual.photo,
         banner: atual.banner,
         cardBg: atual.cardBg,
+        // 0.20: a moldura, a aura, os adesivos… que estão em uso (Itens do perfil).
+        visual: dadosDoPrivado.visual(),
         customStatus: statusDoRascunho(atual) ?? undefined,
         links: linksDoRascunho(atual).filter((l) => linkProblem(l) === null),
       }, [
@@ -511,6 +518,28 @@ export function openSettings(options: SettingsOptions): void {
     if (trocando) return `Salvar gasta 1 das ${n} trocas que sobram.`;
     if (n === 0) return 'É por ele que te adicionam. Você já usou todas as trocas.';
     return `É por ele que te adicionam. Você ainda pode trocar ${n === 1 ? '1 vez' : `${n} vezes`}.`;
+  }
+
+  /* 0.20: Itens do perfil — um só por janela (a seção redesenha, ele fica). */
+  let itens: ItensDoPerfil | null = null;
+  function itensDoPerfil(): ItensDoPerfil {
+    if (itens === null) {
+      const abrirLoja = options.abrirLoja;
+      itens = blocoDosItens({
+        uid: user.uid,
+        eu: () => ({ uid: user.uid, initials: initials(atual.displayName.trim() || 'Seu nome'), photo: atual.photo || undefined, displayName: atual.displayName.trim() || 'Seu nome' }),
+        aoMudar: () => desenharPrevia(),
+        ...(abrirLoja === undefined
+          ? {}
+          : {
+              abrirLoja: () => {
+                fechar();
+                if (!dialog.open) abrirLoja();
+              },
+            }),
+      });
+    }
+    return itens;
   }
 
   function secaoPerfil(): HTMLElement[] {
@@ -648,6 +677,7 @@ export function openSettings(options: SettingsOptions): void {
         ]),
         el('p', { class: 'settings__help' }, ['Arraste e aproxime cada uma no formato em que ela aparece.']),
       ]),
+      itensDoPerfil().element,
       el('div', { class: 'settings__row' }, [
         campo(
           'Nome de exibição',
@@ -1402,6 +1432,7 @@ export function openSettings(options: SettingsOptions): void {
   document.addEventListener('keydown', onKey);
 
   dialog.addEventListener('close', () => {
+    itens?.parar();
     document.removeEventListener('keydown', onKey);
     // O teste do microfone não pode ficar ligado com a tela fechada.
     secaoDeVoz?.parar();

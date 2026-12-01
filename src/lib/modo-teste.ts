@@ -66,6 +66,8 @@ export function conferirEscrita(caminhos: readonly string[]): void {
 /** O que o carteiro pode responder no teste: só consultas, que não mudam nada. */
 function consultaDoCarteiro(url: string, corpo: unknown): boolean {
   if (/\/amigos-em-comum(\?|$)/.test(url) || /\/jogos\/busca(\?|$)/.test(url)) return true;
+  // 0.20: a hora do servidor (lib/relogio.ts) só lê; o relógio continua certo no teste.
+  if (/\/hora$/.test(url)) return true;
   return /\/especiais$/.test(url) && typeof corpo === 'string' && /"acao":"(listar|buscar)"/.test(corpo);
 }
 

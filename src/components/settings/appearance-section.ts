@@ -16,8 +16,9 @@ import {
   TEXT_SIZES,
   THEME_IDS,
   THEME_LABELS,
+  SWIPE_SIDES,
 } from '../../lib/appearance';
-import type { Appearance, Density, MessageStyle, MySide, PanelTab } from '../../lib/appearance';
+import type { Appearance, Density, MessageStyle, MySide, PanelTab, SwipeSide } from '../../lib/appearance';
 import { CHAVE_GERAL, DIM_MAX, DIM_PADRAO, paintChatBackground } from '../../lib/chat-background';
 import type { ChatBackground } from '../../lib/chat-background';
 import type { ImageKind } from '../../lib/images';
@@ -354,6 +355,41 @@ function opcoes<T extends string>(
   return grupo;
 }
 
+/* 0.20: arrastar para responder (maquete aprovada em 01/12). */
+const ARRASTAR: Record<SwipeSide, { titulo: string; texto: string; outro: 'dir' | 'esq'; meu: 'dir' | 'esq' }> = {
+  whatsapp: { titulo: 'Como no WhatsApp', texto: 'As dos outros para a direita, as suas para a esquerda. (Padrão)', outro: 'dir', meu: 'esq' },
+  direita: { titulo: 'Tudo para a direita', texto: 'Como no Instagram.', outro: 'dir', meu: 'dir' },
+  esquerda: { titulo: 'Tudo para a esquerda', texto: 'Todas as mensagens para o mesmo lado.', outro: 'esq', meu: 'esq' },
+};
+
+function blocoDoArrastar(atual: Appearance, onChange: () => void): HTMLElement {
+  const grupo = el('div', { class: 'aparencia-arrastar', role: 'radiogroup', 'aria-label': 'Arrastar para responder' });
+  const seta = (lado: 'dir' | 'esq'): HTMLElement => el('span', { class: 'aparencia-arrastar__seta' }, [lado === 'dir' ? '→' : '←']);
+  for (const id of SWIPE_SIDES) {
+    const o = ARRASTAR[id];
+    const linha = (meu: boolean, lado: 'dir' | 'esq'): HTMLElement =>
+      el('span', { class: `aparencia-arrastar__linha${meu ? ' is-minha' : ''}` }, lado === 'dir'
+        ? [el('i'), seta(lado)]
+        : [seta(lado), el('i')]);
+    const botao = el('button', { class: 'aparencia-arrastar__opcao', type: 'button', role: 'radio', 'aria-checked': String(atual.swipe === id) }, [
+      el('span', { class: 'aparencia-arrastar__mini', 'aria-hidden': 'true' }, [linha(false, o.outro), linha(true, o.meu)]),
+      el('b', {}, [o.titulo]),
+      el('span', {}, [o.texto]),
+    ]);
+    botao.addEventListener('click', () => {
+      atual.swipe = id;
+      marcar(grupo, botao);
+      onChange();
+    });
+    grupo.append(botao);
+  }
+  return el('div', { class: 'settings__field' }, [
+    el('span', { class: 'settings__label' }, ['Arrastar para responder']),
+    grupo,
+    el('p', { class: 'settings__help' }, ['No celular: arraste a mensagem para o lado e solte para responder. Segurar o dedo continua abrindo o menu.']),
+  ]);
+}
+
 function blocoDasMensagens(atual: Appearance, onChange: () => void): HTMLElement {
   const lado = el('div', { class: 'settings__field' }, [
     el('span', { class: 'settings__label' }, ['Suas mensagens']),
@@ -394,6 +430,7 @@ function blocoDasMensagens(atual: Appearance, onChange: () => void): HTMLElement
   return el('div', { class: 'aparencia-mensagens' }, [
     el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Mensagens']), estilos]),
     lado,
+    blocoDoArrastar(atual, onChange),
     el('div', { class: 'settings__field' }, [
       el('span', { class: 'settings__label' }, ['Espaçamento']),
       opcoes('Espaçamento das mensagens', DENSITIES, DENSIDADES, () => atual.density, (id) => {

@@ -68,32 +68,25 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   await expect(cfg.getByRole('heading', { name: 'Reportar bug' })).toBeVisible();
   await expect(cfg.getByRole('tab', { name: 'Novo reporte' })).toHaveAttribute('aria-selected', 'true');
   await expect(cfg.locator('.rbg-cacador')).toContainText('Nenhum bug confirmado ainda');
-  await expect(cfg.locator('.rbg-vai')).toContainText('Loftchat');
-  await expect(cfg.locator('.rbg-fim__restam')).toContainText('Você ainda pode mandar 5 hoje.');
-  // No navegador não tem "Tirar print agora" (só no programa do PC).
-  await expect(cfg.getByRole('button', { name: 'Tirar print agora' })).toBeHidden();
-
-  // Sem título: não manda.
-  await cfg.getByRole('button', { name: 'Enviar reporte' }).click();
-  await expect(cfg.getByRole('alert')).toHaveText('Escreva um título.');
-
-  await cfg.getByLabel('Título').fill('O áudio corta quando alguém entra na sala');
-  await expect(cfg.locator('.settings__count')).toHaveText('41/80');
-  await cfg.getByRole('button', { name: 'Enviar reporte' }).click();
-  await expect(cfg.getByRole('alert')).toHaveText('Escolha a categoria.');
-
-  // A lista de categorias (13), com Escape fechando só ela.
-  await cfg.locator('#rbg-categoria').click();
-  const lista = page.getByRole('listbox', { name: 'Categoria' });
-  await expect(lista.getByRole('option')).toHaveCount(13);
+  // 0.20: TRÊS PASSOS. 1) O que é: 13 cartões; sem escolher não continua.
+  await expect(cfg.getByRole('list', { name: 'Passos do reporte' })).toContainText('O que é');
+  const cats = cfg.getByRole('radiogroup', { name: 'Categoria' });
+  await expect(cats.getByRole('radio')).toHaveCount(13);
+  await expect(cfg.getByRole('button', { name: 'Continuar' }).first()).toBeDisabled();
+  await cats.getByRole('radio', { name: 'Chamada de voz e vídeo' }).click();
+  await expect(cats.getByRole('radio', { name: 'Chamada de voz e vídeo' })).toHaveAttribute('aria-checked', 'true');
   await page.screenshot({ path: `${PASTA}/2-categorias.png` });
-  await page.keyboard.press('Escape');
-  await expect(lista).toHaveCount(0);
-  await expect(page.locator('dialog.settings[open]')).toBeVisible();
-  await cfg.locator('#rbg-categoria').click();
-  await lista.getByRole('option', { name: 'Chamada de voz e vídeo' }).click();
-  await expect(cfg.locator('#rbg-categoria')).toContainText('Chamada de voz e vídeo');
+  await cfg.getByRole('button', { name: 'Continuar' }).first().click();
 
+  // 2) Conte: a categoria escolhida em cima (dá para trocar); sem resumo não continua.
+  await expect(cfg.locator('.rbg-escolhida')).toContainText('Chamada de voz e vídeo');
+  const continuar = cfg.locator('.rbg-etapa:not([hidden])').getByRole('button', { name: 'Continuar' });
+  await continuar.click();
+  await expect(cfg.getByRole('alert')).toHaveText('Escreva um resumo em uma frase.');
+  await cfg.getByLabel('Resumo em uma frase').fill('O áudio corta quando alguém entra na sala');
+  await expect(cfg.locator('.settings__count')).toHaveText('41/80');
+  await continuar.click();
+  await expect(cfg.getByRole('alert')).toHaveText('Conte o que aconteceu (por escrito ou em áudio).');
   await cfg.getByLabel('O que aconteceu').fill('Eu estava na Sala Principal. Quando a Bia entrou, o áudio cortou por uns 3 segundos.');
 
   // Áudio (microfone de mentira do Chromium).
@@ -103,17 +96,27 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   await cfg.getByRole('button', { name: 'Parar a gravação' }).click();
   await expect(cfg.getByRole('button', { name: 'Ouvir o áudio' })).toBeVisible();
   await expect(cfg.locator('.rbg-audio__tm')).toContainText('0:00 / 0:0');
+  // "trocar" volta ao passo 1 sem perder nada.
+  await cfg.locator('.rbg-escolhida__trocar').click();
+  await expect(cats).toBeVisible();
+  await cfg.getByRole('button', { name: 'Continuar' }).first().click();
+  await expect(cfg.getByLabel('Resumo em uma frase')).toHaveValue('O áudio corta quando alguém entra na sala');
+  await continuar.click();
 
-  // Anexos: uma imagem e um arquivo.
+  // 3) Enviar: anexos, o resumo e o que vai junto.
+  await expect(cfg.locator('.rbg-resumo')).toContainText('Chamada de voz e vídeo');
+  await expect(cfg.locator('.rbg-resumo')).toContainText('O áudio corta quando alguém entra na sala');
+  await expect(cfg.locator('.rbg-vai')).toContainText('Loftchat');
+  await expect(cfg.locator('.rbg-fim__restam')).toContainText('Você ainda pode mandar 5 hoje.');
+  // No navegador não tem "Tirar print agora" (só no programa do PC).
+  await expect(cfg.getByRole('button', { name: 'Tirar print agora' })).toBeHidden();
   await page.locator('#rbg-arquivos').setInputFiles([
     { name: 'print.png', mimeType: 'image/png', buffer: PNG },
     { name: 'log.txt', mimeType: 'text/plain', buffer: Buffer.from('erro: áudio cortou') },
   ]);
   await expect(cfg.locator('.rbg-anx')).toHaveCount(2);
-  await expect(cfg.locator('.rbg-rot .settings__help').last()).toHaveText('2 de 5');
+  await expect(cfg.locator('.rbg-etapa:not([hidden]) .rbg-rot .settings__help')).toHaveText('2 de 5');
   await page.screenshot({ path: `${PASTA}/1-novo-reporte.png` });
-  await cfg.locator('.rbg-anexos').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${PASTA}/1b-novo-reporte-embaixo.png` });
 
   // Manda: pula para "Meus reportes".
   await cfg.getByRole('button', { name: 'Enviar reporte' }).click();
@@ -183,18 +186,22 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   await expect(cfg.locator('.rbg-aba__n')).toHaveText('5');
   await cfg.getByRole('tab', { name: 'Novo reporte' }).click();
   await expect(cfg.locator('.rbg-fim__restam')).toHaveText('Você já mandou 5 hoje. Amanhã libera de novo.');
-  await expect(cfg.getByRole('button', { name: 'Enviar reporte' })).toBeDisabled();
+  await expect(cfg.locator('.rbg-enviar')).toBeDisabled();
 
-  // Celular: a lista de categorias vira a gaveta de baixo.
+  // 0.20: acabou o limite → o aviso já aparece no passo 1 e não dá para continuar.
+  await expect(cfg.locator('.rbg-limite')).toHaveText('Você já mandou 5 hoje. Amanhã libera de novo.');
+  await cats.getByRole('radio', { name: 'Outro' }).click();
+  await expect(cfg.getByRole('button', { name: 'Continuar' }).first()).toBeDisabled();
+
+  // Celular: os cartões em duas colunas e sem o buraco entre o título e o Caçador.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${PASTA}/c1-celular-novo.png` });
-  await cfg.locator('#rbg-categoria').click();
-  const gaveta = await page.getByRole('listbox', { name: 'Categoria' }).boundingBox();
-  expect(Math.round(gaveta!.y + gaveta!.height)).toBeGreaterThanOrEqual(843);
-  expect(Math.round(gaveta!.width)).toBeGreaterThanOrEqual(388);
-  await page.screenshot({ path: `${PASTA}/c2-celular-categorias.png` });
-  await page.keyboard.press('Escape');
+  const titulo = await cfg.getByRole('heading', { name: 'Reportar bug' }).boundingBox();
+  const cacador = await cfg.locator('.rbg-cacador').boundingBox();
+  expect(cacador!.y - (titulo!.y + titulo!.height)).toBeLessThan(90);
+  const [c1, c2] = await Promise.all([cats.getByRole('radio').nth(0).boundingBox(), cats.getByRole('radio').nth(1).boundingBox()]);
+  expect(Math.round(c1!.y)).toBe(Math.round(c2!.y));
   await cfg.getByRole('tab', { name: /Meus reportes/ }).click();
   await page.screenshot({ path: `${PASTA}/c3-celular-meus.png` });
   await ctx.close();

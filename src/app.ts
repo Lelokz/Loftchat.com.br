@@ -184,6 +184,7 @@ import { ligarAvisosDeInsignias, mostrarAvisoDeInsignia } from './components/ins
 import { contarConquista } from './lib/conquistas';
 import type { PessoaJogando } from './components/jogos/jogos-ui';
 import { criarNaoLidas } from './lib/nao-lidas';
+import { instalarArrastarParaResponder } from './lib/arrastar-responder';
 import { aoMudarPrivacidadeDoVisto, mostrandoVisto, ouvirVistos, vistosDaLista } from './lib/vistos';
 import type { Visto } from './lib/vistos';
 import { abrirCartaoDeVistos, fecharCartaoDeVistos } from './components/chat/vistos-cartao';
@@ -1531,6 +1532,8 @@ export function mountApp(
       user,
       // 0.12.5: o Painel do Criador (só aparece para o criador; quem barra é o carteiro).
       criador: souCriador(me.username),
+      // 0.20: Itens do perfil → "Ver mais na Loja".
+      abrirLoja: () => store.abrirTela('loja'),
       // 0.16.5: quem também quer o jogo (para a faixa "Em promoção").
       amigosQueQuerem: (jogoId) => {
         const st = store.getState();
@@ -4024,6 +4027,8 @@ export function mountApp(
       ?.classList.toggle('is-speaking', isSpeaking);
   });
 
+  // 0.20: no celular, arrastar a mensagem para o lado responde (lado na Aparência).
+  const desligarArrastar = instalarArrastarParaResponder(user.uid, (id, sala) => handleReplyToMessage(id, sala));
   const uninstallMenus = installContextMenus({
     getState: () => store.getState(),
     uid: user.uid,
@@ -4641,6 +4646,7 @@ export function mountApp(
       root.removeEventListener('click', onAbrirPresente);
       root.removeEventListener('keydown', onProfileKey);
       uninstallMenus();
+      desligarArrastar();
       document.removeEventListener('keydown', onShortcut);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
       window.removeEventListener('popstate', onPopState);

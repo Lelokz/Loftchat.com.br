@@ -1,4 +1,5 @@
 import { USING_EMULATOR } from './firebase';
+import { pedirAoCarteiro } from './avisos';
 
 /**
  * 0.20 O RELÓGIO DO LOFT. O horário das mensagens (`sentAt`) é gerado no
@@ -34,7 +35,7 @@ export async function acertarRelogio(): Promise<void> {
   for (let i = 0; i < 3; i++) {
     try {
       const t0 = Date.now();
-      const r = await fetch(`${CARTEIRO}/hora`, { cache: 'no-store' });
+      const r = await pedirAoCarteiro(`${CARTEIRO}/hora`, { cache: 'no-store' });
       const t1 = Date.now();
       if (!r.ok) continue;
       const corpo = (await r.json()) as { agora?: unknown };

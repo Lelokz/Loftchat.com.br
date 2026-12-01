@@ -71,6 +71,9 @@ export const MESSAGE_STYLES = ['baloes', 'lista'] as const;
 export type MessageStyle = (typeof MESSAGE_STYLES)[number];
 export const MY_SIDES = ['direita', 'esquerda'] as const;
 export type MySide = (typeof MY_SIDES)[number];
+/** 0.20: para que lado arrastar a mensagem para responder (celular). */
+export const SWIPE_SIDES = ['whatsapp', 'direita', 'esquerda'] as const;
+export type SwipeSide = (typeof SWIPE_SIDES)[number];
 export const DENSITIES = ['confortavel', 'compacto'] as const;
 export type Density = (typeof DENSITIES)[number];
 
@@ -100,6 +103,8 @@ export interface Appearance {
   daltonico: Daltonico;
   /** 0.17.5 TEMA LIVRE (ideia do Lucas): a cor do FUNDO que a pessoa quiser ('' = a do tema). */
   fundoLivre: string;
+  /** 0.20: arrastar para responder — 'whatsapp' = as dos outros para a direita, as minhas para a esquerda. */
+  swipe: SwipeSide;
 }
 
 export const DALTONICOS = ['nao', 'vermelhoVerde', 'azulAmarelo'] as const;
@@ -120,6 +125,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   scrollbars: false,
   daltonico: 'nao',
   fundoLivre: '',
+  swipe: 'whatsapp',
 };
 
 const HEX_RE = /^#[0-9a-f]{6}$/;
@@ -143,6 +149,7 @@ export function parseAppearance(raw: unknown): Appearance {
     scrollbars: r['scrollbars'] === true,
     daltonico: DALTONICOS.includes(r['daltonico'] as Daltonico) ? (r['daltonico'] as Daltonico) : 'nao',
     fundoLivre: typeof r['fundoLivre'] === 'string' && HEX_RE.test(r['fundoLivre'].toLowerCase()) ? r['fundoLivre'].toLowerCase() : '',
+    swipe: SWIPE_SIDES.includes(r['swipe'] as SwipeSide) ? (r['swipe'] as SwipeSide) : 'whatsapp',
   };
 }
 
@@ -177,7 +184,8 @@ export function sameAppearance(a: Appearance, b: Appearance): boolean {
     a.roomChat === b.roomChat &&
     a.scrollbars === b.scrollbars &&
     a.daltonico === b.daltonico &&
-    a.fundoLivre === b.fundoLivre
+    a.fundoLivre === b.fundoLivre &&
+    a.swipe === b.swipe
   );
 }
 
@@ -339,6 +347,8 @@ export function applyAppearance(a: Appearance): void {
   // O lado só vale nos balões (na lista, todas ficam à esquerda de qualquer jeito).
   marcar('meuLado', a.messageStyle === 'lista' ? 'direita' : a.mySide, 'direita');
   marcar('densidade', a.density, 'confortavel');
+  // 0.20: arrastar para responder (o gesto lê daqui: lib/arrastar-responder.ts).
+  marcar('arrastar', a.swipe, 'whatsapp');
   marcar('painel', a.panelHidden ? 'escondido' : 'visivel', 'visivel');
   marcar('barras', a.scrollbars ? 'sim' : 'nao', 'nao');
   marcar('daltonico', a.daltonico, 'nao');

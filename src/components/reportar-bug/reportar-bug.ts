@@ -139,72 +139,38 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
     contaTitulo.textContent = `${titulo.value.length}/80`;
   });
 
-  // Categoria: botão que abre a lista (no celular, a gaveta de baixo).
+  /*
+   * 0.20 TRÊS PASSOS (maquete aprovada em 01/12; o Léo achou o formulário
+   * comprido confuso): 1) O que é (cartões de categoria), 2) Conte (resumo,
+   * texto ou áudio), 3) Enviar (prints, o resumo e o que vai junto).
+   */
   let categoria = '';
-  const botaoCategoria = el('button', { class: 'rbg-cat', type: 'button', id: 'rbg-categoria', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' });
-  function desenharBotaoCategoria(): void {
-    const c = categoria === '' ? null : categoriaDe(categoria);
-    botaoCategoria.replaceChildren(
-      ...(c === null
-        ? [el('span', { class: 'rbg-cat__vazio' }, ['Escolher a categoria'])]
-        : [el('span', { class: 'rbg-cat__i' }, [icone(c.icone)]), el('span', {}, [c.nome])]),
-      el('span', { class: 'rbg-cat__seta' }, [icone('seta')]),
-    );
-  }
-  desenharBotaoCategoria();
-  let listaAberta: { fechar: () => void } | null = null;
-  function abrirCategorias(): void {
-    if (listaAberta !== null) return listaAberta.fechar();
-    const fundo = el('div', { class: 'rbg-fundo' });
-    const opcoes = CATEGORIAS_DE_BUG.map((c) => {
-      const o = el('button', { class: 'rbg-lista__o', type: 'button', role: 'option', 'aria-selected': String(c.id === categoria) }, [
-        el('span', { class: 'rbg-lista__i' }, [icone(c.icone, 16)]),
-        el('span', {}, [c.nome]),
-      ]);
-      o.addEventListener('click', () => {
-        categoria = c.id;
-        desenharBotaoCategoria();
-        fechar();
-        botaoCategoria.focus();
-      });
-      return o;
+  let passo: 1 | 2 | 3 = 1;
+  const cartoesDeCategoria = CATEGORIAS_DE_BUG.map((c) => {
+    const b = el('button', { class: 'rbg-cat2', type: 'button', role: 'radio', 'aria-checked': 'false' }, [icone(c.icone, 22), el('span', {}, [c.nome])]);
+    b.addEventListener('click', () => {
+      categoria = c.id;
+      desenharCategorias();
+      mostrarErro(null);
     });
-    const caixa = el('div', { class: 'rbg-lista', role: 'listbox', 'aria-label': 'Categoria' }, [el('div', { class: 'rbg-lista__t' }, ['Categoria']), ...opcoes]);
-    const r = botaoCategoria.getBoundingClientRect();
-    caixa.style.left = `${r.left}px`;
-    caixa.style.top = `${r.bottom + 6}px`;
-    caixa.style.width = `${Math.min(r.width, 640)}px`;
-    // Sem espaço embaixo: abre para cima.
-    dialogo.append(fundo, caixa);
-    const alt = caixa.getBoundingClientRect().height;
-    if (r.bottom + 6 + alt > window.innerHeight - 8 && r.top - 6 - alt > 8) caixa.style.top = `${r.top - 6 - alt}px`;
-    botaoCategoria.setAttribute('aria-expanded', 'true');
-    (opcoes.find((o) => o.getAttribute('aria-selected') === 'true') ?? opcoes[0])?.focus();
-    const tecla = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        fechar();
-        botaoCategoria.focus();
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const i = opcoes.indexOf(document.activeElement as HTMLButtonElement);
-        opcoes[(i + (e.key === 'ArrowDown' ? 1 : -1) + opcoes.length) % opcoes.length]?.focus();
-      }
-    };
-    window.addEventListener('keydown', tecla, true);
-    fundo.addEventListener('click', () => fechar());
-    function fechar(): void {
-      window.removeEventListener('keydown', tecla, true);
-      fundo.remove();
-      caixa.remove();
-      botaoCategoria.setAttribute('aria-expanded', 'false');
-      listaAberta = null;
-    }
-    listaAberta = { fechar };
+    return b;
+  });
+  const continuar1 = el('button', { class: 'rbg-btn', type: 'button' }, ['Continuar']);
+  const limiteNoInicio = el('p', { class: 'rbg-limite', role: 'status' });
+  limiteNoInicio.hidden = true;
+  function desenharCategorias(): void {
+    CATEGORIAS_DE_BUG.forEach((c, i) => cartoesDeCategoria[i]!.setAttribute('aria-checked', String(c.id === categoria)));
+    continuar1.disabled = categoria === '' || !limiteNoInicio.hidden;
+    desenharEscolhida();
   }
-  botaoCategoria.addEventListener('click', abrirCategorias);
-  paradas.push(() => listaAberta?.fechar());
+  const escolhida = el('div', { class: 'rbg-escolhida' });
+  function desenharEscolhida(): void {
+    if (categoria === '') return escolhida.replaceChildren();
+    const c = categoriaDe(categoria);
+    const trocar = el('button', { class: 'rbg-escolhida__trocar', type: 'button' }, ['trocar']);
+    trocar.addEventListener('click', () => irPara(1));
+    escolhida.replaceChildren(icone(c.icone, 16), el('span', {}, [c.nome]), trocar);
+  }
 
   const texto = el('textarea', { class: 'settings__input settings__textarea rbg-ta', id: 'rbg-texto', maxlength: 2000, rows: 5 });
 
@@ -415,23 +381,16 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
     const n = restamHoje(lista);
     restam.textContent = n === 0 ? `Você já mandou ${LIMITE_DE_REPORTES_POR_DIA} hoje. Amanhã libera de novo.` : `Você ainda pode mandar ${n} hoje.`;
     enviar.disabled = enviando || n === 0;
+    // 0.20: acabou o limite → avisa já no passo 1 (não deixa preencher à toa).
+    limiteNoInicio.hidden = n !== 0;
+    limiteNoInicio.textContent = restam.textContent;
+    desenharCategorias();
   }
 
   enviar.addEventListener('click', async () => {
     if (enviando) return;
-    if (gravador !== null) return mostrarErro('Pare a gravação do áudio antes de mandar.');
-    if (titulo.value.trim().length < 3) {
-      titulo.focus();
-      return mostrarErro('Escreva um título.');
-    }
-    if (categoria === '') {
-      botaoCategoria.focus();
-      return mostrarErro('Escolha a categoria.');
-    }
-    if (texto.value.trim() === '' && gravacao === null) {
-      texto.focus();
-      return mostrarErro('Conte o que aconteceu (por escrito ou em áudio).');
-    }
+    if (problemaDoPasso1() !== null) return irPara(1);
+    if (problemaDoPasso2() !== null) return irPara(2);
     mostrarErro(null);
     enviando = true;
     desenharRestam();
@@ -454,7 +413,8 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
       contaTitulo.textContent = '0/80';
       texto.value = '';
       categoria = '';
-      desenharBotaoCategoria();
+      desenharCategorias();
+      irPara(1);
       soltarAudio();
       desenharAudio();
       anexos.splice(0).forEach((a) => URL.revokeObjectURL(a.url));
@@ -473,21 +433,114 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
   const campo = (rotulo: HTMLElement | string, controle: HTMLElement, extra?: HTMLElement): HTMLElement =>
     el('div', { class: 'settings__field' }, [typeof rotulo === 'string' ? el('span', { class: 'settings__label' }, [rotulo]) : rotulo, controle, extra ?? null]);
 
-  painelNovo.append(
-    campo(el('div', { class: 'rbg-rot' }, [el('label', { class: 'settings__label', for: 'rbg-titulo' }, ['Título']), contaTitulo]), titulo),
-    campo(el('span', { class: 'settings__label', id: 'rbg-cat-rot' }, ['Categoria']), botaoCategoria),
-    campo(
-      el('label', { class: 'settings__label', for: 'rbg-texto' }, ['O que aconteceu']),
-      texto,
-      el('span', { class: 'settings__help' }, ['O que você fez, o que esperava e o que aconteceu.']),
-    ),
-    campo(el('span', { class: 'settings__label' }, ['Áudio ', el('span', { class: 'rbg-opcional' }, ['· opcional'])]), caixaAudio),
+  /* --- os passos ----------------------------------------------------------- */
+  const etapas = el('ol', { class: 'rbg-etapas', 'aria-label': 'Passos do reporte' });
+  function desenharEtapas(): void {
+    const nomes = ['O que é', 'Conte', 'Enviar'];
+    etapas.replaceChildren(
+      ...nomes.map((nome, i) => {
+        const n = i + 1;
+        const estado = n < passo ? 'feito' : n === passo ? 'agora' : '';
+        return el('li', { class: `rbg-etapa-n${estado === '' ? '' : ` rbg-etapa-n--${estado}`}`, ...(n === passo ? { 'aria-current': 'step' } : {}) }, [
+          el('b', { 'aria-hidden': 'true' }, [n < passo ? '✓' : String(n)]),
+          nome,
+        ]);
+      }),
+    );
+  }
+
+  function problemaDoPasso1(): string | null {
+    return categoria === '' ? 'Escolha onde está o problema.' : null;
+  }
+  function problemaDoPasso2(): string | null {
+    if (gravador !== null) return 'Pare a gravação do áudio antes de continuar.';
+    if (titulo.value.trim().length < 3) return 'Escreva um resumo em uma frase.';
+    if (texto.value.trim() === '' && gravacao === null) return 'Conte o que aconteceu (por escrito ou em áudio).';
+    return null;
+  }
+
+  const voltar = (para: 1 | 2): HTMLButtonElement => {
+    const b = el('button', { class: 'rbg-btn rbg-btn--sec', type: 'button' }, ['Voltar']);
+    b.addEventListener('click', () => irPara(para));
+    return b;
+  };
+  const continuar2 = el('button', { class: 'rbg-btn', type: 'button' }, ['Continuar']);
+  continuar1.addEventListener('click', () => {
+    const p = problemaDoPasso1();
+    if (p !== null) return mostrarErro(p);
+    irPara(2);
+  });
+  continuar2.addEventListener('click', () => {
+    const p = problemaDoPasso2();
+    if (p !== null) {
+      if (p.startsWith('Escreva')) titulo.focus();
+      else if (p.startsWith('Conte')) texto.focus();
+      return mostrarErro(p);
+    }
+    irPara(3);
+  });
+
+  const etapa1 = el('div', { class: 'rbg-etapa' }, [
+    el('h3', { class: 'rbg-etapa__t' }, ['Onde está o problema?']),
+    el('p', { class: 'rbg-etapa__sub' }, ['Escolha o que mais parece. Na dúvida, "Outro".']),
+    limiteNoInicio,
+    el('div', { class: 'rbg-cats', role: 'radiogroup', 'aria-label': 'Categoria' }, cartoesDeCategoria),
+    el('div', { class: 'rbg-acoes' }, [el('span'), continuar1]),
+  ]);
+
+  texto.setAttribute('aria-label', 'O que aconteceu');
+  texto.setAttribute('placeholder', 'O que você fez, o que esperava e o que aconteceu.');
+  const etapa2 = el('div', { class: 'rbg-etapa' }, [
+    escolhida,
+    el('h3', { class: 'rbg-etapa__t' }, ['Conte o que aconteceu']),
+    el('p', { class: 'rbg-etapa__sub' }, ['Escreva ou grave um áudio, o que for mais fácil.']),
+    campo(el('div', { class: 'rbg-rot' }, [el('label', { class: 'settings__label', for: 'rbg-titulo' }, ['Resumo em uma frase']), contaTitulo]), titulo),
+    el('div', { class: 'rbg-dois' }, [
+      el('div', { class: 'rbg-dois__texto' }, [
+        texto,
+        el('div', { class: 'rbg-guia', 'aria-hidden': 'true' }, [el('span', {}, ['O que você fez']), el('span', {}, ['O que esperava']), el('span', {}, ['O que aconteceu'])]),
+      ]),
+      el('div', { class: 'rbg-falar' }, [el('b', {}, ['Prefere falar?']), el('span', {}, ['Grave um áudio contando.']), caixaAudio]),
+    ]),
+    el('div', { class: 'rbg-acoes' }, [voltar(1), continuar2]),
+  ]);
+
+  const resumo = el('dl', { class: 'rbg-resumo' });
+  function desenharResumo(): void {
+    const linha = (t: string, v: string): HTMLElement => el('div', {}, [el('dt', {}, [t]), el('dd', {}, [v])]);
+    resumo.replaceChildren(
+      linha('O que é', categoria === '' ? '—' : categoriaDe(categoria).nome),
+      linha('Resumo', titulo.value.trim() || '—'),
+      linha('Áudio', gravacao === null ? '—' : relogio(gravacao.duracaoMs)),
+    );
+  }
+  const etapa3 = el('div', { class: 'rbg-etapa' }, [
+    el('h3', { class: 'rbg-etapa__t' }, ['Prints e enviar']),
+    el('p', { class: 'rbg-etapa__sub' }, ['Um print ou vídeo ajuda muito a achar o problema. É opcional.']),
     campo(el('div', { class: 'rbg-rot' }, [el('span', { class: 'settings__label' }, ['Prints, vídeos e arquivos']), contaAnexos]), grade),
+    resumo,
     vaiJunto,
-    erro,
-    el('div', { class: 'rbg-fim' }, [enviar, restam]),
-  );
-  botaoCategoria.setAttribute('aria-labelledby', 'rbg-cat-rot rbg-categoria');
+    el('div', { class: 'rbg-acoes rbg-acoes--fim' }, [voltar(2), el('div', { class: 'rbg-fim' }, [enviar, restam])]),
+  ]);
+
+  function irPara(n: 1 | 2 | 3): void {
+    passo = n;
+    mostrarErro(null);
+    desenharEtapas();
+    desenharEscolhida();
+    if (n === 3) desenharResumo();
+    etapa1.hidden = n !== 1;
+    etapa2.hidden = n !== 2;
+    etapa3.hidden = n !== 3;
+    // O aviso de erro fica no passo que está na tela, logo antes dos botões.
+    const atual = n === 1 ? etapa1 : n === 2 ? etapa2 : etapa3;
+    atual.lastElementChild?.before(erro);
+    etapas.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  painelNovo.append(etapas, etapa1, etapa2, etapa3);
+  desenharCategorias();
+  irPara(1);
 
   /* --- meus reportes ------------------------------------------------------ */
   function passos(r: Reporte): HTMLElement {
