@@ -56,10 +56,25 @@ export function ligarLancamentos(): Unsubscribe {
         const em = (v as Record<string, unknown> | null)?.['lancadoEm'];
         if (typeof em === 'string' && em !== '') lancados.set(id, em);
       }
+      guardarEventoNoAr();
       window.dispatchEvent(new Event(MUDOU));
     },
     () => undefined,
   );
+}
+
+/**
+ * 0.20: guarda no aparelho o evento no ar, para a TELA DE CARREGAMENTO da
+ * próxima abertura já nascer com a cara dele (ela aparece antes do Firebase).
+ */
+function guardarEventoNoAr(): void {
+  try {
+    const e = eventoNoAr();
+    if (e === null) localStorage.removeItem('loft:evento-no-ar');
+    else localStorage.setItem('loft:evento-no-ar', e.id);
+  } catch {
+    /* sem armazenamento: a tela de carregamento fica a de sempre */
+  }
 }
 
 /** Quando o criador lançou o evento (ou null). */

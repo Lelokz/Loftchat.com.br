@@ -25,7 +25,17 @@
     />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"><!--carregando--></div>
+    <script>
+      // A tela de carregamento: uma dica sorteada e, no evento, a cara dele.
+      // `loft:evento-no-ar` é gravado pelo app (src/lib/eventos-app.ts).
+      (function () {
+        var c = document.querySelector('.carregando');
+        if (!c) return;
+        c.setAttribute('data-dica', String(Math.floor(Math.random() * 6)));
+        try { if (localStorage.getItem('loft:evento-no-ar') === 'natal2026') c.classList.add('carregando--natal'); } catch (e) {}
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -588,7 +588,7 @@ function criarJanela() {
     frame: !propria,
     transparent: transparente,
     hasShadow: !transparente,
-    backgroundColor: transparente ? '#00000000' : '#140f26',
+    backgroundColor: transparente ? '#00000000' : '#0d0a1c',
     show: false,
     webPreferences: {
       contextIsolation: true,

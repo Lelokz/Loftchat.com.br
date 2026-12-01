@@ -1,0 +1,63 @@
+<div class="carregando" role="status" aria-label="Carregando o Loftchat">
+<style>
+.carregando{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;color:#f3eeff;font-family:"Nunito",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(60vmax 40vmax at 50% 42%,rgba(147,97,240,.30),transparent 70%),radial-gradient(40vmax 30vmax at 20% 90%,rgba(255,196,107,.10),transparent 70%),radial-gradient(40vmax 30vmax at 85% 10%,rgba(255,111,145,.10),transparent 70%),#0d0a1c}
+.carregando *{box-sizing:border-box;margin:0;padding:0}
+.carregando__estrelas,.carregando__neve,.carregando__chao{position:absolute;inset:0;pointer-events:none}
+.carregando__estrelas{background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 28% 72%,#fff6,transparent),radial-gradient(1.5px 1.5px at 64% 12%,#fff7,transparent),radial-gradient(1px 1px at 82% 58%,#fff6,transparent),radial-gradient(1px 1px at 44% 88%,#fff5,transparent),radial-gradient(1.5px 1.5px at 92% 30%,#fff7,transparent),radial-gradient(1px 1px at 6% 52%,#fff5,transparent),radial-gradient(1px 1px at 55% 38%,#fff4,transparent)}
+.carregando__bloco{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:-6vh}
+.carregando__logo{position:relative;width:112px;height:112px;border-radius:34px;display:grid;place-items:center;color:#fff;background:linear-gradient(160deg,#b08aff,#7b3fe4 70%);box-shadow:0 20px 60px rgba(123,63,228,.55),inset 0 2px 0 rgba(255,255,255,.35)}
+.carregando__logo::after{content:"";position:absolute;inset:-18px;border-radius:46px;border:2px solid rgba(183,155,255,.25)}
+.carregando__nome{margin-top:26px;font-size:34px;font-weight:1000;letter-spacing:-.02em}
+.carregando__nome b{color:#b79bff;font-weight:1000}
+.carregando__digitando{margin-top:26px;display:inline-flex;align-items:center;gap:12px;padding:12px 18px;border-radius:22px 22px 22px 6px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);font-weight:800;color:#c3b8e8;font-size:15px}
+.carregando__pontos{display:inline-flex;gap:6px}
+.carregando__pontos i{width:9px;height:9px;border-radius:50%;background:#b79bff;opacity:.35;animation:carregando-ponto 1.2s ease-in-out infinite}
+.carregando__pontos i:nth-child(2){animation-delay:.2s}
+.carregando__pontos i:nth-child(3){animation-delay:.4s}
+@keyframes carregando-ponto{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.carregando__msgs{display:grid;text-align:left}
+.carregando__msgs span{grid-area:1/1;opacity:0;animation:carregando-msg 6s linear infinite}
+.carregando__msgs span:nth-child(2){animation-delay:2s}
+.carregando__msgs span:nth-child(3){animation-delay:4s}
+@keyframes carregando-msg{0%,30%{opacity:1}33.4%,100%{opacity:0}}
+.carregando__dica{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);width:min(560px,calc(100vw - 40px));padding:16px 20px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);text-align:center}
+.carregando__dica small{display:block;font-weight:1000;letter-spacing:.12em;font-size:12px;color:#ffc46b;margin-bottom:4px}
+.carregando__dica p{display:none;color:#d8cff5;font-weight:700;font-size:16px;line-height:1.45}
+.carregando[data-dica="0"] [data-n="0"],.carregando[data-dica="1"] [data-n="1"],.carregando[data-dica="2"] [data-n="2"],.carregando[data-dica="3"] [data-n="3"],.carregando[data-dica="4"] [data-n="4"],.carregando[data-dica="5"] [data-n="5"]{display:block}
+.carregando__versao{position:absolute;right:18px;bottom:14px;font-size:12px;font-weight:800;color:#6f6599}
+.carregando__neve,.carregando__chao,.carregando__gorro,.carregando__dica .so-natal{display:none}
+.carregando--natal{background:radial-gradient(60vmax 40vmax at 50% 42%,rgba(147,97,240,.26),transparent 70%),radial-gradient(50vmax 30vmax at 50% 110%,rgba(196,60,74,.22),transparent 70%),#0c0b1f}
+.carregando--natal .carregando__neve{display:block;background-size:260px 260px;animation:carregando-neve 14s linear infinite;background-image:radial-gradient(5px 5px at 10% 20%,#fff,transparent),radial-gradient(3.5px 3.5px at 25% 60%,#fffc,transparent),radial-gradient(5px 5px at 40% 30%,#fff,transparent),radial-gradient(3.5px 3.5px at 55% 80%,#fffb,transparent),radial-gradient(5px 5px at 70% 15%,#fff,transparent),radial-gradient(3.5px 3.5px at 85% 50%,#fffc,transparent),radial-gradient(4px 4px at 93% 85%,#fff,transparent),radial-gradient(3.5px 3.5px at 5% 75%,#fffb,transparent),radial-gradient(5px 5px at 33% 92%,#fff,transparent),radial-gradient(3.5px 3.5px at 62% 48%,#fffa,transparent)}
+@keyframes carregando-neve{to{background-position:30px 260px}}
+.carregando--natal .carregando__chao{display:block;top:auto;height:70px;background:linear-gradient(180deg,#e8eeff,#c5d0f5);border-radius:50% 50% 0 0/30px 30px 0 0}
+.carregando--natal .carregando__dica{bottom:calc(70px + 4vh)}
+.carregando--natal .carregando__dica p[data-n],.carregando--natal .carregando__dica .so-normal{display:none}
+.carregando--natal .carregando__dica .so-natal{display:block}
+.carregando--natal .carregando__gorro{display:block;position:absolute;top:-40px;right:-26px;width:96px;transform:rotate(18deg)}
+.carregando--natal .carregando__versao{color:#4b4f7a}
+@media (max-height:560px){.carregando__dica{display:none}}
+@media (prefers-reduced-motion:reduce){.carregando *{animation:none!important}.carregando__pontos i:nth-child(2){opacity:1}.carregando__msgs span:first-child{opacity:1}}
+</style>
+<div class="carregando__estrelas"></div>
+<div class="carregando__neve"></div>
+<div class="carregando__chao"></div>
+<div class="carregando__bloco">
+  <div class="carregando__logo">
+    <svg width="58" height="58" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10 12 4l8 6v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9Z"/></svg>
+    <svg class="carregando__gorro" viewBox="0 0 80 64" aria-hidden="true"><path d="M10 50 C 16 22, 34 6, 56 8 C 66 9, 72 16, 70 26 C 62 20, 52 22, 48 30 L 54 50 Z" fill="#d63a4a"/><path d="M48 30 C 52 22, 62 20, 70 26" fill="none" stroke="#a82634" stroke-width="3"/><rect x="4" y="46" width="56" height="14" rx="7" fill="#fff"/><circle cx="70" cy="28" r="8" fill="#fff"/></svg>
+  </div>
+  <div class="carregando__nome">Loft<b>chat</b></div>
+  <div class="carregando__digitando"><span class="carregando__pontos"><i></i><i></i><i></i></span><span class="carregando__msgs"><span>Chamando a turma</span><span>Abrindo as conversas</span><span>Quase lá</span></span></div>
+</div>
+<div class="carregando__dica">
+  <small class="so-normal">VOCÊ SABIA?</small><small class="so-natal">NATAL NO LOFT</small>
+  <p data-n="0">Complete as missões de hoje e ganhe Loft Coins para enfeitar o seu perfil.</p>
+  <p data-n="1">Grave um áudio e o Loft escreve o que você falou, pra quem não pode ouvir agora.</p>
+  <p data-n="2">Entre na Sala Principal quando quiser: a turma vê que você está lá, sem precisar ligar.</p>
+  <p data-n="3">No PC, dá pra mostrar a tela com o som do jogo junto.</p>
+  <p data-n="4">Achou um bug? Configurações → Reportar bug. Bug confirmado vira insígnia.</p>
+  <p data-n="5">São mais de 150 insígnias. Veja quais faltam em Configurações → Insígnias.</p>
+  <p class="so-natal">Caixinha todo dia e três mini-jogos em pixel art, só até 30/12.</p>
+</div>
+<div class="carregando__versao">__VERSAO__</div>
+</div>
