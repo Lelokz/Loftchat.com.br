@@ -180,7 +180,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 14px;
+  padding: calc(14px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 18px 14px;
 }
 
 .unica-ver__quem {
@@ -256,7 +256,7 @@
   display: grid;
   gap: 8px;
   justify-items: center;
-  padding: 14px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+  padding: 14px 16px calc(22px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   text-align: center;
 }
 

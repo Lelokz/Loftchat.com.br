@@ -1909,7 +1909,7 @@ button.in-cx:hover {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 14px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+    padding: 14px 18px calc(22px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
     background: linear-gradient(180deg, #0b0a26, #140d24);
     width: 100%;
   }
@@ -2516,7 +2516,7 @@ button.in-cx:hover {
     justify-items: center;
     gap: 12px;
     text-align: center;
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 16px calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
     font: 700 14px var(--font-sans);
     color: #b9c5ee;
   }

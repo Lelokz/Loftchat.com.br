@@ -318,7 +318,7 @@
   width: auto;
   display: grid;
   grid-template-rows: 1fr auto;
-  padding: 90px 24px calc(60px + env(safe-area-inset-bottom, 0px));
+  padding: 90px 24px calc(60px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   border: 0;
   border-radius: 0;
   background: radial-gradient(circle at 50% 30%, #3a2470, #120c22 70%);

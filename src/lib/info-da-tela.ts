@@ -49,10 +49,10 @@ function medirLetra(): number {
 }
 
 /** Folga que o sistema tira (entalhe da câmera, barra de botões), em px: cima/direita/baixo/esquerda. */
-function medirMargens(): string {
+export function medirMargens(): string {
   const caixa = document.createElement('div');
   caixa.style.cssText =
-    'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    'position:fixed;visibility:hidden;padding:var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) var(--safe-area-inset-right, env(safe-area-inset-right, 0px)) var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) var(--safe-area-inset-left, env(safe-area-inset-left, 0px))';
   document.body.append(caixa);
   const s = getComputedStyle(caixa);
   const texto = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map((v) => parseFloat(v) || 0).join('/');

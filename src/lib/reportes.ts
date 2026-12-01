@@ -4,6 +4,7 @@
  * carteiro (carteiro/src/reportes.ts).
  */
 
+import { medirMargens } from './info-da-tela';
 import { Capacitor } from '@capacitor/core';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { auth, db } from './firebase';
@@ -40,7 +41,13 @@ function sistema(): string {
 export function aparelhoAtual(): Aparelho {
   const tipo = Capacitor.isNativePlatform() ? 'celular' : loftDesktop() !== null ? 'computador' : 'navegador';
   const escala = window.devicePixelRatio || 1;
-  const tela = tipo === 'celular' ? `${screen.width} × ${screen.height}` : `${Math.round(screen.width * escala)} × ${Math.round(screen.height * escala)}`;
+  // 0.20: no celular, a folga de cima/de baixo (barra do sistema) junto:
+  // "384 × 832 · 0/48". Cabe nos 20 caracteres do carteiro.
+  const bordas = (): string => {
+    const [cima, , baixo] = medirMargens().split('/');
+    return ` · ${Math.round(Number(cima) || 0)}/${Math.round(Number(baixo) || 0)}`;
+  };
+  const tela = tipo === 'celular' ? `${screen.width} × ${screen.height}${bordas()}` : `${Math.round(screen.width * escala)} × ${Math.round(screen.height * escala)}`;
   const cel = celularAtual();
   return {
     versao: `Loftchat ${__VERSAO__}`,
