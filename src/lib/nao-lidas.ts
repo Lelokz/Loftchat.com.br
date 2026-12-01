@@ -6,6 +6,7 @@ import { db } from './firebase';
 import { pairId } from './friends';
 import { estaSilenciado } from './silencios';
 import { avisarCarteiro } from './avisos';
+import { escreverVisto, guardarPrivacidadeDoVisto } from './vistos';
 import type { DmThread } from '../types/models';
 
 /**
@@ -74,9 +75,10 @@ export function criarNaoLidas(eu: string, aoMudar: () => void): NaoLidas {
         desde = new Date().toISOString();
         void setDoc(refLidas, { desde, marcas: {} }, { merge: true }).catch(() => undefined);
       } else {
-        const dados = instantaneo.data() as { desde?: string; marcas?: Record<string, string> };
+        const dados = instantaneo.data() as { desde?: string; marcas?: Record<string, string>; semVisto?: boolean };
         desde = dados.desde ?? new Date().toISOString();
         marcas = dados.marcas ?? {};
+        guardarPrivacidadeDoVisto(dados.semVisto === true);
       }
       reavaliar();
     },
@@ -88,9 +90,16 @@ export function criarNaoLidas(eu: string, aoMudar: () => void): NaoLidas {
     marcando.add(chave);
     marcas = { ...marcas, [chave]: ate };
     void setDoc(refLidas, { marcas: { [chave]: ate } }, { merge: true })
-      // 0.20: leu aqui = a notificação some no CELULAR também (o PC vê `lidas` sozinho).
-      .then(() => avisarCarteiro('lida', chave.startsWith('c_') ? `canal:${chave.slice(2)}` : `pv:${chave.slice(2)}`))
-      .catch(() => undefined)
+      .then(() => {
+        // 0.20: leu aqui = a notificação some no CELULAR também (o PC vê `lidas` sozinho).
+        avisarCarteiro('lida', chave.startsWith('c_') ? `canal:${chave.slice(2)}` : `pv:${chave.slice(2)}`);
+        // 0.20 "Visto": os outros da conversa ficam sabendo até onde eu vi.
+        if (chave.startsWith('p_')) return escreverVisto(eu, { tipo: 'pv', amigo: chave.slice(2) }, ate);
+        const canal = chave.slice(2);
+        const grupo = [...canaisPorGrupo].find(([, canais]) => canais.has(canal))?.[0];
+        return grupo === undefined ? undefined : escreverVisto(eu, { tipo: 'canal', canal, grupo }, ate);
+      })
+      .catch((e: unknown) => console.warn('[visto]', e))
       .finally(() => marcando.delete(chave));
   }
 

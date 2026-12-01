@@ -998,10 +998,55 @@ service cloud.firestore {
     match /lidas/{userId} {
       allow read, delete: if signedIn() && userId == uid();
       allow create, update: if signedIn() && userId == uid()
-        && request.resource.data.keys().hasOnly(['marcas', 'desde'])
+        && request.resource.data.keys().hasOnly(['marcas', 'desde', 'semVisto'])
         && request.resource.data.marcas is map
         && request.resource.data.marcas.size() <= 500
-        && request.resource.data.desde is string && request.resource.data.desde.size() <= 40;
+        && request.resource.data.desde is string && request.resource.data.desde.size() <= 40
+        // 0.20: "Mostrar quando eu vi" desligado.
+        && request.resource.data.get('semVisto', false) is bool;
+    }
+
+    /* ------------------------------ vistos ------------------------------- */
+    // 0.20 "VISTO": até onde cada pessoa viu cada conversa, para os OUTROS
+    // verem (lidas/{uid} é só dela). Um documento por pessoa por conversa:
+    //   PV:    p_<par>_<uid>   { uid, par, ate, em }
+    //   canal: c_<canal>_<uid> { uid, canal, g, ate, em }
+    // Lê: eu mesmo (para apagar tudo ao desligar), o outro do PV, e quem vê o canal.
+    function vistoHoras(d) {
+      return d.ate is string && d.ate.size() <= 40 && d.em is string && d.em.size() <= 40;
+    }
+
+    match /vistos/{vistoId} {
+      allow read: if signedIn() && resource.data.uid == uid();
+      // PV pelo NOME do documento (p_<a>_<b>_<uid>): vale também antes de
+      // ele existir, senão a escuta do outro lado morre no "sem permissão".
+      // A gravação exige id == 'p_' + par + '_' + uid, então o nome não mente.
+      allow read: if signedIn()
+        && vistoId.split('_').size() == 4
+        && vistoId.split('_')[0] == 'p'
+        && (vistoId.split('_')[1] == uid() || vistoId.split('_')[2] == uid());
+      allow read: if podeVer(resource.data.g, resource.data.canal);
+
+      allow create, update: if signedIn()
+        && request.resource.data.uid == uid()
+        && vistoHoras(request.resource.data)
+        && request.resource.data.keys().hasOnly(['uid', 'par', 'ate', 'em'])
+        && request.resource.data.par is string
+        && request.resource.data.par.split('_').size() == 2
+        && request.resource.data.par.split('_').hasAny([uid()])
+        && vistoId == 'p_' + request.resource.data.par + '_' + uid();
+
+      allow create, update: if signedIn()
+        && request.resource.data.uid == uid()
+        && vistoHoras(request.resource.data)
+        && request.resource.data.keys().hasOnly(['uid', 'canal', 'g', 'ate', 'em'])
+        && request.resource.data.canal is string
+        && request.resource.data.g is string
+        && vistoId == 'c_' + request.resource.data.canal + '_' + uid()
+        && get(/databases/$(database)/documents/channels/$(request.resource.data.canal)).data.groupId == request.resource.data.g
+        && podeVer(request.resource.data.g, request.resource.data.canal);
+
+      allow delete: if signedIn() && resource.data.uid == uid();
     }
 
     /* ---------------------------- figurinhas ----------------------------- */

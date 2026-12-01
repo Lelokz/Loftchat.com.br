@@ -5,7 +5,8 @@ import './settings.css';
 
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { deleteField, doc } from 'firebase/firestore';
-import { updateDoc } from '../../lib/escrita';
+import { setDoc, updateDoc } from '../../lib/escrita';
+import { apagarMeusVistos, aoMudarPrivacidadeDoVisto, mostrandoVisto } from '../../lib/vistos';
 import type { User } from 'firebase/auth';
 
 import { auth, db } from '../../lib/firebase';
@@ -995,7 +996,48 @@ export function openSettings(options: SettingsOptions): void {
         trocarSenha,
         aviso,
       ]),
+      campoDoVisto(),
     ];
+  }
+
+  /*
+   * 0.20 "Mostrar quando eu vi": vale na conta (fica em `lidas/{uid}`, que
+   * o app já escuta). Desligar apaga o que eu já tinha deixado ver.
+   */
+  function campoDoVisto(): HTMLElement {
+    const caixa = el('span', { class: 'aparencia-aba__caixa', 'aria-hidden': 'true' });
+    const botao = el('button', { class: 'settings__font aparencia-aba', type: 'button', role: 'switch' }, [caixa, 'Mostrar quando eu vi']);
+    const pintar = (): void => {
+      botao.setAttribute('aria-checked', String(mostrandoVisto()));
+      caixa.textContent = mostrandoVisto() ? '✓' : '';
+    };
+    pintar();
+    const parar = aoMudarPrivacidadeDoVisto(() => {
+      if (!botao.isConnected) {
+        parar();
+        return;
+      }
+      pintar();
+    });
+    botao.addEventListener('click', () => {
+      const desligar = mostrandoVisto();
+      botao.disabled = true;
+      void setDoc(doc(db, 'lidas', user.uid), { semVisto: desligar }, { merge: true })
+        .then(() => (desligar ? apagarMeusVistos(user.uid) : undefined))
+        .catch(() => undefined)
+        .finally(() => {
+          botao.disabled = false;
+        });
+    });
+    return el('div', { class: 'settings__field' }, [
+      el('span', { class: 'settings__label' }, ['Privacidade']),
+      botao,
+      el('p', { class: 'settings__help' }, [
+        'Ligado: quem te mandou mensagem sabe que você já viu (no privado e nos grupos).',
+        el('br'),
+        'Desligado: ninguém sabe quando você viu, e você também não vê quando os outros viram.',
+      ]),
+    ]);
   }
 
   /* --- navegação ---------------------------------------------------------- */

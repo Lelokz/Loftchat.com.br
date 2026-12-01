@@ -883,3 +883,125 @@
   color: var(--accent-on);
   background: var(--accent);
 }
+
+/*
+ * 0.20 "VISTO". A linha vai DENTRO da mensagem (não entre duas, para não
+ * quebrar o espaçamento `.message + .message`): a mensagem quebra a linha e o
+ * visto ocupa a largura toda, sempre encostado na direita, alinhado com os
+ * meus balões (como no Messenger).
+ */
+.message--com-visto {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+
+.message__visto {
+  flex: 0 0 100%;
+  display: flex;
+  justify-content: flex-end;
+  min-height: 16px;
+}
+
+.message__visto-texto {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+
+.message__vistos {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+button.message__vistos {
+  cursor: pointer;
+}
+
+button.message__vistos:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.message__vistos .message__visto-rosto {
+  width: 20px;
+  height: 20px;
+  font-size: 8px;
+  box-shadow: 0 0 0 1.5px var(--surface-chat);
+}
+
+.message__vistos .message__visto-rosto + .message__visto-rosto {
+  margin-left: -4px;
+}
+
+.message__vistos-mais {
+  margin-left: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+/* "Visto por" (tocar nas fotinhas). */
+.vistos-cartao {
+  position: fixed;
+  z-index: 60;
+  width: 240px;
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
+  color: var(--text-primary);
+  font-size: 13.5px;
+}
+
+.vistos-cartao h4 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  font-weight: 900;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.vistos-cartao ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.vistos-cartao ul + h4 {
+  margin-top: 12px;
+}
+
+.vistos-cartao li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-weight: 700;
+}
+
+.vistos-cartao li .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+
+.vistos-cartao time {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.vistos-cartao .vistos-cartao__nao {
+  opacity: 0.6;
+}

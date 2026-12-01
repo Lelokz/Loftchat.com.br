@@ -31,6 +31,7 @@ import type {
   MessageBase,
   MessageId,
 } from "../../../types/models";
+import type { VistosDaLista } from "../../../lib/vistos";
 
 export interface MessageListProps {
   messages: MessageBase[];
@@ -74,6 +75,15 @@ export interface MessageListProps {
    * "Mensagem de pessoa bloqueada · Mostrar" (várias seguidas viram uma linha).
    */
   bloqueados?: ReadonlySet<MemberId>;
+  /**
+   * 0.20 "Visto": no PV, "Visto às 21:42" debaixo da minha mensagem que a
+   * pessoa viu; no grupo, as fotinhas de quem viu debaixo da última que cada
+   * um viu (tocar abre "Visto por").
+   */
+  vistos?: VistosDaLista & {
+    pessoas: ReadonlyMap<MemberId, Member>;
+    aoTocar?: (mensagem: MessageId, alvo: HTMLElement) => void;
+  };
 }
 
 /** 0.14.5: as mensagens de bloqueado que a pessoa pediu para ver (valem até fechar o app). */
@@ -461,6 +471,12 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
       }
     }
 
+    const linhaDoVisto = vistoDaMensagem(message.id, props);
+    if (linhaDoVisto !== null) {
+      bubble.classList.add("message--com-visto");
+      bubble.append(linhaDoVisto);
+    }
+
     // O separador entra ANTES da mensagem que abre o dia.
     return startsNewDay(message, previous)
       ? [dayDivider(message.sentAt), ...extras, bubble]
@@ -828,3 +844,36 @@ function renderMidia(kind: "image" | "gif" | "video" | "sticker", anexo: Attachm
 }
 
 
+
+/** 0.20: a linha do "Visto" (PV) ou das fotinhas de quem viu (grupo), dentro da mensagem. */
+function vistoDaMensagem(id: MessageId, props: MessageListProps): HTMLElement | null {
+  const v = props.vistos;
+  if (v === undefined) return null;
+  if (v.pv !== null && v.pv.mensagem === id) {
+    return el("div", { class: "message__visto" }, [el("span", { class: "message__visto-texto" }, [v.pv.texto])]);
+  }
+  const quem = v.porMensagem.get(id);
+  if (quem === undefined || quem.length === 0) return null;
+  const MAX = 5;
+  const nomes = quem.map((u) => v.pessoas.get(u)?.displayName ?? "Alguém");
+  const rotulo = `Visto por ${nomes.join(", ")}`;
+  const rostos = el(
+    v.aoTocar === undefined ? "span" : "button",
+    { class: "message__vistos", ...(v.aoTocar === undefined ? {} : { type: "button" }), title: rotulo, "aria-label": rotulo },
+    [
+      ...quem.slice(0, MAX).map((u) => {
+        const p = v.pessoas.get(u);
+        return avatarEl(p?.initials ?? "?", "xs", "message__visto-rosto", p?.photo, u);
+      }),
+      quem.length > MAX && el("span", { class: "message__vistos-mais" }, [`+${quem.length - MAX}`]),
+    ],
+  );
+  if (v.aoTocar !== undefined) {
+    const tocar = v.aoTocar;
+    rostos.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tocar(id, rostos);
+    });
+  }
+  return el("div", { class: "message__visto" }, [rostos]);
+}

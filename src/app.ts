@@ -184,6 +184,9 @@ import { ligarAvisosDeInsignias, mostrarAvisoDeInsignia } from './components/ins
 import { contarConquista } from './lib/conquistas';
 import type { PessoaJogando } from './components/jogos/jogos-ui';
 import { criarNaoLidas } from './lib/nao-lidas';
+import { aoMudarPrivacidadeDoVisto, mostrandoVisto, ouvirVistos, vistosDaLista } from './lib/vistos';
+import type { Visto } from './lib/vistos';
+import { abrirCartaoDeVistos, fecharCartaoDeVistos } from './components/chat/vistos-cartao';
 import { mandarArquivos, mandarDocumentos, mandarVoz } from './lib/envios';
 import type { Gravacao } from './lib/gravador';
 import { ligarFigurinhas, usouFigurinha } from './lib/figurinhas';
@@ -2515,6 +2518,15 @@ export function mountApp(
       channelName: activeChannelName(state),
       // 0.14.5: as de quem eu bloqueei ficam escondidas.
       bloqueados: new Set(state.blockedUids),
+      ...(mostrandoVisto()
+        ? {
+            vistos: {
+              ...vistosDaLista(state.messages, user.uid, vistos, false),
+              pessoas: authors,
+              aoTocar: (mensagem, alvo) => mostrarQuemViu(state, mensagem, alvo),
+            },
+          }
+        : {}),
       onReachTop: () => store.loadOlderMessages(),
       onJumpTo: jumpToMessage,
       editingId,
@@ -2531,6 +2543,22 @@ export function mountApp(
         render(store.getState());
       },
     });
+  }
+
+  /** 0.20: tocou nas fotinhas debaixo de uma mensagem do grupo: quem viu e quem não. */
+  function mostrarQuemViu(state: AppState, mensagem: string, alvo: HTMLElement): void {
+    const m = state.messages.find((x) => x.id === mensagem);
+    if (m === undefined) return;
+    const viram: { pessoa: Member; em: string }[] = [];
+    const naoViram: Member[] = [];
+    for (const pessoa of state.members) {
+      if (pessoa.id === user.uid || pessoa.id === m.authorId) continue;
+      const v = vistos.get(pessoa.id);
+      if (v !== undefined && v.ate >= m.sentAt) viram.push({ pessoa, em: v.em });
+      else naoViram.push(pessoa);
+    }
+    viram.sort((a, b) => a.em.localeCompare(b.em));
+    abrirCartaoDeVistos({ alvo, viram, naoViram });
   }
 
   /** Nome de exibição do amigo, pelo perfil já carregado para a tela de amigos. */
@@ -2635,6 +2663,7 @@ export function mountApp(
       channelName: friendDisplayName(state, friendUid),
       startLabel: `Início da conversa com ${friendDisplayName(state, friendUid)}`,
       dataContext: 'dm-message',
+      ...(mostrandoVisto() ? { vistos: { ...vistosDaLista(state.dmMessages, user.uid, vistos, true), pessoas: authors } } : {}),
       onReachTop: () => store.loadOlderDmMessages(),
       onJumpTo: jumpToMessage,
       editingId,
@@ -2792,6 +2821,50 @@ export function mountApp(
 
   let editingId: string | null = null;
   let renderedEditingId: string | null = null;
+
+  /*
+   * 0.20 "VISTO": quem viu a conversa aberta (menos eu), ao vivo. Uma escuta
+   * só, a da conversa na tela; mudou = a lista redesenha (`vistosVersao`).
+   * Com "Mostrar quando eu vi" desligado não escuta nada (regra do WhatsApp).
+   */
+  let vistos = new Map<MemberId, Visto>();
+  let vistosChave = '';
+  let pararVistos: (() => void) | null = null;
+  let vistosVersao = 0;
+  let renderedVistosVersao = -1;
+  function sincronizarVistos(state: AppState): void {
+    let chave = '';
+    if (mostrandoVisto()) {
+      if (state.view === 'home' && state.activeDmUid !== null) chave = `pv:${state.activeDmUid}`;
+      else if (state.view !== 'home' && state.activeGroupId !== null && state.activeChannelId !== null)
+        chave = `canal:${state.activeChannelId}:${state.activeGroupId}`;
+    }
+    if (chave === vistosChave) return;
+    vistosChave = chave;
+    pararVistos?.();
+    pararVistos = null;
+    fecharCartaoDeVistos();
+    if (vistos.size > 0) {
+      vistos = new Map();
+      vistosVersao += 1;
+    }
+    if (chave === '') return;
+    const [tipo, id, grupo] = chave.split(':') as [string, string, string | undefined];
+    pararVistos = ouvirVistos(
+      user.uid,
+      tipo === 'pv' ? { tipo: 'pv', amigo: id } : { tipo: 'canal', canal: id, grupo: grupo ?? '' },
+      (novos) => {
+        if (vistosChave !== chave) return;
+        vistos = novos;
+        vistosVersao += 1;
+        queueMicrotask(() => render(store.getState()));
+      },
+    );
+  }
+  aoMudarPrivacidadeDoVisto(() => {
+    vistosVersao += 1;
+    queueMicrotask(() => render(store.getState()));
+  });
   let replyingTo: ReplyTo | null = null;
 
   /** Nome do canal de TEXTO aberto agora — para o "Início de #geral". */
@@ -3125,6 +3198,7 @@ export function mountApp(
   function render(state: AppState): void {
     acompanharFundo(state);
     sincronizarChatDaSala(state);
+    sincronizarVistos(state);
     // Saiu da chamada: a próxima entrada começa o relógio do zero.
     if (state.voice === null) entradaNaSala = null;
     // Ainda carregando os grupos: não pinta nada; o splash de fora segue valendo.
@@ -3345,9 +3419,12 @@ export function mountApp(
 
         const editingChanged = renderedEditingId !== editingId;
         renderedEditingId = editingId;
+        const vistosChanged = renderedVistosVersao !== vistosVersao;
+        renderedVistosVersao = vistosVersao;
 
         const dmMessagesChanged =
           dmChanged ||
+          vistosChanged ||
           prev === null ||
           prev.dmMessages !== state.dmMessages ||
           prev.dmMessagesLoaded !== state.dmMessagesLoaded ||
@@ -3558,9 +3635,12 @@ export function mountApp(
       // a comparação de `prev` não perceberia — e o balão não viraria campo.
       const editingChanged = renderedEditingId !== editingId;
       renderedEditingId = editingId;
+      const vistosChanged = renderedVistosVersao !== vistosVersao;
+      renderedVistosVersao = vistosVersao;
 
       const messagesChanged =
         channelChanged ||
+        vistosChanged ||
         prev === null ||
         prev.messages !== state.messages ||
         prev.messagesLoaded !== state.messagesLoaded ||
