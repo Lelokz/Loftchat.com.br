@@ -163,11 +163,11 @@ test('não lidas: canal, aba do grupo, privado, 9+ e sumir ao abrir', async ({ b
       },
     }),
   });
-  await expect(pBeto.locator('.group-bar__tab--home .bolinha')).toHaveText(/^1/, { timeout: 20_000 });
-  await pBeto.locator('.group-bar__tab--home').click();
+  await expect(pBeto.locator('.group-bar__home .bolinha')).toHaveText(/^1/, { timeout: 20_000 });
+  await pBeto.locator('.group-bar__home').click();
   const linha = pBeto.locator('.home-column__dm', { hasText: 'oi Beto' });
   await expect(linha.locator('.bolinha')).toHaveText(/^1/, { timeout: 20_000 });
-  await expect(pBeto.locator('.group-bar__tab--home .bolinha')).toHaveCount(0);
+  await expect(pBeto.locator('.group-bar__home .bolinha')).toHaveCount(0);
   await pBeto.screenshot({ path: 'test-results/nao-lidas/privado.png' });
   await linha.click();
   await expect(linha.locator('.bolinha')).toHaveCount(0, { timeout: 20_000 });

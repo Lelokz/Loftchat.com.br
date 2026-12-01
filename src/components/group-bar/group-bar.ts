@@ -1,7 +1,7 @@
 import './group-bar.css';
 
 import { avatarEl, el, iconEl } from '../../lib/dom';
-import { bellOffIcon, chatsIcon, logoIcon, plusIcon, searchIcon } from '../../lib/icons';
+import { bellOffIcon, logoIcon, plusIcon, searchIcon } from '../../lib/icons';
 import { CARD_COLORS, cardColorId } from '../../lib/person-theme';
 import { barItems, tabLabel } from '../../lib/private-prefs';
 import type { GroupFolder, TabMode } from '../../lib/private-prefs';
@@ -64,26 +64,27 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
   const { groups, activeGroupId, homeActive, me, onSelectGroup, onOpenHome, onCreateGroup, onOpenSettings } =
     props;
 
-  const brand = el('span', { class: 'group-bar__brand' }, [
-    el('span', { class: 'group-bar__mark' }, [iconEl(logoIcon(17))]),
-    el('span', { class: 'group-bar__word' }, ['Loft', el('b', {}, ['chat'])]),
-  ]);
-
-  const privado = el(
+  /*
+   * 0.20: a casinha do Loft É o botão do Início (como o do Discord). A aba
+   * "Privado" saiu: ela só levava ao Início. A bolinha das conversas
+   * privadas não lidas mora agora na casinha.
+   */
+  const casinha = el(
     'button',
     {
-      class: `group-bar__tab group-bar__tab--home${homeActive ? ' is-active' : ''}`,
+      class: `group-bar__mark group-bar__home${homeActive ? ' is-active' : ''}`,
       type: 'button',
-      title: 'Privado: amigos e conversas',
+      title: 'Início',
+      'aria-label': 'Início',
       'aria-current': homeActive ? 'true' : undefined,
     },
-    [
-      el('span', { class: 'group-bar__tab-icon' }, [iconEl(chatsIcon(15))]),
-      el('span', { class: 'group-bar__tab-label' }, ['Privado']),
-      !homeActive && bolinha(props.naoLidas?.privado() ?? 0, 'aba'),
-    ],
+    [iconEl(logoIcon(17)), !homeActive && bolinha(props.naoLidas?.privado() ?? 0, 'aba')],
   );
-  privado.addEventListener('click', onOpenHome);
+  casinha.addEventListener('click', onOpenHome);
+  const brand = el('span', { class: 'group-bar__brand' }, [
+    casinha,
+    el('span', { class: 'group-bar__word' }, ['Loft', el('b', {}, ['chat'])]),
+  ]);
 
   function abaDoGrupo(group: Group): HTMLElement {
     // Com a aba Privado ativa, nenhum grupo aparece marcado.
@@ -197,7 +198,6 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
   procurar.addEventListener('click', () => abrirProcurarGrupo(procurar, groups, activeGroupId, onSelectGroup, props.naoLidas));
 
   const lista = el('ul', { class: `group-bar__tabs group-bar__tabs--${props.tabMode}` }, [
-    el('li', {}, [privado]),
     ...tabs,
     el('li', {}, [addButton]),
     el('li', {}, [procurar]),

@@ -258,7 +258,7 @@ test('fundo do chat: geral, só de um canal (ganha do geral), escurecer, remover
   await pc.locator('[data-channel-id]', { hasText: 'geral' }).click();
   await expect.poll(fundoNaTela).toBe(geral);
   // No Privado vale o geral.
-  await pc.getByRole('button', { name: 'Privado' }).click();
+  await pc.locator('.group-bar__home').click();
   await expect.poll(fundoNaTela).toBe(geral);
 
   // --- a regra: imagem que não é imagem e véu acima de 90 são recusados ---

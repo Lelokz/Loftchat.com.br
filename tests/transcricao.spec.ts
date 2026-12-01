@@ -111,7 +111,7 @@ test('transcrição: o carteiro transcreve, guarda na mensagem e segura quem é 
 });
 
 async function abrirPv(page: Page, nome: string): Promise<void> {
-  await page.getByRole('button', { name: /^Privado/ }).first().click();
+  await page.locator('.group-bar__home').click();
   // No celular a tela de Amigos já abre sozinha.
   if (!(await page.locator('.friends__row--clickable', { hasText: nome }).isVisible())) {
     await page.locator('[data-tela="amigos"]:visible').click();

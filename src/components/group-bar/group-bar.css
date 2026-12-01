@@ -32,6 +32,52 @@
   color: var(--accent-on);
 }
 
+/* 0.20: a casinha é o botão do Início. Aberto = anel em volta e brilho (como a aba aberta). */
+.group-bar__home {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.group-bar__home:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.group-bar__home:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.group-bar__home.is-active {
+  box-shadow:
+    0 0 0 2px var(--surface-rail),
+    0 0 0 4px var(--accent-text),
+    0 0 22px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.group-bar__home:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+
+.group-bar__home .bolinha--aba {
+  left: auto;
+  right: -6px;
+  bottom: -5px;
+}
+
+/* Um tracinho separa o Loft (Início) das abas dos grupos. */
+.group-bar__brand::after {
+  content: '';
+  width: 1px;
+  height: 22px;
+  margin-left: var(--space-2);
+  background-color: var(--vidro-traco);
+}
+
 .group-bar__word b {
   color: var(--accent-text);
   font-weight: 800;
@@ -110,16 +156,6 @@
 .group-bar__tab.is-active .group-bar__avatar {
   background-color: var(--accent);
   color: var(--accent-on);
-}
-
-.group-bar__tab-icon {
-  display: grid;
-  place-items: center;
-  width: var(--avatar-sm);
-  height: var(--avatar-sm);
-  border-radius: 8px;
-  background-color: var(--accent-soft);
-  color: var(--accent-text);
 }
 
 .group-bar__add {

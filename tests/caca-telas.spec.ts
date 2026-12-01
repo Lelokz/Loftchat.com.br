@@ -327,7 +327,7 @@ test('caça de telas cortadas', async ({ browser }) => {
 
     // Privado e Amigos.
     await tentar(page, 'privado', async () => {
-      await page.getByRole('button', { name: 'Privado', exact: true }).click();
+      await page.locator('.group-bar__home').click();
     });
     await tentar(page, 'amigos', async () => {
       await page.locator('[data-tela="amigos"]:visible').click();

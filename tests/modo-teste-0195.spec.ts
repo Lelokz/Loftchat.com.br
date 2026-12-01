@@ -206,7 +206,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   expect(JSON.stringify(eu)).not.toContain('"visual"');
 
   // ---------------------------------------- resetar e sair
-  await page.locator('.group-bar__tab--home').click();
+  await page.locator('.group-bar__home').click();
   await painel.getByRole('button', { name: '↺ Resetar tudo' }).click();
   await painel.getByRole('button', { name: 'Zerar tudo' }).click();
   await expect(painel.locator('.mt-flocos')).toContainText('0');

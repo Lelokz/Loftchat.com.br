@@ -159,7 +159,7 @@ test('0.14.0: meu perfil, olhinho, sair, barras, insígnias e fixar conversas', 
   // FIXAR CONVERSAS: a Carla é a mais recente; fixar o Beto põe ele no topo.
   await conversaCom(ana, beto, new Date(Date.now() - 60_000).toISOString(), 'oi, beto aqui');
   await conversaCom(ana, carla, new Date().toISOString(), 'oi, carla aqui');
-  await page.getByRole('button', { name: /^Privado/ }).first().click();
+  await page.locator('.group-bar__home').click();
   const linhas = page.locator('.home-column__dm');
   await expect(linhas).toHaveCount(2, { timeout: 30_000 });
   await expect(linhas.first()).toHaveAttribute('data-friend-uid', carla.uid!);
@@ -171,7 +171,7 @@ test('0.14.0: meu perfil, olhinho, sair, barras, insígnias e fixar conversas', 
   await page.screenshot({ path: `${PASTA}/5-fixada.png` });
   // Fica na conta: recarregar mantém.
   await page.reload();
-  await page.getByRole('button', { name: /^Privado/ }).first().click();
+  await page.locator('.group-bar__home').click();
   await expect(linhas.first()).toHaveAttribute('data-friend-uid', beto.uid!, { timeout: 30_000 });
   // Desafixar volta à ordem normal.
   await linhaBeto.click({ button: 'right' });

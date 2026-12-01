@@ -121,7 +121,7 @@ test('as gavetas abrem por botão e fecham por toque fora; o chat ocupa a tela',
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
-test('sem grupo nenhum, a barra de cima leva ao Privado e às Configurações (onde fica o sair)', async ({
+test('sem grupo nenhum, a barra de cima leva ao Início (a casinha) e às Configurações (onde fica o sair)', async ({
   page,
 }) => {
   const account = track('mob-sem-grupo');
@@ -129,14 +129,14 @@ test('sem grupo nenhum, a barra de cima leva ao Privado e às Configurações (o
   await signUpThroughUi(page, account);
 
   // Antes (rail lateral) isso exigia abrir uma gaveta; na proposta A a barra
-  // de cima, com a aba Privado e o meu cartão, está sempre na tela.
+  // de cima, com a casinha (Início) e o meu cartão, está sempre na tela.
   await expect(page.getByText('Nenhum grupo por aqui ainda')).toBeVisible();
   await page.getByRole('button', { name: 'Configurações', exact: true }).click();
   const configuracoes = page.getByRole('dialog', { name: 'Configurações' });
   await expect(configuracoes.getByRole('button', { name: 'Sair da conta' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(configuracoes).toBeHidden();
-  await page.getByRole('button', { name: 'Privado', exact: true }).click();
+  await page.locator('.group-bar__home').click();
   await page.locator('[data-tela="amigos"]:visible').click();
   await expect(page.locator('.friends')).toBeVisible();
 });
@@ -158,7 +158,7 @@ test('na tela inicial a coluna Início é gaveta, e a gaveta do PV empilha cart�
   await signUpThroughUi(paginaLeo, leo);
 
   const abrirAmigos = async (page: Page, aba: string): Promise<void> => {
-    await page.getByRole('button', { name: 'Privado', exact: true }).click();
+    await page.locator('.group-bar__home').click();
     await page.locator('[data-tela="amigos"]:visible').click();
     await page.locator(`.friends__tab[data-tab="${aba}"]`).click();
   };

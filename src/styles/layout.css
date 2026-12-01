@@ -266,12 +266,19 @@
   /*
    * Celular estreito (revisão dos celulares, 23/11/2026): a fileira de cima
    * não cabia — em 360 px o "+" cobria o nome do grupo e em 320 o "Privado"
-   * virava "ivado". Sai o logo (a aba Privado é o início), o Privado fica só
-   * com o ícone (o nome continua para o leitor de tela) e o cartão fica com
-   * a foto (abre o meu perfil) e a engrenagem.
+   * virava "ivado". Os rótulos das abas ficam só com o ícone (o nome
+   * continua para o leitor de tela) e o cartão fica com a foto (abre o meu
+   * perfil) e a engrenagem. 0.20: a aba Privado saiu; a casinha é o Início.
    */
-  .app > .group-bar .group-bar__brand {
+  /* 0.20: a casinha fica (é o botão do Início, no lugar da aba Privado); só a palavra sai. */
+  .app > .group-bar .group-bar__brand::after {
     display: none;
+  }
+
+  .app > .group-bar .group-bar__home {
+    width: 40px;
+    height: 40px;
+    margin: 0 2px;
   }
 
   /* A minha foto fica (é o caminho para o meu perfil), menor, ao lado da
@@ -280,19 +287,6 @@
     width: 28px;
     height: 28px;
     font-size: 11px;
-  }
-
-  .app > .group-bar .group-bar__tab-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .app > .group-bar .group-bar__tab:has(.group-bar__tab-label) {
-    padding-right: 6px;
   }
 
   /* Alvo de dedo: 44 px (o Google pede 48 dp; 28 era pequeno demais). */

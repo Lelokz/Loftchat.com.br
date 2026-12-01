@@ -150,7 +150,7 @@ test('especiais: só o criador dá, o presente chega no privado e o nome brilha 
   const pl = await ctxL.newPage();
   await pl.goto('/');
   await signInThroughUi(pl, lucas);
-  await pl.getByRole('button', { name: 'Privado', exact: true }).click();
+  await pl.locator('.group-bar__home').click();
   await pl.locator('[data-tela="amigos"]:visible').click();
   await pl.locator('.friends__row--clickable', { hasText: 'Criador' }).click();
   await expect(pl.locator('.dm-chat__name')).toHaveClass(/nome-brilho--roxo/, { timeout: 20_000 });

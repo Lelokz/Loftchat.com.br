@@ -179,7 +179,7 @@ test('visualização única: carteiro conta as vezes, fecha o arquivo e as regra
 /* ------------------------------------------------------------------------ */
 
 async function abrirPv(page: Page, nome: string): Promise<void> {
-  await page.getByRole('button', { name: /^Privado/ }).first().click();
+  await page.locator('.group-bar__home').click();
   await page.locator('[data-tela="amigos"]:visible').click();
   await page.locator('.friends__tab[data-tab="amigos"]').click();
   await page.locator('.friends__row--clickable', { hasText: nome }).click();

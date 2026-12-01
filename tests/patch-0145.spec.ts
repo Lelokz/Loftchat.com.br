@@ -71,7 +71,7 @@ test('0.14.5: status, bloquear no grupo, daltônico e retrospectiva', async ({ b
   expect(r.ok).toBe(true);
 
   // O Beto vê a Ana ONLINE na lista de amigos.
-  await pb.getByRole('button', { name: 'Privado', exact: true }).click();
+  await pb.locator('.group-bar__home').click();
   await pb.locator('[data-tela="amigos"]:visible').click();
   const linhaDaAna = pb.locator('.friends__row', { hasText: 'Ana' });
   await expect(linhaDaAna.locator('.presenca')).toHaveClass(/presenca--online/, { timeout: 30_000 });

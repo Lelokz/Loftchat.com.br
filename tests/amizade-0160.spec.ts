@@ -104,7 +104,7 @@ test('0.16.0: foguinho, reacender e aniversário', async ({ browser }) => {
   await mandar(beto, 'bom dia!');
   await expect.poll(async () => numero(await lerComoDono(`foguinhos/${par}`), 'dias'), { timeout: 15_000 }).toBe(6);
   await expect.poll(async () => numero(await lerComoDono(`moedas/${ana.uid}`), 'saldo')).toBe(baseAna + 2);
-  await pa.getByRole('button', { name: /^Privado/ }).first().click();
+  await pa.locator('.group-bar__home').click();
   const linhaBeto = pa.locator(`.home-column__dm[data-friend-uid="${beto.uid}"]`);
   await expect(linhaBeto.locator('.foguinho')).toHaveText('🔥6', { timeout: 30_000 });
   await pa.screenshot({ path: `${PASTA}/1-foguinho.png` });
@@ -133,7 +133,7 @@ test('0.16.0: foguinho, reacender e aniversário', async ({ browser }) => {
 
   // O Beto vê o 🎂 e a faixa, e manda os parabéns.
   await pb.reload();
-  await pb.getByRole('button', { name: /^Privado/ }).first().click();
+  await pb.locator('.group-bar__home').click();
   const linhaAna = pb.locator(`.home-column__dm[data-friend-uid="${ana.uid}"]`);
   await expect(linhaAna.locator('.aniversario-selo')).toBeVisible({ timeout: 30_000 });
   await linhaAna.click();
