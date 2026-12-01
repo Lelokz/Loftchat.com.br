@@ -33,8 +33,11 @@ export function ligarAndroid(): void {
    */
   const marcar = (): void => document.documentElement.classList.add('barra-escondida');
   void tela.addListener('escondida', marcar);
-  void tela.estado().then(({ escondida }) => {
+  // 0.20: a pessoa escolheu a barra à mostra: os botões descem a altura dela.
+  void tela.addListener('mostrada', () => document.documentElement.classList.remove('barra-escondida'));
+  void tela.estado().then(({ escondida, querEsconder }) => {
     if (escondida) marcar();
+    if (typeof querEsconder === 'boolean') escolhaDaBarra = querEsconder;
   });
 
   void App.addListener('backButton', ({ canGoBack }) => {
@@ -71,13 +74,30 @@ export function ligarAndroid(): void {
   });
 }
 
+/*
+ * 0.20 "ESCONDER A BARRA DE CIMA DO CELULAR" (Aparência, vale no aparelho).
+ * null = fora do app ou APK velho (sem o método): a opção nem aparece.
+ */
+let escolhaDaBarra: boolean | null = null;
+
+export function barraDeCimaEscondida(): boolean | null {
+  return escolhaDaBarra;
+}
+
+export function mudarBarraDeCima(esconder: boolean): Promise<void> {
+  escolhaDaBarra = esconder;
+  return tela.barraDeCima({ esconder });
+}
+
 /** A barra de cima do sistema sumiu de verdade? (`PluginDaTela.java`) */
 interface Tela {
-  estado(): Promise<{ escondida: boolean }>;
+  estado(): Promise<{ escondida: boolean; querEsconder?: boolean }>;
+  /** 0.20: esconder ou mostrar a barra de cima (guardado no aparelho). */
+  barraDeCima(opcoes: { esconder: boolean }): Promise<void>;
   telaCheia(opcoes: { ligar: boolean }): Promise<void>;
   /** 0.10.0: print e gravação de tela saem pretos (FLAG_SECURE). */
   proteger(opcoes: { ligar: boolean }): Promise<void>;
-  addListener(evento: 'escondida', ouvinte: () => void): Promise<{ remove: () => Promise<void> }>;
+  addListener(evento: 'escondida' | 'mostrada', ouvinte: () => void): Promise<{ remove: () => Promise<void> }>;
   /** 0.14.0: marca e modelo (APK novo; o velho não tem o método). */
   aparelho(): Promise<{ marca: string; modelo: string; android: string; sdk: number }>;
 }

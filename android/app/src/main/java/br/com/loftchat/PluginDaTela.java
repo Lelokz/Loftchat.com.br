@@ -1,6 +1,7 @@
 package br.com.loftchat;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Build;
 import android.content.pm.ActivityInfo;
 import android.view.WindowManager;
@@ -40,6 +41,41 @@ public class PluginDaTela extends Plugin {
         if (atual != null) atual.notifyListeners("escondida", new JSObject());
     }
 
+    /*
+     * 0.20: ESCONDER OU NÃO a barra de cima (Aparência → "Esconder a barra de
+     * cima do celular"). Vale neste aparelho; guardado aqui para valer já ao
+     * abrir o app, antes da página carregar (a tela não pula). Padrão: esconder.
+     */
+    private static final String PREFS = "loft-tela";
+    private static final String CHAVE = "esconderBarraDeCima";
+
+    static boolean querEsconder(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(CHAVE, true);
+    }
+
+    @PluginMethod
+    public void barraDeCima(PluginCall call) {
+        boolean esconder = Boolean.TRUE.equals(call.getBoolean("esconder", true));
+        Activity atividade = getActivity();
+        atividade.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(CHAVE, esconder).apply();
+        atividade.runOnUiThread(() -> {
+            WindowInsetsControllerCompat barras =
+                WindowCompat.getInsetsController(atividade.getWindow(), atividade.getWindow().getDecorView());
+            barras.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            if (esconder) {
+                barras.hide(WindowInsetsCompat.Type.statusBars());
+                if (atividade instanceof MainActivity) ((MainActivity) atividade).conferirSeEscondeu();
+            } else {
+                barras.show(WindowInsetsCompat.Type.statusBars());
+                barras.setAppearanceLightStatusBars(false);
+                // À mostra: os botões descem a altura da barra (a página tira a marca).
+                escondeu = false;
+                notifyListeners("mostrada", new JSObject());
+            }
+            call.resolve();
+        });
+    }
+
     /**
      * TELA CHEIA da transmissão (16/11/2026). Dentro do app a tela cheia da
      * página não funciona (o Capacitor recusa e a página ficava vazia, com os
@@ -59,6 +95,8 @@ public class PluginDaTela extends Plugin {
                 atividade.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             } else {
                 barras.show(WindowInsetsCompat.Type.navigationBars());
+                // 0.20: quem escolheu a barra de cima à mostra ganha ela de volta.
+                if (!querEsconder(atividade)) barras.show(WindowInsetsCompat.Type.statusBars());
                 atividade.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             }
             call.resolve();
@@ -85,6 +123,8 @@ public class PluginDaTela extends Plugin {
     public void estado(PluginCall call) {
         JSObject resposta = new JSObject();
         resposta.put("escondida", escondeu);
+        // 0.20: o que a pessoa escolheu (APK velho não manda: a opção nem aparece).
+        resposta.put("querEsconder", querEsconder(getContext()));
         call.resolve(resposta);
     }
 

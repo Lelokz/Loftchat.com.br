@@ -86,6 +86,14 @@ public class MainActivity extends BridgeActivity {
         WindowInsetsControllerCompat barras =
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         barras.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        // 0.20: a pessoa pode preferir a barra SEMPRE à mostra (Aparência →
+        // "Esconder a barra de cima do celular", guardado neste aparelho).
+        if (!PluginDaTela.querEsconder(this)) {
+            barras.show(WindowInsetsCompat.Type.statusBars());
+            barras.setAppearanceLightStatusBars(false);
+            barras.setAppearanceLightNavigationBars(false);
+            return;
+        }
         barras.hide(WindowInsetsCompat.Type.statusBars());
         // Quando ela aparece pelo puxão, e na barra de gestos: ícones CLAROS
         // (o Loftchat é escuro).
@@ -95,7 +103,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     /** Pediu para esconder: confere, logo depois, se o celular obedeceu (ver PluginDaTela). */
-    private void conferirSeEscondeu() {
+    void conferirSeEscondeu() {
         getWindow().getDecorView().postDelayed(() -> {
             WindowInsetsCompat agora = ViewCompat.getRootWindowInsets(getWindow().getDecorView());
             if (agora != null && !agora.isVisible(WindowInsetsCompat.Type.statusBars())) {

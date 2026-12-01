@@ -1,4 +1,5 @@
 import { avatarEl, el } from '../../lib/dom';
+import { barraDeCimaEscondida, mudarBarraDeCima } from '../../lib/android';
 import { tenhoCosmetico } from '../../lib/loja';
 import {
   ACCENT_PRESETS,
@@ -62,6 +63,7 @@ export function renderAppearanceSection(atual: Appearance, aoMudar: () => void, 
         'Só na sua tela. Muda na hora para você ver; salve para guardar na conta (vale no PC e no celular).',
       ]),
     ]),
+    ...blocoDaBarra(),
     blocoDoTema(atual, onChange),
     cores,
     blocoDaFonte(atual, onChange),
@@ -69,6 +71,38 @@ export function renderAppearanceSection(atual: Appearance, aoMudar: () => void, 
     blocoDasMensagens(atual, onChange),
     blocoDoPainel(atual, onChange),
     ...comFundo(fundo),
+  ];
+}
+
+/**
+ * 0.20 "Esconder a barra de cima do celular": só no app Android (APK novo).
+ * Muda na hora e vale neste aparelho (não passa pelo Salvar da conta).
+ */
+function blocoDaBarra(): HTMLElement[] {
+  const escondida = barraDeCimaEscondida();
+  if (escondida === null) return [];
+  const caixa = el('span', { class: 'aparencia-aba__caixa', 'aria-hidden': 'true' }, [escondida ? '✓' : '']);
+  const botao = el(
+    'button',
+    { class: 'settings__font aparencia-aba', type: 'button', role: 'switch', 'aria-checked': String(escondida) },
+    [caixa, 'Esconder a barra de cima do celular'],
+  );
+  botao.addEventListener('click', () => {
+    const esconder = botao.getAttribute('aria-checked') !== 'true';
+    botao.setAttribute('aria-checked', String(esconder));
+    caixa.textContent = esconder ? '✓' : '';
+    void mudarBarraDeCima(esconder).catch(() => undefined);
+  });
+  return [
+    el('div', { class: 'settings__field' }, [
+      el('span', { class: 'settings__label' }, ['Barra do celular']),
+      botao,
+      el('p', { class: 'settings__help' }, [
+        'Ligado: o Loft vai até a borda de cima; a hora e a bateria aparecem quando você puxa a tela de cima para baixo.',
+        el('br'),
+        'Desligado: a barra fica sempre à mostra e o Loft começa logo abaixo dela, na altura certa do seu celular. Vale neste aparelho.',
+      ]),
+    ]),
   ];
 }
 
