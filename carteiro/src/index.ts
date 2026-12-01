@@ -30,6 +30,7 @@ import { buscarJogos } from './jogos';
 import { contarMensagem, rotaAmigosEmComum, rotaConquistas } from './insignias';
 import { rotaEspeciais } from './especiais';
 import { rotaReportes } from './reportes';
+import { rotaConvitePublico } from './convite-publico';
 import type { EnvJogos } from './jogos';
 import type { Balde } from './arquivos';
 
@@ -659,6 +660,7 @@ export default {
     try {
       // 0.20: a hora do servidor (o app acerta o relógio por ela; ver src/lib/relogio.ts).
       if (req.method === 'GET' && url.pathname === '/hora') return json({ agora: Date.now() });
+      if (req.method === 'GET' && url.pathname.startsWith('/convite/')) return await rotaConvitePublico(env, decodeURIComponent(url.pathname.slice(9)));
       if (req.method === 'POST' && url.pathname === '/avisar') return await avisar(req, env, ctx);
       // 0.12.0: insígnias e amigos em comum (ver insignias.ts).
       if (req.method === 'POST' && url.pathname === '/conquistas') return await rotaConquistas(req, env);

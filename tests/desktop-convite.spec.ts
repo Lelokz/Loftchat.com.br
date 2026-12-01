@@ -54,15 +54,15 @@ async function servirSite(page: import('@playwright/test').Page): Promise<void> 
 test('site: a página do convite manda para o programa e mostra o código', async ({ page }) => {
   await servirSite(page);
   await page.goto('https://loftchat.com.br/convite/abcd2345');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Você foi chamado');
-  await expect(page.getByRole('link', { name: 'Abrir no Loftchat' })).toHaveAttribute('href', 'loftchat://convite/ABCD2345');
-  await expect(page.getByRole('link', { name: 'Baixar o Loftchat' })).toHaveAttribute('href', '/#baixar');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Te chamaram');
+  await expect(page.getByRole('link', { name: 'Entrar no grupo' })).toHaveAttribute('href', 'loftchat://convite/ABCD2345');
+  await expect(page.getByRole('link', { name: /Ainda não tenho o Loft/ })).toHaveAttribute('href', '/baixar/');
   await expect(page.locator('#codigo')).toHaveText('ABCD2345');
 
   // Código que não existe no alfabeto do convite (tem 0 e 1): avisa, sem botão de abrir.
   await page.goto('https://loftchat.com.br/convite/10000000');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('não parece certo');
-  await expect(page.getByRole('link', { name: 'Abrir no Loftchat' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Entrar no grupo' })).toHaveCount(0);
 });
 
 test.describe('programa', () => {

@@ -3,177 +3,153 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loftchat — seus grupos, sua tela, do seu jeito</title>
-<meta name="description" content="Loftchat: chat, voz e transmissão de tela com som para você e seus amigos. Grátis, sem anúncios e personalizável de verdade.">
+<title>Loftchat — o cantinho da sua turma</title>
+<meta name="description" content="Converse, jogue e chame todo mundo pra call. Grupos, voz, tela com som, insígnias e eventos. De graça e sem anúncio.">
+<meta name="theme-color" content="#0d0a1c">
+<link rel="preload" href="/fontes/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/estilo.css">
 <link rel="icon" type="image/png" href="/img/favicon.png">
-<meta property="og:title" content="Loftchat">
-<meta property="og:description" content="Chat, voz e transmissão de tela com som. Grátis, sem anúncios e personalizável de verdade.">
-<meta property="og:image" content="https://loftchat.com.br/img/app.png">
+<meta property="og:title" content="Loftchat — o cantinho da sua turma">
+<meta property="og:description" content="Converse, jogue e chame todo mundo pra call. Grupos, voz, tela com som, insígnias e eventos. De graça e sem anúncio.">
+<meta property="og:image" content="https://loftchat.com.br/img/compartilhar.jpg">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute">
-  <symbol id="casa" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
-  <symbol id="baixar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></symbol>
-  <symbol id="tela" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
-  <symbol id="voz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol>
-  <symbol id="grupo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
-  <symbol id="raio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
-  <symbol id="pincel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.06 11.9 17 4l3 3-7.94 7.94M7 14c-2 0-3 1.5-3 3 0 1.3-.5 2.5-2 3 4 1 8 0 8-4a2 2 0 0 0-3-2z"/></symbol>
-  <symbol id="cadeado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
-</svg>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="casa" viewBox="0 0 24 24"><path fill="currentColor" d="M4 10 12 4l8 6v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9Z"/></symbol></svg>
 
-<header class="topo"><div class="largura">
-  <a class="marca" href="/"><i><svg><use href="#casa"/></svg></i><span>Loft<b>chat</b></span></a>
-  <nav class="menu"><a href="#recursos">Recursos</a><a href="#do-seu-jeito">Do seu jeito</a><a href="#transmissao">Transmissão</a><a href="#baixar">Baixar</a></nav>
-  <div class="acoes"><a class="botao cheio pequeno" href="#baixar">Baixar</a></div>
-</div></header>
+<header class="topo">
+  <div class="largura">
+    <a class="marca" href="/" aria-label="Loftchat, página inicial"><i><svg width="19" height="19"><use href="#casa"/></svg></i><span>Loft<b>chat</b></span></a>
+    <nav class="menu" aria-label="Principal"><a href="/" aria-current="page">O que tem</a><a href="/novidades/">Novidades</a><a href="/#eventos">Eventos</a><a href="/baixar/">Baixar</a></nav>
+    <div class="acoes"><a class="btn btn--claro btn--pequeno" href="/baixar/">Baixar</a></div>
+  </div>
+</header>
 
-<main>
-  <section class="abertura"><div class="largura">
-    <span class="verbete vidro"><b>LOFTCHAT</b><span>/<em>lóft</em>·tchét/</span><span>o sótão onde a turma se encontra</span></span>
-    <h1>Seus amigos, sua tela.<br><span class="brilho" data-texto="Do seu jeito.">Do seu jeito.</span></h1>
-    <p class="sub">Chat, voz e <b>transmissão de tela com som</b> para você e seus amigos. Rápido, sem anúncios e personalizável de verdade.</p>
-    <div class="botoes">
-      <a class="botao cheio baixar-meu" href="#baixar"><svg><use href="#baixar"/></svg><span class="texto-baixar">Baixar o Loftchat</span></a>
-      <a class="botao vazio" href="#recursos">Ver o que faz</a>
+<main id="conteudo">
+<section class="heroi">
+  <div class="largura">
+    <div>
+      <h1>O cantinho<br>da <em>sua turma.</em></h1>
+      <p class="sub">Converse, jogue e chame todo mundo pra call. Do seu jeito, de graça e sem anúncio.</p>
+      <div class="botoes"><a class="btn btn--claro" data-baixar-meu href="/baixar/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Baixar o Loftchat</span></a><a class="btn btn--vidro" href="#o-que-tem">Ver o que tem</a></div>
+      <div class="detalhe" data-outros>Para Windows, Linux e Android</div>
     </div>
-    <p class="nota">// grátis · sem anúncios · sem assinatura · Linux, Windows e Android</p>
-    <div class="vitrine">
-      <div class="flutua vidro f1"><span class="av" style="background:#2f8f7a">LU</span><span><b>Lucas está transmitindo</b><small>Sala Principal · 1080p · com som</small></span><span class="ao-vivo">AO VIVO</span></div>
-      <div class="flutua vidro f2"><span class="av" style="background:#c2467e">LE</span><span><b>@lelokz copiado</b><small>mande para quem vai te adicionar</small></span></div>
-      <div class="flutua vidro f3"><span class="av" style="background:#7b3fe4">🎨</span><span><b>Banner trocado</b><small>de graça, como tudo aqui</small></span></div>
-      <div class="janela"><div class="barra-j"><i></i><i></i><i></i><span>Loftchat</span></div><img src="/img/app.png" alt="O Loftchat aberto num grupo, com a Sala Principal ao vivo"></div>
+    <div class="palco" aria-hidden="true">
+      <div class="balao balao--1"><span class="foto" style="background:#e0559b">LU</span><span><small>Lucas</small>bora um mine hoje? ⛏️</span></div>
+      <img class="medalha" src="/img/medalha.webp" alt="" width="296" height="308">
+      <div class="tela"><img src="/img/conversa.webp" alt="" width="1400" height="840" decoding="async"></div>
+      <div class="balao balao--2"><span class="foto" style="background:#2fb38a">AN</span><span><small>Ana</small>to entrando na call!</span></div>
+      <div class="balao balao--3"><span class="foto" style="background:#7b3fe4">GA</span><span><small>● Jogando agora</small>Gabriel · Lethal Company</span></div>
     </div>
-  </div></section>
+  </div>
+</section>
 
-  <section id="recursos"><div class="largura">
-    <div class="cabeca"><div><span class="rotulo">RECURSOS</span><h2>Tudo que a turma precisa. <span class="cor">Num lugar só.</span></h2></div>
-      <p class="intro">Grupos com canais de texto e voz, conversas privadas e a transmissão da sua tela — feitos para jogar, estudar e ficar junto.</p></div>
-    <div class="recursos">
-      <div class="itens">
-        <div class="item ativo"><svg><use href="#tela"/></svg><span>Tela com som<small>o PC inteiro, sem eco</small></span></div>
-        <div class="item"><svg><use href="#voz"/></svg><span>Voz em grupo<small>salas sempre abertas</small></span></div>
-        <div class="item"><svg><use href="#grupo"/></svg><span>Grupos e privado<small>canais, abas, apelidos</small></span></div>
-        <div class="item"><svg><use href="#raio"/></svg><span>Rápido<small>servidor no Brasil</small></span></div>
-        <div class="item"><svg><use href="#cadeado"/></svg><span>Seus dados<small>e-mail nunca é público</small></span></div>
+<div class="faixa" aria-hidden="true"><span>CONVERSE<i>✦</i>JOGUE<i>✦</i>CHAME PRA CALL<i>✦</i>GANHE INSÍGNIAS<i>✦</i>ENFEITE SEU PERFIL<i>✦</i>CONVERSE<i>✦</i>JOGUE<i>✦</i>CHAME PRA CALL<i>✦</i>GANHE INSÍGNIAS<i>✦</i>ENFEITE SEU PERFIL<i>✦</i></span></div>
+
+<section class="secao" id="o-que-tem">
+  <div class="largura">
+    <div class="cartao c-roxo">
+      <div class="texto">
+        <span class="tag">CONVERSA</span>
+        <h2>O papo da turma, tudo num lugar só.</h2>
+        <p>Grupos com canais pra cada assunto, privado com os amigos e um Início que mostra quem está online agora.</p>
+        <ul><li>Grupos e canais</li><li>Figurinhas</li><li>Reações</li><li>Enquetes</li><li>Áudio que vira texto</li></ul>
       </div>
-      <div class="painel vidro">
-        <div class="texto"><span class="tag">01 · TELA COM SOM</span><h3>Transmita o PC inteiro. Com o som do jogo.</h3>
-          <p>Escolha a tela ou só uma janela e mostre para a sala com o som do PC junto — menos o som do próprio Loftchat, então ninguém ouve a própria voz de volta.</p>
-          <div class="fatos"><span>até 1080p · 60 fps</span><span>som do PC no Linux e no Windows</span><span>chat da sala ao lado</span></div></div>
-        <div class="foto"><img src="/img/sala.png" alt="Sala de voz com uma transmissão ao vivo"></div>
+      <div class="print"><img src="/img/inicio.webp" alt="O Início do Loftchat, com quem está online e as missões do dia" width="1400" height="840" loading="lazy" decoding="async"></div>
+    </div>
+
+    <div class="cartao c-rosa virado">
+      <div class="texto">
+        <span class="tag">VOZ E TELA</span>
+        <h2>Chama pra call e assiste junto.</h2>
+        <p>Entre na sala quando quiser, sem ligar pra ninguém. Mostre a tela do PC com o som do jogo, como se todo mundo estivesse no mesmo sofá.</p>
       </div>
+      <div class="print"><img src="/img/sala.webp" alt="A Sala Principal com quatro pessoas na call" width="1400" height="840" loading="lazy" decoding="async"></div>
     </div>
-  </div></section>
 
-  <section id="do-seu-jeito"><div class="largura">
-    <div class="cabeca"><div><span class="rotulo">DO SEU JEITO</span><h2>Mude quase tudo. <span class="cor">De graça.</span></h2></div>
-      <p class="intro">Em outros apps, trocar até o banner do perfil é pago. No Loftchat, personalizar é o normal — e não custa nada.</p></div>
-    <div class="tres">
-      <div class="holo h1c"><span class="chamada">SEU PERFIL</span><h3>Foto, banner e fundo do cartão.</h3><p>Três imagens, cada uma ajustada no dedo: arraste, aproxime, pronto.</p>
-        <div class="mini"><div class="mini-perfil"><div class="banner"></div><div class="corpo"><div class="foto"></div><b>Lelokz</b><small>@lelokz</small></div></div></div></div>
-      <div class="holo h2c"><span class="chamada">SEUS GRUPOS</span><h3>Abas do jeito que você lê.</h3><p>Com nome, só ícone ou só o aberto. Apelido pessoal para cada grupo — só você vê.</p>
-        <div class="mini mini-abas">
-          <div><span class="on"><i style="background:linear-gradient(135deg,#7b3fe4,#c2467e)"></i>Os de sempre</span><span><i style="background:#2f8f7a"></i>SENAI</span><span><i style="background:linear-gradient(#4caf50 0 45%,#8d6e63 45%)"></i>Minecraft</span></div>
-          <div><i class="sel" style="background:linear-gradient(135deg,#7b3fe4,#c2467e)"></i><i style="background:#2f8f7a"></i><i style="background:linear-gradient(#4caf50 0 45%,#8d6e63 45%)"></i><i style="background:#3d6fd1"></i></div>
-        </div></div>
-      <div class="holo h3c"><span class="chamada">SUA TELA</span><h3>Temas, fundos e sons.</h3><p>Escolha a cor, ponha uma imagem no fundo do chat, troque os sons e o jeito das mensagens.</p>
-        <div class="mini mini-temas"><i class="on" style="background:linear-gradient(135deg,#140f26,#7b3fe4)"></i><i style="background:linear-gradient(135deg,#071a14,#3ecf8e)"></i><i style="background:linear-gradient(135deg,#1a0b10,#f2557a)"></i><i style="background:linear-gradient(135deg,#0a1324,#3d6fd1)"></i></div></div>
+    <div class="cartao c-verde">
+      <div class="texto">
+        <span class="tag">JOGANDO AGORA</span>
+        <h2>Veja quem tá jogando e cola junto.</h2>
+        <p>O Loft mostra o que seus amigos estão jogando. Monte seu perfil gamer com o jogo favorito e os últimos que jogou.</p>
+      </div>
+      <div class="print"><img src="/img/jogando.webp" alt="Gabriel aparece jogando agora" width="704" height="230" loading="lazy" decoding="async"></div>
     </div>
-    <div style="text-align:center"><span class="comparar vidro"><svg width="18" height="18" style="color:var(--verde)"><use href="#pincel"/></svg>Banner, fundo, tema e sons: <b>R$ 0,00</b>, para sempre.</span></div>
-  </div></section>
 
-  <section id="transmissao"><div class="largura">
-    <div class="cabeca"><div><span class="rotulo">TRANSMISSÃO</span><h2>Do seu PC para a sala. <span class="cor">Sem atraso.</span></h2></div>
-      <p class="intro">A imagem e o som vão direto de um computador para o outro. O servidor no Brasil só ajuda a encontrar o caminho.</p></div>
-    <div class="caminho">
-      <div class="caixa vidro"><h4>// NO SEU PC</h4><ul><li>Você escolhe a tela ou a janela</li><li>O som do PC vai junto</li><li>O som do Loftchat fica de fora</li></ul></div>
-      <div class="ponte"><span class="trilho"><i></i><i></i></span><span class="pacote">imagem + som, direto</span></div>
-      <div class="caixa vidro amigos"><h4>// NA SALA DOS AMIGOS</h4><ul><li>Assistem no PC ou no celular</li><li>Conversam no chat da sala</li><li>Tela cheia num toque</li></ul></div>
+    <div class="cartao c-ouro virado">
+      <div class="texto">
+        <span class="tag">INSÍGNIAS</span>
+        <h2>Cada conquista vira uma medalha.</h2>
+        <p>Mais de 150 insígnias pra ganhar conversando, jogando e chamando a turma. Das fáceis às que quase ninguém tem.</p>
+      </div>
+      <div class="medalhas"><img src="/img/ins-1.webp" alt="" width="296" height="308" loading="lazy" decoding="async"><img src="/img/ins-2.webp" alt="" width="296" height="308" loading="lazy" decoding="async"><img src="/img/ins-3.webp" alt="" width="296" height="308" loading="lazy" decoding="async"><img src="/img/ins-4.webp" alt="" width="296" height="308" loading="lazy" decoding="async"><img src="/img/ins-5.webp" alt="" width="296" height="308" loading="lazy" decoding="async"><img src="/img/ins-6.webp" alt="" width="296" height="308" loading="lazy" decoding="async"><img src="/img/ins-7.webp" alt="" width="296" height="308" loading="lazy" decoding="async"><img src="/img/ins-8.webp" alt="" width="296" height="308" loading="lazy" decoding="async"></div>
     </div>
-  </div></section>
 
-  <section id="baixar" class="download"><div class="largura">
-    <span class="rotulo">BAIXAR</span>
-    <h2>Chame a turma pro <span class="cor">Loftchat.</span></h2>
-    <p class="intro">É só baixar, instalar, criar sua conta e mandar seu @ para os amigos. Depois o Loftchat se atualiza sozinho.</p>
-    <p class="versao-atual" hidden></p>
-    <div class="plataformas">
-      <div class="plat vidro seu"><span class="marcador">SEU SISTEMA</span>
-        <svg class="logo" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-2.2 0-3.4 1.9-3.4 4.4 0 1.4.3 2.3-.6 3.6C6.6 12 5 14.2 5 16.6c0 .9.3 1.6.7 2.1-.5.4-1.3.8-1.3 1.6 0 1.1 1.5 1.4 3 1.4 1.2 0 1.9-.5 2.5-.9.7.1 1.4.2 2.1.2s1.4-.1 2.1-.2c.6.4 1.3.9 2.5.9 1.5 0 3-.3 3-1.4 0-.8-.8-1.2-1.3-1.6.4-.5.7-1.2.7-2.1 0-2.4-1.6-4.6-3-6.6-.9-1.3-.6-2.2-.6-3.6C15.4 3.9 14.2 2 12 2z"/></svg>
-        <h3>Linux</h3><span class="det">Ubuntu, Mint e derivados · x86_64</span><a class="botao vazio" href="https://github.com/Lelokz/Loftchat.com.br/releases/latest/download/Loftchat.AppImage" download><svg><use href="#baixar"/></svg>Baixar para Linux</a><span class="dica">AppImage: clique com o botão direito → Propriedades → permitir executar. Depois é só abrir.</span></div>
-      <div class="plat vidro">
-        <svg class="logo" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3v-6zm8.5-1.2L21 3v8.5h-9.5V4.3zM3 12.5h7.5v7L3 18.5v-6zm8.5 0H21V21l-9.5-1.3v-7.2z"/></svg>
-        <h3>Windows</h3><span class="det">10 (2004+) e 11</span><a class="botao vazio" href="https://github.com/Lelokz/Loftchat.com.br/releases/latest/download/Loftchat-Setup.exe" download><svg><use href="#baixar"/></svg>Baixar para Windows</a><span class="dica">Se o Windows avisar "aplicativo não reconhecido": Mais informações → Executar assim mesmo.</span></div>
-      <div class="plat vidro">
-        <svg class="logo" viewBox="0 0 24 24" fill="currentColor"><path d="M7.2 3.3l1.2 2A7 7 0 005 11h14a7 7 0 00-3.4-5.7l1.2-2-.6-.4-1.3 2.1a7.2 7.2 0 00-5.8 0L7.8 2.9l-.6.4zM9 8a.9.9 0 110 1.8A.9.9 0 019 8zm6 0a.9.9 0 110 1.8A.9.9 0 0115 8zM5 12h14v7a1.5 1.5 0 01-1.5 1.5H17v2a1.2 1.2 0 01-2.4 0v-2H9.4v2a1.2 1.2 0 01-2.4 0v-2h-.5A1.5 1.5 0 015 19z"/></svg>
-        <h3>Android</h3><span class="det">Android 7 ou mais novo · com transmissão de tela</span><a class="botao vazio" href="https://github.com/Lelokz/Loftchat.com.br/releases/latest/download/Loftchat-Android.apk" download><svg><use href="#baixar"/></svg>Baixar para Android</a><span class="dica">Na hora de instalar, o Android pede para permitir instalar desta fonte.</span></div>
+    <div class="cartao c-azul">
+      <div class="texto">
+        <span class="tag">MISSÕES E LOJA</span>
+        <h2>Complete missões, ganhe Loft Coins.</h2>
+        <p>Todo dia tem missão nova. As moedas compram fundos, efeitos no nome, sons e temas pra deixar o perfil com a sua cara.</p>
+      </div>
+      <div class="print"><img src="/img/loja.webp" alt="A Loja do Loftchat com fundos, efeitos e sons" width="1400" height="840" loading="lazy" decoding="async"></div>
     </div>
-  </div></section>
+
+    <div class="cartao c-natal virado" id="eventos">
+      <div class="texto">
+        <span class="tag">EVENTO · 15 A 30/12</span>
+        <h2>Natal no Loft.</h2>
+        <p>Caixinha todo dia, três mini-jogos em pixel art e prêmios que só existem em 2026.</p>
+      </div>
+      <div class="print"><img src="/img/natal.webp" alt="O evento Natal no Loft" width="1400" height="758" loading="lazy" decoding="async"></div>
+    </div>
+
+    <div class="escuta" id="bugs">
+      <div>
+        <span class="tag" style="background:rgba(73,214,154,.16);color:var(--verde)">A GENTE ESCUTA</span>
+        <h2>Achou um bug?<br><em>A gente conserta.</em></h2>
+        <p>A equipe do Loft fica de olho em tudo que a turma fala. Cada bug reportado é conferido e a gente trabalha pra consertar o mais rápido possível — o Loft fica melhor por causa de quem usa.</p>
+        <ol class="passos">
+          <li><b>1</b>Configurações → Reportar bug</li>
+          <li><b>2</b>Conte o que aconteceu, com print ou áudio</li>
+          <li><b>3</b>A gente confere, conserta e te avisa</li>
+          <li><img src="/img/ins-bug.webp" alt="" width="296" height="308" loading="lazy">Bug confirmado vira a insígnia Caçador de Bugs</li>
+        </ol>
+      </div>
+      <div class="print"><img src="/img/reportar.webp" alt="A tela de Reportar bug do Loftchat" width="1400" height="840" loading="lazy" decoding="async"></div>
+    </div>
+  </div>
+</section>
+
+<section class="secao">
+  <div class="largura">
+    <div class="titulo-secao"><h2>Fique por dentro</h2><p>As novidades grandes do Loft.</p></div>
+    <div class="novidades">
+      <a class="novidade" href="/novidades/#natal"><div class="capa" style="background-image:url(/img/natal.webp)"></div><div class="txt"><small>DEZEMBRO · 0.19.5</small><h3>Natal no Loft</h3><p>Três mini-jogos, caixinhas e uma trilha de prêmios.</p></div></a>
+      <a class="novidade" href="/novidades/#inicio"><div class="capa" style="background-image:url(/img/inicio.webp)"></div><div class="txt"><small>NOVEMBRO · 0.19.5</small><h3>Início, Loja e Missões</h3><p>O Loft abre no Início, com missões todo dia e uma Loja nova.</p></div></a>
+      <a class="novidade" href="/novidades/#insignias"><div class="capa" style="background-image:url(/img/ins-grade.webp)"></div><div class="txt"><small>NOVEMBRO · 0.12</small><h3>Insígnias</h3><p>Conquistas pra tudo que você faz no Loft.</p></div></a>
+    </div>
+  </div>
+</section>
+
+<section class="fim">
+  <div class="largura">
+    <h2>Chega de grupo parado.<br><em>Chama a turma.</em></h2>
+    <p>É só baixar, criar a conta e mandar o convite.</p>
+    <div class="botoes"><a class="btn btn--claro" data-so="Windows" href="/baixar/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Windows</a><a class="btn btn--vidro" data-so="Linux" href="/baixar/">Linux</a><a class="btn btn--vidro" data-so="Android" href="/baixar/">Android</a></div>
+  </div>
+</section>
 </main>
 
-<footer><div class="largura">
-  <span class="marca"><i><svg><use href="#casa"/></svg></i><span>Loft<b>chat</b></span></span>
-  <nav class="links"><a href="#recursos">Recursos</a><a href="#do-seu-jeito">Do seu jeito</a><a href="#baixar">Baixar</a><a href="/termos/">Termos de uso</a><a href="/privacidade/">Privacidade</a></nav>
-  <span class="dir">© 2026 Loftchat. Todos os direitos reservados.</span>
-</div></footer>
-
-<script>
-  // O botão de baixar já fala o sistema de quem abriu.
-  const ua = navigator.userAgent;
-  const so = /Android/i.test(ua) ? 'Android' : /Windows/i.test(ua) ? 'Windows' : /Linux/i.test(ua) ? 'Linux' : null;
-  if (so !== null) {
-    for (const t of document.querySelectorAll('.texto-baixar')) t.textContent = `Baixar para ${so}`;
-    for (const p of document.querySelectorAll('.plat')) {
-      const meu = p.querySelector('h3').textContent === so;
-      p.classList.toggle('seu', meu);
-      p.querySelector('.marcador')?.remove();
-      const botao = p.querySelector('.botao');
-      botao.classList.toggle('cheio', meu);
-      botao.classList.toggle('vazio', !meu);
-      if (meu) {
-        p.insertAdjacentHTML('afterbegin', '<span class="marcador">SEU SISTEMA</span>');
-        // O botão grande do topo já baixa o do seu sistema.
-        for (const b of document.querySelectorAll('.baixar-meu')) b.href = botao.href;
-      }
-    }
-  }
-  // A versão que está para baixar (a última publicada).
-  fetch('https://api.github.com/repos/Lelokz/Loftchat.com.br/releases/latest')
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => {
-      const v = d?.tag_name?.replace(/^v/, '');
-      const alvo = document.querySelector('.versao-atual');
-      if (!v || !alvo) return;
-      alvo.textContent = `Versão ${v} · beta`;
-      alvo.hidden = false;
-    })
-    .catch(() => {});
-  // Recursos: clicar troca o painel.
-  const PAINEIS = [
-    ['01 · TELA COM SOM', 'Transmita o PC inteiro. Com o som do jogo.', 'Escolha a tela ou só uma janela e mostre para a sala com o som do PC junto — menos o som do próprio Loftchat, então ninguém ouve a própria voz de volta.', ['até 1080p · 60 fps', 'som do PC no Linux e no Windows', 'chat da sala ao lado'], '/img/sala.png'],
-    ['02 · VOZ EM GRUPO', 'Salas de voz sempre abertas.', 'Entre e saia quando quiser. Veja quem está falando, ajuste o volume de cada pessoa e continue no chat sem sair da chamada.', ['volume por pessoa', 'apertar para falar', 'até 4 na sala'], '/img/sala.png'],
-    ['03 · GRUPOS E PRIVADO', 'Seus grupos viram abas.', 'Cada grupo é uma aba no topo, com seus canais de texto e voz. O privado mora na primeira aba, junto dos seus amigos.', ['abas com nome ou só ícone', 'apelido pessoal do grupo', 'pastas de grupos'], '/img/app.png'],
-    ['04 · RÁPIDO', 'A mensagem chega na hora.', 'O servidor fica em São Paulo e as mensagens chegam em tempo real. A voz e a tela vão direto entre os computadores.', ['servidor no Brasil', 'tempo real', 'direto entre os PCs'], '/img/app.png'],
-    ['05 · SEUS DADOS', 'Seu e-mail nunca é público.', 'As pessoas te acham pelo @, nunca pelo e-mail. Sem anúncios, sem venda de dados, e você bloqueia quem quiser.', ['busca só por @', 'sem anúncios', 'bloqueio de pessoas'], '/img/perfil.png'],
-  ];
-  const itens = document.querySelectorAll('.item');
-  itens.forEach((item, i) => item.addEventListener('click', () => {
-    itens.forEach((x) => x.classList.toggle('ativo', x === item));
-    const [tag, h, p, fatos, img] = PAINEIS[i];
-    const painel = document.querySelector('.painel');
-    painel.querySelector('.tag').textContent = tag;
-    painel.querySelector('h3').textContent = h;
-    painel.querySelector('p').textContent = p;
-    painel.querySelector('.fatos').innerHTML = fatos.map((f) => `<span>${f}</span>`).join('');
-    painel.querySelector('.foto img').src = img;
-  }));
-</script>
-<script>
-  // O Loft antigo (chat no navegador) registrava um service worker. Ele não
-  // guardava nada, mas sai daqui: o site não precisa dele.
-  navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
-</script>
+<footer class="rodape">
+  <div class="largura">
+    <div><a class="marca" href="/"><i><svg width="19" height="19"><use href="#casa"/></svg></i><span>Loft<b>chat</b></span></a><p style="color:var(--fraco);margin-top:12px;font-weight:700">Feito no Brasil para a sua turma.</p></div>
+    <div><h4>Loft</h4><a href="/">O que tem</a><a href="/novidades/">Novidades</a><a href="/#eventos">Eventos</a><a href="/#bugs">Achou um bug?</a></div>
+    <div><h4>Baixar</h4><a data-so="Windows" href="/baixar/">Windows</a><a data-so="Linux" href="/baixar/">Linux</a><a data-so="Android" href="/baixar/">Android</a></div>
+    <div><h4>Regras</h4><a href="/termos/">Termos de uso</a><a href="/privacidade/">Privacidade</a></div>
+    <div class="grande" aria-hidden="true">Loftchat</div>
+    <p class="fino">© 2026 Loftchat. De graça e sem anúncio.</p>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
 </body>
 </html>
