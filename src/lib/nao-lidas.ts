@@ -123,6 +123,10 @@ export function criarNaoLidas(eu: string, aoMudar: () => void): NaoLidas {
     const marca = marcas[chave] ?? desde;
     const antes = contagens.get(chave) ?? 0;
     if (ultima === undefined || ultima.em <= marca || ultima.de === eu) {
+      // 0.20: a última é MINHA = eu já li tudo antes dela. Sem andar a marca
+      // até aqui, a resposta da pessoa depois contava as minhas junto
+      // (mandei 3, ela mandou 4 → aparecia 7).
+      if (ultima !== undefined && ultima.de === eu && ultima.em > marca) marcar(chave, ultima.em);
       contagens.set(chave, 0);
       contado.delete(chave);
     } else if (chave === chaveDa(aberta) && visivel()) {

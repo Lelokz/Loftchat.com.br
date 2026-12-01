@@ -222,3 +222,52 @@ test('regras: só membro anota o canal (só a hora e o autor, para a frente); li
   expect(await lerLidas(ana!, beto!)).toBe(403);
   expect(await rest(ana!, 'PATCH', `lidas/${beto!.uid}`, { desde: s(futuro(0)) })).toBe(403);
 });
+
+/*
+ * 0.20 BUG (achado pelo Léo): mandei 3, saí; a pessoa mandou 2 → a bolinha
+ * mostrava 5. A marca de "lido" não andava com a MINHA mensagem, então a
+ * contagem pegava as minhas junto.
+ */
+test('não lidas: as minhas mensagens não entram na conta da resposta', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const beto = newAccount('Beto minhas');
+  const ana = newAccount('Ana minhas');
+  accounts.push(beto, ana);
+
+  const pBeto = await (await browser.newContext()).newPage();
+  await pBeto.goto('/');
+  await signUpThroughUi(pBeto, beto);
+  await createGroupThroughUi(pBeto, 'Turma minhas');
+  const grupo = await activeGroupId(pBeto);
+  await createGroupThroughUi(pBeto, 'Outro minhas');
+  await resolveTokens(beto);
+
+  const pAna = await (await browser.newContext()).newPage();
+  await pAna.goto('/');
+  await signUpThroughUi(pAna, ana);
+  await resolveTokens(ana);
+  await comoDono(`memberships/${grupo}_${ana.uid}`, { groupId: grupo, memberId: ana.uid!, role: 'member' });
+
+  // Ana fala primeiro e o Beto lê (está no #geral da Turma).
+  await pBeto.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await expect(pBeto.locator('.channels__group-name')).toHaveText('Turma minhas');
+  await pAna.reload();
+  await pAna.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await sendMessageThroughUi(pAna, 'oi gente');
+  await expect(pBeto.getByText('oi gente')).toBeVisible({ timeout: 20_000 });
+
+  // Beto responde 3 vezes e vai para o outro grupo.
+  for (const t of ['oi Ana', 'tudo bem?', 'bora jogar hoje']) await sendMessageThroughUi(pBeto, t);
+  await expect(pBeto.getByText('bora jogar hoje')).toBeVisible();
+  await pBeto.waitForTimeout(1500);
+  await pBeto.locator('.group-bar__button', { hasText: 'Outro minhas' }).click();
+  await expect(pBeto.locator('.channels__group-name')).toHaveText('Outro minhas');
+
+  // Ana responde 2: a Turma mostra 2 (e não 5).
+  await sendMessageThroughUi(pAna, 'bora!');
+  await sendMessageThroughUi(pAna, 'depois das 8');
+  const bolinha = pBeto.locator(`.group-bar__button[data-group-id="${grupo}"] .bolinha`);
+  await expect(bolinha).toHaveText(/^2,/, { timeout: 20_000 });
+  await pBeto.waitForTimeout(2000);
+  await expect(bolinha).toHaveText(/^2,/);
+});

@@ -226,7 +226,8 @@ export async function contarMensagem(env: Env, uid: string, tipo: 'grupo' | 'pv'
   if (typeof msg['replyTo'] === 'object' && msg['replyTo'] !== null) somar['respostas'] = 1;
   if (msg['encaminhada'] === true) somar['encaminhadas'] = 1;
   const chamada = msg['chamada'] as Dados | undefined;
-  if (tipo === 'pv' && chamada !== undefined && chamada['perdida'] !== true) somar['ligacoes'] = 1;
+  // 0.20: ligações contam em contarLigacao (quando são ATENDIDAS), não pelo registro no chat.
+  void chamada;
 
   const quando = local(Date.parse(String(msg['sentAt'])) || Date.now());
   const hora = quando.getUTCHours();
@@ -360,6 +361,21 @@ async function editar(env: Env, uid: string, corpo: Dados): Promise<string[]> {
   return (await contarPara(env, uid, { somar: { editadas: 1 } }, undefined, [marca])) ?? [];
 }
 
+/**
+ * 0.20: LIGAÇÃO NO PRIVADO ATENDIDA conta para quem LIGOU (insígnia Telefonista
+ * e a missão "Ligue N vezes no privado"). Antes contava pelo registro no chat
+ * — que é escrito por quem desliga primeiro e, atendido, nem chegava ao
+ * carteiro: a missão nunca andava. Chamado pelo aviso `chamada-parou`.
+ */
+export async function contarLigacao(env: Env, par: string, chamada: Dados): Promise<void> {
+  if (chamada['estado'] !== 'atendida') return;
+  const quem = typeof chamada['de'] === 'string' ? chamada['de'] : '';
+  if (quem === '') return;
+  const marca: Escrita = { caminho: `marcasDeConquista/${chaveDe(`l:${par}:${String(chamada['criadaEm'] ?? '')}`)}`, definir: { em: new Date().toISOString() }, soSeNaoExiste: true };
+  const novas = await contarPara(env, quem, { somar: { ligacoes: 1 } }, undefined, [marca]);
+  if (novas !== null) await contarMissoes(env, quem, { somar: { ligacoes: 1 } });
+}
+
 async function fixar(env: Env, uid: string, corpo: Dados): Promise<string[]> {
   const id = typeof corpo['id'] === 'string' && /^[A-Za-z0-9]{1,40}$/.test(corpo['id']) ? corpo['id'] : null;
   if (id === null) return [];
@@ -421,8 +437,13 @@ async function voz(env: Env, uid: string): Promise<string[]> {
   if (retroVoz !== null) extras.push(retroVoz);
   const novas = (await contarPara(env, uid, { somar, maximo }, undefined, extras)) ?? [];
   // 0.19.5: missões (call no total e com um amigo) e a "ceia em call" do evento (com alguém junto).
+  // 0.20: câmera e tela também chegam às missões (antes só as insígnias contavam).
+  if (minutos > 0 || somar['telas'] !== undefined) {
+    await contarMissoes(env, uid, {
+      somar: { minutosCall: minutos, callAmigo: naSala >= 2 ? minutos : 0, minutosCamera: somar['minutosCamera'] ?? 0, telas: somar['telas'] ?? 0 },
+    });
+  }
   if (minutos > 0) {
-    await contarMissoes(env, uid, { somar: { minutosCall: minutos, callAmigo: naSala >= 2 ? minutos : 0 } });
     if (naSala >= 2) await contarNoEvento(env, uid, { minutosCall: minutos }).catch(grupoFalhou);
   }
   await contarVozNoGrupo(env, uid, canal, minutos).catch(grupoFalhou);

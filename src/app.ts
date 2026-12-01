@@ -4318,9 +4318,11 @@ export function mountApp(
     });
   });
   contarConquista({ evento: 'conferir' });
+  // 0.20: de 1 em 1 minuto (era de 5 em 5): call curta (uma ligação de 2 min)
+  // não contava NADA nas missões, e os últimos minutos de toda call se perdiam.
   const batidaDaVoz = window.setInterval(() => {
     if (store.getState().voice !== null) contarConquista({ evento: 'voz' });
-  }, 5 * 60_000);
+  }, 60_000);
   const acompanharQuemJoga = (state: AppState): void => {
     const uids = new Set([
       user.uid,

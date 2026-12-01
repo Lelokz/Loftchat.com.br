@@ -27,7 +27,7 @@ import { quemVeOCanal, rotaCargos } from './cargos';
 import { abrirUnica } from './unica';
 import { transcrever } from './transcricao';
 import { buscarJogos } from './jogos';
-import { contarMensagem, rotaAmigosEmComum, rotaConquistas } from './insignias';
+import { contarLigacao, contarMensagem, rotaAmigosEmComum, rotaConquistas } from './insignias';
 import { rotaEspeciais } from './especiais';
 import { rotaReportes } from './reportes';
 import { rotaConvitePublico } from './convite-publico';
@@ -446,6 +446,7 @@ async function avisar(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
     if (chamada['de'] !== uid && chamada['para'] !== uid) return json({ erro: 'chamada de outra pessoa' }, 403);
     if (chamada['estado'] === 'tocando') return json({ erro: 'ainda está tocando' }, 409);
     ctx.waitUntil(entregarFimDoToque(env, chamada).catch((e: unknown) => console.log(String(e))));
+    ctx.waitUntil(contarLigacao(env, id, chamada).catch((e: unknown) => console.log(`ligação: ${String(e)}`)));
     return json({ ok: true }, 202);
   }
   if ((tipo !== 'grupo' && tipo !== 'pv') || typeof id !== 'string' || !/^[A-Za-z0-9]{1,40}$/.test(id)) {
