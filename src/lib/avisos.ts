@@ -84,7 +84,7 @@ export function mudarAvisos(ligado: boolean): void {
 /* ------------------------------ o carteiro ------------------------------ */
 
 /** Depois de mandar: pede ao carteiro para avisar os outros. Nunca atrapalha o envio. */
-export function avisarCarteiro(tipo: 'grupo' | 'pv' | 'chamada' | 'chamada-parou', id: string): void {
+export function avisarCarteiro(tipo: 'grupo' | 'pv' | 'chamada' | 'chamada-parou' | 'lida', id: string): void {
   const usuario = auth.currentUser;
   if (usuario === null) return;
   void usuario
@@ -198,6 +198,8 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
     // 29/11: as últimas mensagens de cada conversa (a notificação mostra todas
     // juntas, não só a última — quem manda 5 mensagens seguidas é entendido).
     const recentes = new Map<string, string[]>();
+    /** 0.20: as notificações abertas, para fechar quando a conta ler a conversa. */
+    const mostrados = new Map<string, { rota: string; quando: string }>();
     const parar = onSnapshot(
       doc(db, 'avisos', uid),
       (instantaneo) => {
@@ -229,6 +231,9 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
             if (ehGrupo) titulo = aviso.onde ?? 'Loftchat';
           }
         }
+        if (aviso.tipo !== 'chamada' && aviso.conversa !== undefined && aviso.quando !== undefined) {
+          mostrados.set(aviso.conversa, { rota: aviso.abrir ?? '', quando: aviso.quando });
+        }
         void desktop.avisar?.({
           titulo,
           corpo,
@@ -241,6 +246,23 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
     // Abriu a conversa: começa a juntar de novo do zero.
     limparRecentes = (conversa) => recentes.delete(conversa);
     enquantoLigado.push(parar);
+    // 0.20: leu no CELULAR (ou em outro PC): a notificação daqui fecha. `lidas`
+    // guarda até onde a conta leu cada conversa; o aviso tem a hora da mensagem.
+    const pararLidas = onSnapshot(
+      doc(db, 'lidas', uid),
+      (instantaneo) => {
+        const marcas = (instantaneo.get('marcas') ?? {}) as Record<string, string>;
+        for (const [conversa, a] of mostrados) {
+          const chave = conversa.startsWith('canal:') ? `c_${conversa.slice(6)}` : `p_${conversa.slice(3)}`;
+          if ((marcas[chave] ?? '') < a.quando) continue;
+          mostrados.delete(conversa);
+          recentes.delete(conversa);
+          void desktop.avisar?.({ titulo: '', corpo: '', rota: a.rota, foto: '', fechar: true });
+        }
+      },
+      () => undefined,
+    );
+    enquantoLigado.push(pararLidas);
   };
 
   const ligar = (): void => {

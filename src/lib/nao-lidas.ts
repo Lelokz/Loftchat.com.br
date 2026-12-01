@@ -5,6 +5,7 @@ import type { Unsubscribe } from 'firebase/firestore';
 import { db } from './firebase';
 import { pairId } from './friends';
 import { estaSilenciado } from './silencios';
+import { avisarCarteiro } from './avisos';
 import type { DmThread } from '../types/models';
 
 /**
@@ -87,6 +88,8 @@ export function criarNaoLidas(eu: string, aoMudar: () => void): NaoLidas {
     marcando.add(chave);
     marcas = { ...marcas, [chave]: ate };
     void setDoc(refLidas, { marcas: { [chave]: ate } }, { merge: true })
+      // 0.20: leu aqui = a notificação some no CELULAR também (o PC vê `lidas` sozinho).
+      .then(() => avisarCarteiro('lida', chave.startsWith('c_') ? `canal:${chave.slice(2)}` : `pv:${chave.slice(2)}`))
       .catch(() => undefined)
       .finally(() => marcando.delete(chave));
   }

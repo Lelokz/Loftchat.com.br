@@ -436,6 +436,13 @@ async function avisar(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
     ctx.waitUntil(entregarChamada(env, origem, uid, chamada).catch((e: unknown) => console.log(String(e))));
     return json({ ok: true }, 202);
   }
+  // 0.20: a pessoa LEU a conversa num aparelho: a notificação dela some do celular.
+  if (tipo === 'lida') {
+    if (typeof id !== 'string' || !/^(canal|pv):[A-Za-z0-9]{1,40}$/.test(id)) return json({ erro: 'pedido errado' }, 400);
+    if (passouDoLimite(uid)) return json({ erro: 'devagar' }, 429);
+    ctx.waitUntil(apagarNotificacao(env, uid, id).catch((e: unknown) => console.log(String(e))));
+    return json({ ok: true }, 202);
+  }
   // 29/11: a ligação PAROU de tocar (atenderam num aparelho, recusaram, desistiram
   // ou ninguém atendeu): os OUTROS aparelhos de quem recebia param de tocar.
   if (tipo === 'chamada-parou') {
@@ -608,6 +615,19 @@ async function entregarChamada(env: Env, origem: string, uid: string, chamada: D
  * celular apaga a notificação que toca e o PC fecha a dele. (Antes, atender
  * no PC deixava o celular tocando até o fim, e vice-versa.)
  */
+/** 0.20: manda aos celulares da pessoa "a conversa foi lida": o Android apaga a notificação dela. */
+async function apagarNotificacao(env: Env, uid: string, conversa: string): Promise<void> {
+  const [aparelhos] = await lerVarios(env, [`aparelhos/${uid}`]);
+  const lista = (aparelhos?.['lista'] ?? {}) as Record<string, Aparelho>;
+  const envios: Promise<void>[] = [];
+  for (const [aparelho, a] of Object.entries(lista)) {
+    if (a.tipo === 'android' && typeof a.token === 'string' && a.token.length < 4096) {
+      envios.push(mandarPeloGoogle(env, uid, aparelho, a.token, { tipo: 'lida', conversa, mensagem: `lida-${Date.now()}` }));
+    }
+  }
+  await Promise.all(envios);
+}
+
 async function entregarFimDoToque(env: Env, chamada: Dados): Promise<void> {
   const para = String(chamada['para']);
   const de = String(chamada['de']);

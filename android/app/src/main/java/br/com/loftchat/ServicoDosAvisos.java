@@ -64,6 +64,11 @@ public class ServicoDosAvisos extends FirebaseMessagingService {
             NotificationManagerCompat.from(this).cancel(("chamada" + conversa).hashCode());
             return;
         }
+        // 0.20: a conversa foi lida em outro aparelho (ou aqui): a notificação some.
+        if ("lida".equals(d.get("tipo"))) {
+            NotificationManagerCompat.from(this).cancel(conversa.hashCode());
+            return;
+        }
         if ("chamada".equals(d.get("tipo"))) {
             // Com o app na frente, o cartão de atender já está na tela.
             if (!MainActivity.naFrente) mostrarChamada(d, conversa);
