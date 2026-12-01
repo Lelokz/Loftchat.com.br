@@ -248,6 +248,17 @@
     box-shadow: -10px 0 10px -4px var(--surface-rail);
   }
 
+  /* O "+" e a lupa (0.17.5) ficavam os dois presos no mesmo lugar e a lupa
+     cobria o "+": sem criar nem entrar em grupo pelo celular. Agora o "+"
+     fica logo antes da lupa (01/12). */
+  .app > .group-bar .group-bar__tabs > li:has(> .group-bar__add:not(.group-bar__procurar)) {
+    right: calc(44px + var(--space-1));
+  }
+
+  .app > .group-bar .group-bar__tabs > li:has(> .group-bar__procurar) {
+    box-shadow: none;
+  }
+
   .app > .group-bar .group-bar__tab {
     max-width: 150px;
   }

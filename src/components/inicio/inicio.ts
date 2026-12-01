@@ -99,7 +99,7 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
     txt.replaceChildren(
       el('span', { class: 'in-selo' }, [`${e.emoji} Evento de fim de ano`]),
       el('h2', { class: 'in__px' }, [e.nome.toUpperCase()]),
-      el('p', {}, [`Dois mini-jogos, caixinhas todo dia, missões e cosméticos que só existem em ${e.ano}.`]),
+      el('p', {}, [`Três mini-jogos, caixinhas todo dia, missões e cosméticos que só existem em ${e.ano}.`]),
       emBreve
         ? el('p', { class: 'in-embreve' }, ['Começa em breve!'])
         : el('div', { class: 'in-cont', role: 'timer', 'aria-label': 'Falta para começar' }, nums.map((n, i) => el('div', {}, [n, el('small', {}, [nomes[i]!])]))),
