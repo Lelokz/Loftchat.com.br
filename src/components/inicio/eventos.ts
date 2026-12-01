@@ -17,7 +17,7 @@ import { alternarUso } from './usar';
 
 /**
  * 0.19.5 A TELA DO NATAL NO LOFT (Eventos): o cabeçalho ilustrado, a trilha
- * de prêmios pelos flocos, os dois mini-jogos com o placar dos amigos, o
+ * de prêmios pelos flocos, os três mini-jogos com o placar dos amigos, o
  * calendário de caixinhas e as missões do evento.
  *
  * Antes de começar: tudo trancado, com a contagem. Sem evento: o aviso.
@@ -224,7 +224,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
         el('div', {}, [
           el('span', { class: 'in-selo' }, [esperandoLancar(ev) ? `${ev.emoji} Começa em breve` : `${ev.emoji} Começa em ${diaMes(ev.inicio)}`]),
           el('h1', { class: 'in__px' }, [`${ev.nome.toUpperCase()} ${ev.ano}`]),
-          el('p', {}, esperandoLancar(ev) ? ['Está quase! Dá uma olhada no que vem por aí: dois mini-jogos, caixinhas todo dia e prêmios com o ano marcado.'] : ['Falta ', quando, '. Dá uma olhada no que vem por aí: dois mini-jogos, caixinhas todo dia e prêmios com o ano marcado.']),
+          el('p', {}, esperandoLancar(ev) ? ['Está quase! Dá uma olhada no que vem por aí: três mini-jogos, caixinhas todo dia e prêmios com o ano marcado.'] : ['Falta ', quando, '. Dá uma olhada no que vem por aí: três mini-jogos, caixinhas todo dia e prêmios com o ano marcado.']),
         ]),
       );
     }
