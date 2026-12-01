@@ -1,4 +1,5 @@
 import './styles/fonts.css';
+import { ligarRelogio } from './lib/relogio';
 import { recalcularDepois } from './lib/cargos';
 import './styles/emoji.css';
 import './styles/tokens.css';
@@ -537,6 +538,9 @@ ligarAtualizacao();
 void ligarJanela();
 ligarRolagemLateral();
 ligarFaixaDeAtualizacao();
+
+// 0.20: o relógio do Loft (a ordem das mensagens não depende do relógio do aparelho).
+ligarRelogio();
 
 onAuthStateChanged(auth, (user) => {
   if (signingUp) return;

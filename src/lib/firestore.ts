@@ -23,6 +23,7 @@
  */
 
 import { notarBrilho } from './brilho';
+import { agoraIso } from './relogio';
 import { collection, doc, getDoc, getDocs, limit, limitToLast, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { addDoc, deleteDoc, setDoc, updateDoc, writeBatch } from './escrita';
 import { Timestamp, arrayRemove, arrayUnion, deleteField, serverTimestamp } from 'firebase/firestore';
@@ -62,7 +63,8 @@ import type {
   VoiceParticipant,
 } from '../types/models';
 
-const nowIso = (): string => new Date().toISOString();
+// 0.20: no relógio do servidor (relogio.ts), para a ordem das mensagens ser a mesma em todo aparelho.
+const nowIso = (): string => agoraIso();
 
 /**
  * Id determinístico da membership.
