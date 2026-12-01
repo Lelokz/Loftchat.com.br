@@ -238,3 +238,29 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--quente); outlin
   .balao--2 { right: 0; }
 }
 .escuta > * { position: relative; }
+
+/* No celular, as telas são do Loft no celular, numa moldura de celular. */
+@media (max-width: 860px) {
+  .tem-cel { width: min(270px, 78vw); margin: 0 auto; border-radius: 40px !important; border: 7px solid #07050f; box-shadow: 0 30px 70px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.14) !important; }
+  .tem-cel img { border-radius: 33px; }
+  .palco { padding: 30px 0 20px; }
+  .palco .tela.tem-cel { width: min(250px, 66vw); }
+  .balao--1 { top: 0; left: 0; }
+  .balao--2 { right: 0; bottom: 110px; }
+  .balao--3 { left: 0; bottom: 0; }
+  .medalha { top: 40px; right: 0; }
+}
+.capa--natal { background-image: url(/img/natal.webp); }
+.capa--inicio { background-image: url(/img/inicio.webp); }
+.capa--insignias { background-image: url(/img/ins-grade.webp); }
+@media (max-width: 860px) {
+  .novidade .capa { height: 220px; background-position: center 12%; }
+  .capa--natal { background-image: url(/img/cel/natal.webp); }
+  .capa--inicio { background-image: url(/img/cel/inicio.webp); }
+}
+@media (max-width: 860px) {
+  .palco { padding-top: 64px; }
+  .balao--1 { top: 0; }
+  .balao--2 { display: none; }
+  .medalha { top: 50px; }
+}
