@@ -5,6 +5,7 @@ import type { Unsubscribe } from 'firebase/firestore';
 import { avisarCarteiro } from './avisos';
 import { db } from './firebase';
 import { pairId } from './friends';
+import { agora, agoraIso } from './relogio';
 
 /**
  * LIGAÇÃO NO PV (0.9.5).
@@ -26,6 +27,12 @@ export interface Chamada {
   criadaEm: string;
   atendidaEm?: string;
   fimEm?: string;
+  /**
+   * 0.20: quando ESTE aparelho viu a chamada começar a tocar (relógio dele).
+   * Com isso o toque não depende do relógio de quem liga (05/12: o amigo
+   * ligava e no Léo não tocava em nada).
+   */
+  chegouEm?: number;
 }
 
 /** Quanto tempo toca antes de virar "chamada perdida". */
@@ -60,7 +67,7 @@ function paraChamada(par: string, d: Record<string, unknown>): Chamada | null {
 /** Começa a tocar na outra pessoa. */
 export async function ligar(eu: string, outro: string, comCamera: boolean): Promise<Chamada> {
   const par = pairId(eu, outro);
-  const chamada: Chamada = { par, de: eu, para: outro, comCamera, estado: 'tocando', criadaEm: new Date().toISOString() };
+  const chamada: Chamada = { par, de: eu, para: outro, comCamera, estado: 'tocando', criadaEm: agoraIso() };
   await setDoc(doc(db, 'chamadas', par), {
     de: eu,
     para: outro,
@@ -72,21 +79,52 @@ export async function ligar(eu: string, outro: string, comCamera: boolean): Prom
 }
 
 export async function mudarEstado(par: string, estado: EstadoDaChamada): Promise<void> {
-  const agora = new Date().toISOString();
+  const quando = agoraIso();
   await updateDoc(doc(db, 'chamadas', par), {
     estado,
-    ...(estado === 'atendida' ? { atendidaEm: agora } : {}),
-    ...(estado !== 'tocando' && estado !== 'atendida' ? { fimEm: agora } : {}),
+    ...(estado === 'atendida' ? { atendidaEm: quando } : {}),
+    ...(estado !== 'tocando' && estado !== 'atendida' ? { fimEm: quando } : {}),
   });
   // Saiu do "tocando": os outros aparelhos de quem recebia param de tocar (29/11).
   if (estado === 'atendida' || estado === 'recusada' || estado === 'cancelada' || estado === 'perdida') avisarCarteiro('chamada-parou', par);
 }
 
-/** Chamadas que chegam para mim (o app mostra só as que estão tocando agora). */
+/**
+ * Chamadas que chegam para mim (o app mostra só as que estão tocando agora).
+ *
+ * 0.20: a chamada que COMEÇA a tocar enquanto o app está aberto ganha
+ * `chegouEm` (relógio deste aparelho) e toca os 30 s inteiros, mesmo se o
+ * relógio de quem ligou estiver errado. A primeira leitura (abrir o app) não
+ * marca: ali só vale a hora da própria chamada, para documento velho não tocar.
+ */
 export function ouvirChamadasParaMim(eu: string, aoMudar: (chamadas: Chamada[]) => void): Unsubscribe {
+  let primeira = true;
+  const chegadas = new Map<string, number>();
   return onSnapshot(
     query(collection(db, 'chamadas'), where('para', '==', eu)),
-    (snap) => aoMudar(snap.docs.map((d) => paraChamada(d.id, d.data())).filter((c): c is Chamada => c !== null)),
+    (snap) => {
+      if (!primeira) {
+        for (const m of snap.docChanges()) {
+          if (m.type === 'removed') continue;
+          const d = m.doc.data();
+          if (d['estado'] === 'tocando') {
+            const chave = `${m.doc.id}|${String(d['criadaEm'])}`;
+            if (!chegadas.has(chave)) chegadas.set(chave, Date.now());
+          }
+        }
+      }
+      primeira = false;
+      aoMudar(
+        snap.docs
+          .map((d) => {
+            const c = paraChamada(d.id, d.data());
+            if (c === null) return null;
+            const chegou = chegadas.get(`${d.id}|${c.criadaEm}`);
+            return chegou === undefined ? c : { ...c, chegouEm: chegou };
+          })
+          .filter((c): c is Chamada => c !== null),
+      );
+    },
     (erro) => console.error('[chamadas] não deu para ouvir as chamadas.', erro),
   );
 }
@@ -102,7 +140,10 @@ export function ouvirChamada(par: string, aoMudar: (c: Chamada | null) => void):
 
 /** Ainda está tocando de verdade? (Documento velho de quem fechou o app no meio não conta.) */
 export function tocandoAgora(c: Chamada): boolean {
-  return c.estado === 'tocando' && Date.now() - Date.parse(c.criadaEm) < TEMPO_DE_TOQUE_MS + 5_000;
+  if (c.estado !== 'tocando') return false;
+  const limite = TEMPO_DE_TOQUE_MS + 5_000;
+  if (c.chegouEm !== undefined && Date.now() - c.chegouEm < limite) return true;
+  return agora() - Date.parse(c.criadaEm) < limite;
 }
 
 /** "12 min", "1 h 05 min", "40 s". */

@@ -264,6 +264,15 @@ export async function ler(env: Env, caminho: string): Promise<Dados | null> {
   return lerCampos(doc.fields ?? {});
 }
 
+/** Lê um documento com a hora (do servidor) da última mudança. */
+async function lerComHoraDoServidor(env: Env, caminho: string): Promise<{ dados: Dados | null; hora: number }> {
+  const r = await firestore(env, `${raiz(env)}/${caminho}`);
+  if (r.status === 404) return { dados: null, hora: NaN };
+  if (!r.ok) throw new Error(`Firestore ${r.status} lendo ${caminho.split('/')[0]}`);
+  const doc = (await r.json()) as { fields?: Dados; updateTime?: string };
+  return { dados: lerCampos(doc.fields ?? {}), hora: Date.parse(doc.updateTime ?? '') };
+}
+
 /** Vários documentos numa chamada só. Devolve na mesma ordem (null = não existe). */
 export async function lerVarios(env: Env, caminhos: string[]): Promise<(Dados | null)[]> {
   if (caminhos.length === 0) return [];
@@ -423,12 +432,14 @@ async function avisar(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
   if (tipo === 'chamada') {
     if (typeof id !== 'string' || !/^[A-Za-z0-9]{1,40}_[A-Za-z0-9]{1,40}$/.test(id)) return json({ erro: 'pedido errado' }, 400);
     if (passouDoLimite(uid)) return json({ erro: 'devagar' }, 429);
-    const chamada = await ler(env, `chamadas/${id}`);
+    const { dados: chamada, hora } = await lerComHoraDoServidor(env, `chamadas/${id}`);
     if (chamada === null) return json({ erro: 'chamada não existe' }, 404);
     if (chamada['de'] !== uid) return json({ erro: 'chamada de outra pessoa' }, 403);
     if (chamada['estado'] !== 'tocando') return json({ erro: 'não está tocando' }, 409);
     const criada = Date.parse(String(chamada['criadaEm']));
-    if (!(Date.now() - criada < TOQUE_MAX_MS)) return json({ erro: 'chamada velha' }, 409);
+    // 05/12: a idade vem da hora do SERVIDOR (quando o documento foi gravado),
+    // não do relógio de quem ligou — celular atrasado fazia a ligação não tocar.
+    if (!(Date.now() - hora < TOQUE_MAX_MS)) return json({ erro: 'chamada velha' }, 409);
     const chave = `chamada:${id}:${criada}`;
     if (jaAvisadas.has(chave)) return json({ ok: true, repetido: true });
     jaAvisadas.add(chave);
@@ -588,7 +599,7 @@ async function entregarChamada(env: Env, origem: string, uid: string, chamada: D
     onde: 'no seu privado',
     texto: comCamera ? 'está te ligando com câmera…' : 'está te ligando…',
     comCamera: comCamera ? 'sim' : 'nao',
-    quando: criadaEm,
+    quando: new Date().toISOString(),
     conversa: `pv:${uid}`,
     abrir: `pv/${uid}`,
     foto: typeof foto === 'string' && foto.startsWith('data:image/') ? await enderecoDaFoto(env, origem, uid, foto) : '',
