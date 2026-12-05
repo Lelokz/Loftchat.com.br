@@ -57,7 +57,7 @@ export interface InsigniaDoGrupo {
   criadaEm: string;
 }
 
-export const RARIDADES_DO_SERVIDOR: Raridade[] = ['comum', 'incomum', 'rara', 'epica', 'lendaria'];
+export const RARIDADES_DO_SERVIDOR: Raridade[] = ['comum', 'incomum', 'rara', 'epica', 'lendaria', 'mitica'];
 export const LIMITE_POR_GRUPO = 50;
 
 /** A lista do "Como ganhar" (a maquete aprovada), na ordem e nos grupos dela. */

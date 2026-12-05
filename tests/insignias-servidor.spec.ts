@@ -143,6 +143,9 @@ test('especiais: só o criador dá, o presente chega no privado e o nome brilha 
   await page.screenshot({ path: `${PASTA}/2-painel-do-criador.png` });
   // Não dá para dar duas vezes.
   expect((await chamar(criador, '/especiais', { acao: 'dar', insignia: 'confidente', uid: lucas.uid })).status).toBe(409);
+  // 05/12: o presente é a última mensagem na lista de privados.
+  const fio = await lerComoDono(`dmThreads/${par}`);
+  expect(fio?.['lastMessage']?.['mapValue']?.['fields']?.['body']?.['stringValue']).toBe('🎁 Presente');
   await page.keyboard.press('Escape');
 
   // O LUCAS: o presente no privado → abre → tela cheia → o nome brilha.
@@ -322,6 +325,12 @@ test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar p
   await expect(edCel).toHaveClass(/isv-ed--celular/);
   const caixa = await edCel.boundingBox();
   expect(caixa!.width).toBeGreaterThanOrEqual(388);
+  // 05/12: a prévia muda NA HORA (nome, raridade — com a Mítica — e ícone).
+  await edCel.locator('#isv-nome').fill('Lenda do grupo');
+  await expect(edCel.locator('.isv-ed__previa')).toContainText('Lenda do grupo', { timeout: 1_000 });
+  await edCel.getByRole('radio', { name: 'Mítica' }).click();
+  await expect(edCel.locator('.isv-ed__previa .isv-ed__rar')).toHaveText('Mítica', { timeout: 1_000 });
+  await expect(page.locator('.isv-fundo')).toHaveCount(0);
   await page.screenshot({ path: `${PASTA}/13-celular-criar.png` });
   await ctxA.close();
   await ctx.close();

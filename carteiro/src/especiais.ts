@@ -239,6 +239,15 @@ export async function rotaEspeciais(req: Request, env: Env): Promise<Response> {
         definir: { threadId: par(uid, alvo), authorId: uid, kind: 'text', body: '', sentAt: agora, presente: { insignia: ins, aberto: false } },
       },
       { caminho: 'especiais/estado', definir: { [`${ins}.${alvo}`]: { desde: agora, aberto: false, msg } } },
+      // 05/12: o presente vira a última mensagem na lista de privados (antes ficava a anterior).
+      {
+        caminho: `dmThreads/${par(uid, alvo)}`,
+        definir: {
+          members: uid < alvo ? [uid, alvo] : [alvo, uid],
+          lastMessage: { body: '🎁 Presente', authorId: uid, sentAt: agora },
+          lastMessageAt: agora,
+        },
+      },
     ]);
     return json({ ok: true, mensagem: msg });
   }

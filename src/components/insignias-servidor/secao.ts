@@ -468,6 +468,9 @@ export function criarSecaoDeInsignias(opc: { grupo: Group; canais: Channel[]; po
         ]),
       );
       form.scrollTop = rolagem;
+      // 05/12: a prévia SEMPRE acompanha o formulário (raridade, ícone, opções...).
+      // Antes só o texto redesenhava; o resto aparecia na próxima letra digitada.
+      desenharPrevia();
     }
 
     salvarBt.addEventListener('click', () => {
@@ -520,7 +523,10 @@ export function criarSecaoDeInsignias(opc: { grupo: Group; canais: Channel[]; po
 
     desenharPrevia();
     desenharForm();
-    camada.append(fundo, caixa);
+    // 05/12: no celular a tela de criar já cobre tudo; o fundo borrado (backdrop-filter
+    // de tela cheia) só pesava — no Android a prévia demorava minutos para redesenhar.
+    if (celular) camada.append(caixa);
+    else camada.append(fundo, caixa);
     form.querySelector<HTMLInputElement>('#isv-nome')?.focus();
   }
 

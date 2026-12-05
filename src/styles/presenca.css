@@ -18,6 +18,8 @@
   position: relative;
   display: inline-flex;
   flex: none;
+  /* A bolinha sobe acima da moldura só AQUI dentro (não passa por cima de menus e topos fixos). */
+  isolation: isolate;
 }
 
 .presenca {
@@ -31,6 +33,8 @@
   background-color: var(--presenca-offline);
   box-shadow: 0 0 0 2.5px var(--presenca-fundo, var(--surface-side));
   pointer-events: none;
+  /* 05/12: a bolinha fica POR CIMA da moldura (o aro é z-index 2). */
+  z-index: 3;
 }
 
 .presenca--md {
