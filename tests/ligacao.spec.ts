@@ -67,7 +67,8 @@ test('ligação no PV: com câmera, atender, desligar (registro), recusar (perdi
   await abrirPv(pA, b.displayName);
 
   // 1) A liga COM CÂMERA: a sala da ligação aparece com "Chamando B…" e a câmera dele.
-  await pA.locator('.chat__header').getByRole('button', { name: 'Ligar com câmera' }).click();
+  await pA.locator('.chat__header').getByRole('button', { name: 'Ligar', exact: true }).click();
+  await pA.getByRole('menuitem', { name: 'Chamada de vídeo' }).click();
   await expect(pA.locator('.room__chamando')).toHaveText(`Chamando ${b.displayName}…`, { timeout: 30_000 });
   await expect(pA.locator(`.room__person[data-uid="${a.uid}"]`)).toHaveClass(/tem-camera/, { timeout: 30_000 });
 
@@ -132,6 +133,7 @@ test('ligação no PV: com câmera, atender, desligar (registro), recusar (perdi
     }).observe(document.body, { childList: true });
   });
   await pA.locator('.chat__header').getByRole('button', { name: 'Ligar', exact: true }).click();
+  await pA.getByRole('menuitem', { name: 'Chamada de voz' }).click();
   const cartao2 = pB.getByRole('dialog', { name: `${a.displayName} está te ligando` });
   await expect(cartao2).toBeVisible({ timeout: 30_000 });
   await cartao2.getByRole('button', { name: 'Recusar' }).click();

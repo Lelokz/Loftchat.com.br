@@ -231,6 +231,11 @@ function sessionMember(user: User, username: string): Member {
 
 /** 0.17.5: os eventos do grupo aberto (fora do mountApp: a coluna de canais lê já no primeiro desenho). */
 let eventosDoGrupo: EventoDoGrupo[] = [];
+/**
+ * 0.20 (05/12): o botão "Eventos" do grupo foi feito sem o OK do Léo — fica
+ * ESCONDIDO e volta na 1.0 com uma tela de criar/editar feita direito.
+ */
+const EVENTOS_DO_GRUPO_LIGADOS = false;
 /** 28/11: janela estreita no PC — o painel da direita abre por cima do chat (layout.css). */
 const janelaEstreita = matchMedia('(min-width: 721px) and (max-width: 960px)');
 
@@ -1895,8 +1900,10 @@ export function mountApp(
         setDrawer(null);
         handleEnterVoice(channelId);
       },
-      // 0.17.5: eventos do grupo (marcar jogatina).
+      // 0.17.5: eventos do grupo (marcar jogatina). 0.20: ESCONDIDO até a 1.0
+      // (vai ganhar tela própria de criar/editar — ver EVENTOS_DO_GRUPO_LIGADOS).
       eventos: (() => {
+        if (!EVENTOS_DO_GRUPO_LIGADOS) return null;
         const op = opcoesDosEventos(state);
         return op === null ? null : faixaDosEventos(op);
       })(),
@@ -4553,6 +4560,7 @@ export function mountApp(
     };
   }
   const pararOuvirEventos = store.subscribe((st) => {
+    if (!EVENTOS_DO_GRUPO_LIGADOS) return;
     const g = st.activeGroupId ?? '';
     if (g === grupoDosEventos) return;
     grupoDosEventos = g;

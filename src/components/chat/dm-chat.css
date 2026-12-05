@@ -25,9 +25,19 @@
 }
 
 /* `.chat__title` já cuida do corte por reticências; aqui só tira o `flex: 1`
-   herdado, que empurraria a arroba para fora da coluna. */
+   herdado, que empurraria a arroba para fora da coluna. 05/12: pode ENCOLHER
+   (antes era `flex: none` e um nome comprido passava por cima dos botões). */
 .dm-chat__name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* 05/12: um botão só de ligar, com a setinha que abre "Chamada de voz / de vídeo". */
+.dm-chat__ligar {
   flex: none;
+  width: auto;
+  gap: 2px;
+  padding: 0 6px;
 }
 
 .dm-chat__handle {

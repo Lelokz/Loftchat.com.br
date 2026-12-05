@@ -1,7 +1,8 @@
 import './dm-chat.css';
 
 import { avatarEl, corDoCargo, el, iconEl } from '../../lib/dom';
-import { cameraIcon, menuIcon, peopleIcon, phoneIcon } from '../../lib/icons';
+import { cameraIcon, chevronDownIcon, menuIcon, peopleIcon, phoneIcon } from '../../lib/icons';
+import { openMenu } from '../context-menu/context-menu';
 import { panelToggleButton } from './chat';
 
 /** Quem é o outro lado do PV — o cabeçalho não sabe de `UserProfile`, só disto. */
@@ -139,18 +140,24 @@ export function renderDmBlockedNotice(friendName: string): HTMLElement {
   ]);
 }
 
-/** 0.9.5: "Ligar" e "Ligar com câmera" no topo do PV. */
+/**
+ * 0.9.5: ligar pelo topo do PV. 05/12 (0.20): virou UM botão com setinha que
+ * abre "Chamada de voz / Chamada de vídeo" — dois botões soltos não cabiam
+ * quando o nome era comprido.
+ */
 function botoesDeLigar(props: DmChatProps): HTMLElement[] {
   const ligar = props.onLigar;
   if (ligar === undefined) return [];
-  const botao = (comCamera: boolean): HTMLElement => {
-    const rotulo = comCamera ? 'Ligar com câmera' : 'Ligar';
-    const b = el('button', { class: 'icon-button dm-chat__ligar', type: 'button', title: rotulo }, [
-      iconEl(comCamera ? cameraIcon(19) : phoneIcon(19)),
-      el('span', { class: 'sr-only' }, [rotulo]),
+  const b = el('button', { class: 'icon-button dm-chat__ligar', type: 'button', title: 'Ligar', 'aria-haspopup': 'menu' }, [
+    iconEl(phoneIcon(19)),
+    iconEl(chevronDownIcon(14)),
+    el('span', { class: 'sr-only' }, ['Ligar']),
+  ]);
+  b.addEventListener('click', () => {
+    openMenu({ rect: b.getBoundingClientRect() }, [
+      { label: 'Chamada de voz', icon: phoneIcon(18), onSelect: () => ligar(false) },
+      { label: 'Chamada de vídeo', icon: cameraIcon(18), onSelect: () => ligar(true) },
     ]);
-    b.addEventListener('click', () => ligar(comCamera));
-    return b;
-  };
-  return [botao(false), botao(true)];
+  });
+  return [b];
 }

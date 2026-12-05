@@ -73,6 +73,7 @@ for (const [nome, desvio] of [
 
     const aviso = pA.waitForResponse((r) => r.url().endsWith('/avisar') && r.request().method() === 'POST' && (r.request().postData() ?? '').includes('"chamada"'));
     await pA.locator('.chat__header').getByRole('button', { name: 'Ligar', exact: true }).click();
+    await pA.getByRole('menuitem', { name: 'Chamada de voz' }).click();
     expect((await aviso).status()).toBe(202);
 
     const cartao = pB.getByRole('dialog', { name: `${a.displayName} está te ligando` });
