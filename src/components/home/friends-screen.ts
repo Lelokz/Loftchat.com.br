@@ -8,6 +8,8 @@ import { menuIcon } from '../../lib/icons';
 import { trocarConteudoComTransicao } from '../../lib/transition';
 import type { Friendship, MemberId, UserProfile } from '../../types/models';
 import { textoDoErro } from '../../lib/firestore-errors';
+import { jogandoDe } from '../../lib/jogando';
+import { linhaJogando } from '../jogos/jogos-ui';
 
 export type FriendsTab = 'amigos' | 'pendentes' | 'adicionar' | 'bloqueados';
 
@@ -39,7 +41,8 @@ export interface FriendsScreenProps {
 }
 
 const TAB_LABEL: Record<FriendsTab, string> = {
-  amigos: 'Amigos',
+  // 0.20: "Todos" (a tela já se chama Amigos; a aba repetia o nome).
+  amigos: 'Todos',
   pendentes: 'Pendentes',
   adicionar: 'Adicionar',
   bloqueados: 'Bloqueados',
@@ -87,6 +90,8 @@ function personRow(
         arroba === undefined || arroba === ''
           ? false
           : el('span', { class: 'friends__handle' }, [`@${arroba}`]),
+        // 0.20: o que o amigo está jogando agora (só na aba de amigos).
+        clickable ? linhaJogando(jogandoDe(uid)) : false,
       ]),
       el('div', { class: 'friends__actions' }, actions),
       // Gancho para o teste encontrar a linha, mesmo fora da aba Amigos.

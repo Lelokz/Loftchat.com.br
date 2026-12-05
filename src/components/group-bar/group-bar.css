@@ -39,7 +39,10 @@
   height: 34px;
   border-radius: 11px;
   cursor: pointer;
-  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    filter 120ms ease;
 }
 
 .group-bar__home:hover {
@@ -71,7 +74,7 @@
 
 /* Um tracinho separa o Loft (Início) das abas dos grupos. */
 .group-bar__brand::after {
-  content: '';
+  content: "";
   width: 1px;
   height: 22px;
   margin-left: var(--space-2);
@@ -191,7 +194,7 @@
 }
 
 .group-bar__tab--icone.is-active::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 50%;
   bottom: 1px;
@@ -269,6 +272,412 @@ body.is-drag-sorting * {
 
 .group-bar__folder-groups > li.is-dragging {
   opacity: 0.75;
+}
+
+/* ========================================================================== *
+ * 0.20 A COLUNA DOS GRUPOS — no PC (grupos à esquerda ou à direita, escolha em
+ * Aparência) e no celular (dentro do painel do ☰ / 💬). Mesmo desenho nos
+ * dois; só o tamanho do botão muda (--trilho-item). Onde a coluna fica e o
+ * tamanho dela estão em layout.css.
+ * ========================================================================== */
+:root {
+  --trilho-item: 48px;
+}
+
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  :root {
+    --trilho-item: 52px;
+  }
+}
+@media (min-width: 721px) and (min-height: 501px),
+  (min-width: 721px) and (pointer: fine) {
+  :root {
+    --trilho-w: 72px;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    height: auto;
+    overflow: hidden;
+    backdrop-filter: none;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__brand {
+    flex-direction: column;
+    gap: 0;
+    width: var(--trilho-item);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--vidro-traco);
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__brand::after,
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__word,
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__name,
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tab--icone.is-active::after {
+    display: none;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__home {
+    width: var(--trilho-item);
+    height: var(--trilho-item);
+    margin: 0;
+    border-radius: 15px;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tabs {
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-height: 0;
+    padding: 2px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tabs
+    > li {
+    position: relative;
+    justify-content: center;
+    width: 100%;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tab {
+    justify-content: center;
+    width: var(--trilho-item);
+    height: var(--trilho-item);
+    max-width: none;
+    padding: 0;
+    border-radius: 15px;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tab:hover,
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tab.is-active {
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tab:hover
+    .group-bar__avatar {
+    filter: brightness(1.12);
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tab
+    .group-bar__avatar {
+    width: var(--trilho-item);
+    height: var(--trilho-item);
+    border-radius: 15px;
+    font-size: 16px;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tab.is-active
+    .group-bar__avatar {
+    box-shadow: 0 0 0 2px var(--accent-text);
+  }
+
+  /* O grupo aberto: o tracinho branco na borda da coluna (como no Discord). */
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tabs
+    > li:has(> .group-bar__tab.is-active)::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 4px;
+    height: 32px;
+    margin-top: -16px;
+    border-radius: 0 4px 4px 0;
+    background-color: var(--text-primary);
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tab
+    .bolinha--aba {
+    left: auto;
+    right: -4px;
+    bottom: -4px;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__tab
+    .silenciado-sino--aba {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    margin: 0;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__add {
+    flex: none;
+    width: var(--trilho-item);
+    height: var(--trilho-item);
+    border-radius: 15px;
+  }
+
+  /* Pasta: os grupos dela descem embaixo dela, dentro da moldura. */
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__folder-item {
+    flex-direction: column;
+    gap: 6px;
+    width: auto;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__folder-item.is-open {
+    padding: 3px 1px;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__folder-groups {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__folder-icon {
+    width: var(--trilho-item);
+    height: var(--trilho-item);
+    grid-template-columns: repeat(2, 16px);
+    grid-auto-rows: 16px;
+    border-radius: 15px;
+  }
+
+  :root:is([data-grupos="esquerda"], [data-grupos="direita"])
+    .app
+    > .group-bar
+    .group-bar__folder-icon
+    .group-bar__folder-mini {
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+  }
+
+  :root[data-grupos="direita"]
+    .app
+    > .group-bar
+    .group-bar__tabs
+    > li:has(> .group-bar__tab.is-active)::before {
+    left: auto;
+    right: 0;
+    border-radius: 4px 0 0 4px;
+  }
+
+  /* Na direita, a bolinha de não lidas vai para o canto de dentro (longe da borda da tela). */
+  :root[data-grupos="direita"] .app > .group-bar :is(.group-bar__tab, .group-bar__home) .bolinha--aba {
+    right: auto;
+    left: -4px;
+  }
+}
+
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  .app > .group-bar {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    height: auto;
+    overflow: hidden;
+    backdrop-filter: none;
+  }
+
+  .app > .group-bar .group-bar__brand {
+    flex-direction: column;
+    gap: 0;
+    width: var(--trilho-item);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--vidro-traco);
+  }
+
+  .app > .group-bar .group-bar__brand::after,
+  .app > .group-bar .group-bar__word,
+  .app > .group-bar .group-bar__name,
+  .app > .group-bar .group-bar__tab--icone.is-active::after {
+    display: none;
+  }
+
+  .app > .group-bar .group-bar__home {
+    width: var(--trilho-item);
+    height: var(--trilho-item);
+    margin: 0;
+    border-radius: 15px;
+  }
+
+  .app > .group-bar .group-bar__tabs {
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-height: 0;
+    padding: 2px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .app > .group-bar .group-bar__tabs > li {
+    position: relative;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .app > .group-bar .group-bar__tab {
+    justify-content: center;
+    width: var(--trilho-item);
+    height: var(--trilho-item);
+    max-width: none;
+    padding: 0;
+    border-radius: 15px;
+  }
+
+  .app > .group-bar .group-bar__tab:hover,
+  .app > .group-bar .group-bar__tab.is-active {
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  .app > .group-bar .group-bar__tab:hover .group-bar__avatar {
+    filter: brightness(1.12);
+  }
+
+  .app > .group-bar .group-bar__tab .group-bar__avatar {
+    width: var(--trilho-item);
+    height: var(--trilho-item);
+    border-radius: 15px;
+    font-size: 16px;
+  }
+
+  .app > .group-bar .group-bar__tab.is-active .group-bar__avatar {
+    box-shadow: 0 0 0 2px var(--accent-text);
+  }
+
+  /* O grupo aberto: o tracinho branco na borda da coluna (como no Discord). */
+  .app
+    > .group-bar
+    .group-bar__tabs
+    > li:has(> .group-bar__tab.is-active)::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 4px;
+    height: 32px;
+    margin-top: -16px;
+    border-radius: 0 4px 4px 0;
+    background-color: var(--text-primary);
+  }
+
+  .app > .group-bar .group-bar__tab .bolinha--aba {
+    left: auto;
+    right: -4px;
+    bottom: -4px;
+  }
+
+  .app > .group-bar .group-bar__tab .silenciado-sino--aba {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    margin: 0;
+  }
+
+  .app > .group-bar .group-bar__add {
+    flex: none;
+    width: var(--trilho-item);
+    height: var(--trilho-item);
+    border-radius: 15px;
+  }
+
+  /* Pasta: os grupos dela descem embaixo dela, dentro da moldura. */
+  .app > .group-bar .group-bar__folder-item {
+    flex-direction: column;
+    gap: 6px;
+    width: auto;
+  }
+
+  .app > .group-bar .group-bar__folder-item.is-open {
+    padding: 3px 1px;
+  }
+
+  .app > .group-bar .group-bar__folder-groups {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .app > .group-bar .group-bar__folder-icon {
+    width: var(--trilho-item);
+    height: var(--trilho-item);
+    grid-template-columns: repeat(2, 16px);
+    grid-auto-rows: 16px;
+    border-radius: 15px;
+  }
+
+  .app > .group-bar .group-bar__folder-icon .group-bar__folder-mini {
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+  }
 }
 
 /* 0.17.5 Procurar grupo: a lista de cima para baixo com busca. */

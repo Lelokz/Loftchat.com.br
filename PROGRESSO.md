@@ -4514,3 +4514,30 @@ código do produto. Espere alguns minutos e rode de novo.
   jogo paga (melhorou, paga a diferença). Zerar = 500 Loft Coins uma vez (missão).
 - Fim do jogo: botões presos embaixo da caixa (o Sair sempre aparece).
 - Natal agora de 15 a 30/12 (31 é dia normal). Prazo: lançar até 15/12.
+
+## 0.20: layout novo — grupos na coluna, celular sem barra de cima (05/12)
+
+Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
+
+- **Celular:** a barra de cima saiu; o chat ocupa a tela toda. O ☰ (grupo,
+  sala, PV) e o 💬 (Início, Amigos, Loja...) abrem um painel em TELA CHEIA:
+  coluna fina de grupos à esquerda (casinha, grupos, +, lupa), canais ou o
+  menu do Início ao lado, e o meu cartão (foto, nome, @, engrenagem) no pé.
+  Voltar do celular fecha. Criar grupo pelo + fecha o painel e abre o chat do
+  grupo novo.
+- **PC:** os grupos viram uma coluna à esquerda (padrão). Configurações →
+  Aparência → "Lugar dos grupos · no computador": Esquerda, Em cima (o de
+  antes), Direita, Embaixo. Fica na conta (`appearance.groupSide`;
+  `data-grupos` no <html>; sem o atributo = barra de cima). De lado a coluna é
+  `fixed` e o `.app` abre espaço com padding, então as colunas do grid não
+  mudaram. Arrastar para mudar a ordem segue a direção da lista (axis 'auto').
+- **Programa do PC:** a barra de cima era a barra da janela. Com os grupos de
+  lado/embaixo (e na janela estreita, que usa o layout do celular), os botões
+  da janela vão para uma faixa fina de 32 px no topo, que também arrasta a
+  janela (`.janela-faixa`, janela.css). Com a barra de cima, a faixa some
+  (`display: contents`) e fica tudo como antes.
+- **Amigos:** a aba "Amigos" virou "Todos"; no celular saem o ☰ e o título;
+  o "Jogando X" aparece embaixo do @ (e atualiza ao vivo).
+- Testes: novo ajudante `abrirPainelCelular`; `abrirOGrupo` e criar grupo
+  abrem o painel sozinhos no celular; o ideias-0175 não marca mais evento de
+  grupo (escondido até a 1.0 desde 8add679).

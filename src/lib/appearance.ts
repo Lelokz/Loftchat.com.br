@@ -74,6 +74,9 @@ export type MySide = (typeof MY_SIDES)[number];
 /** 0.20: para que lado arrastar a mensagem para responder (celular). */
 export const SWIPE_SIDES = ['whatsapp', 'direita', 'esquerda'] as const;
 export type SwipeSide = (typeof SWIPE_SIDES)[number];
+/** 0.20: onde fica a coluna dos grupos no computador (no celular é sempre o painel). */
+export const GROUP_SIDES = ['esquerda', 'cima', 'direita', 'baixo'] as const;
+export type GroupSide = (typeof GROUP_SIDES)[number];
 export const DENSITIES = ['confortavel', 'compacto'] as const;
 export type Density = (typeof DENSITIES)[number];
 
@@ -105,6 +108,8 @@ export interface Appearance {
   fundoLivre: string;
   /** 0.20: arrastar para responder — 'whatsapp' = as dos outros para a direita, as minhas para a esquerda. */
   swipe: SwipeSide;
+  /** 0.20: lugar dos grupos no computador. */
+  groupSide: GroupSide;
 }
 
 export const DALTONICOS = ['nao', 'vermelhoVerde', 'azulAmarelo'] as const;
@@ -126,6 +131,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   daltonico: 'nao',
   fundoLivre: '',
   swipe: 'whatsapp',
+  groupSide: 'esquerda',
 };
 
 const HEX_RE = /^#[0-9a-f]{6}$/;
@@ -150,6 +156,7 @@ export function parseAppearance(raw: unknown): Appearance {
     daltonico: DALTONICOS.includes(r['daltonico'] as Daltonico) ? (r['daltonico'] as Daltonico) : 'nao',
     fundoLivre: typeof r['fundoLivre'] === 'string' && HEX_RE.test(r['fundoLivre'].toLowerCase()) ? r['fundoLivre'].toLowerCase() : '',
     swipe: SWIPE_SIDES.includes(r['swipe'] as SwipeSide) ? (r['swipe'] as SwipeSide) : 'whatsapp',
+    groupSide: GROUP_SIDES.includes(r['groupSide'] as GroupSide) ? (r['groupSide'] as GroupSide) : 'esquerda',
   };
 }
 
@@ -185,7 +192,8 @@ export function sameAppearance(a: Appearance, b: Appearance): boolean {
     a.scrollbars === b.scrollbars &&
     a.daltonico === b.daltonico &&
     a.fundoLivre === b.fundoLivre &&
-    a.swipe === b.swipe
+    a.swipe === b.swipe &&
+    a.groupSide === b.groupSide
   );
 }
 
@@ -352,6 +360,8 @@ export function applyAppearance(a: Appearance): void {
   marcar('painel', a.panelHidden ? 'escondido' : 'visivel', 'visivel');
   marcar('barras', a.scrollbars ? 'sim' : 'nao', 'nao');
   marcar('daltonico', a.daltonico, 'nao');
+  // 0.20: sem o atributo = a barra de cima (o CSS de sempre); a esquerda é o padrão novo.
+  marcar('grupos', a.groupSide, 'cima');
 }
 
 /** O que vai para o banco e para o aparelho: a aparência + a marca de que as abas já conhecem a Mídia. */

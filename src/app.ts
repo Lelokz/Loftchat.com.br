@@ -463,6 +463,8 @@ export function mountApp(
       // grupo novo — antes ele era criado e a tela continuava no Privado.
       store.setView('group');
       store.focusGroup(created.groupId, created.generalChannelId);
+      // 0.20 celular: criou pelo "+" do painel — fecha e cai no chat do grupo novo.
+      setDrawer(null);
       // O código do grupo já nasce com ele (16/11/2026). Falhou? A janela
       // "Convidar pessoas" cria na hora.
       void groupInviteCode(created.groupId, name.trim(), user.uid).catch(() => {});
@@ -4427,6 +4429,8 @@ export function mountApp(
   };
   const pararOuvirJogando = aoMudarJogando(() => {
     const st = store.getState();
+    // 0.20: a lista de amigos mostra o "Jogando…" também.
+    if (centerMode === 'friends' && friends !== null) friends.update(friendsScreenProps(st));
     if (st.view !== 'group' || memberListEl === null || painelDaSalaNaTela(st)) return;
     const escondida = memberListEl.hidden;
     memberListEl = swap(memberListEl, buildMemberList(st));

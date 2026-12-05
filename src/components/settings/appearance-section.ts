@@ -10,6 +10,7 @@ import {
   TEMAS_DE_EVENTO,
   DEFAULT_TEXT_SIZE,
   DENSITIES,
+  GROUP_SIDES,
   MESSAGE_STYLES,
   MY_SIDES,
   PANEL_TABS,
@@ -18,7 +19,7 @@ import {
   THEME_LABELS,
   SWIPE_SIDES,
 } from '../../lib/appearance';
-import type { Appearance, Density, MessageStyle, MySide, PanelTab, SwipeSide } from '../../lib/appearance';
+import type { Appearance, Density, GroupSide, MessageStyle, MySide, PanelTab, SwipeSide } from '../../lib/appearance';
 import { CHAVE_GERAL, DIM_MAX, DIM_PADRAO, paintChatBackground } from '../../lib/chat-background';
 import type { ChatBackground } from '../../lib/chat-background';
 import type { ImageKind } from '../../lib/images';
@@ -65,6 +66,7 @@ export function renderAppearanceSection(atual: Appearance, aoMudar: () => void, 
       ]),
     ]),
     ...blocoDaBarra(),
+    blocoDoLado(atual, onChange),
     blocoDoTema(atual, onChange),
     cores,
     blocoDaFonte(atual, onChange),
@@ -111,6 +113,46 @@ function marcar(grupo: HTMLElement, escolhido: Element): void {
   for (const outro of grupo.querySelectorAll('[role="radio"]')) {
     outro.setAttribute('aria-checked', String(outro === escolhido));
   }
+}
+
+/* --- lugar dos grupos (0.20) --------------------------------------------- */
+
+const NOMES_DO_LADO: Record<GroupSide, string> = {
+  esquerda: 'Esquerda (padrão)',
+  cima: 'Em cima',
+  direita: 'Direita',
+  baixo: 'Embaixo',
+};
+
+/** Onde fica a coluna dos grupos no computador. A miniatura mostra o lugar. */
+function blocoDoLado(atual: Appearance, onChange: () => void): HTMLElement {
+  const grupo = el('div', { class: 'aparencia-temas aparencia-lado', role: 'radiogroup', 'aria-label': 'Lugar dos grupos' });
+  for (const lado of GROUP_SIDES) {
+    const mini = el('span', { class: 'aparencia-temas__mini aparencia-lado__mini', 'data-lado': lado, 'aria-hidden': 'true' }, [
+      el('span', { class: 'aparencia-temas__trilho aparencia-lado__trilho' }, [el('i'), el('i'), el('i')]),
+      el('span', { class: 'aparencia-temas__coluna' }, [el('span', { class: 'aparencia-temas__item' })]),
+      el('span', { class: 'aparencia-temas__chat' }, [
+        el('span', { class: 'aparencia-temas__balao' }),
+        el('span', { class: 'aparencia-temas__balao aparencia-temas__balao--meu' }),
+      ]),
+    ]);
+    const botao = el(
+      'button',
+      { class: 'aparencia-temas__opcao', type: 'button', role: 'radio', 'aria-checked': String(atual.groupSide === lado), 'data-lado': lado },
+      [mini, el('span', { class: 'aparencia-temas__nome' }, [NOMES_DO_LADO[lado]])],
+    );
+    botao.addEventListener('click', () => {
+      atual.groupSide = lado;
+      marcar(grupo, botao);
+      onChange();
+    });
+    grupo.append(botao);
+  }
+  return el('div', { class: 'settings__field' }, [
+    el('span', { class: 'settings__label' }, ['Lugar dos grupos ', el('span', { class: 'aparencia-lado__onde' }, ['· no computador'])]),
+    grupo,
+    el('p', { class: 'settings__help' }, ['No celular os grupos ficam sempre na coluna da esquerda, dentro do painel.']),
+  ]);
 }
 
 /* --- tema ---------------------------------------------------------------- */

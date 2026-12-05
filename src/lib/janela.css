@@ -44,6 +44,96 @@ html.janela-propria .group-bar :is(button, a, input, li, [role='button']) {
   color: #fff;
 }
 
+/*
+ * 0.20 A FAIXA DA JANELA. Com a barra de cima, ela some (display: contents) e
+ * os botões ficam no fim da barra, como sempre. Com os grupos de lado ou
+ * embaixo — e na janela estreita, que usa o layout do celular — a barra de
+ * cima não existe: os botões vão para uma faixa fina no topo, que também é
+ * por onde se arrasta a janela (como no Discord). --faixa-h vira o
+ * --topbar-h (layout.css), então tudo que mede "abaixo da barra" acompanha.
+ */
+.janela-faixa {
+  display: contents;
+}
+
+@media (min-width: 721px) and (min-height: 501px), (min-width: 721px) and (pointer: fine) {
+  html.janela-propria:is([data-grupos='esquerda'], [data-grupos='direita'], [data-grupos='baixo']) {
+    --faixa-h: 32px;
+  }
+
+  html.janela-propria:is([data-grupos='esquerda'], [data-grupos='direita'], [data-grupos='baixo']) .group-bar {
+    -webkit-app-region: no-drag;
+  }
+
+  html.janela-propria:is([data-grupos='esquerda'], [data-grupos='direita'], [data-grupos='baixo']) .janela-faixa {
+    display: flex;
+  }
+}
+
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  /* A faixa ocupa o lugar da barra do sistema do celular. */
+  html.janela-propria {
+    --inset-top: 32px;
+  }
+
+  html.janela-propria .group-bar {
+    -webkit-app-region: no-drag;
+  }
+
+  html.janela-propria .janela-faixa {
+    display: flex;
+  }
+
+  /* Painel fechado: a coluna dos grupos some, mas a faixa (filha dela) fica. */
+  html.janela-propria .app:not(.drawer-left) > .group-bar {
+    display: block;
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+  }
+
+  html.janela-propria .app:not(.drawer-left) > .group-bar > :not(.janela-faixa) {
+    display: none;
+  }
+}
+
+.janela-faixa {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--faixa-h, 32px);
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--vidro-traco);
+  background-color: var(--surface-rail);
+  -webkit-app-region: drag;
+}
+
+.janela-faixa > .janela-botoes > button {
+  height: 26px;
+}
+
+html.janela-redonda:not(.janela-maximizada) .janela-faixa {
+  border-radius: 12px 12px 0 0;
+}
+
+html.janela-redonda:not(.janela-maximizada)[data-grupos='esquerda'] .app > .group-bar {
+  border-bottom-left-radius: 12px;
+}
+
+html.janela-redonda:not(.janela-maximizada)[data-grupos='direita'] .app > .group-bar {
+  border-bottom-right-radius: 12px;
+}
+
 /* Telas sem a barra do chat (entrar, convite): uma faixa no topo. */
 .janela-flutuante {
   position: fixed;

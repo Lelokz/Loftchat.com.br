@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { activeGroupId, createGroupThroughUi, limparTudo, newAccount, resolveTokens, sendMessageThroughUi, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
-import { CARTEIRO, lerComoDono, ligarCarteiroLocal } from './carteiro-local';
+import { lerComoDono, ligarCarteiroLocal } from './carteiro-local';
 
 /**
  * 0.17.5 — AS IDEIAS DO ARTHUR E DO LUCAS:
@@ -66,28 +66,9 @@ test('0.17.5: editar, procurar grupo, favoritos, Roblox, tema livre, sons e even
   await expect(page.locator('.channels__group-name')).toHaveText('Primeiro grupo');
   await page.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
 
-  // EVENTO DE GRUPO: marcar para daqui a 30 min (o lembrete do cron pega).
-  await page.locator('.evg-faixa').click();
-  await page.getByRole('button', { name: '+ Marcar evento' }).click();
-  const form = page.getByRole('dialog', { name: 'Marcar evento' });
-  await form.getByLabel('O que vai ser').fill('Jogatina de Minecraft');
-  const daqui = new Date(Date.now() + 30 * 60_000);
-  const p2 = (n: number): string => String(n).padStart(2, '0');
-  await form.getByLabel('Dia').fill(`${daqui.getFullYear()}-${p2(daqui.getMonth() + 1)}-${p2(daqui.getDate())}`);
-  await form.getByLabel('Hora').fill(`${p2(daqui.getHours())}:${p2(daqui.getMinutes())}`);
-  await form.getByLabel('Jogo').fill('Minecraft');
-  await form.getByRole('button', { name: 'Marcar' }).click();
-  await expect(form).toHaveCount(0);
-  await expect(page.locator('.evg-faixa')).toContainText('Jogatina de Minecraft');
-  await page.locator('.evg-faixa').click();
-  const lista = page.getByRole('dialog', { name: 'Eventos do grupo' });
-  await expect(lista.locator('.evg-resp.is-on')).toContainText('Vou');
-  await lista.getByRole('button', { name: /Talvez/ }).click();
-  await expect(lista.locator('.evg-resp.is-on')).toContainText('Talvez');
-  await page.screenshot({ path: `${PASTA}/3-eventos.png` });
-  await page.keyboard.press('Escape');
-  const lembrete = await fetch(`${CARTEIRO}/teste/cron?hora=-1`, { method: 'POST' });
-  expect(((await lembrete.json()) as { avisos: number }).avisos).toBeGreaterThanOrEqual(1);
+  // EVENTO DE GRUPO: escondido até a 1.0 (EVENTOS_DO_GRUPO_LIGADOS em app.ts,
+  // 0.20) — a faixa nem aparece. Quando voltar, o teste volta junto.
+  await expect(page.locator('.evg-faixa')).toHaveCount(0);
 
   // 3 FAVORITOS e ROBLOX (Configurações → Jogos).
   await page.getByRole('button', { name: 'Configurações', exact: true }).first().click();

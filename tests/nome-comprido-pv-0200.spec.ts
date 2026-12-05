@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createAccountViaRest, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { createAccountViaRest, limparTudo, newAccount, resolveTokens, signUpThroughUi, abrirAmigos } from './helpers';
 import type { TestAccount } from './helpers';
 import { FS } from './carteiro-local';
 
@@ -52,10 +52,9 @@ for (const tela of [
     });
     expect(r.ok).toBe(true);
 
-    await p.locator('.group-bar__home').click();
-    await p.locator('[data-tela="amigos"]:visible').click();
+    await abrirAmigos(p);
     await p.locator('.friends__tab[data-tab="amigos"]').click();
-    await p.locator('.friends__row--clickable', { hasText: b.displayName }).click();
+    await p.locator('.friends__row--clickable', { hasText: b.displayName }).locator('.friends__name').click();
     const nome = p.locator('.dm-chat__name');
     await expect(nome).toHaveText(b.displayName, { timeout: 15_000 });
 

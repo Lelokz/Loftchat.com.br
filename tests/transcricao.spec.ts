@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import { createAccountViaRest, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { createAccountViaRest, limparTudo, newAccount, resolveTokens, signUpThroughUi, abrirAmigos } from './helpers';
 import type { TestAccount } from './helpers';
 import { PERMISSOES_DO_TODOS } from '../src/lib/permissoes';
 import { CARTEIRO, FS, comoDono, lerComoDono, ligarCarteiroLocal } from './carteiro-local';
@@ -111,13 +111,9 @@ test('transcrição: o carteiro transcreve, guarda na mensagem e segura quem é 
 });
 
 async function abrirPv(page: Page, nome: string): Promise<void> {
-  await page.locator('.group-bar__home').click();
-  // No celular a tela de Amigos já abre sozinha.
-  if (!(await page.locator('.friends__row--clickable', { hasText: nome }).isVisible())) {
-    await page.locator('[data-tela="amigos"]:visible').click();
-    await page.locator('.friends__tab[data-tab="amigos"]').click();
-  }
-  await page.locator('.friends__row--clickable', { hasText: nome }).click();
+  await abrirAmigos(page);
+  await page.locator('.friends__tab[data-tab="amigos"]').click();
+  await page.locator('.friends__row--clickable', { hasText: nome }).locator('.friends__name').click();
   await expect(page.locator('.dm-chat__name')).toHaveText(nome, { timeout: 15_000 });
 }
 

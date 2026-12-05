@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import { activeGroupId, createGroupThroughUi, limparTudo, newAccount, resolveTokens, sendMessageThroughUi, signInThroughUi, signUpThroughUi } from './helpers';
+import { activeGroupId, botaoDoRodape, clicarGrupo, createGroupThroughUi, limparTudo, newAccount, resolveTokens, sendMessageThroughUi, signInThroughUi, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { CARTEIRO, FS, canaisDoGrupo, comoDono, lerComoDono, ligarCarteiroLocal } from './carteiro-local';
 
@@ -155,7 +155,7 @@ test('jogando agora, jogos do perfil, cartão, perfil completo e Configurações
 
   // --- a lista de membros e a aba Agora -----------------------------------------------
   await page.reload();
-  await page.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(page, grupo);
   await page.getByRole('tab', { name: 'Membros' }).click();
   const linha = page.locator('.member', { hasText: 'Lucas jogos' });
   await expect(linha.locator('.jg-jogando')).toContainText('Jogando Lethal Company');
@@ -244,7 +244,7 @@ test('insígnias: o carteiro conta, não conta duas vezes, avisa no canto e as 5
   page.setDefaultTimeout(20_000);
   await page.goto('/');
   await signInThroughUi(page, ana);
-  await page.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(page, grupo);
 
   // O teste de cima deixa a Ana com o app aberto tempo bastante para o carteiro
   // já ter dado (e o aviso já ter saído): começa do zero para ver o aviso aqui.
@@ -254,7 +254,7 @@ test('insígnias: o carteiro conta, não conta duas vezes, avisa no canto e as 5
   // A conferida tem um intervalo mínimo de 10 s por pessoa: espera e abre o app de novo.
   await page.waitForTimeout(11_000);
   await page.reload();
-  await page.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(page, grupo);
   // Ao abrir, o carteiro confere (pioneiro, amigos, grupo criado…) e o aviso aparece no canto inferior direito.
   const aviso = page.locator('.ins-aviso').first();
   await expect(aviso).toBeVisible({ timeout: 20_000 });
@@ -284,7 +284,7 @@ test('insígnias: o carteiro conta, não conta duas vezes, avisa no canto e as 5
     body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'messages' }], where: { fieldFilter: { field: { fieldPath: 'channelId' }, op: 'EQUAL', value: s(geral.id) } } } }),
   });
   const msgId = ((await msgs.json()) as { document?: { name: string } }[]).find((l) => l.document)!.document!.name.split('/').pop()!;
-  expect(await patchComo(lucas, `messages/${msgId}`, [`reacoes.${lucas.uid}`], { reacoes: { mapValue: { fields: { [lucas.uid!]: lista([s('🔥')]) } } } })).toBe(200);
+  expect(await patchComo(lucas, `messages/${msgId}`, [`reacoes.\`${lucas.uid}\``], { reacoes: { mapValue: { fields: { [lucas.uid!]: lista([s('🔥')]) } } } })).toBe(200);
   await conquista(lucas, { evento: 'reagir', tipo: 'grupo', id: msgId, emoji: '🔥' });
   await conquista(lucas, { evento: 'reagir', tipo: 'grupo', id: msgId, emoji: '🔥' });
   // Reação que não existe não conta.
@@ -351,7 +351,7 @@ test('insígnias: o carteiro conta, não conta duas vezes, avisa no canto e as 5
   // A minha foto (no canto) abre o MEU cartão — antes não tinha caminho para o próprio perfil.
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Meu perfil' }).click();
+  await (await botaoDoRodape(page, 'Meu perfil')).click();
   await expect(page.locator('.person-popover')).toContainText('Ana jogos');
   await expect(page.locator('.person-popover').getByRole('button', { name: 'Editar perfil' })).toBeVisible();
   await page.screenshot({ path: `${PASTA}/8b-meu-perfil-pc.png` });
@@ -393,7 +393,7 @@ test('insígnias: o carteiro conta, não conta duas vezes, avisa no canto e as 5
 
   // O MEU perfil pelo celular: a foto ao lado da engrenagem → cartão → perfil em tela cheia.
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Meu perfil' }).click();
+  await (await botaoDoRodape(page, 'Meu perfil')).click();
   await expect(page.locator('.person-popover')).toContainText('Ana jogos');
   await page.screenshot({ path: `${PASTA}/14-celular-meu-cartao.png` });
   await page.locator('.person-popover').getByRole('button', { name: 'Ver perfil completo' }).click();
@@ -401,12 +401,12 @@ test('insígnias: o carteiro conta, não conta duas vezes, avisa no canto e as 5
   await expect(tela.getByRole('button', { name: 'Editar perfil' })).toBeVisible();
   await page.screenshot({ path: `${PASTA}/15-celular-meu-perfil.png` });
   await tela.getByRole('button', { name: 'Voltar' }).click();
-  // Celular estreito (320 e 360): a foto cabe na fileira de cima sem cobrir as abas.
+  // Celular estreito (320 e 360): a foto cabe no rodapé do painel (0.20).
   for (const largura of [320, 360]) {
     await page.setViewportSize({ width: largura, height: 700 });
-    const foto = await page.getByRole('button', { name: 'Meu perfil' }).boundingBox();
+    const foto = await (await botaoDoRodape(page, 'Meu perfil')).boundingBox();
     expect(foto!.x + foto!.width).toBeLessThanOrEqual(largura);
-    await page.screenshot({ path: `${PASTA}/16-celular-${largura}-barra.png`, clip: { x: 0, y: 0, width: largura, height: 80 } });
+    await page.screenshot({ path: `${PASTA}/16-celular-${largura}-barra.png` });
   }
   await ctx.close();
 });

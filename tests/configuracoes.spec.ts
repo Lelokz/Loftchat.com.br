@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 
 import {
+  abrirPainelCelular,
   limparTudo,
   newAccount,
   patchDocViaRest,
@@ -200,6 +201,8 @@ test('no celular: a engrenagem abre a lista de seções, entra no Perfil, volta 
   test.setTimeout(90_000);
   const a = await entrar(browser, 'Celular conf', { width: 390, height: 844 });
 
+  // 0.20: a engrenagem mora no pé do painel (☰ / 💬).
+  await abrirPainelCelular(a.page);
   await a.page.getByRole('button', { name: 'Configurações', exact: true }).click();
   const tela = a.page.getByRole('dialog', { name: 'Configurações' });
   await expect(tela.getByRole('button', { name: 'Perfil' })).toBeVisible();

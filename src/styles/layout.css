@@ -210,9 +210,19 @@
     --inset-top: 0px;
   }
 
-  /* A barra de cima fica; só a coluna do meio ocupa o resto; as outras viram gaveta. */
+  /*
+   * 0.20 SEM BARRA DE CIMA: a coluna do meio ocupa a tela toda. Os grupos
+   * moram numa coluna fina à esquerda DENTRO do painel (☰ no grupo, 💬 no
+   * Início), que abre em tela cheia com o meu cartão no pé.
+   */
+  :root {
+    --topbar-h: 0px;
+    --pe-cel-h: 76px;
+    --trilho-w: 76px;
+  }
+
   .app {
-    grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
     /* --app-height vem da visualViewport: é a altura REAL com o teclado aberto. */
     height: 100vh; /* navegador interno antigo (sem dvh) */
@@ -223,91 +233,56 @@
     padding-top: var(--inset-top);
   }
 
-  /*
-   * No celular o cartão mostra só a foto e a engrenagem, para sobrar lugar
-   * para as abas. "Sair da conta" mora dentro das Configurações.
-   */
-  .app > .group-bar {
-    gap: var(--space-2);
-    padding-left: var(--space-2);
-    /* 0.20: com a barra do celular À MOSTRA, a barra dos grupos sobe por trás
-       dela até a borda (mesma cor, uma peça só); os botões ficam no lugar.
-       Barra escondida: --inset-top é 0 e nada muda. */
-    margin-top: calc(-1 * var(--inset-top));
-    padding-top: var(--inset-top);
-    height: calc(var(--topbar-h) + var(--inset-top));
+  /* Fechado o painel, a coluna dos grupos some. */
+  .app:not(.drawer-left) > .group-bar {
+    display: none;
   }
 
-  .app > .group-bar .group-bar__word,
-  .app > .group-bar .session-footer__identity,
+  .app.drawer-left > .group-bar {
+    position: fixed;
+    z-index: 31;
+    top: 0;
+    bottom: calc(var(--pe-cel-h) + var(--inset-bottom));
+    left: 0;
+    width: var(--trilho-w);
+    margin: 0;
+    padding: calc(var(--inset-top) + 12px) 0 12px;
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+    background-color: var(--surface-rail);
+  }
+
+  /* O meu cartão no pé do painel, de ponta a ponta: foto, nome, @ e engrenagem. */
+  .app > .group-bar > .session-footer {
+    position: fixed;
+    z-index: 32;
+    left: 0;
+    bottom: 0;
+    width: 100vw;
+    max-width: none;
+    height: calc(var(--pe-cel-h) + var(--inset-bottom));
+    margin: 0;
+    padding: 0 14px var(--inset-bottom);
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background-color: var(--surface-raised);
+    gap: 12px;
+  }
+
   .app > .group-bar .session-footer__signout {
     display: none;
   }
 
-  /* O "+" fica sempre à vista no fim das abas (antes ficava cortado pela
-     metade quando as abas não cabiam); as abas rolam por baixo dele. */
-  .app > .group-bar .group-bar__tabs > li:has(> .group-bar__add) {
-    position: sticky;
-    right: 0;
-    padding-left: var(--space-1);
-    background-color: var(--surface-rail);
-    box-shadow: -10px 0 10px -4px var(--surface-rail);
-  }
-
-  /* O "+" e a lupa (0.17.5) ficavam os dois presos no mesmo lugar e a lupa
-     cobria o "+": sem criar nem entrar em grupo pelo celular. Agora o "+"
-     fica logo antes da lupa (01/12). */
-  .app > .group-bar .group-bar__tabs > li:has(> .group-bar__add:not(.group-bar__procurar)) {
-    right: calc(44px + var(--space-1));
-  }
-
-  .app > .group-bar .group-bar__tabs > li:has(> .group-bar__procurar) {
-    box-shadow: none;
-  }
-
-  .app > .group-bar .group-bar__tab {
-    max-width: 150px;
-  }
-
-  /*
-   * Celular estreito (revisão dos celulares, 23/11/2026): a fileira de cima
-   * não cabia — em 360 px o "+" cobria o nome do grupo e em 320 o "Privado"
-   * virava "ivado". Os rótulos das abas ficam só com o ícone (o nome
-   * continua para o leitor de tela) e o cartão fica com a foto (abre o meu
-   * perfil) e a engrenagem. 0.20: a aba Privado saiu; a casinha é o Início.
-   */
-  /* 0.20: a casinha fica (é o botão do Início, no lugar da aba Privado); só a palavra sai. */
-  .app > .group-bar .group-bar__brand::after {
-    display: none;
-  }
-
-  .app > .group-bar .group-bar__home {
+  .app > .group-bar .session-footer__eu .avatar {
     width: 40px;
     height: 40px;
-    margin: 0 2px;
-  }
-
-  /* A minha foto fica (é o caminho para o meu perfil), menor, ao lado da
-     engrenagem. */
-  .app > .group-bar .session-footer__eu .avatar {
-    width: 28px;
-    height: 28px;
-    font-size: 11px;
+    font-size: 14px;
   }
 
   /* Alvo de dedo: 44 px (o Google pede 48 dp; 28 era pequeno demais). */
   .app .icon-button {
     width: 44px;
     height: 44px;
-  }
-
-  .app > .group-bar .group-bar__tab,
-  .app > .group-bar .group-bar__add {
-    height: 44px;
-  }
-
-  .app > .group-bar .group-bar__add {
-    width: 44px;
   }
 
   /* Abas e "voltar" também no tamanho de dedo. */
@@ -353,8 +328,9 @@
   .app > .home-column,
   .app > .members {
     position: fixed;
-    top: calc(var(--topbar-h) + var(--inset-top));
+    top: 0;
     bottom: 0;
+    padding-top: var(--inset-top);
     padding-bottom: var(--inset-bottom);
     z-index: 20;
     display: none;
@@ -365,14 +341,15 @@
       display 200ms allow-discrete;
   }
 
+  /* 0.20: o painel da esquerda vai até a borda da direita, ao lado da coluna
+     dos grupos, e para em cima do meu cartão. */
   .app > .channels,
   .app > .home-column {
-    left: 0;
-    width: min(var(--channels-w), calc(100vw - var(--space-6)));
-  }
-
-  .app > .home-column {
-    border-right: 1px solid var(--border);
+    left: var(--trilho-w);
+    width: calc(100vw - var(--trilho-w));
+    bottom: calc(var(--pe-cel-h) + var(--inset-bottom));
+    padding-bottom: 0;
+    border-right: 0;
   }
 
   .app > .members {
@@ -418,7 +395,7 @@
   .app::before {
     content: '';
     position: fixed;
-    inset: calc(var(--topbar-h) + var(--inset-top)) 0 0;
+    inset: 0;
     z-index: 19;
     background-color: var(--backdrop);
     opacity: 0;
@@ -430,6 +407,16 @@
   .app.drawer-right::before {
     opacity: 1;
     pointer-events: auto;
+  }
+
+  /* O painel da esquerda cobre a tela toda: o véu não aparece. */
+  .app.drawer-left::before {
+    opacity: 0;
+  }
+
+  /* A coluna dos grupos e o cartão esmaecem junto com o painel. */
+  .app.drawer-left > .group-bar {
+    animation: painel-cel-entra 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   /* --- cabeçalho e áreas seguras ----------------------------------------- */
@@ -449,7 +436,7 @@
     display: flex;
   }
 
-  /* A barra do sistema em cima já é resolvida no .app (os cabeçalhos ficam abaixo da barra de abas). */
+  /* A barra do sistema em cima já é resolvida no .app (os cabeçalhos ficam logo abaixo dela). */
   .chat__header,
   .room__header {
     padding-left: max(var(--space-2), var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
@@ -706,5 +693,79 @@
 
   .app.tela-cheia > .members {
     display: none;
+  }
+}
+
+@keyframes painel-cel-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ========================================================================== *
+ * 0.20 LUGAR DOS GRUPOS NO COMPUTADOR (Aparência): `data-grupos` no <html>.
+ * Sem o atributo = a barra de cima de sempre (as regras lá em cima).
+ *
+ * De lado: a coluna fica PRESA na borda (fixed) e o .app abre espaço com
+ * padding — assim as colunas do grid continuam as mesmas em todos os casos
+ * (painel escondido, janela estreita, tela cheia). O desenho da coluna está
+ * em group-bar.css. --topbar-h passa a ser só a faixa da janela (0 no
+ * navegador; 32 px no programa do PC, janela.css): quem mede "abaixo da
+ * barra" continua certo.
+ * ========================================================================== */
+@media (min-width: 721px) and (min-height: 501px), (min-width: 721px) and (pointer: fine) {
+  :root:is([data-grupos='esquerda'], [data-grupos='direita'], [data-grupos='baixo']) {
+    --topbar-h: var(--faixa-h, 0px);
+  }
+
+  :root:is([data-grupos='esquerda'], [data-grupos='direita']) .app {
+    grid-template-rows: minmax(0, 1fr);
+    padding-top: var(--topbar-h);
+  }
+
+  :root[data-grupos='esquerda'] .app {
+    padding-left: var(--trilho-w);
+  }
+
+  :root[data-grupos='direita'] .app {
+    padding-right: var(--trilho-w);
+  }
+
+  :root:is([data-grupos='esquerda'], [data-grupos='direita']) .app > .group-bar {
+    position: fixed;
+    z-index: 6;
+    top: var(--topbar-h);
+    bottom: 0;
+    width: var(--trilho-w);
+    padding: 12px 0;
+    border-bottom: 0;
+  }
+
+  :root[data-grupos='esquerda'] .app > .group-bar {
+    left: 0;
+    border-right: 1px solid var(--vidro-traco);
+  }
+
+  :root[data-grupos='direita'] .app > .group-bar {
+    right: 0;
+    border-left: 1px solid var(--vidro-traco);
+  }
+
+  /* Embaixo: a mesma barra de sempre, na última linha. */
+  :root[data-grupos='baixo'] .app {
+    grid-template-rows: minmax(0, 1fr) var(--barra-grupos-h, 60px);
+    padding-top: var(--topbar-h);
+  }
+
+  :root[data-grupos='baixo'] .app > .group-bar {
+    grid-row: 2;
+    height: var(--barra-grupos-h, 60px);
+    border-top: 1px solid var(--vidro-traco);
+    border-bottom: 0;
+    backdrop-filter: none;
+  }
+
+  :root[data-grupos='baixo'] .app > :not(.group-bar) {
+    grid-row: 1;
   }
 }

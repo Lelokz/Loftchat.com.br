@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /**
  * Apoio dos testes: contas descartáveis de verdade no projeto real, e a limpeza
@@ -198,12 +198,26 @@ export async function signInThroughUi(
   await page.getByLabel("E-mail").fill(account.email);
   await page.getByLabel("Senha", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  // A engrenagem aparece no computador E no celular (o "sair" some no celular).
-  await expect(page.getByRole("button", { name: "Configurações", exact: true })).toBeVisible(
-    {
-      timeout: 30_000,
-    },
-  );
+  // A engrenagem existe no computador E no celular (lá, 0.20, ela mora no
+  // painel do ☰ / 💬 — está na página, mas só aparece com o painel aberto).
+  // (getByRole ignora o que está escondido: por isso a classe.)
+  await expect(page.locator(".app .group-bar .session-footer, .app .coluna-pe .session-footer").first()).toBeAttached({
+    timeout: 30_000,
+  });
+}
+
+/**
+ * 0.20 CELULAR: os grupos, a casinha e o meu cartão (engrenagem) moram no
+ * painel em tela cheia. Abre pelo botão que a tela tiver: ☰ (grupo, sala,
+ * PV) ou 💬 (Início, Amigos, Loja...).
+ */
+export async function abrirPainelCelular(page: Page): Promise<void> {
+  if (await page.locator(".app.drawer-left").count()) return;
+  await page
+    .locator('.chat__mobile-button--left:visible, .in-chip[aria-label="Conversas"]:visible, .in-chip:has-text("💬"):visible')
+    .first()
+    .click();
+  await expect(page.locator(".app.drawer-left")).toHaveCount(1);
 }
 
 /**
@@ -226,6 +240,8 @@ export async function openCreateGroupDialog(page: Page) {
   if (await fromEmptyState.isVisible().catch(() => false))
     await fromEmptyState.click();
   else {
+    // 0.20 celular: o "+" mora no painel (☰ / 💬).
+    if (!(await fromRail.first().isVisible().catch(() => false))) await abrirPainelCelular(page);
     await fromRail.first().click();
     await page.getByRole("menuitem", { name: "Criar grupo", exact: true }).click();
   }
@@ -1160,6 +1176,48 @@ export async function patchDocRawViaRest(
  */
 export async function abrirOGrupo(page: Page, nome?: string): Promise<void> {
   const aba = nome === undefined ? page.locator('.group-bar__button[data-group-id]').first() : page.locator('.group-bar__button[data-group-id]', { hasText: nome });
+  await expect(aba).toBeAttached({ timeout: 30_000 });
+  // 0.20 celular: os grupos moram no painel (☰ / 💬).
+  if (!(await aba.isVisible())) await abrirPainelCelular(page);
   await aba.click({ timeout: 30_000 });
   await expect(aba).toHaveClass(/is-active/, { timeout: 30_000 });
+}
+
+/** Clica num grupo da barra; no celular (0.20) abre o painel antes, se a aba estiver escondida. */
+export async function clicarGrupo(page: Page, alvo: string | Locator): Promise<void> {
+  const aba = typeof alvo === 'string' ? page.locator(`.group-bar__button[data-group-id="${alvo}"]`) : alvo;
+  await expect(aba.first()).toBeAttached({ timeout: 30_000 });
+  if (!(await aba.first().isVisible())) await abrirPainelCelular(page);
+  await aba.first().click();
+}
+
+/** Botão do rodapé (Configurações, Meu perfil...): no celular fica no painel. */
+export async function botaoDoRodape(page: Page, nome: string): Promise<Locator> {
+  const b = page.getByRole('button', { name: nome, exact: true, includeHidden: true }).first();
+  await expect(b).toBeAttached({ timeout: 30_000 });
+  if (!(await b.isVisible())) await abrirPainelCelular(page);
+  return page.getByRole('button', { name: nome, exact: true }).first();
+}
+
+/** Vai para o Início (a casinha); no celular (0.20) a casinha fica no painel. */
+export async function irParaInicio(page: Page): Promise<void> {
+  const casa = page.locator('.group-bar__home');
+  await expect(casa).toBeAttached({ timeout: 30_000 });
+  if (await casa.isVisible()) {
+    await casa.click();
+    return;
+  }
+  await abrirPainelCelular(page);
+  await casa.click();
+  await expect(page.locator('.app.drawer-left')).toHaveCount(0);
+}
+
+/** Início → Amigos (PC: item da coluna; celular: o chip). Repete se o clique cair durante a troca de tela. */
+export async function abrirAmigos(page: Page): Promise<void> {
+  await irParaInicio(page);
+  await expect(async () => {
+    const chip = page.locator('.in-chip[data-tela="amigos"]:visible');
+    await ((await chip.count()) ? chip.first() : page.locator('[data-tela="amigos"]:visible').first()).click({ timeout: 3_000 });
+    await expect(page.locator('.friends')).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
 }

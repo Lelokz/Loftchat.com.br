@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 
 import {
   activeGroupId,
+  clicarGrupo,
   createGroupThroughUi,
   limparTudo,
   newAccount,
@@ -10,6 +11,7 @@ import {
   sendMessageThroughUi,
   signInThroughUi,
   signUpThroughUi,
+  irParaInicio,
 } from './helpers';
 import type { TestAccount } from './helpers';
 import { canaisDoGrupo, comoDono, FS } from './carteiro-local';
@@ -67,12 +69,12 @@ test('não lidas: canal, aba do grupo, privado, 9+ e sumir ao abrir', async ({ b
   await comoDono(`memberships/${grupo}_${ana.uid}`, { groupId: grupo, memberId: ana.uid!, role: 'member' });
 
   // Beto volta para a Turma, no #geral.
-  await pBeto.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(pBeto, grupo);
   await expect(pBeto.locator('.channels__group-name')).toHaveText('Turma lidas');
 
   // Ana manda 2 no #anúncios pela tela.
   await pAna.reload();
-  await pAna.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(pAna, grupo);
   await pAna.locator('.channel', { hasText: 'anúncios' }).click();
   await sendMessageThroughUi(pAna, 'reunião amanhã');
   await sendMessageThroughUi(pAna, 'às 19h');
@@ -83,14 +85,14 @@ test('não lidas: canal, aba do grupo, privado, 9+ e sumir ao abrir', async ({ b
   await expect(pBeto.locator(`.group-bar__button[data-group-id="${grupo}"] .bolinha`)).toHaveCount(0);
 
   // Indo para outro grupo: a bolinha vai para a aba da Turma.
-  await pBeto.locator('.group-bar__button', { hasText: 'Outro grupo' }).click();
+  await clicarGrupo(pBeto, pBeto.locator('.group-bar__button', { hasText: 'Outro grupo' }));
   await expect(pBeto.locator(`.group-bar__button[data-group-id="${grupo}"] .bolinha`)).toHaveText(/^2/, {
     timeout: 20_000,
   });
   await pBeto.screenshot({ path: 'test-results/nao-lidas/aba.png' });
 
   // Volta e abre o #anúncios: some tudo.
-  await pBeto.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(pBeto, grupo);
   await pBeto.locator('.channel', { hasText: 'anúncios' }).click();
   await expect(bolinhaDoCanal(pBeto, 'anúncios')).toHaveCount(0, { timeout: 20_000 });
 
@@ -99,7 +101,7 @@ test('não lidas: canal, aba do grupo, privado, 9+ e sumir ao abrir', async ({ b
   const pBeto2 = await cBeto2.newPage();
   await pBeto2.goto('/');
   await signInThroughUi(pBeto2, beto);
-  await pBeto2.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(pBeto2, grupo);
   await expect(pBeto2.locator('.channel', { hasText: 'anúncios' })).toBeVisible({ timeout: 30_000 });
   await pBeto2.waitForTimeout(2000);
   await expect(bolinhaDoCanal(pBeto2, 'anúncios')).toHaveCount(0);
@@ -164,7 +166,7 @@ test('não lidas: canal, aba do grupo, privado, 9+ e sumir ao abrir', async ({ b
     }),
   });
   await expect(pBeto.locator('.group-bar__home .bolinha')).toHaveText(/^1/, { timeout: 20_000 });
-  await pBeto.locator('.group-bar__home').click();
+  await irParaInicio(pBeto);
   const linha = pBeto.locator('.home-column__dm', { hasText: 'oi Beto' });
   await expect(linha.locator('.bolinha')).toHaveText(/^1/, { timeout: 20_000 });
   await expect(pBeto.locator('.group-bar__home .bolinha')).toHaveCount(0);
@@ -249,10 +251,10 @@ test('não lidas: as minhas mensagens não entram na conta da resposta', async (
   await comoDono(`memberships/${grupo}_${ana.uid}`, { groupId: grupo, memberId: ana.uid!, role: 'member' });
 
   // Ana fala primeiro e o Beto lê (está no #geral da Turma).
-  await pBeto.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(pBeto, grupo);
   await expect(pBeto.locator('.channels__group-name')).toHaveText('Turma minhas');
   await pAna.reload();
-  await pAna.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(pAna, grupo);
   await sendMessageThroughUi(pAna, 'oi gente');
   await expect(pBeto.getByText('oi gente')).toBeVisible({ timeout: 20_000 });
 
@@ -260,7 +262,7 @@ test('não lidas: as minhas mensagens não entram na conta da resposta', async (
   for (const t of ['oi Ana', 'tudo bem?', 'bora jogar hoje']) await sendMessageThroughUi(pBeto, t);
   await expect(pBeto.getByText('bora jogar hoje')).toBeVisible();
   await pBeto.waitForTimeout(1500);
-  await pBeto.locator('.group-bar__button', { hasText: 'Outro minhas' }).click();
+  await clicarGrupo(pBeto, pBeto.locator('.group-bar__button', { hasText: 'Outro minhas' }));
   await expect(pBeto.locator('.channels__group-name')).toHaveText('Outro minhas');
 
   // Ana responde 2: a Turma mostra 2 (e não 5).

@@ -1048,6 +1048,72 @@
   background-color: var(--accent);
 }
 
+/* 0.20 Lugar dos grupos: 4 cartões; a faixa dos grupos (com 3 grupos) muda de lado. */
+.aparencia-lado {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 600px;
+}
+
+@media (max-width: 768px) {
+  .aparencia-lado {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.aparencia-lado__onde {
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.aparencia-lado__mini {
+  grid-template-areas: 'trilho coluna chat';
+}
+
+.aparencia-lado__mini > .aparencia-temas__trilho { grid-area: trilho; }
+.aparencia-lado__mini > .aparencia-temas__coluna { grid-area: coluna; }
+.aparencia-lado__mini > .aparencia-temas__chat { grid-area: chat; }
+
+.aparencia-lado__mini[data-lado='direita'] {
+  grid-template-columns: 30px 1fr 10px;
+  grid-template-areas: 'coluna chat trilho';
+}
+
+.aparencia-lado__mini[data-lado='cima'],
+.aparencia-lado__mini[data-lado='baixo'] {
+  grid-template-columns: 30px 1fr;
+  grid-template-rows: 10px minmax(0, 1fr);
+  grid-template-areas: 'trilho trilho' 'coluna chat';
+}
+
+.aparencia-lado__mini[data-lado='baixo'] {
+  grid-template-rows: minmax(0, 1fr) 10px;
+  grid-template-areas: 'coluna chat' 'trilho trilho';
+}
+
+.aparencia-lado__trilho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0;
+}
+
+.aparencia-lado__mini:is([data-lado='cima'], [data-lado='baixo']) .aparencia-lado__trilho {
+  flex-direction: row;
+  padding: 0 4px;
+}
+
+.aparencia-lado__trilho > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background-color: var(--border-strong);
+}
+
+.aparencia-lado__trilho > i:first-child {
+  background-color: var(--accent);
+}
+
 /* Cor de destaque: "do tema" é meia bolinha listrada; a livre, um arco-íris. */
 .aparencia-cores {
   align-items: center;

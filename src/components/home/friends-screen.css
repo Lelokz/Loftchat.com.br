@@ -253,3 +253,11 @@
   opacity: 0.6;
   cursor: default;
 }
+
+/* 0.20 No celular: sem o ☰ e o título "Amigos" — o 💬 dos botões de cima
+   abre o painel, e o botão Amigos aceso já diz onde se está. */
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  .app .friends__header {
+    display: none;
+  }
+}

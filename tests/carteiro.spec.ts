@@ -164,8 +164,9 @@ test('carteiro: avisa quem é do grupo e do PV, com o texto cortado e a foto', a
   // Ainda tocando: não é "parou".
   await comoDono(`chamadas/${dupla}`, { de: a, para: b, estado: 'tocando', criadaEm: new Date().toISOString() });
   expect((await avisarComo(ana, { tipo: 'chamada-parou', id: dupla })).status).toBe(409);
+  // 05/12: a idade é pela hora do servidor — relógio de quem liga 1 min atrasado ainda toca.
   await comoDono(`chamadas/${dupla}`, { de: a, para: b, estado: 'tocando', criadaEm: new Date(Date.now() - 60_000).toISOString() });
-  expect((await avisarComo(ana, { tipo: 'chamada', id: dupla })).status).toBe(409);
+  expect((await avisarComo(ana, { tipo: 'chamada', id: dupla })).status).toBe(202);
 });
 
 test('regras: aparelhos só a própria pessoa; avisos só o carteiro escreve', async () => {

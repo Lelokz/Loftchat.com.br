@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { activeGroupId, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { activeGroupId, clicarGrupo, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { CARTEIRO, FS, comoDono, ligarCarteiroLocal } from './carteiro-local';
 import { PERMISSOES_DO_TODOS } from '../src/lib/permissoes';
@@ -68,7 +68,7 @@ test('arquivos: mandar pelo +, cartão, aviso de programa, download seguro e car
 
   // Beto (celular) vê os dois.
   await pb.reload();
-  await pb.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(pb, grupo);
   await expect(pb.locator('.arquivo')).toHaveCount(2, { timeout: 30_000 });
   await pb.screenshot({ path: 'test-results/mandar-arquivos/2-celular.png' });
 

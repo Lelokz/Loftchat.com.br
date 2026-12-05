@@ -9,6 +9,7 @@ import {
   sendMessageThroughUi,
   signUpThroughUi,
   usernameFor,
+  irParaInicio,
 } from './helpers';
 import type { TestAccount } from './helpers';
 
@@ -119,7 +120,7 @@ for (const tamanho of ['desktop', 'mobile'] as const) {
     if (mobile) {
       // Fechando o convite, volta para a gaveta (tocar no menu não fecha a gaveta).
       await expect(page.locator('.app.drawer-left')).toBeVisible();
-      await page.mouse.click(TAMANHOS.mobile.width - 10, TAMANHOS.mobile.height / 2);
+      await page.goBack(); // 0.20: o painel é tela cheia, fecha com o voltar
       await expect(page.locator('.app.drawer-left')).toHaveCount(0);
     }
 
@@ -128,7 +129,7 @@ for (const tamanho of ['desktop', 'mobile'] as const) {
       await page.locator('.chat .chat__mobile-button--left').click();
       await expect(page.locator('.app.drawer-left')).toBeVisible();
       await foto(page, p('11-gaveta-canais'));
-      await page.mouse.click(TAMANHOS.mobile.width - 10, TAMANHOS.mobile.height / 2);
+      await page.goBack(); // 0.20: o painel é tela cheia, fecha com o voltar
       await expect(page.locator('.app.drawer-left')).toHaveCount(0);
     }
 
@@ -147,7 +148,7 @@ for (const tamanho of ['desktop', 'mobile'] as const) {
 
     /* --- tela inicial ---------------------------------------------------- */
     if (mobile) await page.locator('.room .chat__mobile-button--left').click();
-    await page.locator('.group-bar__home').click();
+    await irParaInicio(page);
     if (mobile) await page.mouse.click(TAMANHOS.mobile.width - 10, TAMANHOS.mobile.height / 2);
     await page.locator('[data-tela="amigos"]:visible').click();
     await expect(page.locator('.friends')).toBeVisible({ timeout: 15_000 });
@@ -175,7 +176,7 @@ test('capturas — PV com cartão de perfil e fixada (desktop e mobile)', async 
 
   // Amizade: Ana pede, Leo aceita.
   const abrirAmigos = async (page: Page, aba: string): Promise<void> => {
-    await page.locator('.group-bar__home').click();
+    await irParaInicio(page);
     await page.locator('[data-tela="amigos"]:visible').click();
     await page.locator(`.friends__tab[data-tab="${aba}"]`).click();
   };

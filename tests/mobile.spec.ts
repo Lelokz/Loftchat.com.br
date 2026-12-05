@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 import {
+  abrirPainelCelular,
   createGroupThroughUi,
   limparTudo,
   newAccount,
@@ -97,15 +98,19 @@ test('as gavetas abrem por botão e fecham por toque fora; o chat ocupa a tela',
   const composer = (await page.locator('.composer').boundingBox())!;
   expect(Math.round(composer.y + composer.height)).toBeLessThanOrEqual(780);
 
-  // Gaveta da esquerda: os canais. A barra de grupos (proposta A) fica sempre
-  // em cima, fora da gaveta.
-  await expect(page.locator('.group-bar')).toBeVisible();
+  // 0.20: sem barra de cima. O ☰ abre o painel em TELA CHEIA: a coluna dos
+  // grupos à esquerda, os canais ao lado e o meu cartão no pé.
+  await expect(page.locator('.group-bar')).toBeHidden();
   await page.getByRole('button', { name: 'Abrir canais' }).click();
   await expect(app).toHaveClass(/drawer-left/);
   await expect(channels).toBeVisible();
+  await expect(page.locator('.group-bar')).toBeVisible();
+  const painel = (await channels.boundingBox())!;
+  expect(Math.round(painel.x + painel.width)).toBe(390);
+  await expect(page.locator('.group-bar .session-footer__name')).toBeVisible();
 
-  // Toque fora fecha. x=360 está à DIREITA da gaveta, que vai até 260px.
-  await page.mouse.click(360, 400);
+  // O voltar do celular fecha o painel.
+  await page.goBack();
   await expect(app).not.toHaveClass(/drawer-left/);
   await expect(channels).toBeHidden();
 
@@ -121,23 +126,25 @@ test('as gavetas abrem por botão e fecham por toque fora; o chat ocupa a tela',
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
-test('sem grupo nenhum, a barra de cima leva ao Início (a casinha) e às Configurações (onde fica o sair)', async ({
+test('sem grupo nenhum, o painel (☰) leva ao Início (a casinha) e às Configurações (onde fica o sair)', async ({
   page,
 }) => {
   const account = track('mob-sem-grupo');
   await page.goto('/');
   await signUpThroughUi(page, account);
 
-  // Antes (rail lateral) isso exigia abrir uma gaveta; na proposta A a barra
-  // de cima, com a casinha (Início) e o meu cartão, está sempre na tela.
+  // 0.20: a casinha e o meu cartão moram no painel em tela cheia.
   await expect(page.getByText('Nenhum grupo por aqui ainda')).toBeVisible();
+  await abrirPainelCelular(page);
   await page.getByRole('button', { name: 'Configurações', exact: true }).click();
   const configuracoes = page.getByRole('dialog', { name: 'Configurações' });
   await expect(configuracoes.getByRole('button', { name: 'Sair da conta' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(configuracoes).toBeHidden();
+  await abrirPainelCelular(page);
   await page.locator('.group-bar__home').click();
-  await page.locator('[data-tela="amigos"]:visible').click();
+  await expect(page.locator('.app.drawer-left')).toHaveCount(0);
+  await page.locator('.in-chip[data-tela="amigos"]').click();
   await expect(page.locator('.friends')).toBeVisible();
 });
 
@@ -184,12 +191,12 @@ test('na tela inicial a coluna Início é gaveta, e a gaveta do PV empilha cart�
 
   // A coluna Início não fica empilhada em cima do PV: está escondida na gaveta.
   await expect(inicio).toBeHidden();
-  // O chat começa logo abaixo da barra de cima (60px).
+  // 0.20: sem barra de cima — o chat começa no topo da tela.
   const chatBox = (await paginaLeo.locator('.chat').boundingBox())!;
-  expect(Math.round(chatBox.y)).toBe(60);
+  expect(Math.round(chatBox.y)).toBe(0);
   expect(Math.round(chatBox.width)).toBe(390);
 
-  // Abre pela gaveta da esquerda (a barra de grupos fica sempre em cima).
+  // Abre pelo ☰: o painel em tela cheia, com a coluna dos grupos.
   await paginaLeo.locator('.chat .chat__mobile-button--left').click();
   await expect(app).toHaveClass(/drawer-left/);
   await expect(inicio).toBeVisible();
@@ -201,15 +208,16 @@ test('na tela inicial a coluna Início é gaveta, e a gaveta do PV empilha cart�
   await expect(paginaLeo.locator('.friends')).toBeVisible();
   await expect(inicio).toBeHidden();
 
-  // Da tela de Amigos também dá para abrir a gaveta, e toque fora fecha.
-  // x=360 está à direita da gaveta (260px).
-  await paginaLeo.getByRole('button', { name: 'Abrir menu' }).click();
+  // Da tela de Amigos (0.20: sem ☰ nem título) o 💬 lá em cima abre o painel;
+  // o voltar fecha.
+  await expect(paginaLeo.locator('.friends__header')).toBeHidden();
+  await paginaLeo.getByRole('button', { name: 'Conversas' }).click();
   await expect(app).toHaveClass(/drawer-left/);
-  await paginaLeo.mouse.click(360, 400);
+  await paginaLeo.goBack();
   await expect(app).not.toHaveClass(/drawer-left/);
 
-  // Escolher a conversa fecha a gaveta e abre o PV.
-  await paginaLeo.getByRole('button', { name: 'Abrir menu' }).click();
+  // Escolher a conversa fecha o painel e abre o PV.
+  await paginaLeo.getByRole('button', { name: 'Conversas' }).click();
   await paginaLeo.locator('.home-column__dm', { hasText: ana.displayName }).click();
   await expect(app).not.toHaveClass(/drawer-left/);
   await expect(paginaLeo.locator('.dm-chat__name')).toBeVisible();

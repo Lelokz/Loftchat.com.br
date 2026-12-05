@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { activeGroupId, createAccountViaRest, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { activeGroupId, clicarGrupo, createAccountViaRest, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi, abrirAmigos } from './helpers';
 import type { TestAccount } from './helpers';
 import { CARTEIRO, FS, campos, comoDono, ligarCarteiroLocal } from './carteiro-local';
 
@@ -179,10 +179,9 @@ test('visualização única: carteiro conta as vezes, fecha o arquivo e as regra
 /* ------------------------------------------------------------------------ */
 
 async function abrirPv(page: Page, nome: string): Promise<void> {
-  await page.locator('.group-bar__home').click();
-  await page.locator('[data-tela="amigos"]:visible').click();
+  await abrirAmigos(page);
   await page.locator('.friends__tab[data-tab="amigos"]').click();
-  await page.locator('.friends__row--clickable', { hasText: nome }).click();
+  await page.locator('.friends__row--clickable', { hasText: nome }).locator('.friends__name').click();
   await expect(page.locator('.dm-chat__name')).toHaveText(nome, { timeout: 15_000 });
 }
 
@@ -355,7 +354,7 @@ test('visualização única: vídeo no grupo, aberto no celular, cada um com a s
 
   // Hana, no celular: abre, o vídeo toca, "última vez".
   await ph.reload();
-  await ph.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(ph, grupo);
   const balaoH = ph.locator('.unica-balao');
   await expect(balaoH).toContainText('toque para ver (1 vez)', { timeout: 30_000 });
   await ph.screenshot({ path: 'test-results/unica/4-celular-conversa.png' });

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { activeGroupId, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signInThroughUi, signUpThroughUi } from './helpers';
+import { activeGroupId, clicarGrupo, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signInThroughUi, signUpThroughUi, irParaInicio } from './helpers';
 import type { TestAccount } from './helpers';
 import { FS, avisar, canaisDoGrupo, comoDono, lerComoDono, ligarCarteiroLocal } from './carteiro-local';
 
@@ -122,7 +122,7 @@ test('silenciar: canal, aviso no topo, carteiro calado, privado, grupo e celular
     const r = await fetch(`${FS}/${col}/${fio}`, { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: { members: membros, ...extra } }) });
     expect(r.ok).toBe(true);
   }
-  await page.locator('.group-bar__home').click();
+  await irParaInicio(page);
   const linha = page.locator(`.home-column__dm[data-friend-uid="${beto.uid}"]`);
   await expect(linha).toBeVisible({ timeout: 30_000 });
   await linha.click({ button: 'right' });
@@ -134,7 +134,7 @@ test('silenciar: canal, aviso no topo, carteiro calado, privado, grupo e celular
 
   // Celular: toque longo no canal → Silenciar canal → folha "Silenciar #anúncios".
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(page, grupo);
   await page.getByRole('button', { name: /Abrir canais/ }).click();
   const canalCel = page.locator(`.channel[data-channel-id="${anuncios.id}"]`);
   await expect(canalCel).toBeVisible();

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-import { activeGroupId, createAccountViaRest, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { activeGroupId, botaoDoRodape, clicarGrupo, createAccountViaRest, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { canaisDoGrupo, comoDono } from './carteiro-local';
 
@@ -54,7 +54,7 @@ test('arrastar para responder no celular', async ({ browser }) => {
   await comoDono(`messages/arr1${grupo.slice(0, 6)}`, { groupId: grupo, channelId: geral.id, authorId: ana.uid!, kind: 'text', body: 'sábado tem churrasco', sentAt: new Date(base).toISOString() });
   await comoDono(`messages/arr2${grupo.slice(0, 6)}`, { groupId: grupo, channelId: geral.id, authorId: leo.uid!, kind: 'text', body: 'eu levo o bolo', sentAt: new Date(base + 60_000).toISOString() });
   await page.reload();
-  await page.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(page, grupo);
   const daAna = page.locator('.message', { hasText: 'sábado tem churrasco' });
   const minha = page.locator('.message', { hasText: 'eu levo o bolo' });
   await expect(minha).toBeVisible();
@@ -86,7 +86,7 @@ test('arrastar para responder no celular', async ({ browser }) => {
   await fecharBarra();
 
   // Aparência → "Tudo para a direita" (salva na conta): a minha agora vai para a direita.
-  await page.getByRole('button', { name: 'Configurações', exact: true }).click();
+  await (await botaoDoRodape(page, 'Configurações')).click();
   const cfg = page.getByRole('dialog', { name: 'Configurações' });
   await cfg.locator('.settings__nav-item', { hasText: 'Aparência' }).click();
   const opcoes = cfg.getByRole('radiogroup', { name: 'Arrastar para responder' });

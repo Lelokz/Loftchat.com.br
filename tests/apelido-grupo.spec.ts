@@ -40,7 +40,7 @@ test('apelido e "sem nome" na aba, pelo menu do grupo; aparece ao vivo no outro 
   const cel = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
   await cel.goto('/');
   await signInThroughUi(cel, eu);
-  await expect(cel.locator('.group-bar__tab', { hasText: 'Turma do Loft' })).toBeVisible({ timeout: 30_000 });
+  await expect(cel.locator('.group-bar__tab', { hasText: 'Turma do Loft' })).toBeAttached({ timeout: 30_000 });
 
   // Pelo menu do grupo aberto ("Turma do Loft"): abre as Configurações em "Grupos".
   await pc.getByRole('button', { name: 'Opções do grupo' }).click();
@@ -69,8 +69,8 @@ test('apelido e "sem nome" na aba, pelo menu do grupo; aparece ao vivo no outro 
   await expect(pc.locator('.channels__group-name')).toHaveText('Turma do Loft');
 
   // No "celular", sem recarregar.
-  await expect(cel.locator('.group-bar__tab', { hasText: 'Os brabos' })).toBeVisible({ timeout: 15_000 });
-  await expect(cel.getByRole('button', { name: 'Grupo da escola', exact: true })).toHaveClass(/group-bar__tab--icone/);
+  await expect(cel.locator('.group-bar__tab', { hasText: 'Os brabos' })).toBeAttached({ timeout: 15_000 });
+  await expect(cel.getByRole('button', { name: 'Grupo da escola', exact: true, includeHidden: true })).toHaveClass(/group-bar__tab--icone/);
 
   // Privado: guardado na parte da conta que só eu leio.
   const priv = await readDocViaRest(eu, `userPrivate/${eu.uid}`);
@@ -85,7 +85,7 @@ test('apelido e "sem nome" na aba, pelo menu do grupo; aparece ao vivo no outro 
   await expect(tela.getByRole('region', { name: 'Alterações não salvas' })).toBeHidden({ timeout: 15_000 });
   await pc.keyboard.press('Escape');
   await expect(pc.locator('.group-bar__tab', { hasText: 'Grupo da escola' })).toBeVisible();
-  await expect(cel.locator('.group-bar__tab', { hasText: 'Grupo da escola' })).toBeVisible({ timeout: 15_000 });
+  await expect(cel.locator('.group-bar__tab', { hasText: 'Grupo da escola' })).toBeAttached({ timeout: 15_000 });
 
   await pc.context().close();
   await cel.context().close();

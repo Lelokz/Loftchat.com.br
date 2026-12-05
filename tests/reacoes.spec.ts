@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { activeGroupId, createGroupThroughUi, limparTudo, newAccount, resolveTokens, sendMessageThroughUi, signUpThroughUi } from './helpers';
+import { activeGroupId, clicarGrupo, createGroupThroughUi, limparTudo, newAccount, resolveTokens, sendMessageThroughUi, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { FS, comoDono } from './carteiro-local';
 import { PERMISSOES_DO_TODOS } from '../src/lib/permissoes';
@@ -58,7 +58,7 @@ test('reações: barrinha, pílulas, celular e regras', async ({ browser }) => {
 
   // Celular (Beto): toque longo → folha com os emojis em cima; 🔥 também.
   await pb.reload();
-  await pb.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
+  await clicarGrupo(pb, grupo);
   const msgB = pb.locator('.message', { hasText: 'sábado tem churrasco' });
   await expect(msgB).toBeVisible({ timeout: 30_000 });
   // Toque longo de verdade (segura o dedo). Se a lista ainda estiver rolando, o menu fecha: tenta de novo.

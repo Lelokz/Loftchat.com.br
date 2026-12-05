@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { botaoDoRodape, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 
 /**
@@ -31,7 +31,7 @@ test('Sobre: manda as informações da tela, e o app não consegue ler de volta'
   await page.goto('/');
   await signUpThroughUi(page, conta);
 
-  await page.getByRole('button', { name: 'Configurações', exact: true }).first().click();
+  await (await botaoDoRodape(page, 'Configurações')).click();
   await page.getByRole('button', { name: 'Sobre o Loftchat' }).click();
   const botao = page.getByRole('button', { name: 'Mandar informações da tela' });
   await botao.scrollIntoViewIfNeeded();

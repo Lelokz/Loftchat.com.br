@@ -162,7 +162,7 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
       enableDragSort({
         container: dentro,
         itemSelector: 'li[data-sort-id]',
-        axis: 'x',
+        axis: 'auto',
         threshold: 8,
         mouseOnly: true,
         onDrop: props.onReorderInFolder,
@@ -208,7 +208,7 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
   enableDragSort({
     container: lista,
     itemSelector: 'li[data-sort-id]',
-    axis: 'x',
+    axis: 'auto',
     threshold: 8,
     mouseOnly: true,
     onDrop: props.onReorder,
@@ -219,7 +219,10 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
     lista,
     props.evento ?? null,
     props.cartao !== false && renderSessionFooter(me, onOpenSettings),
-    props.botoesDaJanela ?? null,
+    // 0.20: com a barra de cima, a faixa some (display: contents) e os botões
+    // ficam no fim da barra, como antes. Com os grupos de lado ou embaixo, ela
+    // vira a faixa fina do topo da janela (arrastar + botões), como no Discord.
+    props.botoesDaJanela ? el('div', { class: 'janela-faixa' }, [props.botoesDaJanela]) : null,
   ]);
 }
 
@@ -263,9 +266,23 @@ function abrirProcurarGrupo(
   });
   desenhar();
   document.body.append(caixa);
+  // 0.20: a barra pode estar em cima, de lado ou embaixo — a lista abre para
+  // onde tem espaço (ao lado da coluna; acima da barra de baixo).
   const r = botao.getBoundingClientRect();
-  caixa.style.top = `${r.bottom + 8}px`;
-  caixa.style.left = `${Math.max(8, Math.min(window.innerWidth - caixa.offsetWidth - 8, r.left))}px`;
+  const w = caixa.offsetWidth;
+  const h = caixa.offsetHeight;
+  const vertical = getComputedStyle(botao.closest('.group-bar__tabs') ?? botao).flexDirection.startsWith('column');
+  let top: number;
+  let left: number;
+  if (vertical) {
+    left = r.right + 8 + w <= window.innerWidth - 8 ? r.right + 8 : r.left - 8 - w;
+    top = r.top;
+  } else {
+    left = r.left;
+    top = r.bottom + 8 + h <= window.innerHeight - 8 ? r.bottom + 8 : r.top - 8 - h;
+  }
+  caixa.style.top = `${Math.max(8, Math.min(window.innerHeight - h - 8, top))}px`;
+  caixa.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, left))}px`;
   busca.focus();
   const fora = (e: PointerEvent): void => {
     if (!caixa.contains(e.target as Node) && !botao.contains(e.target as Node)) fechar();

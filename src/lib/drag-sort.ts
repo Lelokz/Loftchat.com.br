@@ -16,7 +16,8 @@ export interface DragSortOptions {
   itemSelector: string;
   /** Onde se segura. Ausente = o item inteiro. */
   handleSelector?: string;
-  axis: 'x' | 'y';
+  /** 'auto' (0.20): segue a lista — coluna (flex-direction: column) anda em y, fileira em x. */
+  axis: 'x' | 'y' | 'auto';
   threshold?: number;
   /** Só mouse (a barra de cima no celular rola com o dedo; lá se ordena nas Configurações). */
   mouseOnly?: boolean;
@@ -24,7 +25,7 @@ export interface DragSortOptions {
 }
 
 export function enableDragSort(options: DragSortOptions): void {
-  const { container, itemSelector, handleSelector, axis, onDrop } = options;
+  const { container, itemSelector, handleSelector, onDrop } = options;
   const limiar = options.threshold ?? 0;
 
   container.addEventListener('pointerdown', (event) => {
@@ -40,22 +41,24 @@ export function enableDragSort(options: DragSortOptions): void {
     if (handleSelector !== undefined) event.preventDefault();
 
     const inicio = { x: event.clientX, y: event.clientY };
+    const eixo: 'x' | 'y' =
+      options.axis !== 'auto' ? options.axis : getComputedStyle(container).flexDirection.startsWith('column') ? 'y' : 'x';
     let arrastando = false;
     const lista = container;
 
     const mover = (e: PointerEvent): void => {
       if (!arrastando) {
-        const andou = axis === 'x' ? Math.abs(e.clientX - inicio.x) : Math.abs(e.clientY - inicio.y);
+        const andou = eixo === 'x' ? Math.abs(e.clientX - inicio.x) : Math.abs(e.clientY - inicio.y);
         if (andou < limiar) return;
         arrastando = true;
         item.classList.add('is-dragging');
         document.body.classList.add('is-drag-sorting');
       }
-      const p = axis === 'x' ? e.clientX : e.clientY;
+      const p = eixo === 'x' ? e.clientX : e.clientY;
       const outros = [...lista.querySelectorAll<HTMLElement>(`:scope > ${itemSelector}`)].filter((o) => o !== item);
       const depois = outros.find((o) => {
         const r = o.getBoundingClientRect();
-        return p < (axis === 'x' ? r.left + r.width / 2 : r.top + r.height / 2);
+        return p < (eixo === 'x' ? r.left + r.width / 2 : r.top + r.height / 2);
       });
       if (depois === undefined) {
         const ultimo = outros[outros.length - 1];
