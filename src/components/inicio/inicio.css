@@ -2067,8 +2067,9 @@ button.in-cx:hover {
     padding: 10px 0;
   }
 
-  /* Loja: abas e moedas na mesma linha (no S21 FE, de 360 px, as moedas caíam para baixo). */
-  .in--loja .in-topo {
+  /* Loja e Missões: abas e moedas na mesma linha (no S21 FE, de 360 px, as moedas caíam para baixo). */
+  .in--loja .in-topo,
+  .in--missoes .in-topo {
     flex-wrap: nowrap;
   }
 
@@ -2080,9 +2081,28 @@ button.in-cx:hover {
     scrollbar-width: none;
   }
 
-  .in--loja .in-topo .in-aba {
+  .in--loja .in-topo .in-aba,
+  .in--missoes .in-topo .in-aba {
     flex: none;
     padding: 7px 8px;
+  }
+
+  .in--missoes .in-topo .in-aba {
+    padding: 7px 5px;
+    font-size: 12px;
+  }
+
+  /* "Ver tudo" na linha do título da seção. */
+  .in-secao {
+    gap: 7px;
+  }
+
+  .in-secao h2 {
+    font-size: 16px;
+  }
+
+  .in-secao span {
+    font-size: 11.5px;
   }
 
   .in-hero__botoes {
