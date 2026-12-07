@@ -6,13 +6,12 @@ import type { MeuEvento } from '../../lib/eventos-app';
 import { COSMETICO_POR_ID } from '../../lib/cosmeticos';
 import { showToast } from '../toast/toast';
 import { imagemDaPeca } from '../natal/arte';
-import cenaCapa from '../natal/cenas/capa.png';
 import cenaCorrida from '../natal/cenas/corrida.png';
 import cenaPega from '../natal/cenas/pega.png';
 import cenaSalto from '../natal/cenas/salto.png';
 import { efeito } from '../natal/som';
 import type { PecaDoEvento } from '../natal/arte';
-import { abrirJanela, amostra, barra, botao, card, imagemDaCena, linkDoCard, moeda, moedaGrande, numero, raridade } from './comum';
+import { abrirJanela, amostra, barra, botao, card, cenaDoNatal, imagemDaCena, linkDoCard, moeda, moedaGrande, numero, raridade } from './comum';
 import type { Eu } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { aoMudarPrivado, dadosDoPrivado, recordesDosAmigos, recordesJaLidos } from './dados';
@@ -169,10 +168,10 @@ export function listaDeMissoesDoEvento(ev: Evento, meu: MeuEvento, noAr: boolean
 export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
   const rolar = el('div', { class: 'in__rolar' });
   const element = el('section', { class: 'in in--eventos', 'aria-label': 'Eventos' }, [rolar]);
-  const capa = imagemDaCena('in-cabeca__cena', cenaCapa);
-  const fotoPega = imagemDaCena('', cenaPega, 'object-position:50% 85%');
-  const fotoCorrida = imagemDaCena('', cenaCorrida);
-  const fotoSalto = imagemDaCena('', cenaSalto, 'object-position:30% 50%');
+  const capa = cenaDoNatal();
+  const fotoPega = imagemDaCena('', cenaPega, 'object-position:50% 96%');
+  const fotoCorrida = imagemDaCena('', cenaCorrida, 'object-position:50% 100%');
+  const fotoSalto = imagemDaCena('', cenaSalto, 'object-position:30% 82%');
   let relogio: number | undefined;
 
   // O evento pode mudar com a tela aberta (o criador lançou; no teste, trocou o dia): `desenhar` lê de novo.
@@ -251,6 +250,25 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
       });
   }
 
+  /** Resgata tudo o que já liberou, um por vez (se um falhar, os outros ficam para depois). */
+  async function resgatarTudo(ev: Evento, meu: MeuEvento, b: HTMLButtonElement): Promise<void> {
+    b.disabled = true;
+    let pegos = 0;
+    try {
+      for (const [i, d] of ev.trilha.entries()) {
+        if (meu.trilha.has(`t${i}`) || meu.flocos < d.flocos) continue;
+        await resgatarDegrau(i);
+        pegos++;
+      }
+      efeito('moeda');
+      showToast(`Pronto: ${pegos} prêmios da trilha são seus!`);
+    } catch (erro) {
+      b.disabled = false;
+      showToast(erro instanceof Error ? erro.message : 'Não deu para pegar agora.');
+    }
+    window.dispatchEvent(new Event('loft:privado-mudou'));
+  }
+
   /** Um degrau: o desenho do prêmio; trancado (faltam flocos), liberado (botão Resgatar) ou pego. */
   function degrau(ev: Evento, meu: MeuEvento, i: number, largo: boolean): HTMLElement {
     const d = ev.trilha[i]!;
@@ -259,7 +277,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
     const estado = pego ? 'is-pego' : liberado ? 'is-liberado' : 'is-trancado';
     let rodape: HTMLElement;
     if (liberado) {
-      const b = botao(['Resgatar'], 'in-btn--natal in-btn--peq', () => resgatar(ev, i, b), `Resgatar ${d.nome}`);
+      const b = botao([largo ? 'Resgatar' : 'Pegar'], largo ? 'in-btn--natal in-btn--peq' : 'in-btn--peq in-no__pegar', () => resgatar(ev, i, b), `Resgatar ${d.nome}`);
       rodape = b;
     } else if (pego) rodape = el('small', { class: 'in-no__pego' }, ['PEGO']);
     else rodape = el('small', {}, [peca('floco', 11), ` ${d.flocos}`]);
@@ -284,8 +302,9 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
     }
     const nos = ev.trilha.map((_, i) => degrau(ev, meu, i, false));
     const paraPegar = ev.trilha.filter((d, i) => !meu.trilha.has(`t${i}`) && meu.flocos >= d.flocos).length;
+    const tudo: HTMLButtonElement = botao([`Resgatar tudo (${paraPegar})`], 'in-btn--natal in-btn--peq in-tudo', () => void resgatarTudo(ev, meu, tudo));
     return card(
-      [peca('floco', 16), ' Trilha de prêmios', paraPegar > 0 && noAr !== null ? el('span', { class: 'in-card__nota in-card__nota--quente' }, [`${paraPegar} para resgatar`]) : false, linkDoCard('Ver todos os prêmios', () => abrirTrilhaInteira(ev, meu))],
+      [peca('floco', 16), ' Trilha de prêmios', paraPegar > 1 && noAr !== null ? tudo : false, linkDoCard('Ver todos os prêmios', () => abrirTrilhaInteira(ev, meu))],
       [el('div', { class: 'in-trilha' }, [el('span', { class: 'in-trilha__cheia', style: `width:${Math.max(0, Math.min(90, cheio * 90))}%` }), ...nos])],
     );
   }
@@ -319,7 +338,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
       const j = ev.jogos.find((x) => x.id === id)!;
       const acao =
         noAr !== null
-          ? botao(['▶ Jogar'], 'in-btn--natal', () => void jogar(ctx, ev, id), `Jogar ${j.nome}`)
+          ? botao(['Jogar'], 'in-btn--natal', () => void jogar(ctx, ev, id), `Jogar ${j.nome}`)
           : (() => {
               const b = botao([`Libera em ${diaMes(ev.inicio)}`], 'in-btn--sec', () => undefined);
               b.disabled = true;
@@ -327,7 +346,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
             })();
       return el('div', { class: 'in-jogo', 'data-jogo': id }, [
         el('div', { class: 'in-jogo__img' }, [foto, ...(id !== 'pega' ? [el('span', { class: 'in-selo', style: 'position:absolute;left:12px;top:12px' }, ['Novo'])] : [])]),
-        el('div', { class: 'in-jogo__info' }, [el('h4', { class: 'in__px' }, [titulo]), el('p', {}, [j.desc]), noAr !== null ? placar(ctx, id, meu.recordes[id], 3, meu.recordes.presentes[id] ?? 0, false) : false, acao]),
+        el('div', { class: 'in-jogo__info' }, [el('div', { class: 'in-jogo__topo' }, [el('h4', { class: 'in__px' }, [titulo]), acao]), el('p', {}, [j.desc]), noAr !== null ? placar(ctx, id, meu.recordes[id], 3, meu.recordes.presentes[id] ?? 0, false) : false]),
       ]);
     };
     return el('div', { class: 'in-jogos' }, [cartao('pega', fotoPega, 'PEGA-PRESENTE'), cartao('corrida', fotoCorrida, 'CORRIDA DO TRENÓ'), cartao('salto', fotoSalto, 'RUMO À VILA')]);
@@ -432,14 +451,14 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
     };
     const nomes: Record<Jogo, string> = { pega: 'Pega-presente', corrida: 'Corrida do Trenó', salto: 'Rumo à Vila' };
     // O ícone em cima e o nome embaixo (os três cabem lado a lado).
-    const b = (id: Jogo, icone: string, nome: string): HTMLButtonElement => {
-      const x = botao([el('span', { class: 'in-minijogo__ic', 'aria-hidden': 'true' }, [icone]), el('span', {}, [nome])], 'in-btn--natal in-minijogo', () => void jogar(ctx, ev, id), `Jogar ${nomes[id]}`);
+    const b = (id: Jogo, cena: string, nome: string): HTMLButtonElement => {
+      const x = botao([imagemDaCena('in-minijogo__img', cena), el('span', {}, [nome])], 'in-minijogo', () => void jogar(ctx, ev, id), `Jogar ${nomes[id]}`);
       x.disabled = noAr === null;
       x.dataset['jogo'] = id;
       return x;
     };
     return card(['🎮 Mini-jogos'], [
-      el('div', { class: 'in-minijogos' }, [b('pega', '🛷', 'Pega-presente'), b('corrida', '🏁', 'Corrida'), b('salto', '🏔️', 'Rumo à Vila')]),
+      el('div', { class: 'in-minijogos' }, [b('pega', cenaPega, 'Pega-presente'), b('corrida', cenaCorrida, 'Corrida'), b('salto', cenaSalto, 'Rumo à Vila')]),
       el('p', { style: 'margin:8px 0 0;font:600 12px var(--font-sans);color:var(--text-muted)' }, [
         noAr === null
           ? `Liberam em ${diaMes(ev.inicio)}`
@@ -470,14 +489,14 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
     const meu = dadosDoPrivado.meuEvento();
     if (chips !== null) {
       // Celular (a maquete): cabeçalho curto, trilha, a caixinha de hoje e os dois jogos em botões.
-      rolar.replaceChildren(chips, cabecaCelular(e, meu), trilha(e, meu), caixinhaDeHoje(e, meu), jogosCelular(e, meu), missoes(e, meu), caixinhas(e, meu));
+      rolar.replaceChildren(chips, cabecaCelular(e, meu), caixinhaDeHoje(e, meu), jogosCelular(e, meu), trilha(e, meu), missoes(e, meu), caixinhas(e, meu));
       rolar.scrollTop = topo;
       return;
     }
     rolar.replaceChildren(
       cabeca(e, meu),
-      el('div', { style: 'margin-top:18px' }, [trilha(e, meu)]),
-      el('div', { class: 'in-dois' }, [jogos(e, meu), el('div', { class: 'in-coluna' }, [caixinhas(e, meu), missoes(e, meu)])]),
+      // 0.20: uma coisa por faixa, na largura toda (era tudo espremido em duas colunas).
+      el('div', { class: 'in-faixas' }, [jogos(e, meu), caixinhas(e, meu), trilha(e, meu), missoes(e, meu)]),
     );
     rolar.scrollTop = topo;
   }

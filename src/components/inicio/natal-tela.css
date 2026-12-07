@@ -1,0 +1,67 @@
+/* 0.20 — o Natal organizado: a Vila (desenho do evento) e a tela Eventos em faixas. */
+.in-vila { position: absolute; inset: 0; overflow: hidden; --px: 3; background: #0b0a26; }
+.in-vila i { position: absolute; display: block; image-rendering: pixelated; background-repeat: no-repeat; }
+.in-vila__fundo { inset: 0; background-size: calc(640px * var(--px)) auto; background-position: right bottom; }
+.in-vila__treno { width: calc(98px * var(--px)); height: calc(44px * var(--px)); right: calc(172px * var(--px)); bottom: calc(76px * var(--px)); background-size: 100% 100%; animation: in-treno 5s ease-in-out infinite; }
+.in-vila__neve { inset: calc(-96px * var(--px)) 0 0; background-repeat: repeat !important; background-size: calc(120px * var(--px)) auto; animation: in-neve 14s linear infinite; }
+/* Tela mais larga que o desenho: a beira some no escuro. */
+.in-vila::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0b0a26 calc(100% - 636px * var(--px)), transparent calc(100% - 440px * var(--px))); }
+@keyframes in-treno { 50% { transform: translate(12px, -9px); } }
+@keyframes in-neve { to { transform: translateY(calc(96px * var(--px))); } }
+@media (prefers-reduced-motion: reduce) { .in-vila i { animation: none; } }
+
+.in-banner__veu { background: linear-gradient(90deg, rgb(11 10 38 / 82%) 0%, rgb(11 10 38 / 60%) 36%, transparent 58%); }
+.in-cabeca { height: 300px; }
+.in-cabeca .in-vila__treno { bottom: calc(51px * var(--px)); animation: none; }
+.in-banner .in-btn--sec { background: rgb(20 13 36 / 78%); }
+.in-cabeca__veu { background: linear-gradient(90deg, rgb(11 10 38 / 82%) 0%, rgb(11 10 38 / 60%) 36%, transparent 58%); }
+.in-cabeca__txt { top: 0; bottom: 0; right: auto; max-width: 620px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; }
+.in-cabeca h1 { font-size: 40px; }
+.in-cabeca__flocos { margin: 0; text-align: left; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 12px; background: rgb(20 13 36 / 78%); border: 1px solid rgb(255 255 255 / 14%); }
+.in-cabeca__flocos b { font-size: 24px; }
+.in-cabeca__flocos p { margin: 0; font-size: 14px; }
+
+.in-faixas { display: grid; gap: 18px; margin-top: 18px; }
+.in-faixas > * { min-width: 0; margin: 0; }
+.in-faixas .in-jogo { grid-template-rows: 190px auto; }
+.in-jogo__topo { display: flex; align-items: center; gap: 12px; min-height: 42px; }
+.in-jogo__topo h4 { flex: 1; min-width: 0; font-size: 18px; line-height: 1.15; }
+.in-jogo__topo .in-btn { flex: none; }
+.in-faixas .in-cal { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.in-card h3 .in-tudo { margin-left: 14px; letter-spacing: 0; text-transform: none; }
+.in-no__pegar { color: #ffd25e; background: rgb(255 205 60 / 12%); border: 1px solid rgb(255 210 94 / 55%); }
+
+.in-loja-ev { position: relative; overflow: hidden; min-height: 190px; }
+.in-loja-ev > :not(.in-vila) { position: relative; }
+.in-loja-ev > :nth-child(2) { flex: 0 1 auto; margin-right: 20px; }
+.in-loja-ev .in-vila { --px: 2; }
+.in-loja-ev .in-vila__treno { display: none; }
+.in-loja-ev .in-vila::after { background: linear-gradient(90deg, #0b0a26 max(0px, calc(100% - 1272px)), rgb(11 10 38 / 70%) 55%, transparent 72%); }
+
+@media (max-width: 1250px) {
+  .in-faixas .in-cal { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .in-jogo__topo { flex-direction: column; align-items: stretch; }
+}
+@media (max-width: 1100px) {
+  .in-vila { --px: 2; }
+  .in-vila .in-vila__treno { display: none; }
+  .in-vila__fundo { background-position: right -110px bottom; }
+  .in-cabeca { height: 220px; }
+  .in-cabeca h1 { font-size: 24px; }
+  .in-cabeca__txt { max-width: 64%; }
+}
+@media (max-width: 720px) {
+  .in-vila__fundo { background-position: right -150px bottom; }
+  .in-cabeca .in-vila__fundo { background-position: right -38px bottom; }
+  .in-card h3:has(.in-tudo) { flex-wrap: wrap; }
+  .in-card h3 .in-tudo { order: 3; flex: 1 0 100%; margin: 6px 0 0; }
+  .in-loja-ev .in-vila::after { background: linear-gradient(90deg, rgb(11 10 38 / 80%), rgb(11 10 38 / 60%) 60%, rgb(11 10 38 / 20%)); }
+  .in-banner__veu { background: linear-gradient(180deg, rgb(11 10 38 / 70%), rgb(11 10 38 / 25%)); }
+  .in-cabeca { height: 246px; }
+  .in-cabeca__veu { background: linear-gradient(180deg, rgb(11 10 38 / 80%), transparent 45%); }
+  .in-cabeca__txt { max-width: none; top: 14px; justify-content: flex-start; }
+  .in-cabeca h1 { font-size: 24px; margin: 0; }
+  .in-minijogo { padding: 0 0 9px; overflow: hidden; gap: 8px; color: #fff; background: #1d1740; border: 1px solid rgb(255 255 255 / 14%); }
+  .in-minijogo__img { width: 100%; height: 74px; object-fit: cover; object-position: 50% 80%; image-rendering: pixelated; display: block; }
+  .in-minijogo:disabled .in-minijogo__img { opacity: 0.6; }
+}

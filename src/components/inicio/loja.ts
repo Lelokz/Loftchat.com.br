@@ -11,7 +11,7 @@ import { renderPersonCard } from '../person-card/person-card';
 import { showToast } from '../toast/toast';
 import { medalha, ouvirInsignias } from '../insignias/insignias-ui';
 import type { DadosDeInsignias } from '../insignias/insignias-ui';
-import { abas, abrirJanela, amostra, barra, botao, moeda, NOME_DO_TIPO, numero, raridade } from './comum';
+import { cenaDoNatal, abas, abrirJanela, amostra, barra, botao, moeda, NOME_DO_TIPO, numero, raridade } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { peca } from './eventos';
 import { emTeste } from '../../lib/modo-teste';
@@ -330,6 +330,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     const daMissao = new Set(ev.missoes.map((m) => m.premio.cosmetico));
     return [
       el('div', { class: 'in-loja-ev' }, [
+        cenaDoNatal(),
         el('div', {}, [
           el('h2', {}, [`${ev.nome} ${ev.ano}`]),
           el('p', {}, [noAr ? `Estes itens só existem no evento. Vão embora depois de ${dm(ev.fim)}.` : `Começa em ${dm(ev.inicio)}. Dá pra ver tudo agora e já escolher o que você quer.`]),

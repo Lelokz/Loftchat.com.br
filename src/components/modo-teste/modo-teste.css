@@ -13,6 +13,17 @@ body.modo-teste .app {
   margin-top: var(--mt-faixa);
 }
 
+/* A coluna dos grupos é presa na borda (fixed): desce junto, senão a faixa tapa a casinha. */
+:root:is([data-grupos='esquerda'], [data-grupos='direita']) body.modo-teste .app > .group-bar {
+  top: calc(var(--topbar-h) + var(--mt-faixa));
+}
+
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  :root[data-grupos] body.modo-teste .app.drawer-left > .group-bar {
+    top: var(--mt-faixa);
+  }
+}
+
 body.modo-teste .app::after {
   position: fixed;
   inset: var(--mt-faixa) 0 0;
