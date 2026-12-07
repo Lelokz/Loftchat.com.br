@@ -144,6 +144,8 @@ test('mensagens: lista, minhas à esquerda e compacto (prévia e chat de verdade
   await expect.poll(xDoBalao).toBeGreaterThan(caixaChat.x + caixaChat.width / 2);
   const ar = async () =>
     pc.locator('.chat .message--mine').nth(1).evaluate((n) => parseFloat(getComputedStyle(n).marginTop));
+  // A linha pode sair da página no meio da medida (NaN): mede de novo até vir número.
+  await expect.poll(ar).toBeGreaterThanOrEqual(0);
   const arConfortavel = await ar();
 
   await pc.getByRole('button', { name: 'Configurações', exact: true }).click();
@@ -167,7 +169,7 @@ test('mensagens: lista, minhas à esquerda e compacto (prévia e chat de verdade
 
   // Compacto: menos ar entre as mensagens do mesmo bloco.
   await tela.getByRole('radiogroup', { name: 'Espaçamento das mensagens' }).getByRole('radio', { name: 'Compacto' }).click();
-  expect(await ar()).toBeLessThan(arConfortavel);
+  await expect.poll(ar).toBeLessThan(arConfortavel);
 
   await tela.getByRole('region', { name: 'Alterações não salvas' }).getByRole('button', { name: 'Salvar' }).click();
   await expect

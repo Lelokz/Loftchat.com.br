@@ -19,11 +19,19 @@ const HD = '/mnt/cab1286d-6765-4c73-9c77-8d3119b4b644/Arquivo/Loft-desktop/carte
 
 /** Liga o carteiro local e devolve como desligar. */
 export async function ligarCarteiroLocal(): Promise<() => void> {
+  // Sobrou um carteiro de outra rodada (ou de outra versão)? Espera sair; se não
+  // sair, para aqui: com ele na porta os testes valeriam para o código errado.
+  for (let i = 0; await fetch(`${CARTEIRO}/`).then(() => true, () => false); i += 1) {
+    if (i >= 40) throw new Error(`já tem um carteiro velho na porta ${PORTA}: desligue antes de testar`);
+    await new Promise((r) => setTimeout(r, 500));
+  }
   const raiz = join(import.meta.dirname, '..');
   const processo = spawn(
     join(raiz, 'carteiro/node_modules/.bin/wrangler'),
     [
       'dev',
+      // Sem login na Cloudflare: o Whisper dos testes é de mentira, nada remoto é usado.
+      '--local',
       '--ip', '127.0.0.1',
       '--port', String(PORTA),
       '--var', `EMULADOR:${FS_HOST}`,
