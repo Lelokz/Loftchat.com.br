@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { abrirPainelCelular, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 
 /**
@@ -39,4 +39,29 @@ test('a caixa de mensagem e as gavetas sobem acima da barra do sistema', async (
   // O fundo da caixa de texto fica acima da faixa de 48 px de baixo.
   const caixa = await page.locator('.composer textarea, .composer [contenteditable="true"]').first().boundingBox();
   expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(832 - 48);
+
+  // 07/12: a câmera em cima (33 px no celular do Leo). Nada de tocar fica atrás
+  // dela: o cabeçalho, o painel e as telas cheias (Configurações) descem.
+  await page.evaluate(() => {
+    document.documentElement.classList.add('app-android', 'barra-escondida');
+    document.documentElement.style.setProperty('--safe-area-inset-top', '33px');
+  });
+  const topo = async (alvo: ReturnType<typeof page.locator>): Promise<number> => (await alvo.boundingBox())!.y;
+  await expect.poll(() => topo(page.locator('.chat__header').first())).toBe(33);
+  await abrirPainelCelular(page);
+  await expect.poll(() => topo(page.locator('.group-bar__home'))).toBeGreaterThanOrEqual(33);
+  // A coluna dos grupos é fina e o menu do "+" abre POR CIMA dela.
+  expect((await page.locator('.app > .group-bar').boundingBox())!.width).toBe(60);
+  await page.locator('.group-bar__add').first().click();
+  const item = page.locator('.context-menu__item').first();
+  await expect(item).toBeVisible();
+  expect(await item.evaluate((e) => {
+    const q = e.getBoundingClientRect();
+    return e.contains(document.elementFromPoint(q.left + 4, q.top + q.height / 2));
+  })).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Configurações', exact: true }).first().click();
+  const fechar = page.getByRole('button', { name: 'Fechar configurações' });
+  await expect(fechar).toBeVisible();
+  expect(await topo(fechar)).toBeGreaterThanOrEqual(33);
 });

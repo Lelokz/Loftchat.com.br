@@ -8,7 +8,7 @@
 
 .context-menu {
   position: fixed;
-  z-index: 30;
+  z-index: 45; /* acima da coluna dos grupos do celular (31 e 32) */
   display: flex;
   flex-direction: column;
   min-width: 184px;
@@ -128,7 +128,7 @@
 }
 
 .context-menu--filho {
-  z-index: 31;
+  z-index: 46;
   min-width: 200px;
 }
 

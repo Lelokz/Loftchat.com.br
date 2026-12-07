@@ -1,0 +1,89 @@
+/*
+ * A CÂMERA E AS BARRAS DO CELULAR (07/12): nada de tocar ou de ler fica atrás
+ * da câmera (furinho, gota ou faixa larga) nem da barra de baixo. O sistema
+ * diz a altura de cada lado; celular sem câmera na tela = 0, nada muda. No PC
+ * também é 0. O FUNDO continua indo até a borda.
+ *
+ * Nas telas cheias a folga é uma BORDA transparente: ela empurra também os
+ * botões soltos (position: absolute), e o fundo pinta por baixo dela.
+ * `html` na frente: vence o CSS de cada componente, que entra depois.
+ */
+:root {
+  --tela-t: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --tela-r: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --tela-b: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --tela-l: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+}
+
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  html .settings,
+  html .galeria,
+  html .cfz,
+  html .in-modal,
+  html .in-jogar:not(.is-deitado) {
+    border: 0 solid transparent;
+    border-width: var(--tela-t) var(--tela-r) var(--tela-b) var(--tela-l);
+  }
+
+  /* A lista das seções é de outra cor: a folga acompanha. */
+  html .settings:not(.settings--secao-aberta) {
+    background-color: var(--surface-side);
+  }
+
+  /* O PULAR já tinha a própria folga embaixo. */
+  html .in-jogar--salto .in-jogar__pular {
+    padding-bottom: 16px;
+  }
+
+  html .in-caixa {
+    max-height: calc(100dvh - 32px - var(--tela-t) - var(--tela-b));
+  }
+
+  /* Janela no meio da tela: a mesma folga em cima e embaixo. */
+  html .modal {
+    max-height: calc(100vh - var(--space-6) - 2 * max(var(--tela-t), var(--tela-b)));
+  }
+
+  html .screen {
+    padding-top: calc(var(--space-5) + var(--tela-t));
+    padding-bottom: calc(var(--space-5) + var(--tela-b));
+  }
+
+  /* O fim das listas que rolam sobe acima da barra de baixo. */
+  html .in__rolar {
+    padding-bottom: calc(30px + var(--tela-b));
+  }
+
+  html .friends__body {
+    padding-bottom: calc(var(--space-4) + var(--tela-b));
+  }
+
+  html .ver-como {
+    top: calc(12px + var(--tela-t));
+  }
+
+  html .chamada:not(.chamada--cheia) {
+    top: calc(84px + var(--tela-t));
+  }
+
+  html .espera-faixa {
+    top: calc(70px + var(--tela-t));
+  }
+
+  html .toast {
+    bottom: calc(var(--space-5) + var(--tela-b));
+  }
+
+  /* Modo de teste do Criador: a faixa âmbar é que encosta na câmera. */
+  html.app-android body.modo-teste {
+    --mt-faixa: calc(36px + var(--tela-t));
+  }
+
+  html.app-android body.modo-teste .mt-faixa {
+    padding-top: var(--tela-t);
+  }
+
+  html.app-android body.modo-teste .app {
+    padding-top: 0;
+  }
+}
