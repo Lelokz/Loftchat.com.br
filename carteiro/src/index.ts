@@ -579,17 +579,20 @@ async function entregar(env: Env, origem: string, tipo: 'grupo' | 'pv', id: stri
   /*
    * 0.14.5 STATUS (mora no mesmo silencios/{uid}): "Não perturbe" não avisa
    * nada; "Só importantes" não avisa mensagem de grupo (o privado avisa).
+   * 1.0 (Léo, 07/12): a MENÇÃO passa pelo silenciado e pelo "Só importantes";
+   * só o "Não perturbe" segura.
    */
-  const statusNaoDeixa = (i: number): boolean => {
+  const naoAvisa = (i: number, mencionado: boolean): boolean => {
     const status = silencios[i]?.['status'];
-    return status === 'naoPerturbe' || (status === 'ocupado' && tipo === 'grupo');
+    if (status === 'naoPerturbe') return true;
+    return !mencionado && (silenciou(i) || (status === 'ocupado' && tipo === 'grupo'));
   };
   const envios: Promise<void>[] = [];
   para.forEach((pessoa, i) => {
-    // Silenciou esta conversa (canal, grupo ou o PV com quem mandou): não avisa.
-    if (silenciou(i) || statusNaoDeixa(i)) return;
+    const mencionado = mencionados.has(pessoa);
+    if (naoAvisa(i, mencionado)) return;
     const lista = (aparelhos[i]?.['lista'] ?? {}) as Record<string, Aparelho>;
-    const aviso = mencionados.has(pessoa) ? dadosDaMencao : dados;
+    const aviso = mencionado ? dadosDaMencao : dados;
     let temPc = false;
     for (const [aparelho, a] of Object.entries(lista)) {
       if (a.tipo === 'android' && typeof a.token === 'string' && a.token.length < 4096) {

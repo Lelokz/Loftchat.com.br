@@ -1236,6 +1236,8 @@ export async function irParaOChat(page: Page): Promise<void> {
 export async function abrirSecao(tela: Locator, nome: string): Promise<void> {
   const parte = ["Membros", "Cargos", "Insígnias"].includes(nome) ? "Pessoas" : ["Registro", "Banidos"].includes(nome) ? "Moderação" : nome === "Canais" ? "Canais" : "Servidor";
   await tela.locator(".group-settings__parte", { has: tela.page().locator("b", { hasText: parte }) }).click();
+  // Enquanto carrega, as abas ainda não existem.
+  await tela.getByText("Carregando o servidor…").waitFor({ state: "hidden" });
   const aba = tela.locator(".group-settings__aba", { hasText: nome });
   if (nome !== "Canais" && (await tela.locator(".group-settings__abas").count()) > 0) await aba.click();
 }

@@ -25,7 +25,8 @@ fotos do app pronto em `real/`, roteiro scripts-de-teste/zz-fotos-servidores-10.
 - **Predefinições** Usuário Normal / Administrador, "Ativar todas" por categoria, e `administrador` na tela
   virou "Acesso total".
 - **Menções** (`src/lib/mencoes.ts`): o texto fica texto; `mencoes` = trecho → `u:`/`c:`/`todos`/`aqui`. O banco
-  cobra "Mencionar @todos e @aqui". O aviso diz "mencionou você"; silenciado e "Só importantes" continuam valendo.
+  cobra "Mencionar @todos e @aqui". O aviso diz "mencionou você"; a menção passa pelo silenciado e pelo
+  "Só importantes"; só o "Não perturbe" segura (Léo, 07/12).
 - PRECISA do carteiro novo no lançamento (sem ele: convite só com o nome, sem cargos livres).
 - Mensagem que chega depois do tempo limite: aviso e marca do canal vão quando ela chega (também na 0.20, 0ef7820).
 

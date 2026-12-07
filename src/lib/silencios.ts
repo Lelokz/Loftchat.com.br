@@ -11,7 +11,7 @@ import { db } from './firebase';
  * Mora em `silencios/{uid}` → `mapa` (`c_<canal>`, `g_<grupo>`, `p_<amigo>`
  * → até quando, ISO, ou "sempre"). Na conta: vale em todos os aparelhos. O
  * CARTEIRO lê o mesmo documento e não manda notificação do que está
- * silenciado (vale com o app fechado). Aqui no app, as não lidas do que está
+ * silenciado, menos menção (vale com o app fechado). Aqui no app, as não lidas do que está
  * silenciado ficam cinza e não entram nas contas do grupo e do "Privado".
  */
 

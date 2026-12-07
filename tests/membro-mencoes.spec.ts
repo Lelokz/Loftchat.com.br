@@ -224,6 +224,26 @@ test('servidor antigo ganha o Membro; sem ele só lê; a lista segue a escolha; 
   await expect(pAna.locator('.message--me-chama', { hasText: 'bora' })).toBeVisible({ timeout: 20_000 });
   await expect.poll(aviso, { timeout: 15_000 }).toContain('mencionou você: @Valorant bora');
   await pAna.screenshot({ path: 'test-results/membro/mencao-conversa.png' });
+  // Silenciado + "Só importantes": a menção avisa, o resto não. "Não perturbe" segura tudo.
+  const mandar = async (texto: string): Promise<void> => {
+    await caixa.fill(texto);
+    await caixa.press('Enter');
+    await expect(pAna.locator('.message', { hasText: texto })).toBeVisible({ timeout: 20_000 });
+  };
+  const status = (v: string): Promise<unknown> => comoDono(`silencios/${ana.uid}`, { status: v, mapa: { [`g_${grupo}`]: 'sempre' } });
+  await status('ocupado');
+  await mandar('sem chamar');
+  await page.waitForTimeout(2500);
+  expect(await aviso()).not.toContain('sem chamar');
+  await mandar('@Ana pelo nome');
+  await expect.poll(aviso, { timeout: 15_000 }).toContain('mencionou você: @Ana pelo nome');
+  await mandar('@todos juntos');
+  await expect.poll(aviso, { timeout: 15_000 }).toContain('mencionou você: @todos juntos');
+  await status('naoPerturbe');
+  await mandar('@Ana no vermelho');
+  await page.waitForTimeout(2500);
+  expect(await aviso()).not.toContain('no vermelho');
+  await status('online');
   // Renomeou o cargo: a menção acompanha.
   await mesclarComoDono(`cargos/${valo}`, { nome: 'Valo' });
   await expect(pAna.locator('.message', { hasText: 'bora' }).locator('.mencao')).toHaveText('@Valo');
