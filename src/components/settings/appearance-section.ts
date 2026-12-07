@@ -48,7 +48,7 @@ export interface FundoDoChat {
  * salvar. Nada aqui é redesenhado ao clicar — só os `aria-checked` mudam —,
  * então o foco do teclado não se perde.
  */
-export function renderAppearanceSection(atual: Appearance, aoMudar: () => void, fundo: FundoDoChat): HTMLElement[] {
+export function renderAppearanceSection(atual: Appearance, aoMudar: () => void, fundo: FundoDoChat): { elementos: HTMLElement[]; previa: HTMLElement } {
   // A bolinha "cor do tema" mostra a cor DO TEMA escolhido — não a livre que
   // está ligada no <html> — então acompanha a troca de tema.
   let doTema: HTMLElement | null = null;
@@ -58,7 +58,8 @@ export function renderAppearanceSection(atual: Appearance, aoMudar: () => void, 
   };
   const cores = blocoDaCor(atual, onChange);
   doTema = cores.querySelector<HTMLElement>('.aparencia-cores__tema');
-  return [
+  const doFundo = comFundo(fundo);
+  const elementos = [
     el('header', { class: 'settings__header' }, [
       el('h2', { class: 'settings__title' }, ['Aparência']),
       el('p', { class: 'settings__subtitle' }, [
@@ -73,8 +74,9 @@ export function renderAppearanceSection(atual: Appearance, aoMudar: () => void, 
     blocoDoTamanho(atual, onChange),
     blocoDasMensagens(atual, onChange),
     blocoDoPainel(atual, onChange),
-    ...comFundo(fundo),
+    doFundo.bloco,
   ];
+  return { elementos, previa: doFundo.previa };
 }
 
 /**
@@ -611,8 +613,8 @@ function blocoDoPainel(atual: Appearance, onChange: () => void): HTMLElement {
 /* --- fundo do chat (etapa 5c) -------------------------------------------- */
 
 /** O bloco do fundo e a prévia (que mostra o fundo do alvo escolhido). */
-function comFundo(fundo: FundoDoChat): HTMLElement[] {
-  const previa = previaDoChat();
+function comFundo(fundo: FundoDoChat): { bloco: HTMLElement; previa: HTMLElement } {
+  const previa = miniLoft();
   const caixa = previa.querySelector<HTMLElement>('.aparencia-previa')!;
   const bloco = el('div', { class: 'settings__field aparencia-fundo' });
 
@@ -713,16 +715,17 @@ function comFundo(fundo: FundoDoChat): HTMLElement[] {
   }
 
   desenhar();
-  return [bloco, previa];
+  return { bloco, previa };
 }
 
 /* --- prévia -------------------------------------------------------------- */
 
 /**
- * Duas mensagens de mentira com as MESMAS classes do chat de verdade
+ * Um Loft pequeno (grupos, conversas e chat), sempre à vista: ver previa-fixa.css.
+ * As conversas e as mensagens são de mentira, com as MESMAS classes do chat de verdade
  * (message-list.css): o que se vê aqui é exatamente o que o chat vai ser.
  */
-function previaDoChat(): HTMLElement {
+function miniLoft(): HTMLElement {
   const deles = el('div', { class: 'message message--start' }, [
     el('span', { class: 'message__avatar' }, [avatarEl('AN', 'sm', '', undefined, 'ana')]),
     el('div', { class: 'message__corpo' }, [
@@ -730,13 +733,13 @@ function previaDoChat(): HTMLElement {
         el('span', { class: 'message__author', 'data-name-color': 'verde' }, ['Ana']),
         el('span', { class: 'message__time' }, ['20:14']),
       ]),
-      el('div', { class: 'message__bubble' }, [el('p', { class: 'message__text' }, ['Alguém online pra uma partida?'])]),
+      el('div', { class: 'message__bubble' }, [el('p', { class: 'message__text' }, ['Bora jogar?'])]),
     ]),
   ]);
   const deles2 = el('div', { class: 'message message--end' }, [
     el('span', { class: 'message__avatar' }),
     el('div', { class: 'message__corpo' }, [
-      el('div', { class: 'message__bubble' }, [el('p', { class: 'message__text' }, ['Pode ser depois das 20h'])]),
+      el('div', { class: 'message__bubble' }, [el('p', { class: 'message__text' }, ['Depois das 20h'])]),
     ]),
   ]);
   const minha = el('div', { class: 'message message--mine message--start message--end' }, [
@@ -746,11 +749,27 @@ function previaDoChat(): HTMLElement {
         el('span', { class: 'message__author' }, ['Você']),
         el('span', { class: 'message__time' }, ['20:15']),
       ]),
-      el('div', { class: 'message__bubble' }, [el('p', { class: 'message__text' }, ['Bora! Entro na voz em 5 minutos.'])]),
+      el('div', { class: 'message__bubble' }, [el('p', { class: 'message__text' }, ['Bora! Já entro.'])]),
     ]),
   ]);
-  return el('div', { class: 'settings__field' }, [
-    el('span', { class: 'settings__label' }, ['Prévia']),
-    el('div', { class: 'aparencia-previa', 'aria-hidden': 'true' }, [deles, deles2, minha]),
+  const conversa = (nome: string, texto: string): HTMLElement =>
+    el('div', { class: 'home-column__dm' }, [
+      avatarEl(nome.slice(0, 2).toUpperCase(), 'sm', '', undefined, nome),
+      el('span', { class: 'home-column__dm-text' }, [
+        el('span', { class: 'home-column__dm-name' }, [nome]),
+        el('span', { class: 'home-column__dm-preview' }, [texto]),
+      ]),
+    ]);
+  return el('div', { class: 'mini-loft', 'aria-hidden': 'true' }, [
+    el('div', { class: 'mini-loft__grupos' }, ['L', 'OS', 'VA', 'RL'].map((g) => el('i', {}, [g]))),
+    el('div', { class: 'mini-loft__meio' }, [
+      el('div', { class: 'mini-loft__lista' }, [
+        conversa('Lucas', 'bora jogar?'),
+        conversa('Gabriel', 'manda o print'),
+        conversa('Pedro', 'kkkkk'),
+        conversa('Ana', 'fechou'),
+      ]),
+      el('div', { class: 'aparencia-previa' }, [deles, deles2, minha]),
+    ]),
   ]);
 }

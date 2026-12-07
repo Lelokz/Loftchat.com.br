@@ -10,6 +10,8 @@ import './styles/motion.css';
 import './styles/presenca.css';
 import './styles/amizade.css';
 import './styles/chamada-0170.css';
+import './styles/compacto.css';
+import './styles/previa-fixa.css';
 
 import {
   createUserWithEmailAndPassword,

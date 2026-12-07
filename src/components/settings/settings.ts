@@ -403,6 +403,8 @@ export function openSettings(options: SettingsOptions): void {
   let jogosDaPrevia: JogosDoPerfil | undefined;
 
   function desenharPrevia(): void {
+    if (secaoAtual !== 'perfil' && secaoAtual !== 'jogos') return; // a da Aparência é outra
+    const rolagem = previa.querySelector('.person-card')?.scrollTop ?? 0;
     const nome = atual.displayName.trim() === '' ? 'Seu nome' : atual.displayName.trim();
     previa.replaceChildren(
       el('span', { class: 'settings__preview-label' }, ['Prévia do seu cartão']),
@@ -430,6 +432,7 @@ export function openSettings(options: SettingsOptions): void {
       el('span', { class: 'settings__preview-label' }, ['Nas mensagens']),
       previaMensagem(nome),
     );
+    previa.querySelector('.person-card')!.scrollTop = rolagem;
   }
 
   /** Uma mensagem de mentira, com o nome na cor escolhida. */
@@ -1102,7 +1105,12 @@ export function openSettings(options: SettingsOptions): void {
       else botao.removeAttribute('aria-current');
     }
     dialog.classList.add('settings--secao-aberta');
-    dialog.classList.toggle('settings--com-previa', secao === 'perfil' || secao === 'jogos');
+    const comCartao = secao === 'perfil' || secao === 'jogos';
+    dialog.classList.toggle('settings--com-previa', comCartao || secao === 'aparencia');
+    dialog.classList.toggle('settings--previa-cartao', comCartao);
+    dialog.classList.toggle('settings--previa-loft', secao === 'aparencia');
+    previa.dataset['titulo'] = secao === 'perfil' ? 'Perfil' : secao === 'jogos' ? 'Jogos' : 'Aparência';
+    previa.setAttribute('aria-label', comCartao ? 'Prévia do seu cartão' : 'Prévia do Loft');
     avisoArroba = null;
     erroGeral = null;
     erroDoArroba = null;
@@ -1147,18 +1155,17 @@ export function openSettings(options: SettingsOptions): void {
     } else if (secao === 'aparencia') {
       erroGeral = el('p', { class: 'settings__error', role: 'alert' });
       erroGeral.hidden = true;
-      conteudo.replaceChildren(
-        ...renderAppearanceSection(
-          aparenciaAtual,
-          () => {
-            // Igual à salva: desliga a prévia (o app volta a seguir a conta).
-            previewAppearance(aparenciaMudou() ? { ...aparenciaAtual } : null);
-            atualizarBarra();
-          },
-          fundo,
-        ),
-        erroGeral,
+      const aparencia = renderAppearanceSection(
+        aparenciaAtual,
+        () => {
+          // Igual à salva: desliga a prévia (o app volta a seguir a conta).
+          previewAppearance(aparenciaMudou() ? { ...aparenciaAtual } : null);
+          atualizarBarra();
+        },
+        fundo,
       );
+      conteudo.replaceChildren(...aparencia.elementos, erroGeral);
+      previa.replaceChildren(el('span', { class: 'settings__preview-label' }, ['Prévia']), aparencia.previa);
     } else {
       conteudo.replaceChildren(...secaoConta());
     }
