@@ -846,22 +846,27 @@ export async function sendMessage(
     ...(extra?.spoiler === true ? { spoiler: true } : {}),
     ...(extra?.encaminhada === true ? { encaminhada: true } : {}),
   };
-  let nova: { id: string };
+  let escrita: Promise<{ id: string }>;
   if (marcarLento(channelId)) {
     // 0.8.5 MODO LENTO: a mensagem vai junto com a marca de horário (o banco confere o intervalo).
     const ref = doc(collection(db, 'messages'));
     const lote = writeBatch(db);
     lote.set(ref, dados);
     lote.set(doc(db, 'lentos', `${channelId}_${authorId}`), { channelId, em: serverTimestamp() });
-    await withTimeout(lote.commit());
-    nova = ref;
+    escrita = lote.commit().then(() => ref);
   } else {
-    nova = await withTimeout(addDoc(collection(db, 'messages'), dados));
+    escrita = addDoc(collection(db, 'messages'), dados);
   }
-  aoMandarNoCanal(channelId);
-  avisarCarteiro('grupo', nova.id);
-  // Não lidas (0.4.5): o canal guarda a hora e o autor da última mensagem.
-  void updateDoc(doc(db, 'channels', channelId), { ultimaEm: sentAt, ultimaDe: authorId }).catch(() => undefined);
+  // Internet lenta: a mensagem pode passar do tempo limite e chegar DEPOIS.
+  // O aviso e a marca do canal vão quando ela chega de verdade (antes se
+  // perdiam, e as minhas entravam na conta das não lidas).
+  const chegou = escrita.then((nova) => {
+    aoMandarNoCanal(channelId);
+    avisarCarteiro('grupo', nova.id);
+    // Não lidas (0.4.5): o canal guarda a hora e o autor da última mensagem.
+    void updateDoc(doc(db, 'channels', channelId), { ultimaEm: sentAt, ultimaDe: authorId }).catch(() => undefined);
+  });
+  await withTimeout(chegou);
 }
 
 /** Quanto do texto citado (resposta ou fixada) é copiado para dentro do documento novo. */
