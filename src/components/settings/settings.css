@@ -1060,6 +1060,13 @@
   }
 }
 
+/* 0.20: no celular os grupos ficam sempre no painel — a escolha só vale no PC. */
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  .aparencia-lado__campo {
+    display: none;
+  }
+}
+
 .aparencia-lado__onde {
   font-weight: 600;
   opacity: 0.7;

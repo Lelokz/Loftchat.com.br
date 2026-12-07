@@ -1875,6 +1875,7 @@ export function mountApp(
       },
       onOpenChannels: () => setDrawer('left'),
       onOpenDm: (uid) => store.openDm(uid),
+      onVerPerfil: (uid) => abrirPerfilDe(uid, 'amigo', state.friendProfiles.get(uid)),
     };
   }
 

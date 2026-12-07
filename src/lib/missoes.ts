@@ -67,7 +67,8 @@ interface Modelo {
   valor: number;
 }
 
-const horas = (min: number): string => (min < 60 ? `${min} min` : min % 60 === 0 ? `${min / 60} h` : `${Math.floor(min / 60)} h ${min % 60} min`);
+// 0.20: espaço que não quebra (\u00a0) — o "h" caía sozinho na linha de baixo.
+const horas = (min: number): string => (min < 60 ? `${min}\u00a0min` : min % 60 === 0 ? `${min / 60}\u00a0h` : `${Math.floor(min / 60)}\u00a0h ${min % 60}\u00a0min`);
 
 const DO_LOFT: Modelo[] = [
   { base: 'msg', icone: '💬', conta: 'mensagens', dia: [10, 20, 30, 40, 50], semana: [80, 100, 150, 200, 300], nome: (n) => `Mande ${n} mensagens`, valor: 0.8 },
@@ -287,9 +288,9 @@ export function pega(m: Missao, p: ProgressoDasMissoes): boolean {
 /** "2 de 3", "12 de 20 min", "1 h 21 de 3 h". */
 export function textoDoProgresso(m: Missao, feito: number): string {
   if (m.unidade !== 'min') return `${feito} de ${m.alvo}`;
-  const t = (min: number): string => (min < 60 ? `${min}` : min % 60 === 0 ? `${min / 60} h` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`);
+  const t = (min: number): string => (min < 60 ? `${min}` : min % 60 === 0 ? `${min / 60}\u00a0h` : `${Math.floor(min / 60)}\u00a0h ${String(min % 60).padStart(2, '0')}`);
   const alvo = t(m.alvo);
-  return `${t(feito)} de ${alvo}${alvo.endsWith('h') ? '' : ' min'}`;
+  return `${t(feito)} de ${alvo}${alvo.endsWith('h') ? '' : '\u00a0min'}`;
 }
 
 /** Onde dá para jogar (a nota da missão de um jogo do catálogo). */

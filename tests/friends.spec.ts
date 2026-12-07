@@ -202,7 +202,9 @@ test('bloquear desfaz a amizade e impede pedido novo', async ({ browser }) => {
   await expect(a.page.locator('.friends__row')).toHaveCount(1, { timeout: 30_000 });
 
   // A bloqueia B.
-  await a.page.getByRole('button', { name: 'Bloquear' }).click();
+  // 0.20: Bloquear mora no ⋯ do amigo.
+  await a.page.getByRole('button', { name: 'Mais opções', exact: true }).click();
+  await a.page.getByRole('menuitem', { name: 'Bloquear', exact: true }).click();
   // Bloquear pergunta antes (revisão 23/11/2026).
   await a.page.getByRole('dialog', { name: 'Bloquear' }).getByRole('button', { name: 'Bloquear' }).click();
   await expect(a.page.locator('.friends__row')).toHaveCount(0, { timeout: 30_000 });

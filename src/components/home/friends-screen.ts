@@ -10,6 +10,7 @@ import type { Friendship, MemberId, UserProfile } from '../../types/models';
 import { textoDoErro } from '../../lib/firestore-errors';
 import { jogandoDe } from '../../lib/jogando';
 import { linhaJogando } from '../jogos/jogos-ui';
+import { openMenu } from '../context-menu/context-menu';
 
 export type FriendsTab = 'amigos' | 'pendentes' | 'adicionar' | 'bloqueados';
 
@@ -35,6 +36,8 @@ export interface FriendsScreenProps {
   onUnblock: (uid: MemberId) => void;
   /** Abre o PV — clicar na linha (só na aba Amigos) ou "Enviar mensagem" no menu de contexto. */
   onOpenDm: (uid: MemberId) => void;
+  /** 0.20: "Ver perfil" no menu ⋯ do amigo. */
+  onVerPerfil?: (uid: MemberId) => void;
 
   /** Gaveta do mobile, como nas outras colunas do meio. */
   onOpenChannels: () => void;
@@ -119,6 +122,22 @@ export function action(label: string, onClick: () => void, danger = false): HTML
     onClick();
   });
   return button;
+}
+
+/** 0.20: o ⋯ do amigo — Mandar mensagem, Ver perfil e, separados, os dois vermelhos. */
+function maisDoAmigo(props: FriendsScreenProps, friendshipId: string, uid: MemberId): HTMLElement {
+  const botao = el('button', { class: 'friends__mais', type: 'button', 'aria-label': 'Mais opções', 'aria-haspopup': 'menu' }, ['⋯']);
+  botao.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const verPerfil = props.onVerPerfil;
+    openMenu({ rect: botao.getBoundingClientRect() }, [
+      { label: 'Mandar mensagem', onSelect: () => props.onOpenDm(uid) },
+      ...(verPerfil === undefined ? [] : [{ label: 'Ver perfil', onSelect: () => verPerfil(uid) }]),
+      { label: 'Desfazer amizade', danger: true, separatorBefore: true, onSelect: () => props.onUnfriend(friendshipId, uid) },
+      { label: 'Bloquear', danger: true, onSelect: () => props.onBlock(uid) },
+    ]);
+  });
+  return botao;
 }
 
 function emptyNote(text: string): HTMLElement {
@@ -304,10 +323,8 @@ function corpo(
       return personRow(
         profiles.get(outro),
         outro,
-        [
-          action('Desfazer amizade', () => props.onUnfriend(f.id, outro), true),
-          action('Bloquear', () => props.onBlock(outro), true),
-        ],
+        // 0.20: um ⋯ só, com o menu (antes eram 2 botões vermelhos em cada amigo).
+        [maisDoAmigo(props, f.id, outro)],
         props.onOpenDm,
       );
     }),

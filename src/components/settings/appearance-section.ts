@@ -148,7 +148,8 @@ function blocoDoLado(atual: Appearance, onChange: () => void): HTMLElement {
     });
     grupo.append(botao);
   }
-  return el('div', { class: 'settings__field' }, [
+  // 0.20: só no computador — no celular não muda nada, então some (settings.css).
+  return el('div', { class: 'settings__field aparencia-lado__campo' }, [
     el('span', { class: 'settings__label' }, ['Lugar dos grupos ', el('span', { class: 'aparencia-lado__onde' }, ['· no computador'])]),
     grupo,
     el('p', { class: 'settings__help' }, ['No celular os grupos ficam sempre na coluna da esquerda, dentro do painel.']),

@@ -16,7 +16,6 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export const MAX_NOME_DO_CARGO = 40;
 
 /** O Dono não é um cargo do banco: é sempre o primeiro, fixo. */
-export const COR_DO_DONO: CorDoCargo = { a: '#f2b26b' };
 export const ICONE_DO_DONO = '👑';
 
 export function idDoTodos(groupId: string): string {
@@ -147,9 +146,8 @@ export function insigniaDe(m: Member, cargos: Cargo[], ownerId: string | null): 
   const comIcone = meus.find((c) => c.icone !== undefined || c.imagem !== undefined);
   const separado = meus.find((c) => c.separado);
   const insignia: Insignia = {
-    // O laranja do Dono é só o padrão: se a pessoa escolheu a cor do próprio
-    // nome (Perfil), ela vale — só a cor de um CARGO passa por cima.
-    cor: comCor?.cor ?? (dono && (m.nameColor === undefined || m.nameColor === '' || m.nameColor === 'padrao') ? COR_DO_DONO : null),
+    // 0.20: ser dono não pinta o nome (só a coroa); a cor vem de um cargo.
+    cor: comCor?.cor ?? null,
     bloco: dono ? 'Dono' : (separado?.nome ?? null),
     blocoPosicao: dono ? -1 : (separado?.posicao ?? 99999),
     cargos: meus,

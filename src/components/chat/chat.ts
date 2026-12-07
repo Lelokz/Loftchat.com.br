@@ -3,7 +3,7 @@ import './chat.css';
 import { el, iconEl } from '../../lib/dom';
 import { menuIcon, panelRightIcon, peopleIcon, pinIcon, speakerIcon } from '../../lib/icons';
 import { renderNoChannel } from '../empty-state/empty-state';
-import { renderComposer } from './composer/composer';
+import { dicaDaCaixa, renderComposer } from './composer/composer';
 import type { Channel } from '../../types/models';
 import type { Figurinha } from '../../lib/figurinhas';
 import type { Gravacao } from '../../lib/gravador';
@@ -93,7 +93,7 @@ export function renderChat(props: ChatProps): ChatParts {
     // A dica da caixa de mensagem acompanha o nome novo.
     const caixa = titulo.closest('.chat')?.querySelector<HTMLTextAreaElement>('.composer__input');
     if (caixa !== null && caixa !== undefined && canal !== null) {
-      caixa.placeholder = `Mensagem para #${canal.name}`;
+      caixa.placeholder = dicaDaCaixa(canal.name);
       caixa.setAttribute('aria-label', `Mensagem para ${canal.name}`);
     }
   };

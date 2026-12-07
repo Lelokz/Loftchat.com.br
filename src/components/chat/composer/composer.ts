@@ -107,7 +107,7 @@ export function renderComposer({
   const input = el('textarea', {
     class: 'composer__input',
     rows: '1',
-    placeholder: placeholder ?? `Mensagem para ${hashPrefix ? '#' : ''}${channelName}`,
+    placeholder: placeholder ?? dicaDaCaixa(channelName, hashPrefix),
     'aria-label': `Mensagem para ${channelName}`,
   });
 
@@ -679,4 +679,9 @@ export function renderComposer({
   }
 
   return element;
+}
+
+/** 0.20: na tela estreita (≤ 360 px) só "Mensagem" — "Mensagem para #…" ficava "Mensagem p". */
+export function dicaDaCaixa(nome: string, hash = true): string {
+  return matchMedia('(max-width: 360px)').matches ? 'Mensagem' : `Mensagem para ${hash ? '#' : ''}${nome}`;
 }

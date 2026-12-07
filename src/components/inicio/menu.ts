@@ -63,7 +63,7 @@ export function menuDoPrivado(atual: TelaDoPrivado | null, b: Bolinhas, aoAbrir:
 export function chipsDoPrivado(atual: TelaDoPrivado, b: Bolinhas, aoAbrir: (t: TelaDoPrivado) => void, aoConversas: () => void): HTMLElement {
   const conversas = el('button', { class: 'in-chip', type: 'button', 'aria-label': 'Conversas' }, ['💬']);
   conversas.addEventListener('click', aoConversas);
-  return el('div', { class: 'in-chips', role: 'navigation', 'aria-label': 'Telas do Privado' }, [
+  const fileira = el('div', { class: 'in-chips', role: 'navigation', 'aria-label': 'Telas do Privado' }, [
     conversas,
     ...ITENS.map((i) => {
       const tem = (i.tela === 'amigos' && b.pedidos > 0) || (i.tela === 'missoes' && b.missoes > 0) || (i.tela === 'eventos' && b.evento !== null);
@@ -75,4 +75,14 @@ export function chipsDoPrivado(atual: TelaDoPrivado, b: Bolinhas, aoAbrir: (t: T
       return chip;
     }),
   ]);
+  // 0.20: a fileira rola sozinha até a aba escolhida (Missões e Eventos ficavam cortadas na borda).
+  requestAnimationFrame(() => {
+    const ligado = fileira.querySelector<HTMLElement>('.in-chip.is-on');
+    if (ligado === null || fileira.scrollWidth <= fileira.clientWidth) return;
+    const esq = ligado.offsetLeft;
+    if (esq < fileira.scrollLeft || esq + ligado.offsetWidth > fileira.scrollLeft + fileira.clientWidth) {
+      fileira.scrollLeft = esq - (fileira.clientWidth - ligado.offsetWidth) / 2;
+    }
+  });
+  return fileira;
 }

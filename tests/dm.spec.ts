@@ -239,7 +239,9 @@ test('bloquear impede escrever no PV, e a conversa antiga continua legível', as
   // A bloqueia B pela aba Amigos — bloquear também desfaz a amizade, então
   // a linha de B some de lá (ver `blockUser`); a conversa não some com ela.
   await openFriends(a.page, 'amigos');
-  await a.page.getByRole('button', { name: 'Bloquear', exact: true }).click();
+  // 0.20: Bloquear mora no ⋯ do amigo.
+  await a.page.getByRole('button', { name: 'Mais opções', exact: true }).click();
+  await a.page.getByRole('menuitem', { name: 'Bloquear', exact: true }).click();
   // Bloquear pergunta antes (revisão 23/11/2026).
   await a.page.getByRole('dialog', { name: 'Bloquear' }).getByRole('button', { name: 'Bloquear' }).click();
 
@@ -326,7 +328,9 @@ test('as REGRAS protegem o PV contra REST cru: leitura, autoria e bloqueio', asy
 
   // A bloqueia B; B não consegue mais CRIAR mensagem nesta conversa.
   await openFriends(a.page, 'amigos');
-  await a.page.getByRole('button', { name: 'Bloquear', exact: true }).click();
+  // 0.20: Bloquear mora no ⋯ do amigo.
+  await a.page.getByRole('button', { name: 'Mais opções', exact: true }).click();
+  await a.page.getByRole('menuitem', { name: 'Bloquear', exact: true }).click();
   // Bloquear pergunta antes (revisão 23/11/2026).
   await a.page.getByRole('dialog', { name: 'Bloquear' }).getByRole('button', { name: 'Bloquear' }).click();
 

@@ -135,6 +135,20 @@
     flex-basis: 100%;
     padding-left: 44px;
   }
+
+  /* 0.20: o ⋯ cabe na mesma linha, à direita. */
+  .friends__row:has(.friends__mais) {
+    flex-wrap: nowrap;
+  }
+
+  .friends__row:has(.friends__mais) .friends__identity {
+    flex: 1 1 auto;
+  }
+
+  .friends__actions:has(.friends__mais) {
+    flex-basis: auto;
+    padding-left: 0;
+  }
 }
 
 .friends__actions {
@@ -160,6 +174,26 @@
 .friends__action--danger:hover {
   border-color: var(--danger);
   color: var(--danger);
+}
+
+/* 0.20: o ⋯ do amigo (abre o menu). */
+.friends__mais {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.friends__mais:hover,
+.friends__mais[aria-expanded='true'] {
+  background-color: var(--surface-raised);
+  color: var(--text-primary);
 }
 
 .friends__empty {
