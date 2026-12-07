@@ -291,3 +291,29 @@
     display: block;
   }
 }
+
+/* O começo da linha é sempre o mesmo: trocar de aba não empurra as abas para o lado. */
+@media (min-width: 769px) {
+  .group-settings:not(.group-settings--larga) .settings__content {
+    padding-left: 36px;
+    padding-right: max(36px, calc(100% - 796px));
+  }
+}
+
+/* No celular o menu é a tela inteira: nada fica "escolhido" nele. */
+@media (max-width: 768px) {
+  .group-settings__parte.is-active {
+    background: none;
+    color: var(--text-secondary);
+  }
+}
+
+/* A prévia usa a mesma cor forte da aba do servidor. */
+.group-card .person-card__avatar:not(:has(img)) {
+  background-color: var(--card-cor);
+  color: #fff;
+}
+
+.group-card--claro .person-card__avatar:not(:has(img)) {
+  color: #1a1230;
+}

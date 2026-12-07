@@ -245,6 +245,13 @@
   cursor: pointer;
 }
 
+.servidor__rostos .avatar,
+.servidor__jogando > .avatar {
+  width: 42px;
+  height: 42px;
+  font-size: 15px;
+}
+
 .servidor__rostos > span + span {
   margin-left: -10px;
 }
@@ -268,6 +275,10 @@
   background: var(--surface-chat);
   box-shadow: 0 30px 80px rgb(0 0 0 / 45%);
   color: var(--text-primary);
+}
+
+.screen:has(> .servidor-cartao) {
+  background: radial-gradient(900px 600px at 50% 20%, color-mix(in srgb, var(--accent) 28%, var(--surface-chat)), var(--surface-chat));
 }
 
 .servidor-cartao > * {
@@ -388,6 +399,10 @@
   border-bottom: 1px solid var(--border);
 }
 
+.servidor__liberar .cg-sw[aria-checked='true'] {
+  background: var(--accent);
+}
+
 .servidor__liberar.is-travado .servidor__emoji,
 .servidor__liberar.is-travado .servidor__texto {
   opacity: 0.6;
@@ -463,6 +478,10 @@
 
   .screen:has(> .servidor-cartao) {
     padding: 0;
+  }
+
+  .servidor-cartao .servidor__capa {
+    height: 190px;
   }
 
   .screen > .servidor-cartao {

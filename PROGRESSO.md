@@ -2,6 +2,22 @@
 
 Estado em 15/11/2026.
 
+## 1.0 (07/12/2026) — Servidores refeitos (branch v1.0-servidores)
+
+Maquete aprovada ("ficou tudo perfeito"), em Arquivo/Loft-desktop/maquete-servidores-10;
+fotos do app pronto em `real/`, roteiro scripts-de-teste/zz-fotos-servidores-10.spec.ts.
+
+- Na tela a palavra é **servidor** (o código e o banco continuam "grupo"; o site ainda não mudou).
+- **Capa** em cima dos canais (banner ou cor), categorias que fecham (`loft:categorias-fechadas`,
+  com as não lidas), bloco "offline" no fim dos membros. A aba Agora saiu.
+- **Página do servidor** (`components/servidor/pagina.ts`, `centerView: 'pagina'`): em call, jogando,
+  Meus cargos, Convidar. Só quem acabou de entrar cai nela.
+- **Configurações** em 4 partes com abas (Servidor, Canais, Pessoas, Moderação).
+- **Convite e entrada** (`entrada.ts`): cargos `livre` a pessoa pega sozinha (carteiro `/cargos`, ações
+  `livre` e `escolher`). Cargo com poder nunca é livre, e cargo livre não conta no `topo`.
+- PRECISA do carteiro novo no lançamento (sem ele: convite só com o nome, sem cargos livres).
+- Mensagem que chega depois do tempo limite: aviso e marca do canal vão quando ela chega (também na 0.20, 0ef7820).
+
 ## 0.19.5 (29/11/2026) — Início, Loja, Missões e o Natal no Loft refeito
 
 Plano: Arquivo/Loft-desktop/Plano do Loft - 0.19.5 Início e Natal (29-11-2026).md.
