@@ -690,8 +690,9 @@ export function mountApp(
       busyLabel: 'Apagando…',
       failureMessage: 'Não foi possível apagar a mensagem.',
       async onConfirm(controller) {
-        await (emDm ? deleteDmMessage(messageId) : deleteMessage(messageId));
-        controller.close();
+        // Fecha quando apaga DE VERDADE, mesmo depois do tempo limite (internet
+        // lenta): antes ficava o erro na tela com a mensagem já apagada.
+        await (emDm ? deleteDmMessage : deleteMessage)(messageId, () => controller.close());
       },
     });
   };

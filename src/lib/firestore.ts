@@ -1310,8 +1310,8 @@ export async function removeMember(groupId: string, memberId: MemberId): Promise
  * oferece o item a quem pode, mas essa é a camada de conveniência — a de
  * verdade é o banco.
  */
-export async function deleteMessage(messageId: string): Promise<void> {
-  await withTimeout(deleteDoc(doc(db, 'messages', messageId)));
+export async function deleteMessage(messageId: string, aoApagar: () => void): Promise<void> {
+  await withTimeout(deleteDoc(doc(db, 'messages', messageId)).then(aoApagar));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1479,8 +1479,8 @@ export async function editDmMessage(messageId: string, rawBody: string): Promise
  * Apaga uma mensagem privada. Só o autor — PV não tem dono, não tem
  * moderação, ao contrário de `deleteMessage`.
  */
-export async function deleteDmMessage(messageId: string): Promise<void> {
-  await withTimeout(deleteDoc(doc(db, 'dmMessages', messageId)));
+export async function deleteDmMessage(messageId: string, aoApagar: () => void): Promise<void> {
+  await withTimeout(deleteDoc(doc(db, 'dmMessages', messageId)).then(aoApagar));
 }
 
 /* -------------------------------------------------------------------------- */

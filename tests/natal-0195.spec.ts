@@ -144,7 +144,16 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   await expect(page.locator('.in-banner')).toContainText('Dia 1 de 16');
   await expect(page.locator('.in-nav__item[data-tela="eventos"]')).toContainText('NOVO');
   await page.locator('.in-nav__item[data-tela="eventos"]').click();
-  const base = numero(await lerComoDono(`moedas/${uid}`), 'saldo');
+  // A missão sorteada pode completar OUTRA junto (ou uma insígnia ainda estar pagando), que cai
+  // um instante depois: espera o saldo ficar parado antes de tirar a base.
+  let base = -1;
+  let parado = 0;
+  while (parado < 4) {
+    const agora = numero(await lerComoDono(`moedas/${uid}`), 'saldo');
+    parado = agora === base ? parado + 1 : 0;
+    base = agora;
+    await page.waitForTimeout(1000);
+  }
   const doc = `eventos/${uid}_natal2026`;
 
   const pegas = async (): Promise<string[]> => Object.keys(((await lerComoDono(doc))?.['pegas'] as { mapValue?: { fields?: Record<string, unknown> } } | undefined)?.mapValue?.fields ?? {});
@@ -153,7 +162,12 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   // Caixinha do dia 15: 20 Loft Coins e 30 flocos, uma vez só (e paga a missão "Abra uma caixinha").
   await page.locator('.in-cx--hoje').click();
   await expect(page.getByRole('dialog', { name: /Caixinha de 15\/12/ })).toContainText('20 LOFT COINS');
-  await page.getByRole('button', { name: 'Legal!' }).click();
+  // A janela entra crescendo: um clique no meio da animação pode se perder. Clica até fechar.
+  await expect(async () => {
+    const legal = page.getByRole('button', { name: 'Legal!' });
+    if (await legal.isVisible()) await legal.click({ timeout: 2000 });
+    await expect(legal).toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await expect.poll(async () => numero(await lerComoDono(`moedas/${uid}`), 'saldo')).toBe(base + 20);
   await expect.poll(pegas).toContain('caixas-1');
   expect(await flocos()).toBeGreaterThanOrEqual(30 + 10);
@@ -175,7 +189,12 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   await expect(page.locator('.in-trilha [data-degrau="1"]')).toHaveClass((await flocos()) >= 100 ? /is-liberado/ : /is-trancado/);
   await degrau0.getByRole('button', { name: /Resgatar/ }).click();
   await expect(page.getByRole('dialog', { name: /Prêmio da trilha: Insígnia Natal I/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Legal!' }).click();
+  // A janela entra crescendo: um clique no meio da animação pode se perder. Clica até fechar.
+  await expect(async () => {
+    const legal = page.getByRole('button', { name: 'Legal!' });
+    if (await legal.isVisible()) await legal.click({ timeout: 2000 });
+    await expect(legal).toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await expect.poll(async () => JSON.stringify(await lerComoDono(`insignias/${uid}`)), { timeout: 15_000 }).toContain('natal2026');
   await expect(degrau0).toHaveClass(/is-pego/);
   await expect.poll(pegas).toContain('trilha-1');

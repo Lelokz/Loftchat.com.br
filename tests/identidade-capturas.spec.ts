@@ -41,7 +41,7 @@ type Tamanho = keyof typeof TAMANHOS;
 async function foto(page: Page, nome: string): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('.view-ghost')).toHaveCount(0);
-  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  await page.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); }));
   await page.screenshot({ path: `${PASTA}/${nome}.png` });
 }
 
