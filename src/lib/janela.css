@@ -168,6 +168,15 @@ html.janela-redonda #app {
   background-color: var(--surface-chat);
 }
 
+/*
+ * 07/12: cada lista que rola ganha camada própria, para a rodinha não esperar
+ * o programa desocupar. Só aqui: nas janelas comuns isso pioraria a letra
+ * (a janela transparente já não usa o contorno colorido do ClearType).
+ */
+html.janela-redonda :is(.messages, .column-scroll, .home-column__dm-list, .settings__nav, .settings__content) {
+  will-change: scroll-position;
+}
+
 html.janela-redonda:not(.janela-maximizada) #app {
   border-radius: 12px;
   overflow: hidden;

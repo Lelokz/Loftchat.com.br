@@ -27,6 +27,9 @@
   min-height: 0;
   overflow: auto;
   padding: 22px 28px 40px;
+  /* 07/12: camada própria, com o fundo da tela: a rodinha rola sem esperar o programa desocupar. */
+  background: inherit;
+  will-change: scroll-position;
 }
 
 .in__px {

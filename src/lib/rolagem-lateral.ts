@@ -21,17 +21,30 @@ function faixaDeLado(alvo: EventTarget | null): HTMLElement | null {
   return null;
 }
 
+const prontas = new WeakSet<HTMLElement>();
+
+function rolarDeLado(this: HTMLElement, ev: WheelEvent): void {
+  if (ev.ctrlKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return; // zoom / trackpad de lado
+  if (faixaDeLado(ev.target) !== this) return;
+  const antes = this.scrollLeft;
+  this.scrollLeft += ev.deltaY;
+  if (this.scrollLeft !== antes) ev.preventDefault();
+}
+
+/**
+ * 07/12: só a FAIXA escuta a rodinha, e só depois que o mouse passa por ela.
+ * Antes a janela inteira escutava com `passive: false`: cada rolada, em
+ * qualquer tela, esperava o programa desocupar antes de mexer.
+ */
 export function ligarRolagemLateral(): void {
-  window.addEventListener(
-    'wheel',
+  document.addEventListener(
+    'pointerover',
     (ev) => {
-      if (ev.ctrlKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return; // zoom / trackpad de lado
       const faixa = faixaDeLado(ev.target);
-      if (faixa === null) return;
-      const antes = faixa.scrollLeft;
-      faixa.scrollLeft += ev.deltaY;
-      if (faixa.scrollLeft !== antes) ev.preventDefault();
+      if (faixa === null || prontas.has(faixa)) return;
+      prontas.add(faixa);
+      faixa.addEventListener('wheel', rolarDeLado, { passive: false });
     },
-    { passive: false },
+    { passive: true },
   );
 }

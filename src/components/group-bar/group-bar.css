@@ -293,6 +293,7 @@ body.is-drag-sorting * {
   (min-width: 721px) and (pointer: fine) {
   :root {
     --trilho-w: 72px;
+    --trilho-item: 40px; /* 07/12: o tamanho dos servidores do Discord */
   }
 
   :root:is([data-grupos="esquerda"], [data-grupos="direita"])
@@ -344,7 +345,7 @@ body.is-drag-sorting * {
     width: var(--trilho-item);
     height: var(--trilho-item);
     margin: 0;
-    border-radius: 15px;
+    border-radius: 12px;
   }
 
   :root:is([data-grupos="esquerda"], [data-grupos="direita"])
@@ -380,7 +381,7 @@ body.is-drag-sorting * {
     height: var(--trilho-item);
     max-width: none;
     padding: 0;
-    border-radius: 15px;
+    border-radius: 12px;
   }
 
   :root:is([data-grupos="esquerda"], [data-grupos="direita"])
@@ -410,8 +411,8 @@ body.is-drag-sorting * {
     .group-bar__avatar {
     width: var(--trilho-item);
     height: var(--trilho-item);
-    border-radius: 15px;
-    font-size: 16px;
+    border-radius: 12px;
+    font-size: 14px;
   }
 
   :root:is([data-grupos="esquerda"], [data-grupos="direita"])
@@ -433,8 +434,8 @@ body.is-drag-sorting * {
     top: 50%;
     left: 0;
     width: 4px;
-    height: 32px;
-    margin-top: -16px;
+    height: 28px;
+    margin-top: -14px;
     border-radius: 0 4px 4px 0;
     background-color: var(--text-primary);
   }
@@ -467,7 +468,7 @@ body.is-drag-sorting * {
     flex: none;
     width: var(--trilho-item);
     height: var(--trilho-item);
-    border-radius: 15px;
+    border-radius: 12px;
   }
 
   /* Pasta: os grupos dela descem embaixo dela, dentro da moldura. */
@@ -501,9 +502,9 @@ body.is-drag-sorting * {
     .group-bar__folder-icon {
     width: var(--trilho-item);
     height: var(--trilho-item);
-    grid-template-columns: repeat(2, 16px);
-    grid-auto-rows: 16px;
-    border-radius: 15px;
+    grid-template-columns: repeat(2, 14px);
+    grid-auto-rows: 14px;
+    border-radius: 12px;
   }
 
   :root:is([data-grupos="esquerda"], [data-grupos="direita"])
@@ -511,8 +512,8 @@ body.is-drag-sorting * {
     > .group-bar
     .group-bar__folder-icon
     .group-bar__folder-mini {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     border-radius: 5px;
   }
 

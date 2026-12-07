@@ -175,6 +175,33 @@ test('enfeites: no máximo 30 quadros por segundo, e parados com o Loft atrás d
   await expect.poll(rodando).toBe(3);
 });
 
+// 07/12 BUG: a janela inteira escutava a rodinha sem `passive`, e toda rolagem esperava o programa desocupar.
+test('rodinha: só a faixa de lado segura a rolagem, e ela continua rolando de lado', async () => {
+  await expect(janela.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible({ timeout: 30_000 });
+  await janela.evaluate(() => {
+    const faixa = document.createElement('div');
+    faixa.id = 'prova-lado';
+    faixa.style.cssText = 'position:fixed;left:40px;top:60px;width:300px;height:60px;z-index:99;overflow-x:auto;overflow-y:hidden';
+    faixa.innerHTML = '<div style="width:2000px;height:40px"></div>';
+    document.body.append(faixa);
+  });
+  await janela.mouse.move(150, 80);
+  await janela.mouse.wheel(0, 300);
+  await expect.poll(() => janela.evaluate(() => document.querySelector('#prova-lado')!.scrollLeft)).toBeGreaterThan(200);
+
+  // Quem ainda faz a rolagem esperar, perguntando ao próprio Chromium.
+  const cdp = await janela.context().newCDPSession(janela);
+  const seguram = async (expression: string): Promise<number> => {
+    const { result } = await cdp.send('Runtime.evaluate', { expression });
+    const { listeners } = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId! });
+    return listeners.filter((l) => /wheel|touchstart|touchmove/.test(l.type) && !l.passive).length;
+  };
+  expect(await seguram("document.querySelector('#prova-lado')")).toBe(1);
+  for (const alvo of ['window', 'document', 'document.documentElement', 'document.body']) {
+    expect(await seguram(alvo), alvo).toBe(0);
+  }
+});
+
 test('a janela abre o Loft', async () => {
   await expect(janela.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible({
     timeout: 30_000,
