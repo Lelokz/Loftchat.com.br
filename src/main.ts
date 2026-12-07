@@ -36,6 +36,7 @@ import { emSite } from './lib/router';
 import { ligarAndroid } from './lib/android';
 import { ligarFaixaDeAtualizacao } from './components/update-bar/update-bar';
 import { ligarAtualizacao } from './lib/atualizacao';
+import { ligarDescansoDosEnfeites } from './lib/descanso';
 import { ligarJanela } from './lib/janela';
 import { ligarRolagemLateral } from './lib/rolagem-lateral';
 import { authErrorMessage } from './lib/auth-errors';
@@ -536,6 +537,7 @@ ligarAndroid();
 // disponível / Atualizar" (lib/atualizacao.ts). No site não há o que atualizar.
 ligarAtualizacao();
 void ligarJanela();
+ligarDescansoDosEnfeites();
 ligarRolagemLateral();
 ligarFaixaDeAtualizacao();
 

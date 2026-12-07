@@ -63,7 +63,8 @@ export function criarNaoLidas(eu: string, aoMudar: () => void): NaoLidas {
   const contagens = new Map<string, number>();
   /** O que já foi contado para cada conversa (marca|última), para não contar de novo. */
   const contado = new Map<string, string>();
-  const marcando = new Set<string>();
+  /** Marcas com gravação em andamento: chave → até onde EU já li (pode andar enquanto a gravação não volta). */
+  const marcando = new Map<string, string>();
 
   const visivel = (): boolean =>
     document.visibilityState === 'visible' && (typeof document.hasFocus !== 'function' || document.hasFocus());
@@ -77,7 +78,9 @@ export function criarNaoLidas(eu: string, aoMudar: () => void): NaoLidas {
       } else {
         const dados = instantaneo.data() as { desde?: string; marcas?: Record<string, string>; semVisto?: boolean };
         desde = dados.desde ?? new Date().toISOString();
-        marcas = dados.marcas ?? {};
+        marcas = { ...dados.marcas };
+        // O que ainda está sendo gravado não volta atrás com a resposta do banco.
+        for (const [chave, ate] of marcando) if ((marcas[chave] ?? '') < ate) marcas[chave] = ate;
         guardarPrivacidadeDoVisto(dados.semVisto === true);
       }
       reavaliar();
@@ -86,11 +89,21 @@ export function criarNaoLidas(eu: string, aoMudar: () => void): NaoLidas {
   );
 
   function marcar(chave: string, ate: string): void {
-    if (marcando.has(chave) || (marcas[chave] ?? '') >= ate) return;
-    marcando.add(chave);
+    if ((marcas[chave] ?? '') >= ate) return;
     marcas = { ...marcas, [chave]: ate };
+    // Internet lenta: a marca anda AQUI na hora e a gravação em andamento leva
+    // o resto quando voltar. Antes a marca nova se perdia, e as minhas
+    // mensagens entravam na conta das não lidas.
+    const gravando = marcando.has(chave);
+    marcando.set(chave, ate);
+    if (!gravando) gravar(chave, ate);
+  }
+
+  function gravar(chave: string, ate: string): void {
+    let gravou = false;
     void setDoc(refLidas, { marcas: { [chave]: ate } }, { merge: true })
       .then(() => {
+        gravou = true;
         // 0.20: leu aqui = a notificação some no CELULAR também (o PC vê `lidas` sozinho).
         avisarCarteiro('lida', chave.startsWith('c_') ? `canal:${chave.slice(2)}` : `pv:${chave.slice(2)}`);
         // 0.20 "Visto": os outros da conversa ficam sabendo até onde eu vi.
@@ -100,7 +113,11 @@ export function criarNaoLidas(eu: string, aoMudar: () => void): NaoLidas {
         return grupo === undefined ? undefined : escreverVisto(eu, { tipo: 'canal', canal, grupo }, ate);
       })
       .catch((e: unknown) => console.warn('[visto]', e))
-      .finally(() => marcando.delete(chave));
+      .finally(() => {
+        const maisNova = marcando.get(chave);
+        if (gravou && maisNova !== undefined && maisNova > ate) gravar(chave, maisNova);
+        else marcando.delete(chave);
+      });
   }
 
   function contar(chave: string, ultima: Ultima, marca: string): void {

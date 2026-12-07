@@ -124,6 +124,45 @@ test.afterAll(async () => {
   rmSync(chatEmbutido, { recursive: true, force: true });
 });
 
+// 0.20 BUG: o Loft atrás de outra janela gastava um núcleo inteiro desenhando enfeites.
+test('com o Loft atrás de outra janela, os enfeites animados param', async () => {
+  await expect(janela.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible({ timeout: 30_000 });
+  await janela.evaluate(() => {
+    const caixa = document.createElement('div');
+    caixa.style.cssText = 'position:fixed;left:40px;top:60px;z-index:99';
+    caixa.innerHTML =
+      '<span class="cos cos--aura cos-aura--aura-arcoiris cos--moldura cos-moldura--aro-fogo"><i style="width:60px;height:60px"></i></span><b class="nome-brilho nome-brilho--roxo">Nome que brilha</b>';
+    document.body.append(caixa);
+  });
+  const rodando = () =>
+    janela.evaluate(
+      () =>
+        document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity)
+          .length,
+    );
+  const gasto = async (): Promise<number> => {
+    const soma = () => app.evaluate(({ app: e }) => e.getAppMetrics().reduce((s, m) => s + m.cpu.percentCPUUsage, 0));
+    await soma();
+    await janela.waitForTimeout(3000);
+    return soma();
+  };
+  await expect.poll(rodando).toBe(3);
+  const naFrente = await gasto();
+  // O Playwright finge que a página está sempre em foco: o foco muda à mão.
+  const foco = (tem: boolean) =>
+    janela.evaluate((t) => {
+      document.hasFocus = () => t;
+      window.dispatchEvent(new Event(t ? 'focus' : 'blur'));
+    }, tem);
+  await foco(false);
+  await expect.poll(rodando).toBe(0);
+  const atras = await gasto();
+  console.log(`processador: na frente ${naFrente.toFixed(1)}%, atrás ${atras.toFixed(1)}%`);
+  expect(atras).toBeLessThan(naFrente / 2);
+  await foco(true);
+  await expect.poll(rodando).toBe(3);
+});
+
 test('a janela abre o Loft', async () => {
   await expect(janela.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible({
     timeout: 30_000,

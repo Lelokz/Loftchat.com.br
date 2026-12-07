@@ -1,0 +1,6 @@
+/* Só enfeite que roda sem fim. Chamada tocando, gravação e "digitando" continuam. */
+.loft-atras :is([class*='cos-'], .nome-brilho, .foguinho, .ins-aviso__raios, .pr__raios, .pr__caixa, .ab__raios, .in-no__bola, .in-peca, .in-raios, .in-fim__rec),
+.loft-atras [class*='cos-']::before,
+.loft-atras [class*='cos-']::after {
+  animation-play-state: paused !important;
+}
