@@ -280,7 +280,9 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   await page.getByRole('tab', { name: /Natal 2026/ }).click();
   await page.locator('.in-it[data-item="ad-gorro-2026"]').click();
   await page.getByRole('dialog', { name: 'Comprar Gorro de Noel' }).getByRole('button', { name: /Comprar/ }).click();
-  await expect(page.locator('.in--loja .in-saldo')).toContainText('350 Loft Coins');
+  // 0.20: paga com flocos (60); as Loft Coins e o total da trilha não mudam.
+  await expect.poll(async () => numero(await lerComoDono(doc), 'gastos')).toBe(60);
+  await expect(page.locator('.in--loja .in-saldo')).toContainText('500 Loft Coins');
   await expect.poll(async () => JSON.stringify(await lerComoDono(`cosmeticos/${uid}`))).toContain('ad-gorro-2026');
   // O de evento não se compra.
   const r4 = await fetch(`${CARTEIRO}/loja`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'comprar', item: 'aro-bengala-2026' }) });

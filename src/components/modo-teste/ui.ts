@@ -149,10 +149,10 @@ export interface CartaoDoEvento {
   nome: string;
   /** "15/12 a 30/12". */
   datas: string;
-  /** null = ainda não lançado; senão "15/12 às 09:12". */
-  lancadoEm: string | null;
-  /** Lançado antes da data marcada: "15/12" (começa nesse dia). */
-  comecaEm?: string | null;
+  /** 'marcado' = começa sozinho na data; 'tirado' = o criador tirou do ar durante o evento. */
+  estado: 'marcado' | 'noar' | 'tirado';
+  /** "15/12". */
+  comeca: string;
   /** Enquanto o pedido vai ao carteiro. */
   ocupado?: boolean;
   confirmando: 'lancar' | 'tirar' | null;
@@ -162,34 +162,33 @@ export interface CartaoDoEvento {
 }
 
 export function cartaoDoEvento(c: CartaoDoEvento): HTMLElement {
-  const noAr = c.lancadoEm !== null;
+  const noAr = c.estado === 'noar';
   let acoes: Array<HTMLElement | false>;
   if (c.confirmando !== null) {
     acoes = [
       el('div', { class: 'mt-confirma', role: 'alert', style: 'margin-top:0' }, [
-        el('span', {}, [c.confirmando === 'lancar' ? `Lançar ${c.nome} agora, para todo mundo?` : `Tirar ${c.nome} do ar? Os jogos, caixinhas e missões param para todo mundo.`]),
-        botao([c.confirmando === 'lancar' ? 'Lançar agora' : 'Tirar do ar'], c.confirmando === 'lancar' ? 'mt-btn--cheio' : 'mt-btn--perigo mt-btn--cheio', () => c.aoConfirmar(true)),
+        el('span', {}, [c.confirmando === 'lancar' ? `Começar ${c.nome} agora, para todo mundo?` : `Tirar ${c.nome} do ar? Os jogos, caixinhas e missões param para todo mundo.`]),
+        botao([c.confirmando === 'lancar' ? 'Começar' : 'Tirar do ar'], c.confirmando === 'lancar' ? 'mt-btn--cheio' : 'mt-btn--perigo mt-btn--cheio', () => c.aoConfirmar(true)),
         botao(['Não'], '', () => c.aoConfirmar(false)),
       ]),
     ];
   } else if (noAr) {
     acoes = [
-      el('small', {}, [c.comecaEm != null ? `Lançado em ${c.lancadoEm}. Começa em ${c.comecaEm}, a data marcada.` : `No ar desde ${c.lancadoEm}.`]),
       botao(['Tirar do ar'], 'mt-btn--perigo', c.aoTirar),
     ];
   } else {
-    acoes = [botao([`Lançar ${c.nome}`], 'mt-btn--cheio mt-btn--grande', c.aoLancar), el('small', {}, [`Data marcada: ${c.datas}`])];
+    acoes = [botao([c.estado === 'tirado' ? 'Voltar pro ar' : 'Começar agora'], 'mt-btn--cheio mt-btn--grande', c.aoLancar), el('small', {}, [`Data marcada: ${c.datas}`])];
   }
   return el('section', { class: 'cri__c cri__c--ferramenta', style: `--g:${noAr ? '#2fbf71' : '#e43b44'}`, 'data-ferramenta': 'evento' }, [
     el('div', { class: 'cri__icone', 'aria-hidden': 'true' }, [c.icone]),
     el('div', { class: 'cri__miolo' }, [
-      el('h3', {}, [c.nome, el('span', { class: `cri__tag ${noAr ? 'cri__tag--noar' : 'cri__tag--fora'}` }, [noAr ? (c.comecaEm != null ? 'lançado' : 'no ar') : 'não lançado'])]),
+      el('h3', {}, [c.nome, el('span', { class: `cri__tag ${noAr ? 'cri__tag--noar' : 'cri__tag--fora'}` }, [noAr ? 'no ar' : c.estado === 'tirado' ? 'fora do ar' : `começa em ${c.comeca}`])]),
       el('p', {}, [
         noAr
-          ? c.comecaEm != null
-            ? 'Você já liberou: ele começa sozinho na data marcada. Se mudar de ideia, tire do ar aqui.'
-            : 'Todo mundo está vendo o evento. Se algo quebrar, dá para tirar do ar aqui.'
-          : 'O evento só começa quando você apertar. Se você não apertar, nada acontece, nem na data marcada. Teste antes no modo de teste.',
+          ? 'Todo mundo está vendo o evento. Se algo quebrar, dá para tirar do ar aqui.'
+          : c.estado === 'tirado'
+            ? 'Você tirou o evento do ar. Ele só volta quando você apertar.'
+            : `Começa sozinho em ${c.comeca}, à meia-noite. O botão é só para começar antes.`,
       ]),
       el('div', { class: `cri__acoes${c.ocupado === true ? ' is-ocupado' : ''}` }, acoes),
     ]),

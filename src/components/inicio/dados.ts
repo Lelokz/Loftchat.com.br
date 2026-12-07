@@ -32,8 +32,19 @@ function avisar(): void {
 }
 
 export function aoMudarPrivado(f: () => void): () => void {
-  window.addEventListener(EVENTO, f);
-  return () => window.removeEventListener(EVENTO, f);
+  // 0.20: vários avisos seguidos (ao abrir vêm uns dez) viram um redesenho só.
+  let espera: number | undefined;
+  const juntar = (): void => {
+    espera ??= window.setTimeout(() => {
+      espera = undefined;
+      f();
+    }, 30);
+  };
+  window.addEventListener(EVENTO, juntar);
+  return () => {
+    window.clearTimeout(espera);
+    window.removeEventListener(EVENTO, juntar);
+  };
 }
 
 /** No modo de teste as telas leem o Loft de mentira (moedas ∞, itens e evento na memória). */

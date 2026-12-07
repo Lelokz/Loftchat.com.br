@@ -6,8 +6,8 @@ import type { PessoaEspecial, QueDa } from '../../lib/especiais';
 import { POR_ID, RARIDADES } from '../../lib/insignias';
 import { medalha } from '../insignias/insignias-ui';
 import { showToast } from '../toast/toast';
-import { diaDeBrasilia } from '../../lib/eventos';
-import { eventoDasDatas, lancadoEm, lancarEvento } from '../../lib/eventos-app';
+import { diaDeBrasilia, eventoLigado, tiradoDoAr } from '../../lib/eventos';
+import { eventoDasDatas, lancamentoDe, lancarEvento } from '../../lib/eventos-app';
 import { aoMudarTeste, emTeste, sairDoTeste } from '../../lib/modo-teste';
 import { entrarNoModoTeste } from '../modo-teste/controle';
 import { cartaoDoEvento, cartaoDoModoTeste } from '../modo-teste/ui';
@@ -186,10 +186,6 @@ export function renderPainelDoCriador(): HTMLElement[] {
   const ferramentas = el('div', { class: 'cri-ferramentas' });
   let confirmando: 'lancar' | 'tirar' | null = null;
   let ocupado = false;
-  const dataBr = (iso: string): string => {
-    const d = new Date(iso);
-    return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-  };
   const diaMes = (dia: string): string => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
   function desenharFerramentas(): void {
     const modo = cartaoDoModoTeste(emTeste(), () => {
@@ -203,13 +199,14 @@ export function renderPainelDoCriador(): HTMLElement[] {
     const ev = eventoDasDatas();
     const filhos: HTMLElement[] = [modo];
     if (ev !== null) {
-      const quando = lancadoEm(ev.id);
+      const l = lancamentoDe(ev.id);
+      const noAr = eventoLigado(ev, l, diaDeBrasilia());
       const pedir = (lancar: boolean): void => {
         ocupado = true;
         confirmando = null;
         desenharFerramentas();
         void lancarEvento(ev.id, lancar)
-          .then(() => showToast(lancar ? `${ev.nome} lançado.` : `${ev.nome} saiu do ar.`))
+          .then(() => showToast(lancar ? `${ev.nome} está no ar.` : `${ev.nome} saiu do ar.`))
           .catch((e: unknown) => showToast(e instanceof Error ? e.message : 'Não deu agora.'))
           .finally(() => {
             ocupado = false;
@@ -221,8 +218,8 @@ export function renderPainelDoCriador(): HTMLElement[] {
           icone: ev.emoji,
           nome: `${ev.nome} ${ev.ano}`,
           datas: `${diaMes(ev.inicio)} a ${diaMes(ev.fim)}`,
-          lancadoEm: quando === null ? null : dataBr(quando),
-          comecaEm: quando !== null && diaDeBrasilia() < ev.inicio ? diaMes(ev.inicio) : null,
+          estado: noAr ? 'noar' : tiradoDoAr(ev, l) ? 'tirado' : 'marcado',
+          comeca: diaMes(ev.inicio),
           confirmando,
           ocupado,
           aoLancar: () => {

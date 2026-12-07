@@ -16,6 +16,11 @@ export function moeda(pequena = true): HTMLElement {
   return el('span', { class: `in-moeda${pequena ? ' in-moeda--p' : ''}`, 'aria-hidden': 'true' }, ['L']);
 }
 
+/** A mesma Loft Coin, grande (prêmios): uma moeda só no Loft inteiro. */
+export function moedaGrande(px: number): HTMLElement {
+  return el('span', { class: 'in-moeda', 'aria-hidden': 'true', style: `width:${px}px;height:${px}px;font-size:${Math.round(px / 2)}px;box-shadow:inset 0 -${Math.max(2, Math.round(px / 14))}px 0 #9b6513` }, ['L']);
+}
+
 /** "1.240" */
 export function numero(n: number): string {
   return n.toLocaleString('pt-BR');
@@ -154,66 +159,10 @@ export function cosmetico(id: string): Cosmetico | undefined {
 
 /* ------------------------------ as cenas dos jogos ------------------------------ */
 
-const cenas = new Map<string, string>();
-
-/** Uma imagem do cenário da Corrida (o banner e a capa do Natal), feita uma vez só. */
-export async function cenaDaCorrida(l: number, a: number, montar: { z: number; faixa: number; sacola: number; pegos: number; recorde: number; vazia?: boolean }, opcoes: { placar?: boolean; treno?: boolean } = {}): Promise<string> {
-  const chave = JSON.stringify([l, a, montar, opcoes]);
-  const pronta = cenas.get(chave);
-  if (pronta !== undefined) return pronta;
-  await document.fonts.load('8px Silkscreen').catch(() => undefined);
-  const { CorridaDoTreno } = await import('../natal/jogo-corrida');
-  const j = new CorridaDoTreno(l, a, () => undefined, 3);
-  j.mostrarPlacar = opcoes.placar === true;
-  j.mostrarTreno = opcoes.treno === true;
-  j.montarCena(montar);
-  j.passo(0.001);
-  j.desenhar();
-  const url = j.canvas.toDataURL();
-  cenas.set(chave, url);
-  return url;
-}
-
-/** Uma imagem do Pega-presente (a capa do cartão do jogo). */
-export async function cenaDoPega(montar: { pegos: number; x: number; coisas: Array<{ x: number; y: number; bom: boolean; cor?: number }> }): Promise<string> {
-  const chave = JSON.stringify(['pega', montar]);
-  const pronta = cenas.get(chave);
-  if (pronta !== undefined) return pronta;
-  await document.fonts.load('8px Silkscreen').catch(() => undefined);
-  const { PegaPresente } = await import('../natal/jogo-pega-presente');
-  const j = new PegaPresente(() => undefined, 5);
-  j.mostrarPlacar = false;
-  j.montarCena(montar);
-  j.passo(0.001);
-  j.desenhar();
-  const url = j.canvas.toDataURL();
-  cenas.set(chave, url);
-  return url;
-}
-
-/** Uma imagem do Rumo à Vila (a capa do cartão do jogo): o trenó pulando o boneco de neve, de dia. */
-export async function cenaDoSalto(): Promise<string> {
-  const pronta = cenas.get('salto');
-  if (pronta !== undefined) return pronta;
-  await document.fonts.load('8px Silkscreen').catch(() => undefined);
-  const { RumoAVila } = await import('../natal/jogo-salto');
-  const j = new RumoAVila();
-  j.mostrarPlacar = false;
-  // O primeiro boneco depois dos 380 m, com o trenó bem em cima dele.
-  const boneco = j.caminho.find((c) => c.tipo === 'boneco' && c.x > 380 * 8);
-  j.montarCena({ metros: ((boneco?.x ?? 3200) - 8) / 8, altura: 34 });
-  j.passo(0.0001);
-  j.desenhar();
-  const url = j.canvas.toDataURL();
-  cenas.set('salto', url);
-  return url;
-}
-
-/** Um <img> que recebe a cena quando ficar pronta. */
-export function imagemDaCena(classe: string, fazer: () => Promise<string>, estilo = ''): HTMLImageElement {
-  const img = el('img', { class: classe, alt: '', draggable: 'false', style: estilo }) as HTMLImageElement;
-  void fazer().then((url) => {
-    img.src = url;
-  });
-  return img;
+/**
+ * As capas do Natal (0.20: imagens prontas em natal/cenas, tiradas dos próprios
+ * jogos; desenhar na hora travava a tela do evento ao abrir).
+ */
+export function imagemDaCena(classe: string, src: string, estilo = ''): HTMLImageElement {
+  return el('img', { class: classe, alt: '', draggable: 'false', decoding: 'async', style: estilo, src }) as HTMLImageElement;
 }

@@ -3,8 +3,8 @@ import type { Unsubscribe } from 'firebase/firestore';
 
 import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { auth, db, USING_EMULATOR } from './firebase';
-import { diaDeBrasilia, EVENTOS, missaoLiberada, recordesVazios } from './eventos';
-import type { Evento, JogoBase, JogoDoEvento, MissaoDoEvento, Premio, Recordes } from './eventos';
+import { diaDeBrasilia, diaNoEvento, eventoLigado, EVENTOS, missaoLiberada, recordesVazios } from './eventos';
+import type { Evento, JogoBase, JogoDoEvento, LancamentoDoEvento, MissaoDoEvento, Premio, Recordes } from './eventos';
 export type { Recordes } from './eventos';
 import { aoMudarTeste, emTeste } from './modo-teste';
 import {
@@ -25,9 +25,8 @@ import {
  * ar, o meu progresso (ao vivo), os recordes dos amigos e os pedidos ao
  * carteiro (caixinha, partidas, "me avise").
  *
- * 0.19.5 O EVENTO SÓ COMEÇA QUANDO O CRIADOR LANÇA (Configurações → Criador):
- * as datas são as marcadas, mas fora do teste só vale se `config/eventos`
- * disser que foi lançado. No MODO DE TESTE vale o dia escolhido no painel e
+ * 0.20 O EVENTO COMEÇA SOZINHO à 00:00 do primeiro dia (`eventoLigado`); em
+ * Configurações → Criador dá para adiantar ou tirar do ar (`config/eventos`). No MODO DE TESTE vale o dia escolhido no painel e
  * tudo roda na memória (`modo-teste-dados.ts`).
  */
 
@@ -43,24 +42,36 @@ function forcado(): boolean {
 
 /* ------------------------------- os lançamentos ------------------------------- */
 
-const lancados = new Map<string, string>();
+const lancados = new Map<string, LancamentoDoEvento>();
 const MUDOU = 'loft:privado-mudou';
 
 /** Ouve `config/eventos` (o que o criador lançou). */
 export function ligarLancamentos(): Unsubscribe {
-  return onSnapshot(
+  // Virou meia-noite com o Loft aberto: as telas se redesenham sozinhas.
+  let era = eventoNoAr()?.id;
+  const relogio = window.setInterval(() => {
+    const agora = eventoNoAr()?.id;
+    if (agora === era) return;
+    era = agora;
+    guardarEventoNoAr();
+    window.dispatchEvent(new Event(MUDOU));
+  }, 20_000);
+  const parar = onSnapshot(
     doc(db, 'config', 'eventos'),
     (snap) => {
       lancados.clear();
       for (const [id, v] of Object.entries(snap.data() ?? {})) {
-        const em = (v as Record<string, unknown> | null)?.['lancadoEm'];
-        if (typeof em === 'string' && em !== '') lancados.set(id, em);
+        if (typeof v === 'object' && v !== null) lancados.set(id, v as LancamentoDoEvento);
       }
       guardarEventoNoAr();
       window.dispatchEvent(new Event(MUDOU));
     },
     () => undefined,
   );
+  return () => {
+    window.clearInterval(relogio);
+    parar();
+  };
 }
 
 /**
@@ -77,9 +88,9 @@ function guardarEventoNoAr(): void {
   }
 }
 
-/** Quando o criador lançou o evento (ou null). */
-export function lancadoEm(id: string): string | null {
-  return lancados.get(id) ?? null;
+/** O que o criador fez com o evento (adiantou, tirou do ar) — ou nada. */
+export function lancamentoDe(id: string): LancamentoDoEvento | undefined {
+  return lancados.get(id);
 }
 
 /** O evento das datas (lançado ou não): o que está nos dias, senão o próximo. */
@@ -102,8 +113,7 @@ export function eventoNoAr(): Evento | null {
   const e = eventoDasDatas();
   if (e === null) return null;
   if (forcado()) return e;
-  const hoje = diaDeBrasilia();
-  return hoje >= e.inicio && hoje <= e.fim && lancados.has(e.id) ? e : null;
+  return eventoLigado(e, lancados.get(e.id), diaDeBrasilia()) ? e : null;
 }
 
 /** O que vem por aí (a contagem regressiva do Início), se nada estiver no ar. */
@@ -144,12 +154,15 @@ export function verEvento(): void {
 /** O dia de hoje no evento (nos testes, fora da data, vale o primeiro dia). */
 export function hojeNoEvento(e: Evento): string {
   const hoje = diaDeBrasilia(agoraDoEvento());
-  if (!forcado()) return hoje;
+  if (!forcado()) return eventoNoAr()?.id === e.id ? diaNoEvento(e, hoje) : hoje;
   return hoje < e.inicio ? e.inicio : hoje > e.fim ? e.fim : hoje;
 }
 
 export interface MeuEvento {
+  /** Tudo que já juntou (a trilha conta por aqui). */
   flocos: number;
+  /** 0.20: o que já gastou na Loja (o saldo é flocos - gastos; gastar não atrasa a trilha). */
+  gastos: number;
   caixas: Set<string>;
   missoes: Record<string, number>;
   recordes: Recordes;
@@ -163,6 +176,7 @@ export interface MeuEvento {
 
 export const EVENTO_VAZIO: MeuEvento = {
   flocos: 0,
+  gastos: 0,
   caixas: new Set(),
   missoes: {},
   recordes: recordesVazios(),
@@ -182,6 +196,7 @@ function lerMeuEvento(d: Record<string, unknown> | undefined): MeuEvento {
   const dia = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
   return {
     flocos: num(d?.['flocos']),
+    gastos: num(d?.['gastos']),
     caixas: new Set(Object.keys(mapa(d?.['caixas']))),
     missoes,
     recordes: {

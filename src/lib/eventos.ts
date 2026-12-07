@@ -167,6 +167,15 @@ function missoesDoNatal(inicio: string, dias: number): MissaoDoEvento[] {
   ];
 }
 
+/** 0.20: missões que dão um cosmético (a chave é `base-alvo`). Valem desde o primeiro dia. */
+const COSMETICO_DA_MISSAO: Readonly<Record<string, string>> = {
+  'pega-200': 'aro-fita-2026',
+  'corrida-500': 'aro-estrelas-2026',
+  'salto-5000': 'fundo-lareira-2026',
+  'feliz-20': 'som-sinos-2026',
+  'ceia-120': 'ad-fone-2026',
+};
+
 function repartir(escadas: Escada[], inicio: string, dias: number): MissaoDoEvento[] {
   const dia = (k: number): string => new Date(Date.parse(`${inicio}T12:00:00Z`) + k * 86_400_000).toISOString().slice(0, 10);
   // Todos os degraus de todas as escadas, do mais fácil (começo de cada escada) ao mais difícil,
@@ -180,7 +189,9 @@ function repartir(escadas: Escada[], inicio: string, dias: number): MissaoDoEven
     if (e.base === 'pega' && n === PARA_ZERAR.pega) Object.assign(premio, { flocos: 150, moedas: 500 });
     if (e.base === 'corrida' && n === PARA_ZERAR.corrida) Object.assign(premio, { flocos: 150, moedas: 500, insignia: { conta: 'evt_treno2026', nivel: 1 } });
     if (e.base === 'salto' && n === PARA_ZERAR.salto) Object.assign(premio, { flocos: 150, moedas: 500 });
-    return { id: e.ids?.[n] ?? `${e.base}-${n}`, icone: e.icone, nome: e.nome(n), conta: e.conta, alvo: n, ...(e.unidade !== undefined ? { unidade: e.unidade } : {}), premio, libera: dia(Math.floor((pos * dias) / degraus.length)) };
+    const cosmetico = COSMETICO_DA_MISSAO[`${e.base}-${n}`];
+    if (cosmetico !== undefined) premio.cosmetico = cosmetico;
+    return { id: e.ids?.[n] ?? `${e.base}-${n}`, icone: e.icone, nome: e.nome(n), conta: e.conta, alvo: n, ...(e.unidade !== undefined ? { unidade: e.unidade } : {}), premio, libera: cosmetico !== undefined ? inicio : dia(Math.floor((pos * dias) / degraus.length)) };
   });
 }
 
@@ -239,6 +250,35 @@ export function diaDeBrasilia(ms = Date.now()): string {
 export function eventoAtivo(ms = Date.now(), forcar = false): Evento | null {
   const hoje = diaDeBrasilia(ms);
   return EVENTOS.find((e) => forcar || (hoje >= e.inicio && hoje <= e.fim)) ?? null;
+}
+
+/** O que `config/eventos.{id}` guarda (só o carteiro grava). */
+export interface LancamentoDoEvento {
+  lancadoEm?: string;
+  tiradoEm?: string;
+  /** 0.20: o criador ADIANTOU o começo (um `lancadoEm` antigo, sem isto, não adianta nada). */
+  adiantado?: boolean;
+}
+
+/**
+ * 0.20 (decisão do Léo, 05/12): o evento LIGA SOZINHO à 00:00 do primeiro dia.
+ * O botão do criador só adianta; "Tirar do ar" durante o evento desliga.
+ */
+export function eventoLigado(e: Evento, l: LancamentoDoEvento | undefined, hoje: string): boolean {
+  if (hoje > e.fim) return false;
+  const lancado = (l?.lancadoEm ?? '') !== '';
+  if (hoje < e.inicio) return lancado && l?.adiantado === true;
+  return lancado || !tiradoDoAr(e, l);
+}
+
+/** O criador tirou do ar com o evento já nas datas? (Tirar antes só desfaz o adiantamento.) */
+export function tiradoDoAr(e: Evento, l: LancamentoDoEvento | undefined): boolean {
+  return (l?.lancadoEm ?? '') === '' && (l?.tiradoEm ?? '') !== '' && diaDeBrasilia(Date.parse(l!.tiradoEm!)) >= e.inicio;
+}
+
+/** O dia que vale no evento: adiantado, conta como o primeiro dia. */
+export function diaNoEvento(e: Evento, hoje = diaDeBrasilia()): string {
+  return hoje < e.inicio ? e.inicio : hoje;
 }
 
 /** O próximo evento que ainda vai começar (para a contagem regressiva), ou null. */

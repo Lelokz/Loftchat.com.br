@@ -3,16 +3,17 @@ import { aVenda, COSMETICOS } from '../../lib/cosmeticos';
 import type { Cosmetico, TipoDeCosmetico, Visual } from '../../lib/cosmeticos';
 import { comprar } from '../../lib/loja';
 import { diaDeHoje } from '../../lib/missoes';
-import { eventoNoAr, testeDeEvento } from '../../lib/eventos-app';
-import { EVENTO_POR_ID } from '../../lib/eventos';
+import { eventoChegando, eventoNoAr, testeDeEvento } from '../../lib/eventos-app';
+import { caixasDo, contadorDoEvento, EVENTO_POR_ID } from '../../lib/eventos';
 import { POR_ID, RARIDADES, ORDEM_DAS_RARIDADES } from '../../lib/insignias';
 import { loadProfileArt } from '../../lib/profile';
 import { renderPersonCard } from '../person-card/person-card';
 import { showToast } from '../toast/toast';
 import { medalha, ouvirInsignias } from '../insignias/insignias-ui';
 import type { DadosDeInsignias } from '../insignias/insignias-ui';
-import { abas, abrirJanela, amostra, botao, moeda, NOME_DO_TIPO, numero, raridade } from './comum';
+import { abas, abrirJanela, amostra, barra, botao, moeda, NOME_DO_TIPO, numero, raridade } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
+import { peca } from './eventos';
 import { emTeste } from '../../lib/modo-teste';
 import { aoMudarPrivado, dadosDoPrivado } from './dados';
 import { alternarUso, estaUsando } from './usar';
@@ -72,16 +73,22 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   const comprando = new Set<string>();
 
   const hoje = (): string => diaDeHoje();
-  let evento = eventoNoAr();
+  // 0.20: a aba do evento já aparece com o evento marcado (dá para ver antes; comprar, só no ar).
+  let evento = eventoNoAr() ?? eventoChegando();
+  const saldoDeFlocos = (): number => dadosDoPrivado.meuEvento().flocos - dadosDoPrivado.meuEvento().gastos;
+  const floco = (px = 17): HTMLElement => peca('floco', px);
+  const compravel = (c: Cosmetico): boolean => c.como.tipo === 'flocos' ? eventoNoAr() !== null && aVenda(c, hoje(), true) : aVenda(c, hoje(), testeDeEvento());
   const vendaveis = (): Cosmetico[] => COSMETICOS.filter((c) => aVenda(c, hoje(), testeDeEvento()) && (c.colecao === undefined || evento?.id === c.colecao));
 
   /* ------------------------------- comprar ------------------------------- */
   function janelaDeCompra(c: Cosmetico): void {
-    if (c.como.tipo !== 'loja') return;
+    if (c.como.tipo !== 'loja' && c.como.tipo !== 'flocos') return;
+    const emFlocos = c.como.tipo === 'flocos';
     const preco = c.como.preco;
-    const saldo = dadosDoPrivado.moedas() ?? 0;
+    const saldo = emFlocos ? saldoDeFlocos() : (dadosDoPrivado.moedas() ?? 0);
+    const dinheiro = (): HTMLElement => (emFlocos ? floco() : moeda());
     let fechar = (): void => undefined;
-    const comprarBtn = botao([moeda(), ` ${numero(preco)}  Comprar`], '', () => {
+    const comprarBtn = botao([dinheiro(), ` ${numero(preco)}  Comprar`], '', () => {
       comprarBtn.disabled = true;
       comprando.add(c.id);
       void comprar(c.id)
@@ -105,8 +112,8 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
         'p',
         {},
         saldo >= preco
-          ? [`${c.ano !== undefined ? 'Fica com você pra sempre, com o ano marcado.' : 'Fica com você pra sempre.'} Você tem `, moeda(), ` ${numero(saldo)} e vai ficar com `, moeda(), ` ${numero(saldo - preco)}.`]
-          : [`Faltam ${numero(preco - saldo)} Loft Coins. Faça missões pra juntar mais!`],
+          ? [`${c.ano !== undefined ? 'Fica com você pra sempre, com o ano marcado.' : 'Fica com você pra sempre.'} Você tem `, dinheiro(), ` ${numero(saldo)} e vai ficar com `, dinheiro(), ` ${numero(saldo - preco)}.${emFlocos ? ' A trilha de prêmios não volta pra trás.' : ''}`]
+          : [emFlocos ? `Faltam ${numero(preco - saldo)} flocos. Jogue e faça as missões do evento pra juntar mais!` : `Faltam ${numero(preco - saldo)} Loft Coins. Faça missões pra juntar mais!`],
       ),
       el('div', { class: 'in-caixa__acoes' }, [comprarBtn, botao(['Cancelar'], 'in-btn--sec', () => fechar())]),
     ]);
@@ -153,16 +160,16 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
         el('p', {}, [c.tipo === 'som' ? 'Esse é o som que você vai ouvir quando chegar mensagem (só você ouve).' : 'Assim os seus amigos vão ver você no cartão e no perfil.']),
         c.como.tipo === 'insignia' && !tenho ? quadroDaInsignia(c.como.insignia) : false,
         el('div', { class: 'in-caixa__acoes', style: 'justify-content:flex-start' }, [
-          ...(c.como.tipo === 'loja' && !tenho && aVenda(c, hoje(), testeDeEvento())
+          ...((c.como.tipo === 'loja' || c.como.tipo === 'flocos') && !tenho && compravel(c)
             ? [
-                botao([moeda(), ` ${numero(c.como.preco)}  Comprar`], '', () => {
+                botao([c.como.tipo === 'flocos' ? floco() : moeda(), ` ${numero(c.como.preco)}  Comprar`], '', () => {
                   fechar();
                   janelaDeCompra(c);
                 }),
               ]
             : []),
           // Modo de teste: qualquer item que só se ganha (evento, insígnia) dá para pegar direto.
-          ...(emTeste() && !tenho && c.como.tipo !== 'loja'
+          ...(emTeste() && !tenho && c.como.tipo !== 'loja' && c.como.tipo !== 'flocos'
             ? [
                 botao(['Experimentar no teste'], 'in-btn--teste', () => {
                   void comprar(c.id).then(() => {
@@ -218,9 +225,23 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   function preco(c: Cosmetico): HTMLElement {
     if (dadosDoPrivado.tem(c.id)) return el('span', { class: 'in-preco', style: 'color:var(--in-verde)' }, ['✓ É seu']);
     if (c.como.tipo === 'loja') return el('span', { class: 'in-preco' }, [moeda(), numero(c.como.preco)]);
+    if (c.como.tipo === 'flocos') return el('span', { class: 'in-preco' }, [floco(), numero(c.como.preco)]);
     if (c.como.tipo === 'insignia') return el('span', { class: 'in-preco in-preco--evento' }, [`com a insígnia ${POR_ID.get(c.como.insignia)?.nome ?? ''}`]);
-    if (emTeste()) return el('span', { class: 'in-preco in-preco--teste' }, ['experimentar no teste']);
-    return el('span', { class: 'in-preco in-preco--evento' }, ['ganha no evento']);
+    return comoGanhaNoEvento(c);
+  }
+
+  /** O item que só se ganha: em qual missão, degrau da trilha ou caixinha ele está. */
+  function comoGanhaNoEvento(c: Cosmetico): HTMLElement {
+    const ev = c.colecao === undefined ? undefined : EVENTO_POR_ID.get(c.colecao);
+    const missao = ev?.missoes.find((m) => m.premio.cosmetico === c.id);
+    if (missao !== undefined) {
+      const feito = Math.min(missao.alvo, contadorDoEvento(dadosDoPrivado.meuEvento(), missao.conta));
+      return el('div', { class: 'in-ganha' }, [el('span', {}, [missao.nome]), barra((feito / missao.alvo) * 100, 'natal'), el('small', {}, [`${numero(feito)} de ${numero(missao.alvo)}${missao.unidade === 'min' ? ' min' : ''}`])]);
+    }
+    const degrau = ev?.trilha.find((d) => d.premio.cosmetico === c.id);
+    if (degrau !== undefined) return el('span', { class: 'in-preco in-preco--evento' }, ['Trilha · ', floco(), ` ${numero(degrau.flocos)}`]);
+    const caixa = ev === undefined ? undefined : caixasDo(ev).find((x) => x.premio.cosmetico === c.id);
+    return el('span', { class: 'in-preco in-preco--evento' }, [caixa === undefined ? 'ganha no evento' : `Caixinha de ${caixa.dia.slice(8)}/${caixa.dia.slice(5, 7)}`]);
   }
 
   function item(c: Cosmetico): HTMLElement {
@@ -232,7 +253,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
       preco(c),
     ]);
     b.addEventListener('click', () => {
-      if (c.como.tipo === 'loja' && !dadosDoPrivado.tem(c.id) && aVenda(c, hoje(), testeDeEvento())) janelaDeCompra(c);
+      if (!dadosDoPrivado.tem(c.id) && compravel(c)) janelaDeCompra(c);
       else previa(c);
     });
     return b;
@@ -281,13 +302,13 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     const ev = evento;
     if (ev !== null) {
       const doNatal = COSMETICOS.filter((c) => c.colecao === ev.id).slice(0, 6);
-      partes.push(secao(`${ev.emoji} Do ${ev.nome.replace('no Loft', '').trim()} ${ev.ano}`, 'os da loja dá pra comprar; os do evento só ganhando', { texto: 'Abrir a aba do evento', fazer: () => trocarAba('natal') }), grade(doNatal));
+      partes.push(secao(`${ev.emoji} Do ${ev.nome.replace('no Loft', '').trim()} ${ev.ano}`, 'com flocos, nas missões, na trilha e nas caixinhas', { texto: 'Abrir a aba do evento', fazer: () => trocarAba('natal') }), grade(doNatal));
     }
     return partes;
   }
 
   function navegar(): HTMLElement[] {
-    const lista = COSMETICOS.filter((c) => c.tipo === tipoNavegar && (c.como.tipo !== 'evento' || dadosDoPrivado.tem(c.id)) && (c.como.tipo !== 'loja' || aVenda(c, hoje(), testeDeEvento()) || dadosDoPrivado.tem(c.id))).sort(
+    const lista = COSMETICOS.filter((c) => c.tipo === tipoNavegar && ((c.como.tipo !== 'evento' && c.como.tipo !== 'flocos') || dadosDoPrivado.tem(c.id)) && (c.como.tipo !== 'loja' || aVenda(c, hoje(), testeDeEvento()) || dadosDoPrivado.tem(c.id))).sort(
       (a, b) => ORDEM_DAS_RARIDADES.indexOf(a.raridade) - ORDEM_DAS_RARIDADES.indexOf(b.raridade) || (a.como.tipo === 'loja' ? a.como.preco : 0) - (b.como.tipo === 'loja' ? b.como.preco : 0),
     );
     return [
@@ -302,20 +323,32 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   function natal(): HTMLElement[] {
     const ev = evento;
     if (ev === null) return [el('p', { class: 'in-vazio' }, ['A aba do evento só aparece durante o evento.'])];
-    const da = COSMETICOS.filter((c) => c.colecao === ev.id);
+    const noAr = eventoNoAr() !== null;
+    const dm = (dia: string): string => `${dia.slice(8)}/${dia.slice(5, 7)}`;
+    const peso = (c: Cosmetico): number => ORDEM_DAS_RARIDADES.indexOf(c.raridade);
+    const da = COSMETICOS.filter((c) => c.colecao === ev.id).sort((a, b) => peso(b) - peso(a));
+    const daMissao = new Set(ev.missoes.map((m) => m.premio.cosmetico));
     return [
-      secao('Pra comprar', `só até ${ev.fim.slice(8)}/${ev.fim.slice(5, 7)}`),
-      grade(da.filter((c) => c.como.tipo === 'loja')),
-      secao('Só ganhando no evento', 'pela trilha, caixinhas e recordes'),
-      grade(da.filter((c) => c.como.tipo === 'evento')),
+      el('div', { class: 'in-loja-ev' }, [
+        el('div', {}, [
+          el('h2', {}, [`${ev.nome} ${ev.ano}`]),
+          el('p', {}, [noAr ? `Estes itens só existem no evento. Vão embora depois de ${dm(ev.fim)}.` : `Começa em ${dm(ev.inicio)}. Dá pra ver tudo agora e já escolher o que você quer.`]),
+        ]),
+        el('div', { class: 'in-loja-ev__saldo' }, [floco(34), el('div', {}, [el('b', {}, [numero(saldoDeFlocos())]), el('small', {}, ['flocos pra gastar'])])]),
+        botao([noAr ? 'Ganhar flocos' : 'Ver o evento'], 'in-btn--natal', () => ctx.abrirTela('eventos')),
+      ]),
+      secao('Comprar com flocos', noAr ? 'gastar não atrasa a trilha de prêmios' : `à venda a partir de ${dm(ev.inicio)}`),
+      grade(da.filter((c) => c.como.tipo === 'flocos')),
+      secao('Ganhar nas missões', 'complete a missão e o item é seu'),
+      grade(da.filter((c) => c.como.tipo === 'evento' && daMissao.has(c.id))),
+      secao('Trilha e caixinhas', 'os prêmios da tela do evento'),
+      grade(da.filter((c) => c.como.tipo === 'evento' && !daMissao.has(c.id))),
     ];
   }
 
+  /** 0.20: só o que é da pessoa (antes vinham juntos os que ela ainda não tinha). */
   function meus(): HTMLElement[] {
-    const lista = COSMETICOS.filter((c) => c.tipo === tipoMeus);
-    const tenho = lista.filter((c) => dadosDoPrivado.tem(c.id));
-    const resto = lista.filter((c) => !dadosDoPrivado.tem(c.id) && (c.como.tipo !== 'loja' || aVenda(c, hoje(), testeDeEvento())) && (c.como.tipo !== 'evento' || EVENTO_POR_ID.get(c.como.evento)?.id === evento?.id));
-    const flocos = dadosDoPrivado.meuEvento().flocos;
+    const tenho = COSMETICOS.filter((c) => c.tipo === tipoMeus && dadosDoPrivado.tem(c.id));
     const meuItem = (c: Cosmetico): HTMLElement => {
       const usando = estaUsando(c);
       const acao = botao([usando ? 'Tirar' : 'Usar'], usando ? 'in-btn--sec in-btn--peq' : 'in-btn--peq', () => {
@@ -328,28 +361,13 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
         acao,
       ]);
     };
-    const trancado = (c: Cosmetico): HTMLElement => {
-      const degrau = evento?.trilha.find((d) => d.premio.cosmetico === c.id);
-      const b = el('button', { class: 'in-it is-trancado', type: 'button', 'data-item': c.id }, [
-        el('div', { class: 'in-it__amostra' }, [amostra(c, ctx.eu())]),
-        el('b', {}, [c.nome]),
-        el('small', {}, [degrau !== undefined ? `falta ❄ ${Math.max(0, degrau.flocos - flocos)}` : c.como.tipo === 'loja' ? 'na loja' : c.como.tipo === 'insignia' ? 'com a insígnia' : 'no evento']),
-        c.como.tipo === 'loja' ? el('span', { class: 'in-preco' }, [moeda(), numero(c.como.preco)]) : el('span', { class: 'in-preco' }, ['🔒']),
-      ]);
-      b.addEventListener('click', () => (c.como.tipo === 'loja' ? janelaDeCompra(c) : previa(c)));
-      return b;
-    };
-    const partes: HTMLElement[] = [
+    return [
       el('div', { style: 'margin-bottom:14px' }, [abas(TIPOS, tipoMeus, (t) => {
         tipoMeus = t;
         desenhar();
       }, 'Tipos')]),
+      tenho.length === 0 ? el('p', { class: 'in-vazio' }, ['Você ainda não tem nada desse tipo.']) : el('div', { class: 'in-gridloja' }, tenho.map(meuItem)),
     ];
-    if (tenho.length === 0) partes.push(el('p', { class: 'in-vazio', style: 'margin-bottom:12px' }, ['Você ainda não tem nada desse tipo.']));
-    // Os que faltam: primeiro os de insígnia e de evento (são "seus" de pegar), depois os da loja.
-    const ordem = (c: Cosmetico): number => (c.como.tipo === 'insignia' ? 0 : c.como.tipo === 'evento' ? 1 : 2);
-    partes.push(el('div', { class: 'in-gridloja' }, [...tenho.map(meuItem), ...[...resto].sort((a, b) => ordem(a) - ordem(b)).slice(0, 12).map(trancado)]));
-    return partes;
   }
 
   function trocarAba(a: Aba): void {
@@ -359,7 +377,8 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   }
 
   function desenhar(): void {
-    evento = eventoNoAr();
+    evento = eventoNoAr() ?? eventoChegando();
+    if (evento === null && aba === 'natal') aba = 'destaques';
     const topo = rolar.scrollTop;
     const lista: Array<{ id: Aba; nome: string; natal?: boolean }> = [
       { id: 'destaques', nome: 'Destaques' },

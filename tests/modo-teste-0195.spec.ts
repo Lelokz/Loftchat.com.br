@@ -73,7 +73,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await page.getByRole('button', { name: 'Configurações' }).first().click();
   await page.locator('dialog.settings .settings__nav-item', { hasText: 'Criador' }).click();
   const cartaoEvento = page.locator('[data-ferramenta="evento"]');
-  await expect(cartaoEvento).toContainText('não lançado');
+  await expect(cartaoEvento).toContainText('começa em 15/12');
   await page.locator('[data-ferramenta="modo-teste"]').getByRole('button', { name: 'Entrar no modo de teste' }).click();
   await expect(page.locator('dialog.settings[open]')).toHaveCount(0);
   await expect(page.locator('.mt-faixa')).toBeVisible();
@@ -224,7 +224,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await ctx.close();
 });
 
-test('lançar o evento: só o criador; aparece no Criador e dá para tirar do ar', async ({ browser }) => {
+test('evento: começa sozinho na data; só o criador adianta, e dá para tirar do ar', async ({ browser }) => {
   test.setTimeout(150_000);
   const leo = newAccount('Lelokz');
   const outro = newAccount('Outro');
@@ -239,14 +239,14 @@ test('lançar o evento: só o criador; aparece no Criador e dá para tirar do ar
   await page.getByRole('button', { name: 'Configurações' }).first().click();
   await page.locator('dialog.settings .settings__nav-item', { hasText: 'Criador' }).click();
   const cartao = page.locator('[data-ferramenta="evento"]');
-  await cartao.getByRole('button', { name: /^Lançar / }).click();
+  await cartao.getByRole('button', { name: /Começar agora|Voltar pro ar/ }).click();
   await expect(cartao).toContainText('para todo mundo?');
-  await cartao.getByRole('button', { name: 'Lançar agora' }).click();
-  await expect(cartao).toContainText('lançado', { timeout: 20_000 });
+  await cartao.getByRole('button', { name: 'Começar', exact: true }).click();
+  await expect(cartao).toContainText('no ar', { timeout: 20_000 });
   await expect.poll(async () => JSON.stringify(await lerComoDono('config/eventos'))).toMatch(/natal2026.*lancadoEm.*stringValue":"20/);
   await cartao.getByRole('button', { name: 'Tirar do ar' }).click();
   await cartao.getByRole('button', { name: 'Tirar do ar' }).last().click();
-  await expect(cartao).toContainText('não lançado', { timeout: 20_000 });
+  await expect(cartao).toContainText(/começa em|fora do ar/, { timeout: 20_000 });
 
   // Quem não é o criador não lança.
   await page.context().close();

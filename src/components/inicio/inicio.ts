@@ -10,7 +10,8 @@ import { agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvent
 import { deJogoDe, diaDeHoje, diariasDe, feitoDe, ondeJoga, pega } from '../../lib/missoes';
 import { aoMudarMissoes, progressoDasMissoes } from '../../lib/missoes-app';
 import { showToast } from '../toast/toast';
-import { botao, card, cenaDaCorrida, imagemDaCena, linhaDeMissao, linkDoCard } from './comum';
+import cenaBanner from '../natal/cenas/banner.png';
+import { botao, card, imagemDaCena, linhaDeMissao, linkDoCard } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { aoMudarPrivado, dadosDoPrivado, mudarLembrete, recordesDosAmigos, recordesJaLidos } from './dados';
 import { abrirCaixinhaDoDia } from './eventos';
@@ -53,7 +54,7 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
       banner.replaceChildren();
       return;
     }
-    cena ??= imagemDaCena('in-banner__cena', () => cenaDaCorrida(480, 140, { z: 126, faixa: 1, sacola: 0, pegos: 0, recorde: 0, vazia: true }));
+    cena ??= imagemDaCena('in-banner__cena', cenaBanner);
     const txt = el('div', { class: 'in-banner__txt' });
     banner.replaceChildren(el('div', { class: `in-banner${noAr === null ? '' : ' in-banner--durante'}` }, [cena, el('div', { class: 'in-banner__veu' }), txt]));
     if (noAr === null) desenharAntes(txt, e);
@@ -97,7 +98,7 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
     });
     lembrar.setAttribute('aria-pressed', String(pedido === true));
     txt.replaceChildren(
-      el('span', { class: 'in-selo' }, [`${e.emoji} Evento de fim de ano`]),
+      el('span', { class: 'in-selo' }, [`${e.emoji} Evento de Natal`]),
       el('h2', { class: 'in__px' }, [e.nome.toUpperCase()]),
       el('p', {}, [`Três mini-jogos, caixinhas todo dia, missões e cosméticos que só existem em ${e.ano}.`]),
       emBreve

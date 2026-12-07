@@ -14,7 +14,7 @@
  */
 
 import { aVenda, COSMETICO_POR_ID, MOEDAS_POR_RARIDADE } from '../../src/lib/cosmeticos';
-import { lancamentos } from './eventos';
+import { ativo } from './eventos';
 import { diaDeHoje } from '../../src/lib/missoes';
 import { POR_ID } from '../../src/lib/insignias';
 import { firestore, json, lerCampos, quemChamou, raiz } from './index';
@@ -68,7 +68,7 @@ async function lerComHora(env: Env, caminho: string): Promise<{ dados: Dados | n
   return { dados: lerCampos(doc.fields ?? {}), hora: doc.updateTime ?? null };
 }
 
-async function comprar(env: Env, uid: string, item: string): Promise<Response> {
+async function comprar(env: Env, uid: string, item: string, comFlocos: boolean): Promise<Response> {
   const c = COSMETICO_POR_ID.get(item);
   if (c === undefined) return json({ erro: 'Esse item não existe.' }, 404);
   const [moedas, cosmeticos, insignias] = await Promise.all([
@@ -90,9 +90,18 @@ async function comprar(env: Env, uid: string, item: string): Promise<Response> {
     return json({ ok: true, saldo });
   }
   const teste = (env as { EVENTO_TESTE?: string }).EVENTO_TESTE !== undefined;
+  // 0.20: os do evento se pagam com flocos, só com o evento no ar. `gastos` sobe e `flocos` não desce (a trilha não volta).
+  if (c.como.tipo === 'flocos') {
+    if ((await ativo(env))?.id !== c.colecao) return json({ erro: 'Esse item não está na loja agora.' }, 403);
+    if (!comFlocos) return json({ erro: 'Atualize o Loft: os itens do evento agora se compram com flocos.' }, 409);
+    const onde = `eventos/${uid}_${c.colecao}`;
+    const meu = await lerComHora(env, onde);
+    const tenho = Number(meu.dados?.['flocos'] ?? 0) - Number(meu.dados?.['gastos'] ?? 0);
+    if (meu.hora === null || tenho < c.como.preco) return json({ erro: `Faltam ${c.como.preco - tenho} flocos.` }, 402);
+    const pagou = await gravarTudo(env, [{ caminho: onde, somar: { gastos: c.como.preco }, precondicao: meu.hora }, ganhar]);
+    return pagou ? json({ ok: true, saldo }) : json({ erro: 'Tente de novo.' }, 409);
+  }
   if (!aVenda(c, diaDeHoje(), teste)) return json({ erro: 'Esse item não está na loja agora.' }, 403);
-  // 0.19.5: o da coleção de um evento só vende com o evento lançado pelo criador.
-  if (!teste && c.colecao !== undefined && !(await lancamentos(env)).has(c.colecao)) return json({ erro: 'Esse item não está na loja agora.' }, 403);
   const preco = c.como.preco;
   if (saldo < preco) return json({ erro: `Faltam ${preco - saldo} Loft Coins.` }, 402);
   // A compra só passa se o saldo não mudou desde a leitura (dois cliques = uma compra).
@@ -108,5 +117,5 @@ export async function rotaLoja(req: Request, env: Env): Promise<Response> {
   if (uid === null) return json({ erro: 'sem login' }, 401);
   const corpo = (await req.json().catch(() => null)) as Dados | null;
   if (corpo === null || corpo['acao'] !== 'comprar' || typeof corpo['item'] !== 'string') return json({ erro: 'pedido errado' }, 400);
-  return comprar(env, uid, corpo['item']);
+  return comprar(env, uid, corpo['item'], corpo['moeda'] === 'flocos');
 }

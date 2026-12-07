@@ -4,6 +4,7 @@ import type { Unsubscribe } from 'firebase/firestore';
 
 import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { auth, db } from './firebase';
+import { COSMETICO_POR_ID } from './cosmeticos';
 import type { Visual } from './cosmeticos';
 import { emTeste } from './modo-teste';
 import { pegarNoTeste, temNoTeste, usarNoTeste } from './modo-teste-dados';
@@ -90,7 +91,7 @@ export async function comprar(item: string): Promise<number> {
   const r = await pedirAoCarteiro(`${CARTEIRO}/loja`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ acao: 'comprar', item }),
+    body: JSON.stringify({ acao: 'comprar', item, ...(COSMETICO_POR_ID.get(item)?.como.tipo === 'flocos' ? { moeda: 'flocos' } : {}) }),
   }).catch(() => null);
   if (r === null) throw new Error('Sem internet. Tente de novo.');
   const corpo = (await r.json().catch(() => ({}))) as { saldo?: number; erro?: string };

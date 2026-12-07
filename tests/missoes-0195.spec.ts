@@ -65,7 +65,8 @@ test.describe('catálogo das missões', () => {
         expect(m.libera >= e.inicio && m.libera <= e.fim, `${m.id} libera ${m.libera}`).toBe(true);
         porDia.set(m.libera, (porDia.get(m.libera) ?? 0) + 1);
       }
-      for (const [dia, n] of porDia) expect(n, dia).toBeLessThanOrEqual(10);
+      // 0.20: as 5 que dão cosmético valem desde o primeiro dia.
+      for (const [dia, n] of porDia) expect(n, dia).toBeLessThanOrEqual(15);
       // No primeiro dia nem todas estão liberadas; no último, todas.
       expect(e.missoes.filter((m) => missaoLiberada(m, e.inicio)).length).toBeLessThan(e.missoes.length);
       expect(e.missoes.every((m) => missaoLiberada(m, e.fim))).toBe(true);

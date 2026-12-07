@@ -56,7 +56,7 @@ function novo(dia: DiaDoTeste): Estado {
     dia,
     tem: new Set(base.tem),
     visual: { ...base.visual, ...(base.visual.adesivos === undefined ? {} : { adesivos: [...base.visual.adesivos] }) },
-    evento: { flocos: 0, caixas: new Set(), missoes: {}, recordes: recordesVazios(), pegas: new Set(), trilha: new Set(), bonusHoje: { pega: 0, corrida: 0, salto: 0 }, partida: null, flocosHoje: 0 },
+    evento: { flocos: 0, gastos: 0, caixas: new Set(), missoes: {}, recordes: recordesVazios(), pegas: new Set(), trilha: new Set(), bonusHoje: { pega: 0, corrida: 0, salto: 0 }, partida: null, flocosHoje: 0 },
     missoes: { dia: {}, semana: {}, pegoDia: new Set(), pegoSemana: new Set() },
     lembrete: false,
   };
@@ -113,7 +113,13 @@ export const itensDoTeste = (): ReadonlySet<string> => e().tem;
 export const visualDoTeste = (): Visual => e().visual;
 
 export function pegarNoTeste(id: string): void {
-  if (!COSMETICO_POR_ID.has(id)) throw new Error('Esse item não existe.');
+  const c = COSMETICO_POR_ID.get(id);
+  if (c === undefined) throw new Error('Esse item não existe.');
+  if (c.como.tipo === 'flocos' && !e().tem.has(id)) {
+    const meu = e().evento;
+    if (meu.flocos - meu.gastos < c.como.preco) throw new Error(`Faltam ${c.como.preco - (meu.flocos - meu.gastos)} flocos.`);
+    meu.gastos += c.como.preco;
+  }
   e().tem.add(id);
   avisarTeste();
 }

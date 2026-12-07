@@ -1,14 +1,18 @@
 import { el } from '../../lib/dom';
-import { caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, diaDoEvento } from '../../lib/eventos';
+import { caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, diaDoEvento, EVENTOS } from '../../lib/eventos';
 import type { Evento, Premio, Recordes } from '../../lib/eventos';
 import { abrirCaixa, agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvento, missaoLiberadaNoApp, resgatarDegrau, verEvento } from '../../lib/eventos-app';
 import type { MeuEvento } from '../../lib/eventos-app';
 import { COSMETICO_POR_ID } from '../../lib/cosmeticos';
 import { showToast } from '../toast/toast';
 import { imagemDaPeca } from '../natal/arte';
+import cenaCapa from '../natal/cenas/capa.png';
+import cenaCorrida from '../natal/cenas/corrida.png';
+import cenaPega from '../natal/cenas/pega.png';
+import cenaSalto from '../natal/cenas/salto.png';
 import { efeito } from '../natal/som';
 import type { PecaDoEvento } from '../natal/arte';
-import { abrirJanela, amostra, barra, botao, card, cenaDaCorrida, cenaDoPega, cenaDoSalto, imagemDaCena, linkDoCard, moeda, numero, raridade } from './comum';
+import { abrirJanela, amostra, barra, botao, card, imagemDaCena, linkDoCard, moeda, moedaGrande, numero, raridade } from './comum';
 import type { Eu } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { aoMudarPrivado, dadosDoPrivado, recordesDosAmigos, recordesJaLidos } from './dados';
@@ -39,7 +43,7 @@ export function artePremio(p: Premio, eu: Eu, grande = false): HTMLElement {
   const c = p.cosmetico === undefined ? undefined : COSMETICO_POR_ID.get(p.cosmetico);
   if (c !== undefined) return amostra(c, eu, grande ? 'xl' : 'md');
   if (p.insignia !== undefined) return peca('medalha', grande ? 120 : 34);
-  if ((p.moedas ?? 0) > 0) return peca('moeda', grande ? 120 : 32);
+  if ((p.moedas ?? 0) > 0) return moedaGrande(grande ? 120 : 32);
   return peca('floco', grande ? 120 : 30);
 }
 
@@ -165,10 +169,10 @@ export function listaDeMissoesDoEvento(ev: Evento, meu: MeuEvento, noAr: boolean
 export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
   const rolar = el('div', { class: 'in__rolar' });
   const element = el('section', { class: 'in in--eventos', 'aria-label': 'Eventos' }, [rolar]);
-  const capa = imagemDaCena('in-cabeca__cena', () => cenaDaCorrida(560, 150, { z: 300, faixa: 1, sacola: 0, pegos: 0, recorde: 0, vazia: true }));
-  const fotoPega = imagemDaCena('', () => cenaDoPega({ pegos: 37, x: 96, coisas: [{ x: 40, y: 150, bom: true, cor: 1 }, { x: 128, y: 190, bom: false, cor: 0 }, { x: 70, y: 220, bom: true, cor: 2 }, { x: 100, y: 245, bom: true, cor: 0 }] }), 'object-position:50% 85%');
-  const fotoCorrida = imagemDaCena('', () => cenaDaCorrida(320, 180, { z: 96, faixa: 1, sacola: 143, pegos: 171, recorde: 160 }, { treno: true }));
-  const fotoSalto = imagemDaCena('', () => cenaDoSalto(), 'object-position:30% 50%');
+  const capa = imagemDaCena('in-cabeca__cena', cenaCapa);
+  const fotoPega = imagemDaCena('', cenaPega, 'object-position:50% 85%');
+  const fotoCorrida = imagemDaCena('', cenaCorrida);
+  const fotoSalto = imagemDaCena('', cenaSalto, 'object-position:30% 50%');
   let relogio: number | undefined;
 
   // O evento pode mudar com a tela aberta (o criador lançou; no teste, trocou o dia): `desenhar` lê de novo.
@@ -479,7 +483,16 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
   }
 
   desenhar();
-  const parar = aoMudarPrivado(desenhar);
+  // 0.20: só refaz a tela quando algo que ela mostra mudou (qualquer aviso do Privado refazia tudo).
+  const retrato = (): string =>
+    JSON.stringify([eventoNoAr()?.id, eventoChegando()?.id, hojeNoEvento(e ?? EVENTOS[0]!), dadosDoPrivado.meuEvento(), recordesJaLidos(), ctx.eu(), ctx.chips()?.innerHTML], (_, v: unknown) => (v instanceof Set ? [...v] : v instanceof Map ? [...v] : v));
+  let ultimo = retrato();
+  const parar = aoMudarPrivado(() => {
+    const agora = retrato();
+    if (agora === ultimo) return;
+    ultimo = agora;
+    desenhar();
+  });
   return {
     element,
     atualizar: desenhar,

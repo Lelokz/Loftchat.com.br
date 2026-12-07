@@ -1021,7 +1021,6 @@ button.in-it:hover {
 @keyframes in-liberado {
   50% {
     transform: translateY(-3px) scale(1.06);
-    box-shadow: 0 0 34px rgb(255 205 60 / 70%);
   }
 }
 
@@ -2567,4 +2566,56 @@ button.in-cx:hover {
 /* O placar dos cards: os metros nunca quebram (o nome encolhe). */
 .in-jogo .in-rank__pts {
   white-space: nowrap;
+}
+
+/* 0.20 A aba do evento na Loja. */
+.in-loja-ev {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  align-items: center;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: linear-gradient(110deg, #16284a, #1b1d45 60%, #3a1d3f);
+  color: #fff;
+}
+.in-loja-ev > :first-child {
+  flex: 1 1 240px;
+}
+.in-loja-ev h2 {
+  margin: 0 0 4px;
+  font: 800 20px var(--font-sans);
+}
+.in-loja-ev p {
+  margin: 0;
+  font: 600 13.5px/1.45 var(--font-sans);
+  color: rgb(255 255 255 / 78%);
+}
+.in-loja-ev__saldo {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.in-loja-ev__saldo b {
+  display: block;
+  font: 800 20px/1.1 var(--font-sans);
+}
+.in-loja-ev__saldo small {
+  font: 600 12px var(--font-sans);
+  color: rgb(255 255 255 / 72%);
+}
+.in-ganha {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  font: 700 12px/1.35 var(--font-sans);
+  color: var(--text-secondary);
+}
+
+/* 0.20: na tela do evento os prêmios em miniatura ficam parados (animar todos pesava); animam com o mouse em cima. */
+.in--eventos :is(.in-no, .in-cx, .in-cx-hoje):not(:hover) [class*='cos-'],
+.in--eventos :is(.in-no, .in-cx, .in-cx-hoje):not(:hover) [class*='cos-']::before,
+.in--eventos :is(.in-no, .in-cx, .in-cx-hoje):not(:hover) [class*='cos-']::after {
+  animation-play-state: paused;
 }

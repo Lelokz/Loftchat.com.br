@@ -26,8 +26,8 @@
  */
 
 import { COSMETICO_POR_ID } from '../../src/lib/cosmeticos';
-import { baseDoJogo, bateuRecorde, caixasDo, chaveDaCaixa, contadorDoEvento, contaDoJogo, diaDeBrasilia, ehSemFim, EVENTOS, ganhosDaPartida, JOGOS_EM_METROS, maximoPossivel, missaoLiberada, nomeDoJogo, PARA_ZERAR, presentesPossiveis } from '../../src/lib/eventos';
-import type { Evento, JogoDoEvento, Premio } from '../../src/lib/eventos';
+import { baseDoJogo, bateuRecorde, caixasDo, chaveDaCaixa, contadorDoEvento, contaDoJogo, diaDeBrasilia, diaNoEvento, ehSemFim, eventoLigado, EVENTOS, ganhosDaPartida, JOGOS_EM_METROS, maximoPossivel, missaoLiberada, nomeDoJogo, PARA_ZERAR, presentesPossiveis } from '../../src/lib/eventos';
+import type { Evento, JogoDoEvento, LancamentoDoEvento, Premio } from '../../src/lib/eventos';
 import { avisarPessoa, json, ler, quemChamou } from './index';
 import { criadorDe } from './especiais';
 import type { Env } from './index';
@@ -48,7 +48,7 @@ export function eventoDasDatas(ms = Date.now()): Evento | null {
   return EVENTOS.filter((e) => hoje <= e.fim).sort((a, b) => a.inicio.localeCompare(b.inicio))[0] ?? null;
 }
 
-/** Nas datas (sem olhar o lançamento) — para as contas rápidas; quem grava confere com `ativo`. */
+/** Nas datas (sem olhar `config/eventos`): só para os testes e o aviso forçado. */
 function nasDatas(env: EnvEventos): Evento | null {
   const e = eventoDasDatas();
   if (e === null) return null;
@@ -58,26 +58,25 @@ function nasDatas(env: EnvEventos): Evento | null {
 }
 
 /** O que o criador lançou: `config/eventos` → { id: lancadoEm }. */
-let guardado: { em: number; mapa: Map<string, string> } | null = null;
+let guardado: { em: number; mapa: Map<string, LancamentoDoEvento> } | null = null;
 
-export async function lancamentos(env: Env): Promise<Map<string, string>> {
+export async function lancamentos(env: Env): Promise<Map<string, LancamentoDoEvento>> {
   // Guardado por 1 min (durante o evento, toda mensagem pergunta): lançar/tirar limpa.
   if (guardado !== null && Date.now() - guardado.em < 60_000) return guardado.mapa;
   const d = (await ler(env, 'config/eventos')) ?? {};
-  const mapa = new Map<string, string>();
+  const mapa = new Map<string, LancamentoDoEvento>();
   for (const [id, v] of Object.entries(d)) {
-    const em = (v as Dados | null)?.['lancadoEm'];
-    if (typeof em === 'string' && em !== '') mapa.set(id, em);
+    if (typeof v === 'object' && v !== null) mapa.set(id, v as LancamentoDoEvento);
   }
   guardado = { em: Date.now(), mapa };
   return mapa;
 }
 
-/** O evento no ar: nas datas E lançado pelo criador (nos testes, só as datas). */
-async function ativo(env: Env & EnvEventos): Promise<Evento | null> {
-  const e = nasDatas(env);
+/** O evento no ar: liga sozinho no primeiro dia, ou antes se o criador adiantou (0.20). */
+export async function ativo(env: Env & EnvEventos): Promise<Evento | null> {
+  const e = eventoDasDatas();
   if (e === null || env.EVENTO_TESTE !== undefined) return e;
-  return (await lancamentos(env)).has(e.id) ? e : null;
+  return eventoLigado(e, (await lancamentos(env)).get(e.id), diaDeBrasilia()) ? e : null;
 }
 
 const caminho = (uid: string, e: Evento): string => `eventos/${uid}_${e.id}`;
@@ -131,7 +130,7 @@ async function resgatarDegrau(env: Env, uid: string, e: Evento, i: number): Prom
 async function pagarTudo(env: Env & EnvEventos, uid: string, e: Evento): Promise<string[]> {
   const doc = ((await ler(env, caminho(uid, e))) ?? {}) as Dados;
   const jaPagas = (doc['pegas'] ?? {}) as Dados;
-  const hoje = diaDeBrasilia();
+  const hoje = diaNoEvento(e);
   const pagas: string[] = [];
   for (const m of e.missoes) {
     if (jaPagas[m.id] !== undefined || !missaoLiberada(m, hoje, env.EVENTO_TESTE !== undefined)) continue;
@@ -171,13 +170,13 @@ export async function contarNoEvento(env: Env & EnvEventos, uid: string, somar: 
 
 /** O que uma mensagem conta no evento ("feliz natal"). */
 export function somaDaMensagem(env: EnvEventos, corpo: string): Record<string, number> | null {
-  const e = nasDatas(env);
+  const e = eventoDasDatas();
   return e !== null && e.frase.test(corpo) ? { felizNatal: 1 } : null;
 }
 
 /** O que uma reação conta no evento. */
 export function somaDaReacao(env: EnvEventos, emoji: string): Record<string, number> | null {
-  const e = nasDatas(env);
+  const e = eventoDasDatas();
   return e !== null && e.emojis.includes(emoji) ? { reacoesNatal: 1 } : null;
 }
 
@@ -286,7 +285,7 @@ async function acao(env: Env & EnvEventos, uid: string, corpo: Dados): Promise<R
     const dia = String(corpo['dia'] ?? '');
     const caixa = caixasDo(e).find((c) => c.dia === dia);
     if (caixa === undefined) return json({ erro: 'Essa caixinha não existe.' }, 404);
-    if (env.EVENTO_TESTE === undefined && dia > diaDeBrasilia()) return json({ erro: 'Ainda não chegou o dia dessa caixinha.' }, 403);
+    if (env.EVENTO_TESTE === undefined && dia > diaNoEvento(e)) return json({ erro: 'Ainda não chegou o dia dessa caixinha.' }, 403);
     const chave = chaveDaCaixa(dia);
     const ok = await gravarTudo(env, [
       marca(`evt_${uid}_${e.id}_${chave}`),
@@ -331,7 +330,7 @@ async function lancar(env: Env & EnvEventos, uid: string, corpo: Dados): Promise
   if (e === undefined) return json({ erro: 'Esse evento não existe.' }, 404);
   const lancando = corpo['acao'] === 'lancar';
   guardado = null;
-  await gravarTudo(env, [{ caminho: 'config/eventos', definir: { [e.id]: lancando ? { lancadoEm: new Date().toISOString(), por: uid } : { lancadoEm: '', tiradoEm: new Date().toISOString(), por: uid } } }]);
+  await gravarTudo(env, [{ caminho: 'config/eventos', definir: { [e.id]: lancando ? { lancadoEm: new Date().toISOString(), adiantado: true, por: uid } : { lancadoEm: '', tiradoEm: new Date().toISOString(), por: uid } } }]);
   const avisos = lancando ? await avisarComecoDoEvento(env) : 0;
   return json({ ok: true, avisos });
 }
@@ -344,6 +343,11 @@ async function lancar(env: Env & EnvEventos, uid: string, corpo: Dados): Promise
 export async function avisarComecoDoEvento(env: Env & EnvEventos, forcar = false): Promise<number> {
   const e = forcar ? nasDatas(env) : await ativo(env);
   if (e === null) return 0;
+  // Ligou sozinho: marca também o `lancadoEm`, que é o que o Loft 0.19.5 (sem atualizar) olha.
+  if (!forcar && env.EVENTO_TESTE === undefined && ((await lancamentos(env)).get(e.id)?.lancadoEm ?? '') === '') {
+    guardado = null;
+    await gravarTudo(env, [{ caminho: 'config/eventos', definir: { [e.id]: { lancadoEm: new Date().toISOString(), por: 'data' } } }]);
+  }
   const pedidos = await consultar(env, 'lembretes', [['evento', 'EQUAL', e.id]], ['uid', 'quer'], 500);
   let avisos = 0;
   for (const p of pedidos) {
