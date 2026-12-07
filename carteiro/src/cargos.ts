@@ -8,13 +8,15 @@
  * POST /cargos  { grupo, acao, ... }  (Authorization: Bearer <token>)
  *
  * O cálculo (igual ao Discord):
- *   base = @todos + todos os cargos da pessoa (soma);
+ *   base = todos os cargos da pessoa (soma); quem entra recebe o Membro, e
+ *   sem cargo nenhum só vê e lê;
  *   "administrador" ou dono = tudo, e passa por cima dos canais;
  *   em cada canal: @todos nega/permite → cargos negam/permitem → a pessoa
  *   nega/permite (a pessoa vence); negar "Ver canal" tira o canal inteiro.
  */
 
 import {
+  PERMISSOES_DO_ADMINISTRADOR,
   PERMISSOES_DO_CANAL,
   PERMISSOES_DO_TODOS,
   TODAS_AS_PERMISSOES,
@@ -41,6 +43,9 @@ export interface Cargo {
   posicao: number;
   permissoes: string[];
   todos: boolean;
+  /** 1.0: o Membro, que quem entra recebe. */
+  entrada: boolean;
+  separado: boolean;
   /** 1.0: a pessoa pode pegar sozinha, na entrada do servidor. */
   livre: boolean;
 }
@@ -164,6 +169,8 @@ export function lerCargo(id: string, d: Dados): Cargo {
     posicao: typeof d['posicao'] === 'number' ? d['posicao'] : 999,
     permissoes: validas(d['permissoes']),
     todos: d['todos'] === true,
+    entrada: d['entrada'] === true,
+    separado: d['separado'] === true,
     livre: d['livre'] === true,
   };
 }
@@ -181,6 +188,63 @@ async function todasAsRegras(env: Env, grupo: string, g: Dados): Promise<RegrasD
   return [...canais.map((c) => lerRegras(c.d['permissoes'])), ...Object.values(cats).map(lerRegras)];
 }
 
+/**
+ * 1.0 O CARGO MEMBRO: o @todos deixou de ser cargo. O documento dele
+ * (`{grupo}_todos`) vira o "Membro", com as mesmas permissões — assim as
+ * regras do banco continuam lendo dali enquanto quem acabou de entrar ainda
+ * não foi calculado. Servidor sem cargo nenhum ganha o Membro e o
+ * Administrador. Devolve os cargos já prontos.
+ */
+async function prepararMembro(env: Env, grupo: string, docs: { id: string; d: Dados }[]): Promise<{ id: string; d: Dados }[]> {
+  if (docs.some((c) => c.d['entrada'] === true)) return docs;
+  const id = `${grupo}_todos`;
+  const antigo = docs.find((c) => c.id === id);
+  const outros = docs.filter((c) => c.id !== id);
+  const agora = new Date().toISOString();
+  const escritas: Escrita[] = [];
+  const prontos: { id: string; d: Dados }[] = [];
+  for (const c of outros) {
+    // Todo cargo ganha a menção com o nome dele (antes, mencionar não existia).
+    escritas.push({ atualizar: `cargos/${c.id}`, dados: { mencionavel: true } });
+    prontos.push({ id: c.id, d: { ...c.d, mencionavel: true } });
+  }
+  if (docs.length === 0) {
+    const adm = { groupId: grupo, nome: 'Administrador', cor: { a: '#b23a48' }, icone: '⚡', imagem: '', posicao: 0, separado: true, mencionavel: true, permissoes: PERMISSOES_DO_ADMINISTRADOR, criadoEm: agora };
+    // Id fixo: dois pedidos ao mesmo tempo não criam dois.
+    escritas.push({ atualizar: `cargos/${grupo}_adm`, criar: true, dados: adm });
+    prontos.push({ id: `${grupo}_adm`, d: adm });
+  }
+  const membro = {
+    groupId: grupo,
+    nome: 'Membro',
+    cor: { a: '#b9a7d9' },
+    icone: '🙂',
+    imagem: '',
+    posicao: prontos.reduce((m, c) => Math.max(m, lerCargo(c.id, c.d).posicao), -1) + 1,
+    separado: false,
+    // Chamar o Membro é chamar quase todo mundo: só quem tem "Mencionar qualquer cargo".
+    mencionavel: false,
+    permissoes: antigo === undefined ? PERMISSOES_DO_TODOS : validas(antigo.d['permissoes']),
+    todos: false,
+    entrada: true,
+    criadoEm: typeof antigo?.d['criadoEm'] === 'string' ? antigo.d['criadoEm'] : agora,
+  };
+  escritas.push({ atualizar: `cargos/${id}`, criar: true, dados: membro });
+  await gravarTudo(env, escritas);
+  return [...prontos, { id, d: membro }];
+}
+
+/**
+ * Os cargos da pessoa, com o Membro se ela ainda não recebeu. `recebeuMembro`
+ * marca quem já recebeu: se a moderação tirar depois, ele não volta sozinho.
+ */
+function cargosDaPessoa(m: Dados, dono: string, cargos: Cargo[]): string[] {
+  const tem = lista(m['cargos']);
+  const membro = cargos.find((c) => c.entrada);
+  if (membro === undefined || m['recebeuMembro'] === true || m['memberId'] === dono || tem.includes(membro.id)) return tem;
+  return [...tem, membro.id];
+}
+
 /** Recalcula perms/topo/canais de TODO MUNDO do grupo e grava o que mudou. */
 export async function recalcular(env: Env, grupo: string): Promise<void> {
   const [g, cargosDocs, membros, canaisDocs] = await Promise.all([
@@ -190,9 +254,10 @@ export async function recalcular(env: Env, grupo: string): Promise<void> {
     porGrupo(env, 'channels', grupo),
   ]);
   if (g === null) return;
+  const cargosProntos = await prepararMembro(env, grupo, cargosDocs);
   const dono = String(g['ownerId'] ?? '');
   const categorias = (typeof g['permsCategorias'] === 'object' && g['permsCategorias'] !== null ? g['permsCategorias'] : {}) as Dados;
-  const cargos = cargosDocs.map((c) => lerCargo(c.id, c.d));
+  const cargos = cargosProntos.map((c) => lerCargo(c.id, c.d));
   const canais: Canal[] = canaisDocs.map((c) => ({
     id: c.id,
     kind: String(c.d['kind'] ?? 'text'),
@@ -203,7 +268,7 @@ export async function recalcular(env: Env, grupo: string): Promise<void> {
   for (const m of membros) {
     const uid = String(m.d['memberId'] ?? '');
     if (uid === '') continue;
-    const meus = lista(m.d['cargos']);
+    const meus = cargosDaPessoa(m.d, dono, cargos);
     const s = calcServidor(uid, dono, cargos, meus);
     const porCanal: Dados = {};
     for (const c of canais) {
@@ -213,7 +278,10 @@ export async function recalcular(env: Env, grupo: string): Promise<void> {
     }
     const novo = { perms: s.perms.sort(), topo: s.topo, canais: porCanal };
     const antes = { perms: lista(m.d['perms']).sort(), topo: m.d['topo'], canais: m.d['canais'] ?? {} };
-    if (JSON.stringify(novo) !== JSON.stringify(antes)) escritas.push({ atualizar: `memberships/${m.id}`, dados: novo });
+    const receber = uid !== dono && m.d['recebeuMembro'] !== true;
+    if (receber || JSON.stringify(novo) !== JSON.stringify(antes)) {
+      escritas.push({ atualizar: `memberships/${m.id}`, dados: { ...novo, ...(receber ? { cargos: meus, recebeuMembro: true } : {}) } });
+    }
   }
   if (escritas.length > 0) await gravarTudo(env, escritas);
 }
@@ -283,15 +351,17 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
   if (typeof grupo !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(grupo) || typeof acao !== 'string') return json({ erro: 'pedido errado' }, 400);
 
   try {
-    const [g, eu, cargosDocs] = await Promise.all([
+    const [g, eu, cargosLidos] = await Promise.all([
       lerDoc(env, `groups/${grupo}`),
       lerDoc(env, `memberships/${grupo}_${uid}`),
       porGrupo(env, 'cargos', grupo),
     ]);
     if (g === null || eu === null) return json({ erro: 'você não está nesse servidor' }, 403);
     const dono = String(g['ownerId'] ?? '');
+    const cargosDocs = await prepararMembro(env, grupo, cargosLidos);
     const cargos = cargosDocs.map((c) => ({ ...lerCargo(c.id, c.d), d: c.d }));
-    const calc = calcServidor(uid, dono, cargos, lista(eu['cargos']));
+    const cargosDe = (m: Dados): string[] => cargosDaPessoa(m, dono, cargos);
+    const calc = calcServidor(uid, dono, cargos, cargosDe(eu));
     const castigo = typeof eu['castigoAte'] === 'string' && Date.parse(eu['castigoAte']) > Date.now();
     const q: Quem = { uid, dono: uid === dono, perms: new Set(castigo && uid !== dono && !calc.admin ? [] : calc.perms), topo: calc.topo };
     const cargo = (id: unknown): (typeof cargos)[number] => {
@@ -303,34 +373,22 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
     let resposta: Dados = { ok: true };
 
     switch (acao) {
-      case 'recalcular': {
-        // Grupo de antes dos cargos: nasce o @todos e o Administrador.
-        if (!cargos.some((c) => c.todos) && q.dono) {
-          const agora = new Date().toISOString();
-          escritas.push({
-            atualizar: `cargos/${grupo}_todos`,
-            criar: true,
-            dados: { groupId: grupo, nome: '@todos', cor: null, posicao: 9999, separado: false, mencionavel: false, permissoes: PERMISSOES_DO_TODOS, todos: true, criadoEm: agora },
-          });
-          if (!cargos.some((c) => c.permissoes.includes('administrador'))) {
-            escritas.push({
-              atualizar: `cargos/${grupo}${Date.now().toString(36)}adm`,
-              criar: true,
-              dados: { groupId: grupo, nome: 'Administrador', cor: { a: '#b23a48' }, icone: '⚡', imagem: '', posicao: 0, separado: true, mencionavel: false, permissoes: ['administrador'], criadoEm: agora },
-            });
-          }
-        }
+      case 'recalcular':
+        // O recálculo vem depois de toda ação (e o Membro já nasceu aí em cima).
         break;
-      }
       case 'criar': {
         precisa(q, 'gerenciar-cargos');
         const normais = cargos.filter((c) => !c.todos);
         if (normais.length >= 100) throw new Recusa('Limite de 100 cargos.', 400);
         const id = `${grupo.slice(0, 8)}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        // O cargo novo entra embaixo de todos; com o Membro no fim, logo acima dele.
+        const ultimo = normais.reduce<(typeof normais)[number] | null>((m, c) => (m === null || c.posicao > m.posicao ? c : m), null);
+        const posicao = ultimo === null ? 0 : ultimo.entrada ? ultimo.posicao : ultimo.posicao + 1;
+        if (ultimo?.entrada === true) escritas.push({ atualizar: `cargos/${ultimo.id}`, dados: { posicao: posicao + 1 } });
         escritas.push({
           atualizar: `cargos/${id}`,
           criar: true,
-          dados: { groupId: grupo, nome: 'cargo novo', cor: null, icone: '', imagem: '', posicao: normais.reduce((m, c) => Math.max(m, c.posicao), -1) + 1, separado: false, mencionavel: false, permissoes: [], criadoEm: new Date().toISOString() },
+          dados: { groupId: grupo, nome: 'cargo novo', cor: null, icone: '', imagem: '', posicao, separado: false, mencionavel: true, permissoes: [], criadoEm: new Date().toISOString() },
         });
         escritas.push(await registrar(env, grupo, uid, 'criou o cargo', id, 'cargo novo'));
         resposta = { ok: true, id };
@@ -349,14 +407,14 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         }
         // 1.0: ganhou poder? Deixa de ser um cargo que a pessoa pega sozinha.
         if (c.livre && !podeSerLivre({ id: c.id, permissoes: novas })) novos['livre'] = false;
-        escritas.push({ atualizar: `cargos/${c.id}`, dados: c.todos ? { permissoes: novas } : novos });
-        escritas.push(await registrar(env, grupo, uid, 'editou o cargo', c.id, c.todos ? '@todos' : String(novos['nome'])));
+        escritas.push({ atualizar: `cargos/${c.id}`, dados: novos });
+        escritas.push(await registrar(env, grupo, uid, 'editou o cargo', c.id, String(novos['nome'])));
         break;
       }
       case 'apagar': {
         precisa(q, 'gerenciar-cargos');
         const c = cargo(corpo['cargo']);
-        if (c.todos) throw new Recusa('O @todos não pode ser apagado.', 400);
+        if (c.entrada) throw new Recusa('Quem entra no servidor recebe este cargo: ele não pode ser apagado.', 400);
         abaixo(q, c.posicao);
         const membros = await porGrupo(env, 'memberships', grupo);
         for (const m of membros) {
@@ -386,19 +444,33 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
       case 'dar': {
         precisa(q, 'dar-cargos');
         const c = cargo(corpo['cargo']);
-        if (c.todos) throw new Recusa('Todo mundo já tem o @todos.', 400);
         abaixo(q, c.posicao);
         const alvo = String(corpo['membro'] ?? '');
         const dele = await lerDoc(env, `memberships/${grupo}_${alvo}`);
         if (dele === null) throw new Recusa('Essa pessoa não está no servidor.', 404);
         if (alvo === dono && !q.dono) throw new Recusa('Ninguém mexe nos cargos do dono.');
-        const topoDele = calcServidor(alvo, dono, cargos, lista(dele['cargos'])).topo;
+        const topoDele = calcServidor(alvo, dono, cargos, cargosDe(dele)).topo;
         if (!q.dono && alvo !== uid && !(topoDele > q.topo)) throw new Recusa('Essa pessoa está no seu nível ou acima.');
-        const tem = lista(dele['cargos']);
+        const tem = cargosDe(dele);
         const dar = corpo['dar'] === true;
         const nova = dar ? [...new Set([...tem, c.id])] : tem.filter((x) => x !== c.id);
-        escritas.push({ atualizar: `memberships/${grupo}_${alvo}`, dados: { cargos: nova } });
+        escritas.push({ atualizar: `memberships/${grupo}_${alvo}`, dados: { cargos: nova, ...(alvo === dono ? {} : { recebeuMembro: true }) } });
         escritas.push(await registrar(env, grupo, uid, dar ? 'deu o cargo' : 'tirou o cargo', alvo, c.nome));
+        break;
+      }
+      case 'na-lista': {
+        // 1.0: em que cargo separado a pessoa aparece na lista ('' = Automático).
+        precisa(q, 'dar-cargos');
+        const alvo = String(corpo['membro'] ?? '');
+        const dele = await lerDoc(env, `memberships/${grupo}_${alvo}`);
+        if (dele === null) throw new Recusa('Essa pessoa não está no servidor.', 404);
+        if (alvo === dono) throw new Recusa('O dono aparece sempre no bloco dele.', 400);
+        if (!q.dono && !(calcServidor(alvo, dono, cargos, cargosDe(dele)).topo > q.topo)) throw new Recusa('Essa pessoa está no seu nível ou acima.');
+        const id = String(corpo['cargo'] ?? '');
+        const c = id === '' ? null : cargo(id);
+        if (c !== null && (!c.separado || !cargosDe(dele).includes(c.id))) throw new Recusa('A pessoa não tem esse cargo separado.', 400);
+        escritas.push({ atualizar: `memberships/${grupo}_${alvo}`, dados: { naLista: id } });
+        escritas.push(await registrar(env, grupo, uid, 'mudou na lista de membros', alvo, c?.nome ?? 'Automático'));
         break;
       }
       case 'livre': {
@@ -417,10 +489,18 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         const quero = lista(corpo['cargos']);
         const livres = cargos.filter((c) => c.livre && !c.todos);
         const regras = livres.length === 0 ? [] : await todasAsRegras(env, grupo, g);
-        const tem = lista(eu['cargos']);
+        const tem = cargosDe(eu);
         const nova = tem.filter((id) => !livres.some((c) => c.id === id) || quero.includes(id));
         for (const c of livres) if (quero.includes(c.id) && !nova.includes(c.id) && podeSerLivre(c, regras)) nova.push(c.id);
-        if (nova.length !== tem.length || nova.some((id) => !tem.includes(id))) escritas.push({ atualizar: `memberships/${grupo}_${uid}`, dados: { cargos: nova } });
+        const naLista = corpo['naLista'];
+        escritas.push({
+          atualizar: `memberships/${grupo}_${uid}`,
+          dados: {
+            cargos: nova,
+            ...(q.dono ? {} : { recebeuMembro: true }),
+            ...(typeof naLista === 'string' && livres.some((c) => c.id === naLista && c.separado) && nova.includes(naLista) ? { naListaMinha: naLista } : {}),
+          },
+        });
         break;
       }
       case 'expulsar': {
@@ -430,7 +510,7 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         if (alvo === dono) throw new Recusa('O dono não pode ser expulso.');
         const dele = await lerDoc(env, `memberships/${grupo}_${alvo}`);
         if (dele === null) throw new Recusa('Essa pessoa não está no servidor.', 404);
-        const topoDele = calcServidor(alvo, dono, cargos, lista(dele['cargos'])).topo;
+        const topoDele = calcServidor(alvo, dono, cargos, cargosDe(dele)).topo;
         if (!q.dono && !(topoDele > q.topo)) throw new Recusa('Essa pessoa está no seu nível ou acima.');
         escritas.push({ apagar: `memberships/${grupo}_${alvo}` });
         escritas.push(await registrar(env, grupo, uid, 'expulsou', alvo, String(corpo['motivo'] ?? '')));
@@ -489,7 +569,7 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         if (acao !== 'apelido' && alvo === uid) throw new Recusa('Isso não dá para fazer em você mesmo.', 400);
         const dele = await lerDoc(env, `memberships/${grupo}_${alvo}`);
         if (dele === null) throw new Recusa('Essa pessoa não está no servidor.', 404);
-        const topoDele = calcServidor(alvo, dono, cargos, lista(dele['cargos'])).topo;
+        const topoDele = calcServidor(alvo, dono, cargos, cargosDe(dele)).topo;
         if (!q.dono && !proprio && !(topoDele > q.topo)) throw new Recusa('Essa pessoa está no seu nível ou acima.');
         const motivo = String(corpo['motivo'] ?? '').slice(0, 200);
         if (acao === 'castigo') {

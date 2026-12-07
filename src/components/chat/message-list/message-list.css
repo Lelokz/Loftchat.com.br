@@ -204,6 +204,34 @@
   color: inherit;
 }
 
+.mencao {
+  padding: 1px 6px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--accent-text);
+  font-weight: 800;
+}
+
+.mencao[data-profile-uid] {
+  cursor: pointer;
+}
+
+.message--mine .mencao {
+  background: rgb(255 255 255 / 22%);
+  color: inherit;
+}
+
+/* 1.0: me mencionaram. */
+.message--me-chama .message__bubble {
+  background: color-mix(in srgb, #f4b740 13%, var(--surface-raised));
+  box-shadow: inset 3px 0 0 #f4b740;
+}
+
+.message--me-chama .mencao {
+  background: color-mix(in srgb, #f4b740 28%, transparent);
+  color: color-mix(in srgb, #f4b740 55%, var(--text-primary));
+}
+
 .message__content {
   display: flex;
   flex-direction: column;
@@ -1068,4 +1096,16 @@ button.message__vistos:focus-visible {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-on);
+}
+
+/* No modo lista não tem balão: a linha inteira fica amarela. */
+:root[data-mensagens='lista'] .message--me-chama .message__bubble {
+  padding-left: 10px;
+  background: color-mix(in srgb, #f4b740 13%, transparent);
+  box-shadow: inset 3px 0 0 #f4b740;
+}
+
+:root[data-mensagens='lista'] .message--mine .mencao {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--accent-text);
 }

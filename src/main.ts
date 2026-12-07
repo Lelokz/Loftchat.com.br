@@ -392,10 +392,11 @@ async function mostrarEntrada(user: User, groupId: string): Promise<void> {
         titulo: `Boas-vindas a ${group.name}!`,
         texto: group.welcome,
         cargos: livres,
+        naEntrada: true,
         botoes: ['Pular', 'Continuar'],
         onPular: pronto,
-        onContinuar: async (ids) => {
-          if (ids.length > 0) await escolherMeusCargos(groupId, ids);
+        onContinuar: async (ids, naLista) => {
+          if (ids.length > 0) await escolherMeusCargos(groupId, ids, naLista);
           pronto();
         },
       }),

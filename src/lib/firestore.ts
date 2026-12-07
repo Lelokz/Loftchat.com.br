@@ -25,6 +25,7 @@
 import { notarBrilho } from './brilho';
 import { agoraIso } from './relogio';
 import { collection, doc, getDoc, getDocs, limit, limitToLast, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { lerMencoes } from './mencoes';
 import { addDoc, deleteDoc, setDoc, updateDoc, writeBatch } from './escrita';
 import { Timestamp, arrayRemove, arrayUnion, deleteField, serverTimestamp } from 'firebase/firestore';
 import type { DocumentData, Unsubscribe } from 'firebase/firestore';
@@ -241,6 +242,9 @@ function toMessageBase(id: string, data: DocumentData): MessageBase {
     });
   }
 
+  // 1.0: menções.
+  const mencoes = lerMencoes(data['mencoes']);
+  if (mencoes !== undefined) Object.assign(message, { mencoes });
   // 0.11.0: encaminhada.
   if (data['encaminhada'] === true) Object.assign(message, { encaminhada: true });
   // 0.12.5: o presente (insígnia especial) — só o carteiro cria.
@@ -378,6 +382,7 @@ function toMember(uid: MemberId, data: DocumentData | undefined): Member {
         : initials(displayName),
     // Presença de verdade é outra etapa; por ora todo membro aparece online.
     status: 'online',
+    ...(typeof data?.['username'] === 'string' && data['username'] !== '' ? { username: data['username'] as string } : {}),
     ...(photo === undefined ? {} : { photo }),
     ...(customStatus === undefined ? {} : { customStatus }),
     ...(nameColor === undefined ? {} : { nameColor }),
@@ -574,7 +579,7 @@ export function subscribeGroupMembers(
   const userUnsubs = new Map<string, Unsubscribe>();
   const memberDocs = new Map<string, Member>();
   const resolved = new Set<string>();
-  const doVinculo = new Map<string, Pick<Member, 'cargos' | 'entrouEm' | 'convite' | 'perms' | 'topo' | 'canais' | 'castigoAte' | 'apelido'>>();
+  const doVinculo = new Map<string, Pick<Member, 'cargos' | 'entrouEm' | 'convite' | 'perms' | 'topo' | 'canais' | 'castigoAte' | 'apelido' | 'naLista' | 'naListaMinha'>>();
   let membershipsSeen = false;
 
   const emit = (): void => {
@@ -618,6 +623,8 @@ export function subscribeGroupMembers(
           ...(typeof canais === 'object' && canais !== null
             ? { canais: Object.fromEntries(Object.entries(canais as Record<string, unknown>).map(([k, v]) => [k, textos(v)])) }
             : {}),
+          ...(typeof membership.get('naLista') === 'string' ? { naLista: String(membership.get('naLista')) } : {}),
+          ...(typeof membership.get('naListaMinha') === 'string' ? { naListaMinha: String(membership.get('naListaMinha')) } : {}),
           ...(castigo instanceof Timestamp ? { castigoAte: castigo.toDate().toISOString() } : {}),
           ...(typeof membership.get('apelido') === 'string' && membership.get('apelido') !== '' ? { apelido: String(membership.get('apelido')).slice(0, 32) } : {}),
         });
@@ -806,6 +813,12 @@ export function ligarModoLento(precisa: (channelId: string) => boolean, mandou: 
   aoMandarNoCanal = mandou;
 }
 
+/* 1.0 MENÇÕES: o app diz quem foi mencionado num texto deste canal (ver src/lib/mencoes.ts). */
+let mencoesDoTexto: (groupId: string, channelId: string, body: string) => Record<string, string> = () => ({});
+export function ligarMencoes(achar: typeof mencoesDoTexto): void {
+  mencoesDoTexto = achar;
+}
+
 /** 0.17.0: liga/desliga a sala de espera de um canal de voz (permissão "Editar canais"). */
 export async function mudarSalaDeEspera(channelId: string, ligar: boolean): Promise<void> {
   await withTimeout(updateDoc(doc(db, 'channels', channelId), { espera: ligar }));
@@ -830,6 +843,8 @@ export async function sendMessage(
   if (body === '' && midia === undefined) return;
 
   const sentAt = nowIso();
+  // Encaminhar não chama ninguém de novo.
+  const mencoes = extra?.encaminhada === true || extra?.enquete !== undefined ? {} : mencoesDoTexto(groupId, channelId, body);
   const dados = {
     groupId,
     channelId,
@@ -845,6 +860,7 @@ export async function sendMessage(
     ...(extra?.comando === undefined ? {} : { comando: { nome: extra.comando } }),
     ...(extra?.spoiler === true ? { spoiler: true } : {}),
     ...(extra?.encaminhada === true ? { encaminhada: true } : {}),
+    ...(Object.keys(mencoes).length === 0 ? {} : { mencoes }),
   };
   let escrita: Promise<{ id: string }>;
   if (marcarLento(channelId)) {
@@ -892,6 +908,11 @@ export function buildReplyTo(message: MessageBase, authorName: string): ReplyTo 
   };
 }
 
+/** As menções antigas que continuam no texto editado (@todos e @aqui, só se a pessoa ainda pode). */
+function mantidas(antes: Record<string, string> | undefined, body: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(antes ?? {}).filter(([trecho, alvo]) => alvo !== 'todos' && alvo !== 'aqui' && body.includes(trecho)));
+}
+
 /**
  * Edita o TEXTO de uma mensagem. Só o autor, e só o texto.
  *
@@ -899,14 +920,22 @@ export function buildReplyTo(message: MessageBase, authorName: string): ReplyTo 
  * não pode fazer a mensagem pular de lugar na conversa. A regra do Firestore
  * cobra isso independentemente daqui — ver `hasOnly` em firestore.rules.
  */
-export async function editMessage(messageId: string, rawBody: string): Promise<void> {
+export async function editMessage(message: Message, rawBody: string): Promise<void> {
+  const messageId = message.id;
   const body = rawBody.trim();
   // Texto vazio CANCELA em vez de apagar: apagar tem caminho próprio, e um
   // Enter distraído não pode virar exclusão silenciosa.
   if (body === '') return;
 
   await withTimeout(
-    updateDoc(doc(db, 'messages', messageId), { body, editedAt: nowIso() }),
+    updateDoc(doc(db, 'messages', messageId), {
+      body,
+      editedAt: nowIso(),
+      // 1.0: a menção escrita na edição fica destacada (e a que saiu do texto, sai).
+      ...(message.mencoes !== undefined || body.includes('@')
+        ? { mencoes: { ...mantidas(message.mencoes, body), ...mencoesDoTexto(message.groupId, message.channelId, body) } }
+        : {}),
+    }),
   );
   contarConquista({ evento: 'editar', tipo: 'grupo', id: messageId });
 }

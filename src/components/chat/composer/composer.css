@@ -339,3 +339,62 @@
   color: var(--text-secondary);
   font-size: 13px;
 }
+
+/* 1.0: a lista do "@". */
+.cmd-menu--mencoes {
+  display: flex;
+  flex-direction: column;
+  max-height: min(330px, 45dvh);
+  scrollbar-width: thin;
+}
+
+.cmd-menu--mencoes .cmd-menu__op {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cmd-menu--mencoes .avatar,
+.cmd-menu__quadro {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.cmd-menu__quadro {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 16px;
+}
+
+.cmd-menu__quadro img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cmd-menu__nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmd-menu--mencoes .cmd-menu__op small {
+  flex: none;
+  flex-basis: auto;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}

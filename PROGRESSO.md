@@ -15,6 +15,17 @@ fotos do app pronto em `real/`, roteiro scripts-de-teste/zz-fotos-servidores-10.
 - **Configurações** em 4 partes com abas (Servidor, Canais, Pessoas, Moderação).
 - **Convite e entrada** (`entrada.ts`): cargos `livre` a pessoa pega sozinha (carteiro `/cargos`, ações
   `livre` e `escolher`). Cargo com poder nunca é livre, e cargo livre não conta no `topo`.
+- **Cargo Membro** (07/12, maquete em maquete-cargos-10): o @todos não é mais cargo, só menção. O doc
+  `{grupo}_todos` vira o Membro (`entrada: true`; `prepararMembro` no carteiro, na primeira passada, com as
+  permissões que o @todos tinha). Quem entra recebe (`recebeuMembro` na membership: tirado, não volta
+  sozinho); sem cargo nenhum = `SO_LER`. Não se apaga e não conta no `topo`. Nas regras de canal, a chave
+  `todos` continua ("Todo mundo").
+- **Onde aparece na lista** (`cargoNaLista`): `naLista` (moderação) > cargo da moderação acima dos livres >
+  `naListaMinha` (a pessoa) > o mais alto.
+- **Predefinições** Usuário Normal / Administrador, "Ativar todas" por categoria, e `administrador` na tela
+  virou "Acesso total".
+- **Menções** (`src/lib/mencoes.ts`): o texto fica texto; `mencoes` = trecho → `u:`/`c:`/`todos`/`aqui`. O banco
+  cobra "Mencionar @todos e @aqui". O aviso diz "mencionou você"; silenciado e "Só importantes" continuam valendo.
 - PRECISA do carteiro novo no lançamento (sem ele: convite só com o nome, sem cargos livres).
 - Mensagem que chega depois do tempo limite: aviso e marca do canal vão quando ela chega (também na 0.20, 0ef7820).
 

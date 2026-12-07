@@ -31,6 +31,7 @@ import type {
   MessageBase,
   MessageId,
 } from "../../../types/models";
+import { meMenciona, separarMencoes } from "../../../lib/mencoes";
 import type { VistosDaLista } from "../../../lib/vistos";
 
 export interface MessageListProps {
@@ -75,6 +76,8 @@ export interface MessageListProps {
    * "Mensagem de pessoa bloqueada · Mostrar" (várias seguidas viram uma linha).
    */
   bloqueados?: ReadonlySet<MemberId>;
+  /** 1.0: o nome de agora dos cargos (id → nome), para as menções. */
+  nomesDosCargos?: ReadonlyMap<string, string>;
   /**
    * 0.20 "Visto": no PV, "Visto às 21:42" debaixo da minha mensagem que a
    * pessoa viu; no grupo, as fotinhas de quem viu debaixo da última que cada
@@ -323,6 +326,8 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
       isBlockEnd ? "message--end" : "",
       // Figurinha: pequena e sem balão (0.5.0).
       message.kind === "sticker" ? "message--figurinha" : "",
+      // 1.0: me chamaram: a mensagem fica amarela.
+      !isMine && meMenciona(message.mencoes, currentMemberId, authors.get(currentMemberId)?.cargos ?? []) ? "message--me-chama" : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -406,7 +411,9 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
                   tipo: props.dataContext === "dm-message" ? "pv" : "grupo",
                   pessoas: authors,
                 })
-              : renderContent(message, props.dataContext === "dm-message" ? "pv" : "grupo"),
+              : renderContent(message, props.dataContext === "dm-message" ? "pv" : "grupo", (alvo) =>
+                  alvo.startsWith("u:") ? authors.get(alvo.slice(2))?.displayName : alvo.startsWith("c:") ? props.nomesDosCargos?.get(alvo.slice(2)) : alvo,
+                ),
           // Marca de editado, discreta e depois do texto.
           message.editedAt !== undefined &&
             props.editingId !== message.id &&
@@ -673,6 +680,19 @@ function editor(message: MessageBase, props: MessageListProps): HTMLElement {
  */
 const ENDERECO = /\bhttps?:\/\/[^\s<>"']+/g;
 
+/** 1.0: as menções destacadas, com o nome de agora (quem saiu fica com o nome escrito). */
+type NomeDaMencao = (alvo: string) => string | undefined;
+
+function textoDaMensagem(message: MessageBase, nomeDe: NomeDaMencao): (string | HTMLElement)[] {
+  return separarMencoes(message.body, message.mencoes).flatMap((p) => {
+    if (typeof p === "string") return textoComLinks(p);
+    const pessoa = p.alvo.startsWith("u:") ? p.alvo.slice(2) : undefined;
+    const nome = nomeDe(p.alvo);
+    // Na pessoa, o clique abre o perfil (o mesmo gancho do nome e da foto).
+    return [el("span", { class: "mencao", ...(pessoa === undefined || nome === undefined ? {} : { "data-profile-uid": pessoa }) }, [nome === undefined ? p.trecho : `@${nome}`])];
+  });
+}
+
 function textoComLinks(texto: string): (string | HTMLElement)[] {
   const pedacos: (string | HTMLElement)[] = [];
   let desde = 0;
@@ -715,7 +735,7 @@ function cartaoDoYouTube(id: string): HTMLElement {
 
 /** Um balão por `kind`. O alinhamento e a cor vêm do balão base, então uma imagem
  *  minha também sai à direita com fundo de destaque. */
-function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HTMLElement {
+function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo", nomeDe: NomeDaMencao = () => undefined): HTMLElement {
   // 0.12.5: o presente (insígnia especial) no privado.
   if (message.presente !== undefined) return cartaoDoPresente(message.presente, message.id);
   // 0.9.5: registro de ligação no PV.
@@ -733,7 +753,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
   // 0.8.5: resultado de comando ("usou /dado" + cartão) e spoiler.
   if (message.comando !== undefined && message.kind === "text") {
     const nome = message.comando.nome;
-    const texto = el("p", { class: `message__text${nome === "me" ? " message__text--acao" : ""}` }, textoComLinks(message.body));
+    const texto = el("p", { class: `message__text${nome === "me" ? " message__text--acao" : ""}` }, textoDaMensagem(message, nomeDe));
     // /me: só a ação em itálico, sem o "usou".
     if (nome === "me") return el("div", { class: "message__content" }, [texto]);
     return el("div", { class: "message__content message__comando" }, [
@@ -742,7 +762,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
     ]);
   }
   if (message.spoiler === true && message.kind === "text") {
-    const texto = el("p", { class: "message__text message__spoiler", role: "button", tabindex: 0, title: "Spoiler: toque para ver" }, textoComLinks(message.body));
+    const texto = el("p", { class: "message__text message__spoiler", role: "button", tabindex: 0, title: "Spoiler: toque para ver" }, textoDaMensagem(message, nomeDe));
     const abrir = (): void => texto.classList.add("is-aberto");
     texto.addEventListener("click", abrir);
     texto.addEventListener("keydown", (e) => {
@@ -752,7 +772,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
   }
   switch (message.kind) {
     case "text": {
-      const texto = el("p", { class: "message__text" }, textoComLinks(message.body));
+      const texto = el("p", { class: "message__text" }, textoDaMensagem(message, nomeDe));
       const video = idDoYouTube(message.body);
       return video === null ? texto : el("div", { class: "message__content" }, [texto, cartaoDoYouTube(video)]);
     }
@@ -764,7 +784,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
       return el("div", { class: "message__content" }, [
         message.attachment && renderMidia(message.kind, message.attachment, message.id),
         message.body !== "" &&
-          el("p", { class: "message__text" }, textoComLinks(message.body)),
+          el("p", { class: "message__text" }, textoDaMensagem(message, nomeDe)),
       ]);
 
     case "file":
@@ -772,7 +792,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
         // 0.11.0: o cartão novo (etiqueta do tipo, nome, tamanho, baixar).
         message.attachment && renderArquivo(message.attachment),
         message.body !== "" &&
-          el("p", { class: "message__text" }, textoComLinks(message.body)),
+          el("p", { class: "message__text" }, textoDaMensagem(message, nomeDe)),
       ]);
 
     case "audio": {
@@ -782,7 +802,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
         voz,
         voz ? montarTranscricao(voz, message, tipo) : false,
         message.body !== "" &&
-          el("p", { class: "message__text" }, textoComLinks(message.body)),
+          el("p", { class: "message__text" }, textoDaMensagem(message, nomeDe)),
       ]);
     }
   }

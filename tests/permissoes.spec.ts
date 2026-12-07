@@ -65,7 +65,7 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   }
   const geral = (await canaisDoGrupo(grupo)).find((c) => c.nome === 'geral')!;
 
-  // O dono prepara: @todos + Administrador nascem; "Moderador" e "Novato".
+  // O dono prepara: Membro + Administrador nascem; "Moderador" e "Novato".
   expect((await noCarteiro(dono, { grupo, acao: 'recalcular' })).status).toBe(200);
   const mod = String((await noCarteiro(dono, { grupo, acao: 'criar' })).corpo['id']);
   const nov = String((await noCarteiro(dono, { grupo, acao: 'criar' })).corpo['id']);
@@ -129,11 +129,11 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   await expect(tela.getByRole('switch', { name: 'Fixar mensagens', exact: true })).toBeEnabled();
   await pBeto.keyboard.press('Escape');
 
-  // O dono tira "Mandar mensagens" do @todos: a Ana não escreve mais (banco),
-  // e a caixa do Beto (que só tinha pelo @todos) trava com o motivo.
-  const todos = cargos.find((c) => c.d['todos'] === true)!;
+  // O dono tira "Mandar mensagens" do Membro: a Ana não escreve mais (banco),
+  // e a caixa do Beto (que só tinha pelo Membro) trava com o motivo.
+  const todos = cargos.find((c) => c.d['entrada'] === true)!;
   const semMandar = (todos.d['permissoes'] as string[]).filter((p) => p !== 'mandar-mensagens');
-  expect((await noCarteiro(dono, { grupo, acao: 'salvar', cargo: todos.id, campos: { ...campos('@todos', semMandar) } })).status).toBe(200);
+  expect((await noCarteiro(dono, { grupo, acao: 'salvar', cargo: todos.id, campos: { ...campos('Membro', semMandar) } })).status).toBe(200);
   expect(await writeMessageAt(ana, { groupId: grupo, channelId: geral.id, body: 'não pode', sentAt: new Date().toISOString() })).toBe(403);
   const caixa = pBeto.locator('main.chat .composer__input');
   await expect(caixa).toBeDisabled({ timeout: 20_000 });

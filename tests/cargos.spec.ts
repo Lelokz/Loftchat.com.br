@@ -64,13 +64,15 @@ test('cargos: criar, editar, ordenar, dar, aparecer no chat/lista/perfil, e só 
   const geral = (await canaisDoGrupo(grupo)).find((c) => c.nome === 'geral')!;
   expect(await writeMessageAt(beto, { groupId: grupo, channelId: geral.id, body: 'oi, sou o Beto', sentAt: new Date().toISOString() })).toBe(200);
 
-  // A tela de Cargos: @todos, Dono fixo e o Administrador que já vem criado.
+  // A tela de Cargos: Dono fixo, o Administrador e o Membro que já vêm criados (1.0: @todos não é cargo).
   const tela = await abrirCargos(page);
-  await expect(tela.getByRole('button', { name: /@todos — o básico do servidor/ })).toBeVisible();
+  await expect(tela.getByText('@todos')).toHaveCount(0);
   const linhas = tela.locator('.cg-linha');
-  await expect(linhas).toHaveCount(2, { timeout: 20_000 });
+  await expect(linhas).toHaveCount(3, { timeout: 20_000 });
   await expect(linhas.nth(0)).toContainText('Dono');
   await expect(linhas.nth(1)).toContainText('Administrador');
+  await expect(linhas.nth(2)).toContainText('ao entrar');
+  await expect(linhas.nth(2).getByRole('button', { name: /Apagar/ })).toHaveCount(0);
 
   // Criar cargo: abre direto no editor (Aparência).
   await tela.getByRole('button', { name: '+ Criar cargo' }).click();
@@ -101,7 +103,8 @@ test('cargos: criar, editar, ordenar, dar, aparecer no chat/lista/perfil, e só 
 
   // De volta à lista: Moderador abaixo do Administrador; arrastar para cima.
   await tela.getByRole('button', { name: '‹ Voltar' }).click();
-  await expect(linhas).toHaveCount(3);
+  await expect(linhas).toHaveCount(4);
+  await expect(linhas.nth(3)).toContainText('Membro');
   await expect(linhas.nth(2)).toContainText('Moderador');
   const pega = linhas.nth(2).locator('.cg-pega');
   const alvo = (await linhas.nth(1).boundingBox())!;

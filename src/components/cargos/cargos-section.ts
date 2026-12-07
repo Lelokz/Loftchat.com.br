@@ -11,15 +11,16 @@ import {
   corCss,
   criarCargo,
   darCargo,
-  garantirBasicos,
+  escolherNaLista,
   liberarCargo,
   ouvirCargos,
   reordenarCargos,
   salvarCargo,
 } from '../../lib/cargos';
 import { apagarComando, desbanir as desbanirPessoa, ouvirBanidos, ouvirComandos, ouvirRegistro, salvarComando } from '../../lib/cargos';
+import type { Permissao } from '../../lib/permissoes';
 import type { Banido, CamposDoCargo, ComandoDoGrupo, LinhaDoRegistro } from '../../lib/cargos';
-import { SECOES_DE_PERMISSOES, TODAS_AS_PERMISSOES, podeSerLivre } from '../../lib/permissoes';
+import { ACESSO_TOTAL, PERMISSOES_DO_ADMINISTRADOR, PERMISSOES_DO_TODOS, SECOES_DE_PERMISSOES, TODAS_AS_PERMISSOES, podeSerLivre } from '../../lib/permissoes';
 import { isPermissionDenied, textoDoErro } from '../../lib/firestore-errors';
 import { showToast } from '../toast/toast';
 import type { Cargo, Group, Member } from '../../types/models';
@@ -27,6 +28,7 @@ import { meuTopo, minhasPermissoes, pode } from '../../lib/permissions';
 import type { ContextoDePermissao } from '../../lib/permissions';
 import { iconeDoCargoLivre } from '../servidor/entrada';
 import { bolinhaDoCargo, chipsDeCargos } from './chips';
+import { ondeAparece } from './onde';
 
 /**
  * CONFIGURAÇÕES DO GRUPO → CARGOS e MEMBROS (0.8.5, etapa 1), igual às
@@ -129,7 +131,6 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
   let buscaMembro = '';
   let pontaAtiva: 'a' | 'b' = 'a';
   let apagando: string | null = null;
-  let garantiu = false;
 
   const membros = (): Member[] => comInsignias(membrosCrus, cargos, op.ownerId);
   // Quem pode o quê aqui dentro (o carteiro confere de novo ao gravar).
@@ -138,7 +139,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
   const podeGerenciar = (): boolean => pode(ctx(), op.eu, 'gerenciar-cargos');
   const podeDar = (): boolean => pode(ctx(), op.eu, 'dar-cargos');
   const topo = (): number => meuTopo(ctx(), op.eu);
-  /** Cargo no meu nível ou acima: não mexo. (O @todos fica sempre embaixo.) */
+  /** Cargo no meu nível ou acima: não mexo. */
   const acima = (c: Cargo): boolean => !souDono && c.todos !== true && c.posicao <= topo();
   /** Pessoa no meu nível ou acima (ou o dono): não mexo nos cargos dela. */
   const pessoaAcima = (m: Member): boolean => m.id === op.ownerId ? !souDono : !souDono && m.id !== op.eu && (m.topo ?? 99999) <= topo();
@@ -150,11 +151,6 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     (lista) => {
       cargos = lista;
       carregou = true;
-      // Grupo de antes dos cargos: cria o @todos e o Administrador (uma vez).
-      if (!garantiu && souDono && !lista.some((c) => c.todos === true)) {
-        garantiu = true;
-        void garantirBasicos(op.groupId, lista).catch((e) => showToast(textoDoErro(e, 'Não deu para preparar os cargos.')));
-      }
       // O cargo em edição foi apagado (por outra pessoa/aba): volta para a lista.
       if (tela.tipo === 'editar' && cargoDe(tela.id) === undefined) {
         tela = { tipo: 'lista' };
@@ -216,7 +212,8 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
 
   /** Um interruptor por cargo. Grava na hora, como dar e tirar cargo. */
   function entrada(): HTMLElement {
-    const linhas = normais().map((c) => {
+    // O Membro não entra aqui: todo mundo que entra já recebe.
+    const linhas = normais().filter((c) => c.entrada !== true).map((c) => {
       const pode_ = podeSerLivre(c);
       const ligado = pode_ && c.livre === true;
       const nome = el('strong', {}, [c.nome]);
@@ -252,17 +249,6 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
   /* --- LISTA ------------------------------------------------------------------ */
 
   function lista(): HTMLElement[] {
-    const todos = cargos.find((c) => c.todos === true);
-    const cartaoTodos = el('button', { class: 'cg-todos', type: 'button', disabled: todos === undefined }, [
-      el('span', { class: 'cg-todos__ic', 'aria-hidden': 'true' }, ['@']),
-      el('span', { class: 'cg-todos__texto' }, [
-        el('b', {}, ['@todos — o básico do servidor']),
-        el('small', {}, [`Vale para todo mundo, com ou sem cargo · ${membrosCrus.length} ${membrosCrus.length === 1 ? 'membro' : 'membros'}`]),
-      ]),
-      el('span', { class: 'cg-todos__seta', 'aria-hidden': 'true' }, ['›']),
-    ]);
-    if (todos !== undefined) cartaoTodos.addEventListener('click', () => irPara({ tipo: 'editar', id: todos.id, aba: 'permissoes' }));
-
     const busca = el('input', { class: 'cg-busca', type: 'search', placeholder: 'Procurar cargo', 'aria-label': 'Procurar cargo' });
     busca.value = buscaCargo;
     const criar = el('button', { class: 'cg-criar', type: 'button', hidden: !podeGerenciar() }, ['+ Criar cargo']);
@@ -341,10 +327,10 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
               });
               return el('span', { class: 'cg-acoes cg-acoes--confirma' }, [el('span', { class: 'cg-pergunta' }, ['Apagar?']), sim, nao]);
             })()
-          : el('span', { class: 'cg-acoes' }, [editar, apagar]);
+          : el('span', { class: 'cg-acoes' }, c.entrada === true ? [editar] : [editar, apagar]);
       const linha = el('li', { class: 'cg-linha', 'data-sort-id': c.id, tabindex: 0 }, [
         el('span', { class: 'cg-pega', title: travada ? '' : 'Arraste para mudar a ordem', 'aria-hidden': 'true' }, [travada ? '' : '⋮⋮']),
-        el('span', { class: 'cg-nome' }, [esc, nome]),
+        el('span', { class: 'cg-nome' }, [esc, nome, c.entrada === true ? el('span', { class: 'cg-tranca', title: 'Quem entra no servidor recebe este cargo' }, ['ao entrar']) : null]),
         el('span', { class: 'cg-qtd' }, [`👤 ${contagem(c.id)}`]),
         acoes,
       ]);
@@ -387,7 +373,6 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
           'Crie cargos com o nome que quiser e escolha, uma por uma, o que cada cargo pode fazer. A ordem importa: quem tem cargo mais alto manda em quem está embaixo. Arraste para mudar.',
         ]),
       ]),
-      cartaoTodos,
       el('div', { class: 'cg-barra' }, [busca, criar]),
       el('div', { class: 'cg-tabela' }, [
         el('div', { class: 'cg-cab', 'aria-hidden': 'true' }, [
@@ -429,12 +414,12 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
         'Dono',
         el('span', { class: 'cg-lado__cad', 'aria-hidden': 'true' }, ['🔒']),
       ]),
-      ...cargos.map((c) => {
+      ...normais().map((c) => {
         const b = el('button', { class: `cg-lado__item${c.id === atual ? ' is-on' : ''}`, type: 'button', 'aria-current': c.id === atual ? 'true' : undefined }, [
           bolinhaDoCargo(c),
-          el('span', { class: 'cg-lado__nome' }, [c.todos === true ? '@todos' : c.id === atual && rascunho !== null ? rascunho.nome.trim() || 'cargo' : c.nome]),
+          el('span', { class: 'cg-lado__nome' }, [c.id === atual && rascunho !== null ? rascunho.nome.trim() || 'cargo' : c.nome]),
         ]);
-        b.addEventListener('click', () => irPara({ tipo: 'editar', id: c.id, aba: c.todos === true ? 'permissoes' : tela.tipo === 'editar' ? tela.aba : 'aparencia' }));
+        b.addEventListener('click', () => irPara({ tipo: 'editar', id: c.id, aba: tela.tipo === 'editar' ? tela.aba : 'aparencia' }));
         return b;
       }),
     ];
@@ -444,12 +429,11 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
   function editor(t: Extract<Tela, { tipo: 'editar' }>): HTMLElement[] {
     const c = cargoDe(t.id);
     if (c === undefined || rascunho === null) return lista();
-    const ehTodos = c.todos === true;
-    const aba: Aba = ehTodos && t.aba === 'aparencia' ? 'permissoes' : t.aba;
+    const aba: Aba = t.aba;
     const qtd = membrosCrus.filter((m) => m.cargos?.includes(c.id)).length;
 
     const abas = el('div', { class: 'cg-abas', role: 'tablist' }, (
-      ehTodos ? ([['permissoes', 'Permissões']] as const) : ([['aparencia', 'Aparência'], ['permissoes', 'Permissões'], ['membros', `Membros (${qtd})`]] as const)
+      [['aparencia', 'Aparência'], ['permissoes', 'Permissões'], ['membros', `Membros (${qtd})`]] as const
     ).map(([id, nome]) => {
       const b = el('button', { class: `cg-aba${aba === id ? ' is-on' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(aba === id) }, [nome]);
       b.addEventListener('click', () => {
@@ -459,7 +443,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
       return b;
     }));
 
-    const nomeNoTopo = ehTodos ? '@todos' : rascunho.nome.trim() || 'cargo';
+    const nomeNoTopo = rascunho.nome.trim() || 'cargo';
     const voltarCel = el('button', { class: 'cg-dir__voltar', type: 'button' }, ['‹ Cargos']);
     voltarCel.addEventListener('click', () => irPara({ tipo: 'lista' }));
     const verComoBotao = el('button', { class: 'cg-ver', type: 'button', hidden: !podeGerenciar() }, ['👁  Ver o servidor como este cargo']);
@@ -477,7 +461,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     ]);
 
     const soLer = !podeGerenciar() || acima(c);
-    const corpo = aba === 'aparencia' ? aparencia(c) : aba === 'permissoes' ? permissoes(ehTodos) : membrosDoCargo(c);
+    const corpo = aba === 'aparencia' ? aparencia(c) : aba === 'permissoes' ? permissoes(c) : membrosDoCargo(c);
     const aviso = soLer && aba !== 'membros'
       ? el('p', { class: 'cg-so-ler-aviso' }, [
           !podeGerenciar() ? 'Você pode ver este cargo, mas não tem a permissão "Gerenciar cargos".' : 'Este cargo está no seu nível ou acima: só dá para ver.',
@@ -666,52 +650,67 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     ];
   }
 
-  function permissoes(ehTodos: boolean): HTMLElement[] {
+  function permissoes(c: Cargo): HTMLElement[] {
     const r = rascunho!;
     const ligadas = new Set(r.permissoes);
     const minhas = minhasPermissoes(ctx(), op.eu);
     const livre = souDono || minhas.has('administrador');
+    // Ninguém dá a um cargo o que não tem (desligar sempre pode).
+    const possoLigar = (ids: string[]): boolean => livre || ids.every((id) => minhas.has(id) || ligadas.has(id));
+    const mudar = (novas: string[]): void => {
+      r.permissoes = novas;
+      op.redesenhar();
+    };
     const busca = el('input', { class: 'cg-busca cg-busca--perm', type: 'search', placeholder: `Procurar entre as ${TODAS_AS_PERMISSOES.length} permissões`, 'aria-label': 'Procurar permissão' });
     busca.value = buscaPermissao;
     const desligar = el('button', { class: 'cg-link', type: 'button' }, ['Desligar todas']);
-    desligar.addEventListener('click', () => {
-      r.permissoes = [];
-      op.redesenhar();
-    });
+    desligar.addEventListener('click', () => mudar([]));
     const q = buscaPermissao.trim().toLowerCase();
-    const secoes = SECOES_DE_PERMISSOES.map((s) => {
-      const itens = s.itens.filter(
-        (p) => !(ehTodos && p.id === 'administrador') && (q === '' || p.nome.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q)),
-      );
-      if (itens.length === 0) return null;
-      return el('section', { class: 'cg-secao' }, [
-        el('h3', { class: 'cg-rotulo' }, [s.nome]),
-        ...itens.map((p) =>
-          el('div', { class: 'cg-perm' }, [
-            el('span', { class: 'cg-perm__texto' }, [
-              el('b', {}, [p.nome, p.futura !== undefined ? el('span', { class: 'cg-futura' }, [`chega com ${p.futura}`]) : null]),
-              el('small', {}, [p.desc]),
-              p.aviso !== undefined ? el('small', { class: 'cg-perm__aviso' }, [p.aviso]) : null,
-            ]),
-            (() => {
-              // Ninguém dá a um cargo o que não tem (desligar sempre pode).
-              const semEla = !livre && !minhas.has(p.id) && !ligadas.has(p.id);
-              const sw = interruptor(
-                ligadas.has(p.id),
-                p.nome,
-                (v) => {
-                  r.permissoes = v ? [...ligadas, p.id] : [...ligadas].filter((x) => x !== p.id);
-                  op.redesenhar();
-                },
-                semEla,
-              );
-              if (semEla) sw.title = 'Você não tem esta permissão, então não pode dar.';
-              return sw;
-            })(),
-          ]),
-        ),
+    const achou = (p: Permissao): boolean => q === '' || p.nome.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
+
+    // 1.0 PREDEFINIÇÕES: marcada só enquanto as permissões são exatamente as dela.
+    const predefinicao = (nome: string, desc: string, ids: string[]): HTMLElement => {
+      const marcada = ligadas.size === ids.length && ids.every((id) => ligadas.has(id));
+      const pode_ = possoLigar(ids);
+      const b = el('button', { class: 'cg-pre', type: 'button', role: 'radio', 'aria-checked': String(marcada), disabled: !pode_, title: pode_ ? '' : 'Ela tem permissões que você não tem, então não pode dar.' }, [
+        el('span', { class: 'cg-radio', 'aria-hidden': 'true' }),
+        el('span', {}, [el('b', {}, [nome]), el('small', {}, [desc])]),
       ]);
+      b.addEventListener('click', () => mudar([...ids]));
+      return b;
+    };
+
+    const linha = (p: Permissao): HTMLElement => {
+      const semEla = !possoLigar([p.id]);
+      const sw = interruptor(ligadas.has(p.id), p.nome, (v) => mudar(v ? [...ligadas, p.id] : [...ligadas].filter((x) => x !== p.id)), semEla);
+      if (semEla) sw.title = 'Você não tem esta permissão, então não pode dar.';
+      return el('div', { class: 'cg-perm' }, [
+        el('span', { class: 'cg-perm__texto' }, [
+          el('b', {}, [p.nome, p.futura !== undefined ? el('span', { class: 'cg-futura' }, [`chega com ${p.futura}`]) : null]),
+          el('small', {}, [p.desc]),
+          p.aviso !== undefined ? el('small', { class: 'cg-perm__aviso' }, [p.aviso]) : null,
+        ]),
+        sw,
+      ]);
+    };
+
+    const secoes = SECOES_DE_PERMISSOES.map((s) => {
+      const itens = s.itens.filter(achou);
+      if (itens.length === 0) return null;
+      const ids = s.itens.map((p) => p.id);
+      const todas = ids.every((id) => ligadas.has(id));
+      // Procurando, a categoria aparece pela metade: sem o "Ativar todas".
+      const ativar =
+        q !== ''
+          ? []
+          : [
+              el('span', { class: 'cg-secao__todas', 'aria-hidden': 'true' }, ['Ativar todas']),
+              interruptor(todas, `Ativar todas: ${s.nome}`, (v) => mudar(v ? [...new Set([...ligadas, ...ids])] : [...ligadas].filter((x) => !ids.includes(x))), !todas && !possoLigar(ids)),
+            ];
+      return el('section', { class: 'cg-secao' }, [el('div', { class: 'cg-secao__cab' }, [el('h3', { class: 'cg-rotulo' }, [s.nome]), ...ativar]), ...itens.map(linha)]);
     });
+    // O Membro é de todo mundo: nele não existe "Acesso total".
+    const total = c.entrada !== true && achou(ACESSO_TOTAL) ? el('div', { class: 'cg-total' }, [linha(ACESSO_TOTAL)]) : null;
     busca.addEventListener('input', () => {
       buscaPermissao = busca.value;
       op.redesenhar();
@@ -720,15 +719,19 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
       nova?.setSelectionRange(nova.value.length, nova.value.length);
     });
     return [
-      ehTodos
-        ? el('p', { class: 'settings__help' }, ['O que todo mundo do servidor pode fazer, mesmo sem cargo nenhum. Os cargos somam por cima disto.'])
-        : null,
+      ...(q !== ''
+        ? []
+        : [
+            el('h3', { class: 'cg-rotulo' }, ['Predefinições']),
+            el('div', { class: 'cg-pres', role: 'radiogroup', 'aria-label': 'Predefinições' }, [
+              predefinicao('Usuário Normal', 'Conversar, mandar mídia, entrar em call, câmera e tela.', PERMISSOES_DO_TODOS),
+              predefinicao('Administrador', 'Tudo do Usuário Normal, mais cuidar das pessoas, do chat e das calls.', PERMISSOES_DO_ADMINISTRADOR),
+            ]),
+          ]),
       el('div', { class: 'cg-pbarra' }, [busca, desligar]),
-      el('p', { class: 'settings__help cg-etapa' }, [
-        'As permissões ficam guardadas agora e passam a valer de verdade na próxima parte desta atualização.',
-      ]),
       ...secoes.filter((s): s is HTMLElement => s !== null),
-      secoes.every((s) => s === null) ? el('p', { class: 'settings__help' }, ['Nenhuma permissão com esse nome.']) : null,
+      total,
+      total === null && secoes.every((s) => s === null) ? el('p', { class: 'settings__help' }, ['Nenhuma permissão com esse nome.']) : null,
     ].filter((x): x is HTMLElement => x !== null);
   }
 
@@ -771,6 +774,24 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     ];
   }
 
+  /** 1.0: a moderação escolhe onde a pessoa aparece na lista (com 2+ cargos separados). */
+  function ondeDaPessoa(m: Member): HTMLElement | null {
+    const separados = normais().filter((c) => c.separado && m.cargos?.includes(c.id));
+    if (separados.length < 2 || m.id === op.ownerId || !podeDar() || pessoaAcima(m) || (m.id === op.eu && !souDono)) return null;
+    return ondeAparece({
+      titulo: `Onde ${m.displayName} aparece na lista de membros?`,
+      sub: 'No Automático, vale o cargo mais alto ou o que a pessoa escolheu.',
+      cargos: separados,
+      automatico: true,
+      escolhido: separados.find((c) => c.id === m.naLista)?.id ?? '',
+      aoEscolher: (id) =>
+        void escolherNaLista(op.groupId, m.id, id).catch((e) => {
+          falhou(e, 'Não deu para mudar onde a pessoa aparece.');
+          op.redesenhar();
+        }),
+    });
+  }
+
   /* --- MEMBROS (seção do menu) ------------------------------------------------ */
 
   function secaoMembros(): HTMLElement[] {
@@ -810,6 +831,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
               throw e;
             }),
           }),
+          ondeDaPessoa(m),
         ]),
       )),
     ];

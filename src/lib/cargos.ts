@@ -18,10 +18,6 @@ export const MAX_NOME_DO_CARGO = 40;
 /** O Dono não é um cargo do banco: é sempre o primeiro, fixo. */
 export const ICONE_DO_DONO = '👑';
 
-export function idDoTodos(groupId: string): string {
-  return `${groupId}_todos`;
-}
-
 function lerCor(v: unknown): CorDoCargo | null {
   if (typeof v !== 'object' || v === null) return null;
   const r = v as Record<string, unknown>;
@@ -44,12 +40,13 @@ function paraCargo(id: string, d: Record<string, unknown>): Cargo {
     mencionavel: d['mencionavel'] === true,
     permissoes: permissoesValidas(d['permissoes']),
     ...(d['livre'] === true ? { livre: true } : {}),
+    ...(d['entrada'] === true ? { entrada: true } : {}),
     ...(d['todos'] === true ? { todos: true } : {}),
     criadoEm: typeof d['criadoEm'] === 'string' ? d['criadoEm'] : '',
   };
 }
 
-/** Os cargos de um grupo (o @todos junto), do mais alto para o mais baixo. */
+/** Os cargos de um grupo (o Membro junto), do mais alto para o mais baixo. */
 export function ouvirCargos(groupId: string, aoMudar: (cargos: Cargo[]) => void, aoErrar: (e: unknown) => void): Unsubscribe {
   return onSnapshot(
     query(collection(db, 'cargos'), where('groupId', '==', groupId)),
@@ -84,11 +81,6 @@ export async function pedirAoCarteiro(groupId: string, acao: string, extra: Reco
   const corpo = (await r.json().catch(() => ({}))) as Record<string, unknown>;
   if (!r.ok) throw new Error(typeof corpo['erro'] === 'string' ? corpo['erro'] : 'Não deu certo. Tente de novo.');
   return corpo;
-}
-
-/** Grupo de antes dos cargos: o carteiro cria o @todos e o Administrador e calcula tudo. */
-export async function garantirBasicos(groupId: string, _cargos: Cargo[]): Promise<void> {
-  await pedirAoCarteiro(groupId, 'recalcular');
 }
 
 export type CamposDoCargo = Pick<Cargo, 'nome' | 'cor' | 'icone' | 'imagem' | 'separado' | 'mencionavel' | 'permissoes'>;
@@ -134,8 +126,13 @@ export async function liberarCargo(groupId: string, cargoId: string, livre: bool
 }
 
 /** 1.0: os meus cargos livres passam a ser exatamente estes. */
-export async function escolherMeusCargos(groupId: string, ids: string[]): Promise<void> {
-  await pedirAoCarteiro(groupId, 'escolher', { cargos: ids });
+export async function escolherMeusCargos(groupId: string, ids: string[], naLista: string | null): Promise<void> {
+  await pedirAoCarteiro(groupId, 'escolher', { cargos: ids, ...(naLista === null ? {} : { naLista }) });
+}
+
+/** 1.0: a moderação escolhe em que cargo separado a pessoa aparece ('' = Automático). */
+export async function escolherNaLista(groupId: string, memberId: string, cargoId: string): Promise<void> {
+  await pedirAoCarteiro(groupId, 'na-lista', { membro: memberId, cargo: cargoId });
 }
 
 /** Os cargos que a pessoa pode pegar sozinha. */
@@ -156,8 +153,23 @@ export async function expulsar(groupId: string, memberId: string, motivo = ''): 
 /* --- o que aparece junto do nome --------------------------------------------- */
 
 /**
+ * 1.0: em que cargo separado a pessoa aparece na lista de membros. `meus` vem
+ * do mais alto para o mais baixo. A ordem: o que a moderação escolheu para
+ * ela; um cargo dado pela moderação acima dos que ela pegou sozinha; o que
+ * ela escolheu; o mais alto.
+ */
+export function cargoNaLista(m: Pick<Member, 'naLista' | 'naListaMinha'>, meus: Cargo[]): Cargo | undefined {
+  const separados = meus.filter((c) => c.separado);
+  const daModeracao = separados.find((c) => c.id === m.naLista);
+  if (daModeracao !== undefined) return daModeracao;
+  const maisAlto = separados[0];
+  if (maisAlto?.livre !== true) return maisAlto;
+  return separados.find((c) => c.livre === true && c.id === m.naListaMinha) ?? maisAlto;
+}
+
+/**
  * Cor = do cargo mais alto que TEM cor; ícone = do mais alto que tem ícone;
- * bloco = o cargo "separado" mais alto (como no Discord). O dono ganha a
+ * bloco = o cargo separado em que a pessoa aparece (ver `cargoNaLista`). O dono ganha a
  * coroa e o bloco "Dono" por cima de tudo.
  */
 export function insigniaDe(m: Member, cargos: Cargo[], ownerId: string | null): Insignia {
@@ -165,7 +177,7 @@ export function insigniaDe(m: Member, cargos: Cargo[], ownerId: string | null): 
   const dono = m.id === ownerId;
   const comCor = meus.find((c) => c.cor !== null);
   const comIcone = meus.find((c) => c.icone !== undefined || c.imagem !== undefined);
-  const separado = meus.find((c) => c.separado);
+  const separado = cargoNaLista(m, meus);
   const insignia: Insignia = {
     // 0.20: ser dono não pinta o nome (só a coroa); a cor vem de um cargo.
     cor: comCor?.cor ?? null,

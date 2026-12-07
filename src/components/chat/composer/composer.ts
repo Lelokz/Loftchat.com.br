@@ -1,6 +1,8 @@
 import './composer.css';
 
-import { el, iconEl } from '../../../lib/dom';
+import { avatarEl, el, iconEl } from '../../../lib/dom';
+import { digitandoMencao, filtrar } from '../../../lib/mencoes';
+import type { Mencionavel } from '../../../lib/mencoes';
 import { textoDoErro } from '../../../lib/firestore-errors';
 import { attachIcon, enqueteIcon, fileIcon, imageIcon, micIcon, sendIcon, stickerIcon, trashIcon, unicaIcon } from '../../../lib/icons';
 import { enviosDe, ouvirEnvios } from '../../../lib/envios';
@@ -49,6 +51,8 @@ export interface ComposerProps {
   comandos?: () => { nome: string; desc: string; args: string }[];
   /** 0.8.5: as pessoas do grupo (o "@" dentro de um comando sugere). */
   pessoas?: () => string[];
+  /** 1.0: quem eu posso mencionar aqui (digitar "@" abre a lista). */
+  mencoes?: () => Mencionavel[];
   /** 0.18.5: abrir "Criar enquete" (o + → Enquete). */
   aoEnquete?: () => void;
 }
@@ -80,6 +84,17 @@ export function limitarComposer(composer: HTMLElement | null | undefined, l: Lim
   limitadores.get(composer)?.(l);
 }
 
+/** Uma linha da lista do "@": foto (ou ícone do cargo), nome e o detalhe à direita. */
+function linhaDaMencao(m: Mencionavel): HTMLElement[] {
+  const quadro = el('span', { class: 'cmd-menu__quadro', 'aria-hidden': 'true' }, [m.cargo?.icone ?? '@']);
+  if (m.cargo?.imagem !== undefined) quadro.replaceChildren(el('img', { src: m.cargo.imagem, alt: '', draggable: 'false' }));
+  return [
+    m.pessoa !== undefined ? avatarEl(m.pessoa.initials, 'sm', '', m.pessoa.photo, m.pessoa.id) : quadro,
+    el('span', { class: 'cmd-menu__nome' }, [m.alvo === 'todos' || m.alvo === 'aqui' ? `@${m.nome}` : m.nome]),
+    el('small', {}, [m.detalhe]),
+  ];
+}
+
 /** Teto de crescimento do campo antes de virar rolagem interna. */
 const MAX_HEIGHT_PX = 140;
 
@@ -102,6 +117,7 @@ export function renderComposer({
   aoVoz,
   comandos,
   pessoas,
+  mencoes,
   aoEnquete,
 }: ComposerProps): HTMLElement {
   const input = el('textarea', {
@@ -193,13 +209,13 @@ export function renderComposer({
   }
 
   /* --- 0.8.5: a lista do "/" (e do "@" dentro do comando) ------------------- */
-  const menuCmd = el('div', { class: 'cmd-menu', role: 'listbox', 'aria-label': 'Comandos', hidden: true });
+  const menuCmd = el('div', { class: 'cmd-menu', role: 'listbox', 'aria-label': 'Comandos e menções', hidden: true });
   let opcoesCmd: { rotulo: HTMLElement[]; aplicar: () => void }[] = [];
   let selCmd = 0;
   /** O texto de quando a pessoa fechou a lista com Esc (não reabre até mudar). */
   let fechadoEm: string | null = null;
   function desenharMenuCmd(): void {
-    if (comandos === undefined) return;
+    if (comandos === undefined && mencoes === undefined) return;
     const v = input.value;
     if (fechadoEm !== null && fechadoEm === v) {
       menuCmd.hidden = true;
@@ -209,9 +225,10 @@ export function renderComposer({
     fechadoEm = null;
     opcoesCmd = [];
     let dica: HTMLElement | null = null;
-    const soNome = /^\/([a-z0-9-]*)$/i.exec(v);
+    const soNome = comandos === undefined ? null : /^\/([a-z0-9-]*)$/i.exec(v);
     const comArgs = /^\/([a-z0-9-]+)\s([\s\S]*)$/i.exec(v);
-    if (soNome !== null) {
+    const comando = comArgs === null ? undefined : comandos?.().find((x) => x.nome === comArgs[1]!.toLowerCase());
+    if (soNome !== null && comandos !== undefined) {
       const q = soNome[1]!.toLowerCase();
       for (const c of comandos().filter((x) => x.nome.startsWith(q) && !(x.args === '' && x.nome === q)).slice(0, 12)) {
         opcoesCmd.push({
@@ -224,28 +241,47 @@ export function renderComposer({
           },
         });
       }
-    } else if (comArgs !== null) {
-      const c = comandos().find((x) => x.nome === comArgs[1]!.toLowerCase());
-      if (c !== undefined) {
-        dica = el('div', { class: 'cmd-menu__dica' }, [el('b', {}, [`/${c.nome}`]), ' ', c.args, ' — ', c.desc]);
-        // "@" no fim: sugere as pessoas.
-        const arroba = /@([^@]*)$/.exec(comArgs[2]!);
-        if (arroba !== null && pessoas !== undefined && !/\s{2}/.test(arroba[1]!)) {
-          const q = arroba[1]!.toLowerCase();
-          for (const nome of pessoas().filter((n) => n.toLowerCase().startsWith(q)).slice(0, 8)) {
-            opcoesCmd.push({
-              rotulo: [el('b', {}, [`@${nome}`])],
-              aplicar: () => {
-                input.value = `${v.slice(0, v.length - arroba[0].length)}@${nome} `;
-                autoGrow();
-                desenharMenuCmd();
-                input.focus();
-              },
-            });
-          }
+    } else if (comArgs !== null && comando !== undefined) {
+      const c = comando;
+      dica = el('div', { class: 'cmd-menu__dica' }, [el('b', {}, [`/${c.nome}`]), ' ', c.args, ' — ', c.desc]);
+      // "@" no fim: sugere as pessoas.
+      const arroba = /@([^@]*)$/.exec(comArgs[2]!);
+      if (arroba !== null && pessoas !== undefined && !/\s{2}/.test(arroba[1]!)) {
+        const q = arroba[1]!.toLowerCase();
+        for (const nome of pessoas().filter((n) => n.toLowerCase().startsWith(q)).slice(0, 8)) {
+          opcoesCmd.push({
+            rotulo: [el('b', {}, [`@${nome}`])],
+            aplicar: () => {
+              input.value = `${v.slice(0, v.length - arroba[0].length)}@${nome} `;
+              autoGrow();
+              desenharMenuCmd();
+              input.focus();
+            },
+          });
         }
       }
     }
+    // 1.0 MENÇÕES: o "@" em qualquer lugar da mensagem (o do comando é o de cima).
+    const cursor = input.selectionStart ?? v.length;
+    const digitado = soNome !== null || comando !== undefined || mencoes === undefined ? null : digitandoMencao(v.slice(0, cursor));
+    if (digitado !== null && mencoes !== undefined) {
+      for (const m of filtrar(mencoes(), digitado)) {
+        opcoesCmd.push({
+          rotulo: linhaDaMencao(m),
+          aplicar: () => {
+            const inicio = `${v.slice(0, cursor - digitado.length)}${m.escreve} `;
+            input.value = inicio + v.slice(cursor).replace(/^ /, '');
+            input.setSelectionRange(inicio.length, inicio.length);
+            autoGrow();
+            // Já escolheu: "@Ana " não volta a sugerir "Ana Clara".
+            fechadoEm = input.value;
+            desenharMenuCmd();
+            input.focus();
+          },
+        });
+      }
+    }
+    menuCmd.classList.toggle('cmd-menu--mencoes', digitado !== null);
     selCmd = Math.min(selCmd, Math.max(0, opcoesCmd.length - 1));
     menuCmd.hidden = opcoesCmd.length === 0 && dica === null;
     menuCmd.replaceChildren(
@@ -257,6 +293,7 @@ export function renderComposer({
         return b;
       }),
     );
+    if (digitado !== null) menuCmd.querySelector('.is-on')?.scrollIntoView({ block: 'nearest' });
   }
   input.addEventListener(
     'keydown',

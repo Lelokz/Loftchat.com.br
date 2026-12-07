@@ -95,13 +95,13 @@ test('entrada: escolhe cargo livre, cai na página, muda em Meus cargos; cargo c
   await expect(pagina.getByRole('heading', { level: 1 })).toHaveText('Servidor entrada', { timeout: 30_000 });
 
   const eu = async (): Promise<Record<string, unknown>> => ler(`memberships/${grupo}_${novo.uid}`);
-  await expect.poll(async () => (await eu())['cargos']).toEqual([mine]);
+  await expect.poll(async () => (await eu())['cargos']).toEqual([`${grupo}_todos`, mine]);
   // Pegar cargo sozinho não sobe ninguém de nível.
   expect((await eu())['topo']).toBe(99999);
 
   // Tentar pegar o Moderador (ou liberar cargo) por fora: não leva.
   await noCarteiro(novo, { grupo, acao: 'escolher', cargos: [mine, mod] });
-  expect((await eu())['cargos']).toEqual([mine]);
+  expect((await eu())['cargos']).toEqual([`${grupo}_todos`, mine]);
   expect((await noCarteiro(novo, { grupo, acao: 'livre', cargo: mine, livre: false })).status).toBe(403);
 
   // --- Meus cargos ---
@@ -111,7 +111,7 @@ test('entrada: escolhe cargo livre, cai na página, muda em Meus cargos; cargo c
   await meus.getByRole('checkbox', { name: 'Minecraft' }).click();
   await meus.getByRole('button', { name: 'Salvar' }).click();
   await expect(meus).toHaveCount(0, { timeout: 15_000 });
-  await expect.poll(async () => (await eu())['cargos']).toEqual([]);
+  await expect.poll(async () => (await eu())['cargos']).toEqual([`${grupo}_todos`]);
 
   // O cargo ganhou poder: deixa de ser livre sozinho.
   const campos = { nome: 'Minecraft', cor: { a: '#3d6fd1' }, icone: '', imagem: '', separado: false, mencionavel: false, permissoes: ['expulsar'] };

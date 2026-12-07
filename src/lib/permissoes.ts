@@ -2,8 +2,9 @@
  * PERMISSÕES DOS CARGOS (0.8.5) — a lista do plano aprovado, uma por uma.
  *
  * Cada cargo guarda os ids das permissões ligadas. Um membro pode o que
- * QUALQUER um dos cargos dele (ou o @todos) permite. "administrador" vale
- * tudo. O dono sempre pode tudo.
+ * QUALQUER um dos cargos dele permite. "administrador" (na tela, "Acesso
+ * total") vale tudo. O dono sempre pode tudo. 1.0: quem entra recebe o cargo
+ * "Membro" (`entrada`); sem cargo nenhum, a pessoa só vê e lê.
  *
  * `futura`: a função ainda não existe no app (enquetes, câmera…); a
  * permissão já fica na lista e passa a valer quando a função chegar.
@@ -22,11 +23,18 @@ export interface SecaoDePermissoes {
   itens: Permissao[];
 }
 
+/** 1.0: fica fora das categorias, numa caixa própria no fim da lista. */
+export const ACESSO_TOTAL: Permissao = {
+  id: 'administrador',
+  nome: 'Acesso total',
+  desc: 'Tem TODAS as permissões e passa por cima das regras dos canais.',
+  aviso: 'Cuidado: só dê para quem você confia muito.',
+};
+
 export const SECOES_DE_PERMISSOES: SecaoDePermissoes[] = [
   {
     nome: 'Servidor',
     itens: [
-      { id: 'administrador', nome: 'Administrador', desc: 'Tem TODAS as permissões e passa por cima das regras dos canais.', aviso: 'Cuidado: só dê para quem você confia muito.' },
       { id: 'editar-nome', nome: 'Editar nome do servidor', desc: 'Muda o nome do servidor.' },
       { id: 'editar-foto', nome: 'Editar foto do servidor', desc: 'Troca ou tira a foto do servidor.' },
       { id: 'editar-banner', nome: 'Editar banner', desc: 'Troca ou tira o banner do cartão do servidor.' },
@@ -113,7 +121,7 @@ export const SECOES_DE_PERMISSOES: SecaoDePermissoes[] = [
     ],
   },
   {
-    nome: 'Funções que estão chegando',
+    nome: 'Enquetes, reações e extras',
     itens: [
       { id: 'mandar-enquetes', nome: 'Mandar enquetes', desc: 'Cria enquetes no chat.' },
       { id: 'votar-enquetes', nome: 'Votar em enquetes', desc: 'Vota nas enquetes do servidor.' },
@@ -128,7 +136,7 @@ export const SECOES_DE_PERMISSOES: SecaoDePermissoes[] = [
   },
 ];
 
-export const TODAS_AS_PERMISSOES: Permissao[] = SECOES_DE_PERMISSOES.flatMap((s) => s.itens);
+export const TODAS_AS_PERMISSOES: Permissao[] = [ACESSO_TOTAL, ...SECOES_DE_PERMISSOES.flatMap((s) => s.itens)];
 const IDS = new Set(TODAS_AS_PERMISSOES.map((p) => p.id));
 
 /** Só ids que existem (o que vier estranho do banco é ignorado). */
@@ -137,8 +145,8 @@ export function permissoesValidas(lista: unknown): string[] {
 }
 
 /**
- * O @todos nasce com o que todo membro já podia fazer antes dos cargos:
- * conversar, mandar mídia, entrar na voz e transmitir.
+ * A predefinição "Usuário Normal": conversar, mandar mídia, entrar na voz e
+ * transmitir. É com ela que o cargo Membro nasce.
  */
 export const PERMISSOES_DO_TODOS: string[] = [
   'apelido-proprio',
@@ -173,6 +181,16 @@ export const PERMISSOES_DO_TODOS: string[] = [
   'reagir',
   'mandar-arquivos',
 ];
+
+/** 1.0: o que a predefinição "Administrador" NÃO dá (a cara do servidor e o que não tem volta). */
+const FORA_DO_ADMINISTRADOR = new Set([
+  'administrador', 'editar-nome', 'editar-foto', 'editar-banner', 'editar-descricao', 'editar-cor',
+  'apagar-canais', 'permissoes-canais', 'gerenciar-cargos', 'editar-insignias',
+]);
+export const PERMISSOES_DO_ADMINISTRADOR: string[] = TODAS_AS_PERMISSOES.map((p) => p.id).filter((p) => !FORA_DO_ADMINISTRADOR.has(p));
+
+/** Só ver e ler: quem está de castigo, e quem ficou sem o cargo Membro. */
+export const SO_LER = ['ver-canal', 'ver-sala', 'ler-antigas', 'ver-chat-sala', 'ver-galeria'];
 
 /* --- O CÁLCULO (o app e o carteiro usam este mesmo código) ------------------- */
 
@@ -216,7 +234,10 @@ export interface CargoParaCalculo {
   id: string;
   posicao: number;
   permissoes: string[];
+  /** O @todos de antes da 1.0 (o carteiro transforma em Membro). */
   todos?: boolean | undefined;
+  /** 1.0: o cargo Membro, que quem entra recebe. Também não conta para a posição. */
+  entrada?: boolean | undefined;
   /** 1.0: a pessoa pega sozinha. Não conta para a posição (ninguém sobe de nível se servindo). */
   livre?: boolean | undefined;
 }
@@ -225,10 +246,11 @@ export interface CargoParaCalculo {
  * 1.0 ENTRADA: este cargo pode ser pego pela própria pessoa? Só se não der
  * nada além do básico — nem no servidor, nem na regra de algum canal.
  */
-export function podeSerLivre(cargo: { id: string; permissoes: string[]; todos?: boolean | undefined }, regras: RegrasDoCanal[] = []): boolean {
+export function podeSerLivre(cargo: { id: string; permissoes: string[]; todos?: boolean | undefined; entrada?: boolean | undefined }, regras: RegrasDoCanal[] = []): boolean {
   const basico = new Set(PERMISSOES_DO_TODOS);
   return (
     cargo.todos !== true &&
+    cargo.entrada !== true &&
     cargo.permissoes.every((p) => basico.has(p)) &&
     regras.every((r) => (r[cargo.id]?.permite ?? []).every((p) => basico.has(p)))
   );
@@ -241,12 +263,14 @@ export function calcServidor(uid: string, dono: string, cargos: CargoParaCalculo
   const todas = TODAS_AS_PERMISSOES.map((p) => p.id);
   if (uid === dono) return { perms: todas, topo: -1, admin: true };
   const todos = cargos.find((c) => c.todos === true);
-  const base = new Set(todos?.permissoes ?? PERMISSOES_DO_TODOS);
+  // Sem cargo nenhum, só vê e lê (e só o que o Membro vê: servidor fechado continua fechado).
+  const membro = cargos.find((c) => c.entrada === true);
+  const base = new Set(todos?.permissoes ?? (membro === undefined ? PERMISSOES_DO_TODOS : SO_LER.filter((p) => membro.permissoes.includes(p))));
   let topo = SEM_TOPO;
   for (const c of cargos) {
     if (c.todos === true || !meus.includes(c.id)) continue;
     for (const p of c.permissoes) base.add(p);
-    if (c.livre !== true) topo = Math.min(topo, c.posicao);
+    if (c.livre !== true && c.entrada !== true) topo = Math.min(topo, c.posicao);
   }
   if (base.has('administrador')) return { perms: todas, topo, admin: true };
   return { perms: [...base], topo, admin: false };

@@ -65,7 +65,7 @@ service cloud.firestore {
      * e grava na membership dela: `perms` (no servidor), `canais` (canal a
      * canal, só onde há regra própria), `topo` (posição do cargo mais alto) e
      * `castigoAte`. Sem `perms` (grupo de antes dos cargos, ou o carteiro
-     * ainda não passou), vale o @todos — e sem @todos, o que todo membro já
+     * ainda não passou), vale o cargo Membro (`{grupo}_todos`) — e sem ele, o que todo membro já
      * podia fazer antes. O dono sempre pode tudo.
      */
     function minha(groupId) {
@@ -872,7 +872,7 @@ service cloud.firestore {
 
     /* ------------------------------ cargos ------------------------------ */
     // 0.8.5: cargos livres do grupo. Ler é de todo membro (a cor e o ícone
-    // aparecem para todo mundo). O @todos tem id fixo `${groupId}_todos`.
+    // aparecem para todo mundo). O Membro tem id fixo `${groupId}_todos`.
 
     match /cargos/{cargoId} {
       allow read: if isMember(resource.data.groupId);
@@ -1342,6 +1342,7 @@ service cloud.firestore {
         && tipoPermitido(request.resource.data)
         && unicaOk(request.resource.data)
         && enqueteOk(request.resource.data)
+        && mencoesOk(request.resource.data)
         // 0.10.5: visualização única pede "Mandar visualização única" no canal.
         && (!('unica' in request.resource.data)
             || podeNoCanal(request.resource.data.groupId, request.resource.data.channelId, 'visualizacao-unica'))
@@ -1360,6 +1361,14 @@ service cloud.firestore {
           || podeNoCanal(g, c, 'ignorar-lento')
           || (existsAfter(marca) && getAfter(marca).data.em == request.time
               && (!exists(marca) || get(marca).data.em + duration.value(segundos, 's') <= request.time));
+      }
+
+      // 1.0 MENÇÕES: @todos e @aqui pedem "Mencionar @todos e @aqui" no canal.
+      function mencoesOk(d) {
+        return !('mencoes' in d)
+          || (d.mencoes is map && d.mencoes.size() <= 60
+              && (!d.mencoes.values().hasAny(['todos', 'aqui'])
+                  || podeNoCanal(d.groupId, d.channelId, 'mencionar-todos')));
       }
 
       function podeEscrever(g, c) {
@@ -1391,7 +1400,8 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.authorId == uid()
         && request.resource.data.diff(resource.data)
-             .affectedKeys().hasOnly(['body', 'editedAt']);
+             .affectedKeys().hasOnly(['body', 'editedAt', 'mencoes'])
+        && mencoesOk(request.resource.data);
 
       // 0.11.0: reagir — quem vê o canal e tem "Reagir", só a própria reação.
       // 0.18.5: o barato primeiro (só a reação mudou?): sem isso, um VOTO

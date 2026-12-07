@@ -11,7 +11,7 @@ import type { Cargo, Member } from '../../types/models';
 
 export interface ChipsProps {
   membro: Member;
-  /** Os cargos do grupo, do mais alto ao mais baixo (sem o @todos). */
+  /** Os cargos do grupo, do mais alto ao mais baixo. */
   cargos: Cargo[];
   podeEditar: boolean;
   /** Cargos que eu não posso dar nem tirar (no meu nível ou acima). */

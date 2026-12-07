@@ -244,6 +244,9 @@ export interface Member {
   perms?: string[];
   topo?: number;
   canais?: Record<string, string[]>;
+  /** 1.0: em que cargo separado a pessoa aparece na lista (a moderação escolheu / ela escolheu). */
+  naLista?: string;
+  naListaMinha?: string;
   /** Em castigo até (ISO). */
   castigoAte?: string;
   /** Apelido NESTE grupo (já aplicado em displayName) e o nome de verdade. */
@@ -260,8 +263,8 @@ export interface CorDoCargo {
 }
 
 /**
- * coleção: cargos (0.8.5) — id autogerado; o "@todos" de cada grupo tem id
- * `${groupId}_todos`. Cargo é LIVRE: nome, cor, ícone e permissões quaisquer.
+ * coleção: cargos (0.8.5) — id autogerado; o "Membro" de cada servidor (antes
+ * da 1.0, o "@todos") tem id `${groupId}_todos`. Cargo é LIVRE: nome, cor, ícone e permissões quaisquer.
  * `posicao` menor = mais alto (manda em quem está embaixo).
  */
 export interface Cargo {
@@ -280,7 +283,9 @@ export interface Cargo {
   permissoes: string[];
   /** 1.0: a pessoa pode pegar sozinha, na entrada do servidor e em "Meus cargos". */
   livre?: boolean;
-  /** O "@todos": o básico de quem não tem cargo nenhum. */
+  /** 1.0: o "Membro", que quem entra recebe. */
+  entrada?: boolean;
+  /** O "@todos" de antes da 1.0 (vira Membro na primeira passada do carteiro). */
   todos?: boolean;
   criadoEm: string;
 }
@@ -418,6 +423,8 @@ export interface MessageBase {
   encaminhada?: boolean;
   /** 0.12.5: insígnia especial dada de presente (só o carteiro cria). */
   presente?: { insignia: 'confidente' | 'testador'; aberto: boolean; cancelado: boolean };
+  /** 1.0: menções — o trecho do texto ("@Ana") → `u:uid`, `c:cargo`, `todos` ou `aqui`. Ver src/lib/mencoes.ts. */
+  mencoes?: Record<string, string>;
   /** 0.18.5: enquete (o `body` é a pergunta). Ver src/lib/enquetes.ts. */
   enquete?: Enquete;
 }

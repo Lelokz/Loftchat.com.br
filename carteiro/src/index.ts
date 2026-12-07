@@ -491,6 +491,28 @@ async function avisar(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
   return json({ ok: true }, 202);
 }
 
+/** 1.0: destas pessoas, quem a mensagem menciona (pelo nome, pelo cargo, @todos, ou @aqui = online agora). */
+async function quemFoiMencionado(env: Env, grupo: string, mencoes: unknown, para: string[]): Promise<Set<string>> {
+  const alvos = typeof mencoes === 'object' && mencoes !== null ? Object.values(mencoes as Dados) : [];
+  if (alvos.includes('todos')) return new Set(para);
+  const saida = new Set(para.filter((p) => alvos.includes(`u:${p}`)));
+  if (alvos.some((a) => String(a).startsWith('c:'))) {
+    const membros = await lerVarios(env, para.map((p) => `memberships/${grupo}_${p}`));
+    para.forEach((p, i) => {
+      const cargos = membros[i]?.['cargos'];
+      if (Array.isArray(cargos) && cargos.some((c) => alvos.includes(`c:${String(c)}`))) saida.add(p);
+    });
+  }
+  if (alvos.includes('aqui')) {
+    const presencas = await lerVarios(env, para.map((p) => `presenca/${p}`));
+    para.forEach((p, i) => {
+      // O mesmo prazo do app (src/lib/presenca.ts): 12 min sem sinal = offline.
+      if (Date.now() - Date.parse(String(presencas[i]?.['visto'])) < 12 * 60_000) saida.add(p);
+    });
+  }
+  return saida;
+}
+
 async function entregar(env: Env, origem: string, tipo: 'grupo' | 'pv', id: string, uid: string, msg: Dados): Promise<void> {
   const perfil = await guardado(`users/${uid}`, 5 * 60_000, () => ler(env, `users/${uid}`));
   const nome = typeof perfil?.['displayName'] === 'string' ? perfil['displayName'] : 'Alguém';
@@ -537,6 +559,10 @@ async function entregar(env: Env, origem: string, tipo: 'grupo' | 'pv', id: stri
     foto: typeof foto === 'string' && foto.startsWith('data:image/') ? await enderecoDaFoto(env, origem, uid, foto) : '',
   };
 
+  // 1.0: quem foi mencionado vê "mencionou você" no aviso.
+  const mencionados = tipo === 'grupo' ? await quemFoiMencionado(env, String(msg['groupId']), msg['mencoes'], para) : new Set<string>();
+  const dadosDaMencao = { ...dados, texto: cortar(`mencionou você: ${dados['texto']}`) };
+
   // 0.11.0: os aparelhos E o que cada um silenciou, numa leitura só.
   const lidos = await lerVarios(env, [...para.map((p) => `aparelhos/${p}`), ...para.map((p) => `silencios/${p}`)]);
   const aparelhos = lidos.slice(0, para.length);
@@ -563,16 +589,17 @@ async function entregar(env: Env, origem: string, tipo: 'grupo' | 'pv', id: stri
     // Silenciou esta conversa (canal, grupo ou o PV com quem mandou): não avisa.
     if (silenciou(i) || statusNaoDeixa(i)) return;
     const lista = (aparelhos[i]?.['lista'] ?? {}) as Record<string, Aparelho>;
+    const aviso = mencionados.has(pessoa) ? dadosDaMencao : dados;
     let temPc = false;
     for (const [aparelho, a] of Object.entries(lista)) {
       if (a.tipo === 'android' && typeof a.token === 'string' && a.token.length < 4096) {
-        envios.push(mandarPeloGoogle(env, pessoa, aparelho, a.token, dados));
+        envios.push(mandarPeloGoogle(env, pessoa, aparelho, a.token, aviso));
       } else if (a.tipo === 'pc') {
         temPc = true;
       }
     }
     if (temPc) {
-      envios.push(gravar(env, `avisos/${pessoa}`, { ultimo: { mapValue: { fields: camposDeTexto(dados) } } }));
+      envios.push(gravar(env, `avisos/${pessoa}`, { ultimo: { mapValue: { fields: camposDeTexto(aviso) } } }));
     }
   });
   await Promise.all(envios);

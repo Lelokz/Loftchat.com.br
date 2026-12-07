@@ -6,7 +6,7 @@
  */
 
 import { firstTextChannel } from '../lib/channel-layout';
-import { comInsignias, ouvirCargos, ouvirComandos } from '../lib/cargos';
+import { comInsignias, ouvirCargos, ouvirComandos, recalcularDepois } from '../lib/cargos';
 import { emTeste } from '../lib/modo-teste';
 import type { ComandoDoGrupo } from '../lib/cargos';
 import type { ChannelCategory } from '../lib/channel-layout';
@@ -242,7 +242,7 @@ export interface AppState {
 
   members: Member[];
   membersLoaded: boolean;
-  /** 0.8.5: os cargos do grupo aberto (o @todos junto), do mais alto ao mais baixo. */
+  /** 0.8.5: os cargos do grupo aberto (o Membro junto), do mais alto ao mais baixo. */
   cargos: Cargo[];
   /** 0.8.5: os comandos personalizados do grupo aberto (o "/" lista). */
   comandos: ComandoDoGrupo[];
@@ -427,6 +427,9 @@ function pickDefaultChannel(channels: Channel[], categories: ChannelCategory[] =
   const firstText = firstTextChannel(channels, categories);
   return (firstText ?? channels[0])?.id ?? null;
 }
+
+/** Servidores em que já pedi o cargo Membro ao carteiro (ver watchGroup). */
+const membroPedido = new Set<string>();
 
 /**
  * 0.19.5 ONDE EU ESTAVA, nesta aba (sessionStorage): abrir o Loft (o programa,
@@ -1448,7 +1451,14 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
     // 0.8.5: cargos — mudou um cargo, a cor/ícone de todo mundo acompanha.
     stopCargos = ouvirCargos(
       groupId,
-      (cargos) => patch({ cargos, members: comInsignias(membrosCrus, cargos, dono()) }),
+      (cargos) => {
+        patch({ cargos, members: comInsignias(membrosCrus, cargos, dono()) });
+        // 1.0: servidor novo, ou de antes do cargo Membro: o carteiro prepara (uma vez).
+        if (!membroPedido.has(groupId) && !cargos.some((c) => c.entrada === true)) {
+          membroPedido.add(groupId);
+          recalcularDepois(groupId);
+        }
+      },
       groupListenerError(groupId),
     );
     stopComandos = ouvirComandos(groupId, (comandos) => patch({ comandos }), groupListenerError(groupId));

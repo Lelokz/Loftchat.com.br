@@ -112,7 +112,7 @@ import type { AbaDoPainel } from './components/group-panel/group-panel';
 import { abaMidia } from './components/galeria/galeria';
 import { chipsDeCargos } from './components/cargos/chips';
 import { abrirPermissoesDoCanal } from './components/cargos/permissoes-canal';
-import { banir, cargosLivres, escolherMeusCargos, darCargo, expulsar, limparMensagens, mudarApelido, passarDono, porDeCastigo, quemConvidou, recalcularDepois, tirarCastigo } from './lib/cargos';
+import { banir, cargoNaLista, cargosLivres, escolherMeusCargos, darCargo, expulsar, limparMensagens, mudarApelido, passarDono, porDeCastigo, quemConvidou, recalcularDepois, tirarCastigo } from './lib/cargos';
 import { COMANDOS_PRONTOS, lerPessoa, lerTempo, separar, sortearNumero } from './lib/comandos';
 import { abrirApelido, abrirBanir, abrirCastigo, abrirModoLento, abrirPassarDono } from './components/cargos/moderacao';
 import { closeGroupMenu, openGroupMenu } from './components/group-menu/group-menu';
@@ -155,7 +155,9 @@ import {
 import { formatBytes, initials } from './lib/format';
 import { aoMudarVerComo, canLeaveGroup, isOwner, meuCastigo, meuTopo, OWNER_CANNOT_LEAVE, pode, vendoComoAgora, verComo } from './lib/permissions';
 import { limitarComposer } from './components/chat/composer/composer';
-import { ligarModoLento, mudarModoLento, mudarSalaDeEspera } from './lib/firestore';
+import { acharMencoes, mencionaveis } from './lib/mencoes';
+import type { Mencionavel } from './lib/mencoes';
+import { ligarMencoes, ligarModoLento, mudarModoLento, mudarSalaDeEspera } from './lib/firestore';
 import type { LimitesDoComposer } from './components/chat/composer/composer';
 import type { ContextoDePermissao } from './lib/permissions';
 import { PERMS_DAS_CONFIGURACOES } from './lib/permissoes';
@@ -290,6 +292,14 @@ export function mountApp(
     },
   );
 
+  /** 1.0: quem eu posso mencionar neste canal do servidor aberto. */
+  const mencionaveisNoCanal = (st: AppState, canal: string): Mencionavel[] =>
+    mencionaveis({ eu: user.uid, membros: st.members, cargos: st.cargos, pode: (p) => posso(st, p, canal) });
+  ligarMencoes((grupo, canal, texto) => {
+    const st = store.getState();
+    return grupo === st.activeGroupId ? acharMencoes(texto, mencionaveisNoCanal(st, canal)) : {};
+  });
+
   const faixaVerComo = el('div', { class: 'ver-como', role: 'status', hidden: true });
   aoMudarVerComo(() => {
     previous = null;
@@ -303,7 +313,7 @@ export function mountApp(
     const voltar = el('button', { class: 'ver-como__voltar', type: 'button' }, ['Voltar ao normal']);
     voltar.addEventListener('click', () => verComo(state.activeGroupId ?? '', null));
     faixaVerComo.replaceChildren(
-      el('span', {}, ['👁 Vendo o servidor como ', el('b', {}, [cargo?.todos === true ? '@todos' : (cargo?.nome ?? 'cargo')])]),
+      el('span', {}, ['👁 Vendo o servidor como ', el('b', {}, [cargo?.nome ?? 'cargo'])]),
       voltar,
     );
     if (!faixaVerComo.isConnected) document.body.append(faixaVerComo);
@@ -2388,6 +2398,7 @@ export function mountApp(
         aoFigurinha: handleFigurinhaSala,
         aoVoz: handleVozSala,
         comandos: () => comandosParaMim(store.getState(), store.getState().voice?.channelId ?? ''),
+        mencoes: () => mencionaveisNoCanal(store.getState(), store.getState().voice?.channelId ?? ''),
         pessoas: () => store.getState().members.map((m) => m.displayName),
         ...(state.roomChatChannelId === null ? {} : { destino: `canal:${state.roomChatChannelId}` }),
       });
@@ -2443,12 +2454,14 @@ export function mountApp(
       startLabel: `Começo do chat de ${nome}`,
       dataContext: 'room-message',
       bloqueados: new Set(state.blockedUids),
+      nomesDosCargos: new Map(state.cargos.map((c) => [c.id, c.nome])),
       onReachTop: () => store.loadOlderRoomMessages(),
       onJumpTo: jumpToMessage,
       editingId,
       onEdit: (messageId, body) => {
         editingId = null;
-        void editMessage(messageId, body).catch((error: unknown) => {
+        const message = state.roomMessages.find((m) => m.id === messageId);
+        if (message !== undefined) void editMessage(message, body).catch((error: unknown) => {
           console.error('Falha ao editar a mensagem.', error);
           showToast('Não foi possível salvar a edição.');
         });
@@ -2552,13 +2565,22 @@ export function mountApp(
     const state = store.getState();
     const group = activeGroup(state);
     if (group === undefined) return;
+    const eu = state.members.find((m) => m.id === user.uid);
     abrirMeusCargos({
       servidor: group,
       banner: bannerDoGrupo(group.id),
       cargos: cargosLivres(state.cargos),
-      marcados: state.members.find((m) => m.id === user.uid)?.cargos ?? [],
-      onContinuar: async (ids) => {
-        await escolherMeusCargos(group.id, ids);
+      marcados: eu?.cargos ?? [],
+      naLista: eu?.naListaMinha,
+      perguntar: (marcados) => {
+        // O dono tem o bloco dele; e o que a moderação deu ou escolheu vence a minha escolha.
+        if (eu === undefined || group.ownerId === user.uid) return false;
+        const meus = state.cargos.filter((c) => c.livre === true ? marcados.includes(c.id) : eu.cargos?.includes(c.id));
+        const agora = cargoNaLista(eu, meus);
+        return agora?.livre === true && !meus.some((c) => c.separado && c.id === eu.naLista);
+      },
+      onContinuar: async (ids, naLista) => {
+        await escolherMeusCargos(group.id, ids, naLista);
         showToast('Cargos salvos.');
       },
     });
@@ -2614,6 +2636,7 @@ export function mountApp(
       channelName: activeChannelName(state),
       // 0.14.5: as de quem eu bloqueei ficam escondidas.
       bloqueados: new Set(state.blockedUids),
+      nomesDosCargos: new Map(state.cargos.map((c) => [c.id, c.nome])),
       ...(mostrandoVisto()
         ? {
             vistos: {
@@ -2628,7 +2651,8 @@ export function mountApp(
       editingId,
       onEdit: (messageId, body) => {
         editingId = null;
-        void editMessage(messageId, body).catch((error: unknown) => {
+        const message = state.messages.find((m) => m.id === messageId);
+        if (message !== undefined) void editMessage(message, body).catch((error: unknown) => {
           console.error('Falha ao editar a mensagem.', error);
           showToast('Não foi possível salvar a edição.');
         });
@@ -3733,6 +3757,7 @@ export function mountApp(
           aoVoz: handleVoz,
           aoEnquete: () => handleEnquete(),
           comandos: () => comandosParaMim(store.getState(), store.getState().activeChannelId ?? ''),
+          mencoes: () => mencionaveisNoCanal(store.getState(), store.getState().activeChannelId ?? ''),
           pessoas: () => store.getState().members.map((m) => m.displayName),
           onOpenChannels: () => setDrawer('left'),
           onOpenMembers: () => setDrawer('right'),
