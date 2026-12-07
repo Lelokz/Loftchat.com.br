@@ -16,7 +16,7 @@ test.afterAll(async () => {
 
 const par = (a: string, b: string): string => (a < b ? `${a}_${b}` : `${b}_${a}`);
 
-test('encaminhar: para um amigo e para um canal de outro grupo, com mensagem junto', async ({ browser }) => {
+test('encaminhar: para um amigo e para um canal de outro servidor, com mensagem junto', async ({ browser }) => {
   test.setTimeout(180_000);
   const ana = newAccount('Ana encaminha');
   const beto = newAccount('Beto encaminha');
@@ -33,8 +33,8 @@ test('encaminhar: para um amigo e para um canal de outro grupo, com mensagem jun
   await pa.goto('/');
   await signUpThroughUi(pa, ana);
   await resolveTokens(ana);
-  await createGroupThroughUi(pa, 'Grupo destino');
-  await createGroupThroughUi(pa, 'Grupo origem');
+  await createGroupThroughUi(pa, 'Servidor destino');
+  await createGroupThroughUi(pa, 'Servidor origem');
   const origem = await activeGroupId(pa);
 
   // Ana e Beto amigos, com conversa no privado (aparece em "Conversas recentes").
@@ -72,7 +72,7 @@ test('encaminhar: para um amigo e para um canal de outro grupo, com mensagem jun
   await janela.getByRole('searchbox', { name: 'Buscar pessoa ou canal' }).fill('beto');
   await janela.getByRole('checkbox', { name: /Beto encaminha/ }).click();
   await janela.getByRole('searchbox', { name: 'Buscar pessoa ou canal' }).fill('destino');
-  await janela.getByRole('checkbox', { name: /#geral.*Grupo destino/ }).click();
+  await janela.getByRole('checkbox', { name: /#geral.*Servidor destino/ }).click();
   await janela.getByRole('searchbox', { name: 'Buscar pessoa ou canal' }).fill('');
   await expect(janela).toContainText('2 escolhidos · até 5');
   await janela.getByRole('textbox', { name: 'Mensagem junto' }).fill('guarda aí');
@@ -94,7 +94,7 @@ test('encaminhar: para um amigo e para um canal de outro grupo, com mensagem jun
   // E no #geral do outro grupo.
   const destino = (await pa.locator('.group-bar__button').allTextContents()).length;
   expect(destino).toBeGreaterThan(1);
-  await pa.locator('.group-bar__button', { hasText: 'Grupo destino' }).click();
+  await pa.locator('.group-bar__button', { hasText: 'Servidor destino' }).click();
   await pa.getByRole('button', { name: /geral/ }).first().click();
   await expect(pa.locator('.message', { hasText: 'o IP do servidor é 10.0.0.7' }).locator('.message__encaminhada')).toBeVisible({ timeout: 30_000 });
   await ctxA.close();

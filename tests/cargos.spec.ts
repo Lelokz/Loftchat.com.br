@@ -37,9 +37,9 @@ test.afterAll(async () => {
 });
 
 async function abrirCargos(page: Page): Promise<ReturnType<Page['getByRole']>> {
-  await page.getByRole('button', { name: 'Opções do grupo' }).click();
-  await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const tela = page.getByRole('dialog', { name: 'Configurações do grupo' });
+  await page.getByRole('button', { name: 'Opções do servidor' }).click();
+  await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const tela = page.getByRole('dialog', { name: 'Configurações do servidor' });
   await expect(tela).toBeVisible();
   await tela.getByRole('button', { name: 'Cargos', exact: true }).click();
   return tela;
@@ -57,7 +57,7 @@ test('cargos: criar, editar, ordenar, dar, aparecer no chat/lista/perfil, e só 
   await page.goto('/');
   await signUpThroughUi(page, dono);
   await resolveTokens(dono);
-  await createGroupThroughUi(page, 'Grupo dos cargos');
+  await createGroupThroughUi(page, 'Servidor dos cargos');
   const grupo = await activeGroupId(page);
   await comoDono(`users/${beto.uid}`, { uid: beto.uid!, displayName: 'Beto', initials: 'BE' });
   await comoDono(`memberships/${grupo}_${beto.uid}`, { groupId: grupo, memberId: beto.uid!, role: 'member', joinedAt: new Date().toISOString() });

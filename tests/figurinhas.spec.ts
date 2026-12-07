@@ -49,7 +49,7 @@ test('figurinhas: criar, mandar, recentes, favoritar a de outro e tirar', async 
   const pAna = await cAna.newPage();
   await pAna.goto('/');
   await signUpThroughUi(pAna, ana);
-  await createGroupThroughUi(pAna, 'Grupo das figurinhas');
+  await createGroupThroughUi(pAna, 'Servidor das figurinhas');
   const grupo = await activeGroupId(pAna);
   const foto = await pAna.screenshot();
 
@@ -152,7 +152,7 @@ test('figurinhas no celular: painel e criador cabem na tela', async ({ browser }
   const page = await ctx.newPage();
   await page.goto('/');
   await signUpThroughUi(page, conta);
-  await createGroupThroughUi(page, 'Grupo fig cel');
+  await createGroupThroughUi(page, 'Servidor fig cel');
   const foto = await page.screenshot();
   await page.getByRole('button', { name: 'Emojis e figurinhas' }).click();
   const painel = page.getByRole('dialog', { name: 'Emojis e figurinhas' });
@@ -183,7 +183,7 @@ test('figurinha com áudio: trecho de 30 s, capa, 🔊 no chat, e "Transformar e
   await page.goto('/');
   await signUpThroughUi(page, leo);
   await resolveTokens(leo);
-  await createGroupThroughUi(page, 'Grupo do som');
+  await createGroupThroughUi(page, 'Servidor do som');
   const grupo = await activeGroupId(page);
 
   await page.getByRole('button', { name: 'Emojis e figurinhas' }).click();
@@ -269,7 +269,7 @@ test('criador em janela pequena do PC (900×600): cabe tudo, com a régua do ví
   const page = await ctx.newPage();
   await page.goto('/');
   await signUpThroughUi(page, conta);
-  await createGroupThroughUi(page, 'Grupo fig janela');
+  await createGroupThroughUi(page, 'Servidor fig janela');
   await page.getByRole('button', { name: 'Emojis e figurinhas' }).click();
   const painel = page.getByRole('dialog', { name: 'Emojis e figurinhas' });
   await painel.getByRole('tab', { name: 'Figurinhas' }).click();

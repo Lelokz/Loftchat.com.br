@@ -56,7 +56,7 @@ test('canal privado, castigo, banir/desbanir, apelido, modo lento e registro', a
   await pDono.goto('/');
   await signUpThroughUi(pDono, dono);
   await resolveTokens(dono);
-  await createGroupThroughUi(pDono, 'Grupo da moderação');
+  await createGroupThroughUi(pDono, 'Servidor da moderação');
   const grupo = await activeGroupId(pDono);
   await comoDono(`users/${ana.uid}`, { uid: ana.uid!, displayName: 'Ana', initials: 'AN', username: `t${ana.uid!.slice(0, 10).toLowerCase()}` });
   await comoDono(`memberships/${grupo}_${ana.uid}`, { groupId: grupo, memberId: ana.uid!, role: 'member', joinedAt: new Date().toISOString() });
@@ -141,13 +141,13 @@ test('canal privado, castigo, banir/desbanir, apelido, modo lento e registro', a
   expect((await doGrupo('banidos', grupo)).some((b) => b.d['uid'] === ana.uid)).toBe(true);
   // Tentar entrar de novo (como no convite): o banco recusa.
   const convite = 'conviteteste' + Date.now().toString(36);
-  await comoDono(`invites/${convite}`, { groupId: grupo, groupName: 'Grupo da moderação', createdBy: dono.uid!, createdAt: new Date().toISOString() });
+  await comoDono(`invites/${convite}`, { groupId: grupo, groupName: 'Servidor da moderação', createdBy: dono.uid!, createdAt: new Date().toISOString() });
   expect(await joinGroupViaRest(ana, grupo, convite)).toBe(403);
 
   // Configurações → Banidos: desbanir. → Registro: as ações aparecem.
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
-  await pDono.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const tela = pDono.getByRole('dialog', { name: 'Configurações do grupo' });
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
+  await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const tela = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
   await tela.getByRole('button', { name: 'Banidos' }).click();
   const linhaBan = tela.locator('.rg-linha').first();
   await expect(linhaBan).toContainText('teste');

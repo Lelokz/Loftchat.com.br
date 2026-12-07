@@ -99,7 +99,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
 
   const dialog = el('dialog', {
     class: 'settings settings--com-previa settings--secao-aberta group-settings',
-    'aria-label': 'Configurações do grupo',
+    'aria-label': 'Configurações do servidor',
   });
   aberta = dialog;
 
@@ -202,8 +202,8 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
   const rotuloModeracao = el('span', { class: 'settings__nav-label', hidden: !podeRegistro && !podeBanidos }, ['Moderação']);
   if (!podeVisao && !podeCanais && !podeCargos && !podeMembros && !podeBoas) secao = podeComandos ? 'comandos' : podeInsignias ? 'insignias' : podeRegistro ? 'registro' : 'banidos';
   const nomeNoMenu = el('span', { class: 'group-settings__nav-name' }, [group.name]);
-  const menu = el('nav', { class: 'settings__nav', 'aria-label': 'Seções do grupo' }, [
-    el('span', { class: 'settings__nav-label' }, ['Grupo']),
+  const menu = el('nav', { class: 'settings__nav', 'aria-label': 'Seções do servidor' }, [
+    el('span', { class: 'settings__nav-label' }, ['Servidor']),
     nomeNoMenu,
     visao,
     canaisBotao,
@@ -218,11 +218,11 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
   ]);
 
   const conteudo = el('div', { class: 'settings__content' });
-  const previa = el('aside', { class: 'settings__preview', 'aria-label': 'Prévia do grupo' });
+  const previa = el('aside', { class: 'settings__preview', 'aria-label': 'Prévia do servidor' });
 
   const fecharBotao = el('button', { class: 'settings__close icon-button', type: 'button', title: 'Fechar (Esc)' }, [
     iconEl(closeIcon(18)),
-    el('span', { class: 'sr-only' }, ['Fechar configurações do grupo']),
+    el('span', { class: 'sr-only' }, ['Fechar configurações do servidor']),
   ]);
   fecharBotao.addEventListener('click', () => fechar());
 
@@ -282,7 +282,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
 
   function desenharPrevia(): void {
     if (secao === 'boas') {
-      const nome = atual.name.trim() || 'Nome do grupo';
+      const nome = atual.name.trim() || 'Nome do servidor';
       previa.replaceChildren(
         el('span', { class: 'settings__preview-label' }, ['Quem entra vê no topo do chat']),
         atual.welcome.trim() === ''
@@ -295,9 +295,9 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       return;
     }
     previa.replaceChildren(
-      el('span', { class: 'settings__preview-label' }, ['Prévia do grupo']),
+      el('span', { class: 'settings__preview-label' }, ['Prévia do servidor']),
       renderGroupCard({
-        name: atual.name.trim() === '' ? 'Nome do grupo' : atual.name.trim(),
+        name: atual.name.trim() === '' ? 'Nome do servidor' : atual.name.trim(),
         description: atual.description,
         accentId: atual.accentId,
         photo: atual.photo,
@@ -317,7 +317,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
     return renderImageField({
       kind,
       value: atual[campo],
-      initials: initials(atual.name.trim() || 'Grupo'),
+      initials: initials(atual.name.trim() || 'Servidor'),
       originals: originais,
       onChange: (url) => {
         atual[campo] = url;
@@ -336,13 +336,13 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       autocomplete: 'off',
     });
     nome.value = atual.name;
-    const avisoNome = el('p', { class: 'settings__help', id: 'grupo-nome-aviso' }, ['Obrigatório. Aparece na aba do grupo.']);
+    const avisoNome = el('p', { class: 'settings__help', id: 'grupo-nome-aviso' }, ['Obrigatório. Aparece na aba do servidor.']);
     nome.setAttribute('aria-describedby', 'grupo-nome-aviso');
     nome.addEventListener('input', () => {
       atual.name = nome.value;
       const problema = groupNameProblem(nome.value);
       avisoNome.dataset['tom'] = problema === null ? '' : 'erro';
-      avisoNome.textContent = problema ?? 'Obrigatório. Aparece na aba do grupo.';
+      avisoNome.textContent = problema ?? 'Obrigatório. Aparece na aba do servidor.';
       nome.toggleAttribute('aria-invalid', problema !== null);
       mudou();
     });
@@ -353,7 +353,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       class: 'settings__input settings__textarea',
       maxlength: MAX_GROUP_DESCRIPTION,
       rows: 3,
-      placeholder: 'Sobre o que é o grupo? Regras, horários, o que for.',
+      placeholder: 'Sobre o que é o servidor? Regras, horários, o que for.',
     });
     descricao.value = atual.description;
     const contar = (): void => {
@@ -366,7 +366,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       mudou();
     });
 
-    const cores = el('div', { class: 'settings__swatches', role: 'radiogroup', 'aria-label': 'Cor do grupo' });
+    const cores = el('div', { class: 'settings__swatches', role: 'radiogroup', 'aria-label': 'Cor do servidor' });
     for (const id of CARD_COLOR_IDS) {
       const cor = CARD_COLORS[id];
       const botao = el('button', {
@@ -401,15 +401,15 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
     return [
       el('header', { class: 'settings__header' }, [
         el('h2', { class: 'settings__title' }, ['Visão geral']),
-        el('p', { class: 'settings__subtitle' }, ['Como o grupo aparece para quem está nele.']),
+        el('p', { class: 'settings__subtitle' }, ['Como o servidor aparece para quem está nele.']),
       ]),
       el('div', { class: 'settings__field' }, [
-        el('span', { class: 'settings__label' }, ['Imagens do grupo']),
+        el('span', { class: 'settings__label' }, ['Imagens do servidor']),
         el('div', { class: 'settings__images group-settings__images' }, [fotoCampo, bannerCampo]),
-        el('p', { class: 'settings__help' }, ['A foto aparece na aba do grupo; o banner, no cartão do grupo.']),
+        el('p', { class: 'settings__help' }, ['A foto aparece na aba do servidor; o banner, no cartão do servidor.']),
       ]),
       el('div', { class: 'settings__field' }, [
-        el('label', { class: 'settings__label', for: 'grupo-nome' }, ['Nome do grupo']),
+        el('label', { class: 'settings__label', for: 'grupo-nome' }, ['Nome do servidor']),
         nome,
         avisoNome,
       ]),
@@ -419,9 +419,9 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
         el('p', { class: 'settings__help' }, [`Até ${MAX_GROUP_DESCRIPTION} caracteres. `, contador]),
       ]),
       el('div', { class: 'settings__field' }, [
-        el('span', { class: 'settings__label' }, ['Cor do grupo']),
+        el('span', { class: 'settings__label' }, ['Cor do servidor']),
         cores,
-        el('p', { class: 'settings__help' }, ['Fundo da aba quando o grupo não tem foto, e a faixa do cartão.']),
+        el('p', { class: 'settings__help' }, ['Fundo da aba quando o servidor não tem foto, e a faixa do cartão.']),
       ]),
       erroGeral,
     ];
@@ -452,7 +452,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       el('header', { class: 'settings__header' }, [
         el('h2', { class: 'settings__title' }, ['Boas-vindas']),
         el('p', { class: 'settings__subtitle' }, [
-          'Quem entra no grupo vê este texto num cartão no topo do chat, até tocar em "Entendi".',
+          'Quem entra no servidor vê este texto num cartão no topo do chat, até tocar em "Entendi".',
         ]),
       ]),
       el('div', { class: 'settings__field' }, [
@@ -476,7 +476,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
     dialog.classList.toggle('group-settings--larga', largo);
     const rolagem = conteudo.scrollTop;
     if (!carregado) {
-      conteudo.replaceChildren(el('p', { class: 'settings__help' }, ['Carregando o grupo…']));
+      conteudo.replaceChildren(el('p', { class: 'settings__help' }, ['Carregando o servidor…']));
     } else if (largo) {
       // Quem está digitando continua no mesmo campo quando a tela redesenha.
       const ativo = document.activeElement;
@@ -600,7 +600,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       salvo = { ...atual, name: atual.name.trim(), description: atual.description.trim(), welcome: atual.welcome.trim() };
       atual = { ...salvo };
       nomeNoMenu.textContent = salvo.name;
-      showToast('Grupo salvo.');
+      showToast('Servidor salvo.');
       salvando = false;
       desenhar();
     } catch (error) {

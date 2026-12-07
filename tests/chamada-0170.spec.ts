@@ -39,7 +39,7 @@ test('0.17.0: sala de espera, mesa de sons e filtro da câmera', async ({ browse
   await pa.goto('/');
   await signUpThroughUi(pa, ana);
   await resolveTokens(ana);
-  await createGroupThroughUi(pa, 'Grupo da call');
+  await createGroupThroughUi(pa, 'Servidor da call');
   const grupo = await activeGroupId(pa);
 
   const bctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['microphone', 'camera'] });

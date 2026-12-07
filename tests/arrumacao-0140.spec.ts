@@ -86,10 +86,10 @@ test('0.14.0: meu perfil, olhinho, sair, barras, insígnias e fixar conversas', 
   expect(await barra()).toBe('none');
 
   // MEU PERFIL dentro de um grupo (com um cargo criado): sem cargos, sem "+", sem Membro desde.
-  await createGroupThroughUi(page, 'Grupo da arrumação');
-  await page.getByRole('button', { name: 'Opções do grupo' }).click();
-  await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const cfg = page.getByRole('dialog', { name: 'Configurações do grupo' });
+  await createGroupThroughUi(page, 'Servidor da arrumação');
+  await page.getByRole('button', { name: 'Opções do servidor' }).click();
+  await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const cfg = page.getByRole('dialog', { name: 'Configurações do servidor' });
   await cfg.getByRole('button', { name: 'Cargos' }).click();
   await cfg.getByRole('button', { name: '+ Criar cargo' }).click();
   await expect(cfg.getByRole('tab', { name: 'Aparência' })).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
@@ -115,7 +115,7 @@ test('0.14.0: meu perfil, olhinho, sair, barras, insígnias e fixar conversas', 
   await membros.locator('.member', { hasText: 'Ana' }).first().click();
   await expect(pop).toBeVisible();
   await expect(pop.getByRole('button', { name: 'Dar cargo' })).toBeVisible();
-  await expect(pop.locator('.perfil-servidor__desde').last()).toContainText('criou o grupo');
+  await expect(pop.locator('.perfil-servidor__desde').last()).toContainText('criou o servidor');
   await page.keyboard.press('Escape');
 
   // O X do perfil completo: fora da área de arrastar (regra de estilo).

@@ -227,18 +227,18 @@ test('caça de telas cortadas', async ({ browser }) => {
     });
     await fecharTudo(page);
     await tentar(page, 'menu-do-grupo', async () => {
-      await page.getByRole('button', { name: 'Opções do grupo' }).click();
+      await page.getByRole('button', { name: 'Opções do servidor' }).click();
     });
     await tentar(page, 'convidar', async () => {
       await page.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
     });
     await fecharTudo(page);
     await tentar(page, 'procurar-grupo', async () => {
-      await page.getByRole('button', { name: 'Procurar grupo' }).click();
+      await page.getByRole('button', { name: 'Procurar servidor' }).click();
     });
     await fecharTudo(page);
     await tentar(page, 'criar-grupo', async () => {
-      await page.getByRole('button', { name: 'Criar ou entrar num grupo' }).click();
+      await page.getByRole('button', { name: 'Criar ou entrar num servidor' }).click();
     });
     await fecharTudo(page);
 
@@ -255,16 +255,16 @@ test('caça de telas cortadas', async ({ browser }) => {
     await page.getByRole('button', { name: 'Sair do jogo' }).click().catch(() => undefined);
     await fecharTudo(page);
     await tentar(page, 'criar-insignia-grupo', async () => {
-      await page.getByRole('button', { name: 'Opções do grupo' }).click();
-      await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
+      await page.getByRole('button', { name: 'Opções do servidor' }).click();
+      await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
       await page.locator('dialog[open] .settings__nav-item', { hasText: 'Insígnias' }).click();
       await page.getByRole('button', { name: '+ Criar insígnia' }).click();
       await page.getByRole('dialog', { name: 'Criar insígnia' }).waitFor();
     });
     await fecharTudo(page);
     await tentar(page, 'criar-cargo', async () => {
-      await page.getByRole('button', { name: 'Opções do grupo' }).click();
-      await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
+      await page.getByRole('button', { name: 'Opções do servidor' }).click();
+      await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
       await page.locator('dialog[open] .settings__nav-item', { hasText: 'Cargos' }).click();
       await page.getByRole('button', { name: '+ Criar cargo' }).click();
     });
@@ -297,8 +297,8 @@ test('caça de telas cortadas', async ({ browser }) => {
 
     // Configurações do grupo: todas as seções.
     await tentar(page, 'config-grupo', async () => {
-      await page.getByRole('button', { name: 'Opções do grupo' }).click();
-      await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
+      await page.getByRole('button', { name: 'Opções do servidor' }).click();
+      await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
     });
     const nomesGrupo = await page.locator('dialog[open] .settings__nav-item').allInnerTexts().catch(() => []);
     for (const [i, n] of nomesGrupo.entries()) {

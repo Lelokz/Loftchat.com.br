@@ -58,7 +58,7 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   // Conta nova: o Início com o convite de começar.
   await expect(page.locator('.in--inicio .in-boas-vindas')).toBeVisible();
   await expect.poll(async () => JSON.stringify(await lerComoDono(`insignias/${uid}`)), { timeout: 30_000 }).toContain('pioneiro');
-  await createGroupThroughUi(page, 'Grupo do Natal');
+  await createGroupThroughUi(page, 'Servidor do Natal');
   const grupo = await activeGroupId(page);
   const canal = (await canaisDoGrupo(grupo))[0]!;
   await page.waitForTimeout(1500);

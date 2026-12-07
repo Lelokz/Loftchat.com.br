@@ -352,7 +352,7 @@ async function showInvite(user: User, code: string): Promise<void> {
       // O nome vem do CONVITE, não do grupo: as regras só deixam membros lerem
       // o documento do grupo, e quem está abrindo o convite ainda não é membro.
       groupId = invite.groupId;
-      groupName = invite.groupName === '' ? 'um grupo' : invite.groupName;
+      groupName = invite.groupName === '' ? 'um servidor' : invite.groupName;
       alreadyMember = await isMemberOf(invite.groupId, user.uid);
     }
   } catch (error) {

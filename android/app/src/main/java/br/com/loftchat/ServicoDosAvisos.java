@@ -196,7 +196,7 @@ public class ServicoDosAvisos extends FirebaseMessagingService {
         NotificationManager gerente = contexto.getSystemService(NotificationManager.class);
         if (gerente.getNotificationChannel(CANAL) != null) return;
         NotificationChannel canal = new NotificationChannel(CANAL, "Mensagens", NotificationManager.IMPORTANCE_HIGH);
-        canal.setDescription("Mensagens novas nos grupos e no privado.");
+        canal.setDescription("Mensagens novas nos servidores e no privado.");
         gerente.createNotificationChannel(canal);
     }
 

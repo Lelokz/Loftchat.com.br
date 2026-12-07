@@ -79,7 +79,7 @@ test('troca de visão: a tela velha esmaece por cima da nova e some; com movimen
   const conta = track('transicao');
   await page.goto('/');
   await signUpThroughUi(page, conta);
-  await createGroupThroughUi(page, 'Grupo da transição');
+  await createGroupThroughUi(page, 'Servidor da transição');
 
   await vigiarFantasmas(page);
   await page.locator('.group-bar__home').click();
@@ -106,7 +106,7 @@ test('troca de visão: a tela velha esmaece por cima da nova e some; com movimen
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await vigiarFantasmas(page);
   await page.locator('.group-bar__button').first().click();
-  await expect(page.locator('.channels__group-name')).toHaveText('Grupo da transição');
+  await expect(page.locator('.channels__group-name')).toHaveText('Servidor da transição');
   await page.locator('.group-bar__home').click();
   await expect(page.locator('.home-column')).toBeVisible();
   expect(await fantasmas(page)).toEqual([]);
@@ -162,7 +162,7 @@ test('mensagem nova ao vivo chega animada; abrir canal e carregar o histórico n
   const conta = track('chegada');
   await page.goto('/');
   await signUpThroughUi(page, conta);
-  await createGroupThroughUi(page, 'Grupo da chegada');
+  await createGroupThroughUi(page, 'Servidor da chegada');
   await resolveTokens(conta);
   const groupId = await activeGroupId(page);
   const geral = page.locator('.channel.is-active');
@@ -222,7 +222,7 @@ test('fixada vira bilhete com fita, e o clique ainda leva até a mensagem', asyn
   const conta = track('bilhete');
   await page.goto('/');
   await signUpThroughUi(page, conta);
-  await createGroupThroughUi(page, 'Grupo do bilhete');
+  await createGroupThroughUi(page, 'Servidor do bilhete');
   await sendMessageThroughUi(page, 'sábado 20h na casa da Carol');
   const mensagem = page.locator('.message', { hasText: 'sábado 20h na casa da Carol' });
   await expect(mensagem).toBeVisible();

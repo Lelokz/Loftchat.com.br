@@ -63,7 +63,7 @@ export function abrirBanir(nome: string, aoConfirmar: (motivo: string) => Promis
   const motivo = motivoCampo('banir-motivo');
   openModal({
     title: `Banir ${nome}`,
-    description: `${nome} sai do grupo e não consegue voltar por convite até alguém desbanir (Configurações do grupo → Banidos). As mensagens que já escreveu continuam lá.`,
+    description: `${nome} sai do servidor e não consegue voltar por convite até alguém desbanir (Configurações do servidor → Banidos). As mensagens que já escreveu continuam lá.`,
     body: motivo.field,
     confirmLabel: 'Banir',
     busyLabel: 'Banindo…',
@@ -81,11 +81,11 @@ export function abrirBanir(nome: string, aoConfirmar: (motivo: string) => Promis
 }
 
 export function abrirApelido(nome: string, atual: string, proprio: boolean, aoConfirmar: (apelido: string) => Promise<void>): void {
-  const campo = modalField('apelido-servidor', proprio ? 'Seu apelido neste grupo' : `Apelido de ${nome} neste grupo`, { maxlength: '32', autocomplete: 'off', placeholder: nome });
+  const campo = modalField('apelido-servidor', proprio ? 'Seu apelido neste servidor' : `Apelido de ${nome} neste servidor`, { maxlength: '32', autocomplete: 'off', placeholder: nome });
   campo.input.value = atual;
   openModal({
     title: proprio ? 'Mudar meu apelido' : `Mudar o apelido de ${nome}`,
-    description: 'Vale só neste grupo. Deixe vazio para voltar ao nome normal.',
+    description: 'Vale só neste servidor. Deixe vazio para voltar ao nome normal.',
     body: campo.field,
     confirmLabel: 'Salvar',
     busyLabel: 'Salvando…',
@@ -103,12 +103,12 @@ export function abrirApelido(nome: string, atual: string, proprio: boolean, aoCo
 
 export function abrirPassarDono(nome: string, aoConfirmar: () => Promise<void>): void {
   openConfirmDialog({
-    title: `Passar o grupo para ${nome}`,
-    description: `${nome} vira o dono: pode tudo, inclusive apagar o grupo. Você continua no grupo, com os seus cargos. Não dá para desfazer sozinho — só ${nome} pode devolver.`,
-    confirmLabel: 'Passar o grupo',
+    title: `Passar o servidor para ${nome}`,
+    description: `${nome} vira o dono: pode tudo, inclusive apagar o servidor. Você continua no servidor, com os seus cargos. Não dá para desfazer sozinho — só ${nome} pode devolver.`,
+    confirmLabel: 'Passar o servidor',
     busyLabel: 'Passando…',
     requireTypedText: 'passar',
-    failureMessage: 'Não deu para passar o grupo.',
+    failureMessage: 'Não deu para passar o servidor.',
     async onConfirm(c) {
       await aoConfirmar();
       c.close();

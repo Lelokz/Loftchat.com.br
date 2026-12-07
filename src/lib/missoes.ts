@@ -72,7 +72,7 @@ const horas = (min: number): string => (min < 60 ? `${min}\u00a0min` : min % 60 
 
 const DO_LOFT: Modelo[] = [
   { base: 'msg', icone: '💬', conta: 'mensagens', dia: [10, 20, 30, 40, 50], semana: [80, 100, 150, 200, 300], nome: (n) => `Mande ${n} mensagens`, valor: 0.8 },
-  { base: 'grupo', icone: '👥', conta: 'grupo', dia: [5, 10, 15, 20, 25, 40], semana: [50, 75, 100, 150], nome: (n) => `Mande ${n} mensagens em grupos`, valor: 1 },
+  { base: 'grupo', icone: '👥', conta: 'grupo', dia: [5, 10, 15, 20, 25, 40], semana: [50, 75, 100, 150], nome: (n) => `Mande ${n} mensagens em servidores`, valor: 1 },
   { base: 'pv', icone: '✉️', conta: 'pv', dia: [3, 5, 8, 10, 15, 20], semana: [25, 40, 60, 100], nome: (n) => `Mande ${n} mensagens no privado`, valor: 1.2 },
   { base: 'fig', icone: '🖼️', conta: 'figurinhas', dia: [1, 2, 3, 5, 8, 10], semana: [10, 15, 20, 30], nome: (n) => (n === 1 ? 'Mande uma figurinha' : `Mande ${n} figurinhas`), valor: 4 },
   { base: 'midia', icone: '📸', conta: 'midia', dia: [1, 2, 3, 5], semana: [5, 8, 12, 20], nome: (n) => (n === 1 ? 'Mande uma foto ou um vídeo' : `Mande ${n} fotos ou vídeos`), valor: 8 },

@@ -66,7 +66,7 @@ test('arrastar as abas muda a ordem (clique continua clique), fica guardada, e o
   // --- Configurações → Grupos: só ícones ---
   await page.getByRole('button', { name: 'Configurações', exact: true }).click();
   const tela = page.getByRole('dialog', { name: 'Configurações' });
-  await tela.getByRole('button', { name: 'Grupos' }).click();
+  await tela.getByRole('button', { name: 'Servidores' }).click();
   await tela.getByRole('radio', { name: /Só ícones/ }).click();
   // Teclado: "Charlie" desce uma posição pela alça.
   await tela.getByRole('button', { name: 'Mover Charlie' }).focus();
@@ -84,7 +84,7 @@ test('arrastar as abas muda a ordem (clique continua clique), fica guardada, e o
 
   // --- só a aberta com nome ---
   await page.getByRole('button', { name: 'Configurações', exact: true }).click();
-  await tela.getByRole('button', { name: 'Grupos' }).click();
+  await tela.getByRole('button', { name: 'Servidores' }).click();
   await tela.getByRole('radio', { name: /Só a aberta com nome/ }).click();
   await tela.getByRole('region', { name: 'Alterações não salvas' }).getByRole('button', { name: 'Salvar' }).click();
   await expect(tela.getByRole('region', { name: 'Alterações não salvas' })).toBeHidden({ timeout: 15_000 });
@@ -96,7 +96,7 @@ test('arrastar as abas muda a ordem (clique continua clique), fica guardada, e o
   await page.context().close();
 });
 
-test('pastas: criar, pôr grupos, abrir e fechar na barra, arrastar a pasta inteira, e apagar devolve os grupos', async ({
+test('pastas: criar, pôr servidores, abrir e fechar na barra, arrastar a pasta inteira, e apagar devolve os servidores', async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -116,7 +116,7 @@ test('pastas: criar, pôr grupos, abrir e fechar na barra, arrastar a pasta inte
 
   await page.getByRole('button', { name: 'Configurações', exact: true }).click();
   const tela = page.getByRole('dialog', { name: 'Configurações' });
-  await tela.getByRole('button', { name: 'Grupos' }).click();
+  await tela.getByRole('button', { name: 'Servidores' }).click();
   await tela.getByRole('button', { name: 'Nova pasta' }).click();
   await expect(tela.getByLabel('Nome da pasta')).toBeFocused();
   await tela.getByLabel('Nome da pasta').fill('Escola');
@@ -136,7 +136,7 @@ test('pastas: criar, pôr grupos, abrir e fechar na barra, arrastar a pasta inte
   // Abrir: os grupos aparecem dentro da moldura; dá para abrir um deles.
   await pasta.click();
   await expect(pasta).toHaveAttribute('aria-expanded', 'true');
-  const dentro = page.getByRole('list', { name: 'Grupos da pasta Escola' });
+  const dentro = page.getByRole('list', { name: 'Servidores da pasta Escola' });
   await expect
     .poll(() => dentro.getByRole('button').evaluateAll((ns) => ns.map((n) => n.getAttribute('aria-label'))))
     .toEqual(['Bravo', 'Charlie']);
@@ -165,7 +165,7 @@ test('pastas: criar, pôr grupos, abrir e fechar na barra, arrastar a pasta inte
 
   // Apagar a pasta devolve os grupos soltos, no mesmo lugar.
   await page.getByRole('button', { name: 'Configurações', exact: true }).click();
-  await tela.getByRole('button', { name: 'Grupos' }).click();
+  await tela.getByRole('button', { name: 'Servidores' }).click();
   await tela.getByRole('button', { name: 'Apagar a pasta Escola' }).click();
   await tela.getByRole('region', { name: 'Alterações não salvas' }).getByRole('button', { name: 'Salvar' }).click();
   await expect(tela.getByRole('region', { name: 'Alterações não salvas' })).toBeHidden({ timeout: 15_000 });

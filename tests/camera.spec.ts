@@ -45,7 +45,7 @@ test('câmera: prévia, vídeo chega no outro, foco, esconder, desligar e permis
   await resolveTokens(dono);
   await createGroupThroughUi(pDono, 'Câmera');
   const grupo = await activeGroupId(pDono);
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
   await pDono.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   const link = pDono.locator('.modal__link');
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -62,7 +62,7 @@ test('câmera: prévia, vídeo chega no outro, foco, esconder, desligar e permis
   await pAna.goto(convite);
   await signUpFromInviteUi(pAna, ana);
   await resolveTokens(ana);
-  await pAna.getByRole('button', { name: 'Entrar no grupo' }).click({ timeout: 30_000 });
+  await pAna.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
   await expect(pAna.locator('.channels__group-name')).toHaveText('Câmera', { timeout: 30_000 });
 
   for (const p of [pDono, pAna]) {

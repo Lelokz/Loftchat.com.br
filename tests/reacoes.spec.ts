@@ -27,7 +27,7 @@ test('reações: barrinha, pílulas, celular e regras', async ({ browser }) => {
   await pa.goto('/');
   await signUpThroughUi(pa, ana);
   await resolveTokens(ana);
-  await createGroupThroughUi(pa, 'Grupo das reações');
+  await createGroupThroughUi(pa, 'Servidor das reações');
   const grupo = await activeGroupId(pa);
 
   const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

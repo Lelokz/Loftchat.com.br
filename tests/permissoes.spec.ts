@@ -57,7 +57,7 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   await pDono.goto('/');
   await signUpThroughUi(pDono, dono);
   await resolveTokens(dono);
-  await createGroupThroughUi(pDono, 'Grupo das permissões');
+  await createGroupThroughUi(pDono, 'Servidor das permissões');
   const grupo = await activeGroupId(pDono);
   for (const [p, nome] of [[beto, 'Beto'], [ana, 'Ana']] as const) {
     await comoDono(`users/${p.uid}`, { uid: p.uid!, displayName: nome, initials: nome.slice(0, 2).toUpperCase(), username: `t${p.uid!.slice(0, 10).toLowerCase()}` });
@@ -112,12 +112,12 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   await expect(msgAna).toHaveCount(0, { timeout: 20_000 });
 
   // Menu do grupo: Configurações sim; Criar canal e Convidar não.
-  await pBeto.getByRole('button', { name: 'Opções do grupo' }).click();
-  await expect(pBeto.getByRole('menuitem', { name: 'Configurações do grupo' })).toBeVisible();
+  await pBeto.getByRole('button', { name: 'Opções do servidor' }).click();
+  await expect(pBeto.getByRole('menuitem', { name: 'Configurações do servidor' })).toBeVisible();
   await expect(pBeto.getByRole('menuitem', { name: 'Criar canal' })).toHaveCount(0);
   await expect(pBeto.getByRole('menuitem', { name: 'Convidar pessoas' })).toHaveCount(0);
-  await pBeto.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const tela = pBeto.getByRole('dialog', { name: 'Configurações do grupo' });
+  await pBeto.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const tela = pBeto.getByRole('dialog', { name: 'Configurações do servidor' });
   await expect(tela.getByRole('button', { name: 'Cargos', exact: true })).toBeVisible();
   await expect(tela.getByRole('button', { name: 'Visão geral' })).toBeHidden();
   await expect(tela.getByRole('button', { name: 'Canais' })).toBeHidden();
@@ -140,12 +140,12 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   await expect(caixa).toHaveAttribute('placeholder', 'Você não tem permissão para escrever aqui.');
 
   // Ver o grupo como o Novato: faixa no topo, caixa travada; voltar ao normal.
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
-  await pDono.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const telaDono = pDono.getByRole('dialog', { name: 'Configurações do grupo' });
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
+  await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const telaDono = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
   await telaDono.getByRole('button', { name: 'Cargos', exact: true }).click();
   await telaDono.locator('.cg-linha', { hasText: 'Novato' }).click();
-  await telaDono.getByRole('button', { name: /Ver o grupo como este cargo/ }).click();
+  await telaDono.getByRole('button', { name: /Ver o servidor como este cargo/ }).click();
   const faixa = pDono.locator('.ver-como');
   await expect(faixa).toContainText('Novato');
   await expect(pDono.locator('main.chat .composer__input')).toBeDisabled();
@@ -158,7 +158,7 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   const painel = pBeto.locator('.app > .members');
   await painel.getByRole('tab', { name: 'Membros' }).click();
   await painel.locator('.member', { hasText: 'Ana' }).click({ button: 'right' });
-  await pBeto.getByRole('menuitem', { name: 'Remover do grupo' }).click();
+  await pBeto.getByRole('menuitem', { name: 'Remover do servidor' }).click();
   await pBeto.getByRole('dialog').getByRole('button', { name: 'Remover' }).click();
   await expect(painel.locator('.member', { hasText: 'Ana' })).toHaveCount(0, { timeout: 20_000 });
   const registro = await doGrupo('registro', grupo);

@@ -121,7 +121,7 @@ function abrirEscolha(
         });
         return op;
       }),
-      ...(itens.length === 0 ? [el('p', { class: 'cg-nenhum' }, [cargos.length === 0 ? 'O grupo ainda não tem cargos.' : 'Nenhum cargo com esse nome.'])] : []),
+      ...(itens.length === 0 ? [el('p', { class: 'cg-nenhum' }, [cargos.length === 0 ? 'O servidor ainda não tem cargos.' : 'Nenhum cargo com esse nome.'])] : []),
     );
   };
   busca.addEventListener('input', desenhar);

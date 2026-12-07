@@ -154,7 +154,7 @@ test('se alguém pegar o @ antes da confirmação do e-mail, a tela explica e pe
   const outroNome = `${usernameFor(conta).slice(0, 17)}_2`;
   await page.locator('.username__input').fill(outroNome);
   await page.locator('.username__submit').click();
-  await expect(page.getByRole('button', { name: 'Criar meu primeiro grupo' })).toBeVisible({
+  await expect(page.getByRole('button', { name: 'Criar meu primeiro servidor' })).toBeVisible({
     timeout: 30_000,
   });
   await expect(page.locator('.session-footer__handle').first()).toHaveText(`@${outroNome}`);

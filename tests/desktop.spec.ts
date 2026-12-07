@@ -197,7 +197,7 @@ test('janela e navegador conversam: a mesma conta troca mensagens nos dois senti
   accounts.push(conta);
 
   await signUpThroughUi(janela, conta);
-  await createGroupThroughUi(janela, 'Grupo da janela');
+  await createGroupThroughUi(janela, 'Servidor da janela');
   await sendMessageThroughUi(janela, 'oi da janela');
   await expect(janela.getByText('oi da janela')).toBeVisible();
 
@@ -206,7 +206,7 @@ test('janela e navegador conversam: a mesma conta troca mensagens nos dois senti
   await navegador.goto('/');
   await signInThroughUi(navegador, conta);
   await abrirOGrupo(navegador);
-  await expect(navegador.locator('.channels__group-name')).toHaveText('Grupo da janela', {
+  await expect(navegador.locator('.channels__group-name')).toHaveText('Servidor da janela', {
     timeout: 30_000,
   });
   await expect(navegador.getByText('oi da janela')).toBeVisible({ timeout: 15_000 });
@@ -280,7 +280,7 @@ test('seletor: mostra telas e janelas, esconde a própria janela do Loft, e desi
   const conta = newAccount('Seletor');
   accounts.push(conta);
   await signUpThroughUi(janela, conta);
-  await createGroupThroughUi(janela, 'Grupo seletor');
+  await createGroupThroughUi(janela, 'Servidor seletor');
   await abrirPalco();
   await entrarNaSala(janela);
 
@@ -331,8 +331,8 @@ test.describe('seletor: transmitir pela janela', () => {
     accounts.push(dono, amigo);
 
     await signUpThroughUi(janela, dono);
-    await createGroupThroughUi(janela, 'Grupo tela');
-    await janela.getByRole('button', { name: 'Opções do grupo' }).click();
+    await createGroupThroughUi(janela, 'Servidor tela');
+    await janela.getByRole('button', { name: 'Opções do servidor' }).click();
     await janela.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
     const link = janela.locator('.modal__link');
     await expect(link).toBeVisible({ timeout: 30_000 });
@@ -345,8 +345,8 @@ test.describe('seletor: transmitir pela janela', () => {
     const navegador = await contexto.newPage();
     await navegador.goto(convite);
     await signUpFromInviteUi(navegador, amigo);
-    await navegador.getByRole('button', { name: 'Entrar no grupo' }).click({ timeout: 30_000 });
-    await expect(navegador.locator('.channels__group-name')).toHaveText('Grupo tela', {
+    await navegador.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
+    await expect(navegador.locator('.channels__group-name')).toHaveText('Servidor tela', {
       timeout: 30_000,
     });
 
@@ -492,7 +492,7 @@ test.describe('som do PC no Linux', () => {
     const conta = newAccount('Som');
     accounts.push(conta);
     await signUpThroughUi(janela, conta);
-    await createGroupThroughUi(janela, 'Grupo som');
+    await createGroupThroughUi(janela, 'Servidor som');
     await abrirPalco();
     await entrarNaSala(janela);
 
@@ -750,7 +750,7 @@ test('janela própria (0.7.0): botões, maximizar, puxar a borda e Configuraçõ
   const conta = newAccount('Janela PC');
   accounts.push(conta);
   await signUpThroughUi(janela, conta);
-  await createGroupThroughUi(janela, 'Grupo da janela');
+  await createGroupThroughUi(janela, 'Servidor da janela');
 
   // Dentro do app: os botões no fim da barra de cima (a faixa solta some).
   const barra = janela.locator('.group-bar .janela-botoes');

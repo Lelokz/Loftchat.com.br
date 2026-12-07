@@ -289,7 +289,7 @@ export function mountApp(
     const voltar = el('button', { class: 'ver-como__voltar', type: 'button' }, ['Voltar ao normal']);
     voltar.addEventListener('click', () => verComo(state.activeGroupId ?? '', null));
     faixaVerComo.replaceChildren(
-      el('span', {}, ['👁 Vendo o grupo como ', el('b', {}, [cargo?.todos === true ? '@todos' : (cargo?.nome ?? 'cargo')])]),
+      el('span', {}, ['👁 Vendo o servidor como ', el('b', {}, [cargo?.todos === true ? '@todos' : (cargo?.nome ?? 'cargo')])]),
       voltar,
     );
     if (!faixaVerComo.isConnected) document.body.append(faixaVerComo);
@@ -474,8 +474,8 @@ export function mountApp(
   /** O "+" ao lado dos grupos: criar um ou entrar num com o código. */
   const handleAddGroup = (anchor: HTMLElement): void => {
     openGroupMenu(anchor, [
-      { label: 'Criar grupo', onSelect: handleCreateGroup },
-      { label: 'Entrar num grupo', onSelect: () => openJoinGroupDialog(handleJoinByCode) },
+      { label: 'Criar servidor', onSelect: handleCreateGroup },
+      { label: 'Entrar num servidor', onSelect: () => openJoinGroupDialog(handleJoinByCode) },
     ]);
   };
 
@@ -507,7 +507,7 @@ export function mountApp(
     if (group === undefined) return;
     void groupInviteCode(group.id, group.name, user.uid)
       .then((code) => navigator.clipboard.writeText(code))
-      .then(() => showToast('Código do grupo copiado.'))
+      .then(() => showToast('Código do servidor copiado.'))
       .catch((error: unknown) => {
         console.error('Não foi possível copiar o convite.', error);
         showToast('Não foi possível gerar o convite.');
@@ -560,10 +560,10 @@ export function mountApp(
           ...(aberto ? { aoPermissoes: abrirPermissoes } : {}),
           aoVerComo: (cargoId) => {
             verComo(group.id, cargoId);
-            showToast('Vendo o grupo como este cargo. Use "Voltar ao normal" no topo para sair.');
+            showToast('Vendo o servidor como este cargo. Use "Voltar ao normal" no topo para sair.');
           },
         }),
-      () => showToast('Não deu para abrir as configurações do grupo agora.'),
+      () => showToast('Não deu para abrir as configurações do servidor agora.'),
     );
   };
 
@@ -614,7 +614,7 @@ export function mountApp(
         (amigo
           ? `${nome} deixa de ser seu amigo e não consegue mais te mandar pedido nem falar com você no privado. `
           : `${nome} não consegue te mandar pedido nem falar com você no privado. `) +
-        'Nos grupos, as mensagens dela ficam escondidas para você. Dá para desbloquear depois.',
+        'Nos servidores, as mensagens dela ficam escondidas para você. Dá para desbloquear depois.',
       confirmLabel: 'Bloquear',
       busyLabel: 'Bloqueando…',
       failureMessage: 'Não foi possível bloquear.',
@@ -651,9 +651,9 @@ export function mountApp(
     const groupId = state.activeGroupId;
 
     openConfirmDialog({
-      title: 'Remover do grupo',
+      title: 'Remover do servidor',
       description:
-        `${member.displayName} perde o acesso às conversas deste grupo. ` +
+        `${member.displayName} perde o acesso às conversas deste servidor. ` +
         'As mensagens que já escreveu continuam lá.',
       confirmLabel: 'Remover',
       busyLabel: 'Removendo…',
@@ -786,16 +786,16 @@ export function mountApp(
 
     // 0.8.5: cada item com a sua permissão.
     if (PERMS_DAS_CONFIGURACOES.some((p) => posso(state, p))) {
-      items.push({ label: 'Configurações do grupo', onSelect: () => handleGroupSettings() });
+      items.push({ label: 'Configurações do servidor', onSelect: () => handleGroupSettings() });
     }
     if (posso(state, 'criar-canais')) items.push({ label: 'Criar canal', onSelect: handleCreateChannel });
     if (posso(state, 'criar-convites')) items.push({ label: 'Convidar pessoas', onSelect: handleInvite });
 
     // Etapa 3d: qualquer membro (dono também) dá apelido ou tira o nome da aba.
-    items.push({ label: 'Apelido do grupo', onSelect: () => handleOpenSettings('grupos') });
+    items.push({ label: 'Apelido do servidor', onSelect: () => handleOpenSettings('grupos') });
 
     items.push({
-      label: 'Sair do grupo',
+      label: 'Sair do servidor',
       onSelect: handleLeaveGroup,
       separatorBefore: true,
       disabled: !canLeaveGroup(group, user.uid),
@@ -803,7 +803,7 @@ export function mountApp(
     });
 
     if (owner) {
-      items.push({ label: 'Apagar grupo', onSelect: handleDeleteGroup, danger: true });
+      items.push({ label: 'Apagar servidor', onSelect: handleDeleteGroup, danger: true });
     }
 
     openGroupMenu(anchor, items);
@@ -1227,7 +1227,7 @@ export function mountApp(
     return [
       ...st.comandos
         .filter((c) => c.cargos.length === 0 || dono || c.cargos.some((x) => meus.includes(x)))
-        .map((c) => ({ nome: c.nome, desc: c.descricao || 'Comando do grupo', args: '' })),
+        .map((c) => ({ nome: c.nome, desc: c.descricao || 'Comando do servidor', args: '' })),
       ...COMANDOS_PRONTOS.filter((c) => c.perm === undefined || posso(st, c.perm, canal) || (c.nome === 'apelido' && posso(st, 'apelido-proprio'))).map((c) => ({
         nome: c.nome,
         desc: c.desc,
@@ -1323,7 +1323,7 @@ export function mountApp(
       case 'expulsar': {
         const { pessoa: p, resto: motivo } = pessoa();
         await expulsar(grupo, p.id, motivo);
-        showToast(`${p.displayName} saiu do grupo.`);
+        showToast(`${p.displayName} saiu do servidor.`);
         return true;
       }
       case 'banir': {
@@ -1679,7 +1679,7 @@ export function mountApp(
     const otherGroup =
       voice.pv !== undefined || voice.groupId === state.activeGroupId
         ? null
-        : (state.groups.find((g) => g.id === voice.groupId)?.name ?? 'outro grupo');
+        : (state.groups.find((g) => g.id === voice.groupId)?.name ?? 'outro servidor');
 
     return {
       channelName: voice.pv !== undefined ? `Ligação com ${voice.channelName}` : voiceChannelName(state),
@@ -3864,7 +3864,7 @@ export function mountApp(
     } else {
       abrirPassarDono(nome, async () => {
         await passarDono(group.id, memberId);
-        showToast(`Agora ${nome} é o dono do grupo.`);
+        showToast(`Agora ${nome} é o dono do servidor.`);
       });
     }
   }
@@ -4280,13 +4280,13 @@ export function mountApp(
       const ate = new Date(membro.castigoAte).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       caixa.append(el('span', { class: 'perfil-servidor__castigo' }, [`⏳ De castigo até ${ate}`]));
     }
-    if (membro.nomeReal !== undefined) caixa.append(el('span', { class: 'perfil-servidor__desde' }, [`Apelido neste grupo · nome: ${membro.nomeReal}`]));
+    if (membro.nomeReal !== undefined) caixa.append(el('span', { class: 'perfil-servidor__desde' }, [`Apelido neste servidor · nome: ${membro.nomeReal}`]));
     // 0.13.5: o dono também mostra a data (a de quando criou o grupo).
     const quando = membro.id === group.ownerId ? (membro.entrouEm ?? group.createdAt) : membro.entrouEm;
     if (quando !== undefined && quando !== '') {
       const data = new Date(quando);
       const dia = Number.isNaN(data.getTime()) ? '' : data.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
-      const texto = membro.id === group.ownerId ? (dia === '' ? 'Criou o grupo' : `${dia} · criou o grupo`) : dia;
+      const texto = membro.id === group.ownerId ? (dia === '' ? 'Criou o servidor' : `${dia} · criou o servidor`) : dia;
       const desde = el('span', { class: 'perfil-servidor__desde' }, [texto]);
       caixa.append(el('span', { class: 'cg-rotulo' }, ['Membro desde']), desde);
       // Quem convidou: o convite guarda quem criou.
@@ -4404,7 +4404,7 @@ export function mountApp(
       const novas = ids.map((id) => defs.find((d) => d.id === id)).filter((d): d is InsigniaDoGrupo => d !== undefined);
       const primeira = novas[novas.length - 1];
       if (primeira === undefined) return;
-      const nome = store.getState().groups.find((g) => g.id === grupo)?.name ?? 'Grupo';
+      const nome = store.getState().groups.find((g) => g.id === grupo)?.name ?? 'Servidor';
       mostrarAvisoDeInsignia(comoInsignia(primeira), {
         grupo: nome,
         ...(novas.length > 1 ? { mais: novas.length - 1 } : {}),

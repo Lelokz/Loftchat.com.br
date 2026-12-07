@@ -55,7 +55,7 @@ async function pessoa(browser: import('@playwright/test').Browser, nome: string,
 async function entrarPeloCodigo(page: Page, codigo: string): Promise<void> {
   await page.locator('#join-code').fill(codigo);
   await page.locator('#join-code').press('Enter');
-  await page.getByRole('button', { name: 'Entrar no grupo' }).click();
+  await page.getByRole('button', { name: 'Entrar no servidor' }).click();
   await expect(page.locator('.channels__group-name')).toHaveText('Turma do Loft', { timeout: 30_000 });
 }
 
@@ -65,9 +65,9 @@ test('fotos do README', async ({ browser }) => {
 
   const leo = await pessoa(browser, 'Léo');
   await createGroupThroughUi(leo, 'Turma do Loft');
-  await leo.getByRole('button', { name: 'Opções do grupo' }).click();
+  await leo.getByRole('button', { name: 'Opções do servidor' }).click();
   await leo.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
-  const campoCodigo = leo.getByLabel('Código do grupo');
+  const campoCodigo = leo.getByLabel('Código do servidor');
   await expect(campoCodigo).toHaveText(/^[A-Z0-9]{6}$/, { timeout: 30_000 });
   const codigo = (await campoCodigo.textContent())!;
   await leo.keyboard.press('Escape');

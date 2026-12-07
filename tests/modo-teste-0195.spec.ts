@@ -60,7 +60,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await signUpThroughUi(page, leo);
   await resolveTokens(leo);
   const uid = leo.uid!;
-  await createGroupThroughUi(page, 'Grupo do teste');
+  await createGroupThroughUi(page, 'Servidor do teste');
   await comoDono(`moedas/${uid}`, { saldo: 300, ganho: 300, inicial: true });
   // Vira o criador (o @ que o emulador e o carteiro de teste reconhecem).
   await mesclarComoDono(`users/${uid}`, { username: 'criadorteste' });

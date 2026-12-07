@@ -277,7 +277,7 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
       lerDoc(env, `memberships/${grupo}_${uid}`),
       porGrupo(env, 'cargos', grupo),
     ]);
-    if (g === null || eu === null) return json({ erro: 'você não está nesse grupo' }, 403);
+    if (g === null || eu === null) return json({ erro: 'você não está nesse servidor' }, 403);
     const dono = String(g['ownerId'] ?? '');
     const cargos = cargosDocs.map((c) => ({ ...lerCargo(c.id, c.d), d: c.d }));
     const calc = calcServidor(uid, dono, cargos, lista(eu['cargos']));
@@ -377,7 +377,7 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         abaixo(q, c.posicao);
         const alvo = String(corpo['membro'] ?? '');
         const dele = await lerDoc(env, `memberships/${grupo}_${alvo}`);
-        if (dele === null) throw new Recusa('Essa pessoa não está no grupo.', 404);
+        if (dele === null) throw new Recusa('Essa pessoa não está no servidor.', 404);
         if (alvo === dono && !q.dono) throw new Recusa('Ninguém mexe nos cargos do dono.');
         const topoDele = calcServidor(alvo, dono, cargos, lista(dele['cargos'])).topo;
         if (!q.dono && alvo !== uid && !(topoDele > q.topo)) throw new Recusa('Essa pessoa está no seu nível ou acima.');
@@ -391,10 +391,10 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
       case 'expulsar': {
         precisa(q, 'expulsar');
         const alvo = String(corpo['membro'] ?? '');
-        if (alvo === uid) throw new Recusa('Para sair, use "Sair do grupo".', 400);
+        if (alvo === uid) throw new Recusa('Para sair, use "Sair do servidor".', 400);
         if (alvo === dono) throw new Recusa('O dono não pode ser expulso.');
         const dele = await lerDoc(env, `memberships/${grupo}_${alvo}`);
-        if (dele === null) throw new Recusa('Essa pessoa não está no grupo.', 404);
+        if (dele === null) throw new Recusa('Essa pessoa não está no servidor.', 404);
         const topoDele = calcServidor(alvo, dono, cargos, lista(dele['cargos'])).topo;
         if (!q.dono && !(topoDele > q.topo)) throw new Recusa('Essa pessoa está no seu nível ou acima.');
         escritas.push({ apagar: `memberships/${grupo}_${alvo}` });
@@ -453,7 +453,7 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         if (alvo === dono && !q.dono) throw new Recusa('Ninguém mexe no dono.');
         if (acao !== 'apelido' && alvo === uid) throw new Recusa('Isso não dá para fazer em você mesmo.', 400);
         const dele = await lerDoc(env, `memberships/${grupo}_${alvo}`);
-        if (dele === null) throw new Recusa('Essa pessoa não está no grupo.', 404);
+        if (dele === null) throw new Recusa('Essa pessoa não está no servidor.', 404);
         const topoDele = calcServidor(alvo, dono, cargos, lista(dele['cargos'])).topo;
         if (!q.dono && !proprio && !(topoDele > q.topo)) throw new Recusa('Essa pessoa está no seu nível ou acima.');
         const motivo = String(corpo['motivo'] ?? '').slice(0, 200);
@@ -497,14 +497,14 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         break;
       }
       case 'dono': {
-        if (!q.dono) throw new Recusa('Só o dono passa o grupo.');
+        if (!q.dono) throw new Recusa('Só o dono passa o servidor.');
         const alvo = String(corpo['membro'] ?? '');
         if (alvo === uid) throw new Recusa('Você já é o dono.', 400);
-        if ((await lerDoc(env, `memberships/${grupo}_${alvo}`)) === null) throw new Recusa('Essa pessoa não está no grupo.', 404);
+        if ((await lerDoc(env, `memberships/${grupo}_${alvo}`)) === null) throw new Recusa('Essa pessoa não está no servidor.', 404);
         escritas.push({ atualizar: `groups/${grupo}`, dados: { ownerId: alvo } });
         escritas.push({ atualizar: `memberships/${grupo}_${alvo}`, dados: { role: 'owner' } });
         escritas.push({ atualizar: `memberships/${grupo}_${uid}`, dados: { role: 'member' } });
-        escritas.push(await registrar(env, grupo, uid, 'passou o grupo para', alvo, ''));
+        escritas.push(await registrar(env, grupo, uid, 'passou o servidor para', alvo, ''));
         break;
       }
       case 'limpar': {
@@ -551,7 +551,7 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         // Comandos personalizados do grupo (etapa 6).
         const id = typeof corpo['comando'] === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(corpo['comando']) ? corpo['comando'] : null;
         const velho = id === null ? null : await lerDoc(env, `comandos/${id}`);
-        if (velho !== null && velho['groupId'] !== grupo) throw new Recusa('Esse comando não é deste grupo.', 404);
+        if (velho !== null && velho['groupId'] !== grupo) throw new Recusa('Esse comando não é deste servidor.', 404);
         const meu = velho === null || velho['criadoPor'] === uid;
         precisa(q, meu ? 'criar-comandos' : 'gerenciar-comandos');
         if (acao === 'comando-apagar') {
@@ -566,7 +566,7 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         const PRONTOS = ['dado', 'moeda', 'sortear', 'escolher', 'spoiler', 'shrug', 'me', 'castigo', 'expulsar', 'banir', 'cargo', 'apelido', 'limpar', 'lento', 'convite'];
         if (PRONTOS.includes(nome)) throw new Recusa(`/${nome} já é um comando pronto do Loftchat.`, 400);
         const iguais = (await porGrupo(env, 'comandos', grupo)).filter((x) => x.d['nome'] === nome && x.id !== id);
-        if (iguais.length > 0) throw new Recusa(`Já existe /${nome} neste grupo.`, 409);
+        if (iguais.length > 0) throw new Recusa(`Já existe /${nome} neste servidor.`, 409);
         const respostaTexto = String(c['resposta'] ?? '').trim().slice(0, 2000);
         if (respostaTexto === '') throw new Recusa('O comando precisa de uma resposta.', 400);
         const novoId = id ?? `${grupo.slice(0, 8)}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

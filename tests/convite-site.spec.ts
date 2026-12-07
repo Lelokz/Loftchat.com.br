@@ -17,7 +17,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => desligar?.());
 
-test('convite do site: mostra o grupo sem login, e só o necessário', async () => {
+test('convite do site: mostra o servidor sem login, e só o necessário', async () => {
   const sufixo = Date.now().toString(36);
   const grupo = `g-site-${sufixo}`;
   const codigo = 'SXTE' + 'ABCDEFGH'.charAt(Date.now() % 8) + '7';

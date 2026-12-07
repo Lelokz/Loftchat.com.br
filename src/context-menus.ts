@@ -438,18 +438,18 @@ function groupItems(
   const aberto = groupId === state.activeGroupId;
   const podeAqui = (p: string): boolean => (aberto ? pode(ctxDoMenu(state, group), actions.uid, p) : owner);
   if (PERMS_DAS_CONFIGURACOES.some(podeAqui)) {
-    items.push({ label: 'Configurações do grupo', onSelect: () => actions.groupSettings(groupId) });
+    items.push({ label: 'Configurações do servidor', onSelect: () => actions.groupSettings(groupId) });
   }
   if (podeAqui('criar-convites')) {
-    items.push({ label: 'Copiar código do grupo', onSelect: () => actions.copyInviteLink(groupId) });
+    items.push({ label: 'Copiar código do servidor', onSelect: () => actions.copyInviteLink(groupId) });
   }
 
-  items.push({ label: 'Apelido do grupo', onSelect: () => actions.groupNickname(groupId) });
+  items.push({ label: 'Apelido do servidor', onSelect: () => actions.groupNickname(groupId) });
   // 0.11.0: silenciar o grupo inteiro.
   items.push(itemDeSilenciar(`g_${groupId}`, 'grupo', group.name));
 
   items.push({
-    label: 'Sair do grupo',
+    label: 'Sair do servidor',
     separatorBefore: true,
     disabled: !canLeaveGroup(group, actions.uid),
     ...(owner ? { reason: OWNER_CANNOT_LEAVE } : {}),
@@ -458,7 +458,7 @@ function groupItems(
 
   if (owner) {
     items.push({
-      label: 'Apagar grupo',
+      label: 'Apagar servidor',
       danger: true,
       onSelect: () => actions.deleteGroup(groupId),
     });
@@ -516,7 +516,7 @@ function channelItems(
       danger: true,
       separatorBefore: true,
       disabled: isLastText,
-      ...(isLastText ? { reason: 'Este é o último canal de texto do grupo.' } : {}),
+      ...(isLastText ? { reason: 'Este é o último canal de texto do servidor.' } : {}),
       onSelect: () => actions.deleteChannel(channelId),
     });
   }
@@ -561,7 +561,7 @@ function memberItems(
     items.push({ label: 'Banir…', danger: true, onSelect: () => actions.memberBan(memberId) });
   }
   if (memberId !== actions.uid && isOwner(group, actions.uid)) {
-    items.push({ label: `Passar o grupo para ${member.displayName}`, danger: true, separatorBefore: true, onSelect: () => actions.transferOwnership(memberId) });
+    items.push({ label: `Passar o servidor para ${member.displayName}`, danger: true, separatorBefore: true, onSelect: () => actions.transferOwnership(memberId) });
   }
 
   // 0.14.5: bloquear pelo grupo (as mensagens dela viram "pessoa bloqueada").
@@ -577,7 +577,7 @@ function memberItems(
   // dele no menu do grupo, com o texto certo.
   if (podeTirar && memberId !== actions.uid) {
     items.push({
-      label: 'Remover do grupo',
+      label: 'Remover do servidor',
       danger: true,
       separatorBefore: true,
       onSelect: () => actions.removeMember(memberId),

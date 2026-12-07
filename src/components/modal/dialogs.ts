@@ -26,29 +26,29 @@ function surface(controller: ModalController, error: unknown, action: string): v
 /* -------------------------------------------------------------------------- */
 
 export function openCreateGroupDialog(onCreate: (name: string) => Promise<void>): void {
-  const { field, input } = modalField('group-name', 'Nome do grupo', {
+  const { field, input } = modalField('group-name', 'Nome do servidor', {
     placeholder: 'Ex.: Amigos da Casa',
     maxlength: '60',
   });
 
   openModal({
-    title: 'Criar grupo',
+    title: 'Criar servidor',
     description: 'Ele já nasce com os canais #anúncios, #geral e a Sala Principal.',
     body: field,
-    confirmLabel: 'Criar grupo',
+    confirmLabel: 'Criar servidor',
     busyLabel: 'Criando…',
     initialFocus: input,
     async onConfirm(controller) {
       const name = input.value.trim();
       if (name === '') {
-        controller.setError('Dê um nome ao grupo.');
+        controller.setError('Dê um nome ao servidor.');
         return;
       }
       try {
         await onCreate(name);
         controller.close();
       } catch (error) {
-        surface(controller, error, 'Não foi possível criar o grupo.');
+        surface(controller, error, 'Não foi possível criar o servidor.');
       }
     },
   });
@@ -121,7 +121,7 @@ export function openInviteDialog(props: InviteDialogProps): void {
 
   const controller = openModal({
     title: 'Convidar pessoas',
-    description: 'Passe o código do grupo: a pessoa toca no + ao lado dos grupos, em "Entrar num grupo", e digita.',
+    description: 'Passe o código do grupo: a pessoa toca no + ao lado dos servidores, em "Entrar num servidor", e digita.',
     body,
     confirmLabel: 'Fechar',
   });
@@ -167,7 +167,7 @@ export function openInviteDialog(props: InviteDialogProps): void {
 
     body.replaceChildren(
       el('div', { class: 'modal__codigo-linha' }, [
-        el('code', { class: 'modal__codigo', 'aria-label': 'Código do grupo' }, [codigo]),
+        el('code', { class: 'modal__codigo', 'aria-label': 'Código do servidor' }, [codigo]),
         copiarCodigo,
       ]),
       el('p', { class: 'modal__note' }, ['Ou mande o link:']),
@@ -179,8 +179,8 @@ export function openInviteDialog(props: InviteDialogProps): void {
 
   const tentar = (): void => {
     void props.codigo().then(mostrar, (erro: unknown) => {
-      console.error('Não foi possível buscar o código do grupo.', erro);
-      controller.setError(firestoreErrorMessage(erro, 'Não foi possível buscar o código do grupo.'));
+      console.error('Não foi possível buscar o código do servidor.', erro);
+      controller.setError(firestoreErrorMessage(erro, 'Não foi possível buscar o código do servidor.'));
       const denovo = el('button', { class: 'modal__copy', type: 'button' }, ['Tentar de novo']);
       denovo.addEventListener('click', () => {
         controller.setError('');
@@ -199,7 +199,7 @@ export function openInviteDialog(props: InviteDialogProps): void {
  * (aí a tela do convite assume: mostra o grupo e o botão de entrar).
  */
 export function openJoinGroupDialog(entrar: (texto: string) => string | null): void {
-  const { field, input } = modalField('join-group-code', 'Código do grupo', {
+  const { field, input } = modalField('join-group-code', 'Código do servidor', {
     placeholder: 'Ex.: K7M2QX',
     maxlength: '120',
     autocomplete: 'off',
@@ -209,8 +209,8 @@ export function openJoinGroupDialog(entrar: (texto: string) => string | null): v
   input.classList.add('modal__input--codigo');
 
   openModal({
-    title: 'Entrar num grupo',
-    description: 'Digite o código que o dono do grupo te passou (ou cole o link do convite).',
+    title: 'Entrar num servidor',
+    description: 'Digite o código que o dono do servidor te passou (ou cole o link do convite).',
     body: field,
     confirmLabel: 'Continuar',
     initialFocus: input,
@@ -301,7 +301,7 @@ const DELETE_LABELS: Record<DeleteStep, string> = {
   channels: 'Apagando os canais',
   invites: 'Apagando os convites',
   members: 'Removendo os membros',
-  group: 'Apagando o grupo',
+  group: 'Apagando o servidor',
 };
 
 /**
@@ -319,14 +319,14 @@ export function openDeleteGroupDialog(
   progress.hidden = true;
 
   openConfirmDialog({
-    title: 'Apagar grupo',
+    title: 'Apagar servidor',
     description:
       `Isto apaga ${groupName} para todo mundo: mensagens, canais, convites e membros. ` +
       'Não dá para desfazer.',
-    confirmLabel: 'Apagar grupo',
+    confirmLabel: 'Apagar servidor',
     busyLabel: 'Apagando…',
     requireTypedText: groupName,
-    failureMessage: 'Não foi possível apagar o grupo.',
+    failureMessage: 'Não foi possível apagar o servidor.',
     extra: progress,
     async onConfirm(ctrl) {
       progress.hidden = false;
@@ -344,13 +344,13 @@ export function openDeleteGroupDialog(
 /** Sair do grupo. Confirmação simples — dá para entrar de novo com um convite. */
 export function openLeaveGroupDialog(groupName: string, onLeave: () => Promise<void>): void {
   openConfirmDialog({
-    title: 'Sair do grupo',
+    title: 'Sair do servidor',
     description:
       `Você deixa de ver as conversas de ${groupName}. ` +
       'Suas mensagens continuam lá, e você só volta com um convite novo.',
-    confirmLabel: 'Sair do grupo',
+    confirmLabel: 'Sair do servidor',
     busyLabel: 'Saindo…',
-    failureMessage: 'Não foi possível sair do grupo.',
+    failureMessage: 'Não foi possível sair do servidor.',
     async onConfirm(ctrl) {
       await onLeave();
       ctrl.close();

@@ -145,11 +145,11 @@ export function renderChannelList(props: ChannelListProps): HTMLElement {
     {
       class: 'icon-button channels__group-menu',
       type: 'button',
-      title: 'Opções do grupo',
+      title: 'Opções do servidor',
       'aria-haspopup': 'menu',
       'aria-expanded': 'false',
     },
-    [iconEl(chevronDownIcon(16)), el('span', { class: 'sr-only' }, ['Opções do grupo'])],
+    [iconEl(chevronDownIcon(16)), el('span', { class: 'sr-only' }, ['Opções do servidor'])],
   );
   menuButton.addEventListener('click', () => onOpenGroupMenu(menuButton));
   menuButton.disabled = group === null;

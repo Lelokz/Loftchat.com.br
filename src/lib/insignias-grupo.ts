@@ -68,12 +68,12 @@ export const GATILHOS: Array<{ grupo: string; tipo: TipoDeGatilho; nome: string;
   { grupo: 'Conversa', tipo: 'reacoes', nome: 'Receber reações', desc: 'X reações nas mensagens', icone: 'coracao', meta: 'reações' },
   { grupo: 'Conversa', tipo: 'seguidos', nome: 'Dias seguidos conversando', desc: 'X dias sem falhar', icone: 'fogo', meta: 'dias seguidos' },
   { grupo: 'Conversa', tipo: 'frase', nome: 'Frase secreta', desc: 'mandar uma mensagem com a frase', icone: 'chave' },
-  { grupo: 'Voz e jogo', tipo: 'voz', nome: 'Horas em sala de voz', desc: 'X horas nas salas do grupo', icone: 'fone', meta: 'horas' },
-  { grupo: 'Voz e jogo', tipo: 'jogo', nome: 'Jogar junto', desc: 'X horas de um jogo com alguém do grupo', icone: 'controle', meta: 'horas' },
-  { grupo: 'Grupo', tipo: 'membro', nome: 'Tempo de membro', desc: 'X dias no grupo', icone: 'bolo', meta: 'dias' },
-  { grupo: 'Grupo', tipo: 'convites', nome: 'Convidar pessoas', desc: 'X pessoas que entraram pelo convite', icone: 'presente', meta: 'pessoas' },
-  { grupo: 'Grupo', tipo: 'cargo', nome: 'Ter um cargo', desc: 'perde se perder o cargo', icone: 'escudo' },
-  { grupo: 'Grupo', tipo: 'primeiros', nome: 'Primeiros membros', desc: 'um dos X primeiros', icone: 'coroa', meta: 'primeiros' },
+  { grupo: 'Voz e jogo', tipo: 'voz', nome: 'Horas em sala de voz', desc: 'X horas nas salas do servidor', icone: 'fone', meta: 'horas' },
+  { grupo: 'Voz e jogo', tipo: 'jogo', nome: 'Jogar junto', desc: 'X horas de um jogo com alguém do servidor', icone: 'controle', meta: 'horas' },
+  { grupo: 'Servidor', tipo: 'membro', nome: 'Tempo de membro', desc: 'X dias no servidor', icone: 'bolo', meta: 'dias' },
+  { grupo: 'Servidor', tipo: 'convites', nome: 'Convidar pessoas', desc: 'X pessoas que entraram pelo convite', icone: 'presente', meta: 'pessoas' },
+  { grupo: 'Servidor', tipo: 'cargo', nome: 'Ter um cargo', desc: 'perde se perder o cargo', icone: 'escudo' },
+  { grupo: 'Servidor', tipo: 'primeiros', nome: 'Primeiros membros', desc: 'um dos X primeiros', icone: 'coroa', meta: 'primeiros' },
 ];
 
 export const NOMES_DAS_MIDIAS: Record<MidiaDoGatilho, string> = { fotos: 'fotos', videos: 'vídeos', audios: 'áudios', figurinhas: 'figurinhas' };

@@ -196,7 +196,7 @@ test('transcrição no app: botão, Transcrevendo…, texto para os dois, escond
   await ctxF.close();
 });
 
-test('cargos: sem "Usar transcrição" não transcreve e sem "Mandar visualização única" não manda (no grupo)', async () => {
+test('cargos: sem "Usar transcrição" não transcreve e sem "Mandar visualização única" não manda (no servidor)', async () => {
   test.setTimeout(120_000);
   const dono = newAccount('Dono perms');
   const membro = newAccount('Membro perms');
@@ -204,7 +204,7 @@ test('cargos: sem "Usar transcrição" não transcreve e sem "Mandar visualizaç
   for (const c of [dono, membro]) await createAccountViaRest(c);
   const grupo = `gPerm${Date.now()}`;
   const canal = `cPerm${Date.now()}`;
-  await comoDono(`groups/${grupo}`, { name: 'Grupo das permissões', ownerId: dono.uid! });
+  await comoDono(`groups/${grupo}`, { name: 'Servidor das permissões', ownerId: dono.uid! });
   await comoDono(`channels/${canal}`, { groupId: grupo, name: 'geral', kind: 'text' });
   await comoDono(`memberships/${grupo}_${dono.uid}`, { groupId: grupo, memberId: dono.uid!, role: 'owner' });
   await comoDono(`memberships/${grupo}_${membro.uid}`, { groupId: grupo, memberId: membro.uid!, role: 'member' });

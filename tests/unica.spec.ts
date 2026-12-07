@@ -126,7 +126,7 @@ test('visualização única: carteiro conta as vezes, fecha o arquivo e as regra
   // GRUPO: Beto e Caio são membros; cada um tem a sua vez. Dani (fora) não abre.
   const grupo = `gUnica${Date.now()}`;
   const canal = `cUnica${Date.now()}`;
-  await comoDono(`groups/${grupo}`, { name: 'Grupo da única', ownerId: ana.uid! });
+  await comoDono(`groups/${grupo}`, { name: 'Servidor da única', ownerId: ana.uid! });
   await comoDono(`channels/${canal}`, { groupId: grupo, name: 'geral', kind: 'text' });
   for (const c of [ana, beto, caio]) await comoDono(`memberships/${grupo}_${c.uid}`, { groupId: grupo, memberId: c.uid!, role: c === ana ? 'owner' : 'member' });
   const arq = await subir(ana.idToken!);
@@ -321,7 +321,7 @@ test('visualização única: mandar pelo + (menu, janela, 1 a 5 vezes)', async (
   await ctx.close();
 });
 
-test('visualização única: vídeo no grupo, aberto no celular, cada um com a sua vez', async ({ browser }) => {
+test('visualização única: vídeo no servidor, aberto no celular, cada um com a sua vez', async ({ browser }) => {
   test.setTimeout(240_000);
   const gil = newAccount('Gil única');
   const hana = newAccount('Hana única');
@@ -330,7 +330,7 @@ test('visualização única: vídeo no grupo, aberto no celular, cada um com a s
   const pg = await ctxG.newPage();
   await pg.goto('/');
   await signUpThroughUi(pg, gil);
-  await createGroupThroughUi(pg, 'Grupo da única');
+  await createGroupThroughUi(pg, 'Servidor da única');
   const grupo = await activeGroupId(pg);
 
   const ctxH = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

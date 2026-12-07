@@ -78,7 +78,7 @@ export async function pedirAoCarteiro(groupId: string, acao: string, extra: Reco
       body: JSON.stringify({ grupo: groupId, acao, ...extra }),
     });
   } catch {
-    throw new Error('Sem conexão com o servidor. Tente de novo.');
+    throw new Error('Sem conexão com o Loftchat. Tente de novo.');
   }
   const corpo = (await r.json().catch(() => ({}))) as Record<string, unknown>;
   if (!r.ok) throw new Error(typeof corpo['erro'] === 'string' ? corpo['erro'] : 'Não deu certo. Tente de novo.');

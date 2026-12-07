@@ -35,17 +35,17 @@ test('o dono escreve as boas-vindas; quem entra vê até "Entendi", e não volta
   await pDono.goto('/');
   await signUpThroughUi(pDono, dono);
   await resolveTokens(dono);
-  await createGroupThroughUi(pDono, 'Grupo boas');
+  await createGroupThroughUi(pDono, 'Servidor boas');
 
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
-  await pDono.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const tela = pDono.getByRole('dialog', { name: 'Configurações do grupo' });
-  await expect(tela.getByLabel('Nome do grupo')).toBeVisible({ timeout: 15_000 });
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
+  await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const tela = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
+  await expect(tela.getByLabel('Nome do servidor')).toBeVisible({ timeout: 15_000 });
   await tela.getByRole('button', { name: 'Boas-vindas' }).click();
   await tela.getByLabel('Texto de boas-vindas').fill('Leia o #anúncios.\nPartida toda sexta às 20h.');
   // A prévia mostra o cartão como quem entra vai ver.
   const previa = tela.locator('.settings__preview .welcome-card');
-  await expect(previa.locator('.welcome-card__title')).toHaveText('Boas-vindas a Grupo boas!');
+  await expect(previa.locator('.welcome-card__title')).toHaveText('Boas-vindas a Servidor boas!');
   await expect(previa.locator('.welcome-card__text')).toHaveText('Leia o #anúncios.\nPartida toda sexta às 20h.');
   await tela.getByRole('button', { name: 'Salvar' }).click();
   await expect(tela.getByRole('region', { name: 'Alterações não salvas' })).toBeHidden({ timeout: 15_000 });
@@ -54,7 +54,7 @@ test('o dono escreve as boas-vindas; quem entra vê até "Entendi", e não volta
   // O dono não vê o próprio cartão.
   await expect(pDono.locator('.chat .welcome-card')).toHaveCount(0);
 
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
   await pDono.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   const link = pDono.locator('.modal__link');
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -66,8 +66,8 @@ test('o dono escreve as boas-vindas; quem entra vê até "Entendi", e não volta
   await pNovo.goto(convite);
   await signUpFromInviteUi(pNovo, novato);
   await resolveTokens(novato);
-  await pNovo.getByRole('button', { name: 'Entrar no grupo' }).click({ timeout: 30_000 });
-  const cartao = pNovo.getByRole('region', { name: 'Boas-vindas a Grupo boas' });
+  await pNovo.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
+  const cartao = pNovo.getByRole('region', { name: 'Boas-vindas a Servidor boas' });
   await expect(cartao).toBeVisible({ timeout: 30_000 });
   await expect(cartao.locator('.welcome-card__text')).toHaveText('Leia o #anúncios.\nPartida toda sexta às 20h.');
   // Não é pop-up: a caixa de mensagem continua usável.
@@ -83,7 +83,7 @@ test('o dono escreve as boas-vindas; quem entra vê até "Entendi", e não volta
     .poll(async () => (await readDocViaRest(novato, `userPrivate/${novato.uid}`)).fields?.['welcomeSeen']?.mapValue?.fields)
     .toBeTruthy();
   await pNovo.goto('/');
-  await expect(pNovo.locator('.channels__group-name')).toHaveText('Grupo boas', { timeout: 30_000 });
+  await expect(pNovo.locator('.channels__group-name')).toHaveText('Servidor boas', { timeout: 30_000 });
   await expect(pNovo.locator('.chat .welcome-card')).toHaveCount(0);
 
   // --- regra ---

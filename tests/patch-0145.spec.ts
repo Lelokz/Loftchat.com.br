@@ -35,7 +35,7 @@ async function envios(): Promise<Record<string, string>[]> {
   return docs.map((d) => Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, v.stringValue])));
 }
 
-test('0.14.5: status, bloquear no grupo, daltônico e retrospectiva', async ({ browser }) => {
+test('0.14.5: status, bloquear no servidor, daltônico e retrospectiva', async ({ browser }) => {
   test.setTimeout(300_000);
   const ana = newAccount('Ana');
   ana.displayName = 'Ana';
@@ -49,7 +49,7 @@ test('0.14.5: status, bloquear no grupo, daltônico e retrospectiva', async ({ b
   await pa.goto('/');
   await signUpThroughUi(pa, ana);
   await resolveTokens(ana);
-  await createGroupThroughUi(pa, 'Grupo do status');
+  await createGroupThroughUi(pa, 'Servidor do status');
   const grupo = await activeGroupId(pa);
   const geral = (await canaisDoGrupo(grupo)).find((c) => c.nome === 'geral') ?? (await canaisDoGrupo(grupo))[0]!;
 

@@ -32,8 +32,8 @@ test('o painel do grupo: Agora mostra quem está na voz e leva para a sala; Fixa
   const paginaDono = await (await browser.newContext()).newPage();
   await paginaDono.goto('/');
   await signUpThroughUi(paginaDono, dono);
-  await createGroupThroughUi(paginaDono, 'Grupo painel');
-  await paginaDono.getByRole('button', { name: 'Opções do grupo' }).click();
+  await createGroupThroughUi(paginaDono, 'Servidor painel');
+  await paginaDono.getByRole('button', { name: 'Opções do servidor' }).click();
   await paginaDono.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   const link = paginaDono.locator('.modal__link');
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -43,8 +43,8 @@ test('o painel do grupo: Agora mostra quem está na voz e leva para a sala; Fixa
   const paginaAmigo = await (await browser.newContext()).newPage();
   await paginaAmigo.goto(convite);
   await signUpFromInviteUi(paginaAmigo, amigo);
-  await paginaAmigo.getByRole('button', { name: 'Entrar no grupo' }).click({ timeout: 30_000 });
-  await expect(paginaAmigo.locator('.channels__group-name')).toHaveText('Grupo painel', {
+  await paginaAmigo.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
+  await expect(paginaAmigo.locator('.channels__group-name')).toHaveText('Servidor painel', {
     timeout: 30_000,
   });
 

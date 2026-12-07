@@ -38,7 +38,7 @@ test('chat da sala: abas, mandar, receber, responder, fixar, não vaza para o #g
   await createGroupThroughUi(page, 'Sala');
   const groupId = await activeGroupId(page);
 
-  await page.getByRole('button', { name: 'Opções do grupo' }).click();
+  await page.getByRole('button', { name: 'Opções do servidor' }).click();
   await page.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   const link = page.locator('.modal__link');
   await expect(link).toBeVisible({ timeout: 30_000 });

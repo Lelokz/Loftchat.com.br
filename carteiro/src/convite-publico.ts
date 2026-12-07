@@ -39,7 +39,7 @@ export async function rotaConvitePublico(env: Env, bruto: string): Promise<Respo
   const perfis = await Promise.all(primeiros.filter((u) => u !== '').map((u) => ler(env, `users/${u}`)));
   return json(
     {
-      grupo: texto(grupo['name']) || texto(convite['groupName']) || 'um grupo',
+      grupo: texto(grupo['name']) || texto(convite['groupName']) || 'um servidor',
       iniciais: texto(grupo['initials']),
       chamou: texto(quemChamou?.['displayName']),
       pessoas: membros.length,

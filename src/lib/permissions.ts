@@ -41,7 +41,7 @@ export function canLeaveGroup(group: Group | null, uid: MemberId): boolean {
 
 /** Motivo de o dono não poder sair, para o `title` do item desabilitado. */
 export const OWNER_CANNOT_LEAVE =
-  'Você é o dono deste grupo. Para sair, apague o grupo.';
+  'Você é o dono deste servidor. Para sair, apague o servidor.';
 
 /* --- 0.8.5: CARGOS E PERMISSÕES ---------------------------------------------- */
 

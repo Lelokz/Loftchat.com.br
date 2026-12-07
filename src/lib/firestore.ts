@@ -516,7 +516,7 @@ export function subscribeMyGroups(
                 emit();
                 return;
               }
-              onError(listenerError(`doc do grupo ${id}`, error));
+              onError(listenerError(`doc do servidor ${id}`, error));
             },
           ),
         );

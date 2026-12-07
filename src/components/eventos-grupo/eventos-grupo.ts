@@ -106,7 +106,7 @@ function abrirEventos(op: OpcoesDosEventos): void {
     abrirMarcar(op);
   });
   modal = openModal({
-    title: 'Eventos do grupo',
+    title: 'Eventos do servidor',
     body: el('div', { class: 'evg' }, [marcar, lista]),
     confirmLabel: 'Fechar',
     onClose: () => {
@@ -158,7 +158,7 @@ function abrirMarcar(op: OpcoesDosEventos): void {
       try {
         await criarEvento({ groupId: op.groupId, titulo: titulo.value, quando: quando.toISOString(), descricao: descricao.value, jogo: jogo.value, canal: sala.value }, op.eu);
         c.close();
-        showToast('Evento marcado! O grupo foi avisado.');
+        showToast('Evento marcado! O servidor foi avisado.');
       } catch {
         c.setError('Não deu para marcar. Confira a internet.');
       }

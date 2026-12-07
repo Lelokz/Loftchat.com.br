@@ -49,7 +49,7 @@ test.afterAll(async () => {
   await limparTudo(accounts, 'carteiro — limpeza');
 });
 
-test('carteiro: avisa quem é do grupo e do PV, com o texto cortado e a foto', async () => {
+test('carteiro: avisa quem é do servidor e do PV, com o texto cortado e a foto', async () => {
   const ana = newAccount('Ana carteiro');
   const beto = newAccount('Beto carteiro');
   const caio = newAccount('Caio carteiro');
@@ -203,7 +203,7 @@ test('regras: aparelhos só a própria pessoa; avisos só o carteiro escreve', a
   expect(umPc.status).toBe(200);
 });
 
-test('pela tela: mandar no grupo chama o carteiro e o outro membro recebe', async ({ page }) => {
+test('pela tela: mandar no servidor chama o carteiro e o outro membro recebe', async ({ page }) => {
   const dona = newAccount('Dona tela');
   const outro = newAccount('Outro tela');
   accounts.push(dona, outro);

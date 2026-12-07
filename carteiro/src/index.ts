@@ -512,7 +512,7 @@ async function entregar(env: Env, origem: string, tipo: 'grupo' | 'pv', id: stri
     const veem = new Set(await guardado(`veem/${canalId}`, 60_000, () => quemVeOCanal(env, grupoId, canalId, grupo, canal)));
     if (!membros.includes(uid)) return;
     para = membros.filter((m) => m !== uid && veem.has(m));
-    onde = `${String(grupo?.['name'] ?? 'Grupo')} · #${String(canal?.['name'] ?? 'canal')}`;
+    onde = `${String(grupo?.['name'] ?? 'Servidor')} · #${String(canal?.['name'] ?? 'canal')}`;
     conversa = `canal:${canalId}`;
     abrir = `grupo/${grupoId}/${canalId}`;
   } else {

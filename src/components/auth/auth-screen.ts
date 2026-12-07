@@ -379,7 +379,7 @@ export function renderAuthScreen({
       el('div', { class: 'auth__mark' }, [iconEl(logoIcon(24))]),
       el('h1', { class: 'auth__title' }, ['Loft', el('b', {}, ['chat'])]),
       el('p', { class: 'auth__subtitle' }, [
-        'Seus grupos, canais e conversas em um lugar só.',
+        'Seus servidores, canais e conversas em um lugar só.',
       ]),
     ]),
     form,

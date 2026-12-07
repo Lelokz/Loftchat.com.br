@@ -312,7 +312,7 @@ test('painel da direita: esconder pelo botão, quais abas e qual abre primeiro; 
   await pc.getByRole('button', { name: 'Configurações', exact: true }).click();
   const tela = pc.getByRole('dialog', { name: 'Configurações' });
   await tela.getByRole('button', { name: 'Aparência' }).click();
-  const grupoDeAbas = tela.getByRole('group', { name: 'Abas do painel do grupo' });
+  const grupoDeAbas = tela.getByRole('group', { name: 'Abas do painel do servidor' });
   await grupoDeAbas.getByRole('checkbox', { name: 'Agora' }).click();
   await tela.getByRole('radiogroup', { name: 'Aba que abre primeiro' }).getByRole('radio', { name: 'Fixadas' }).click();
   await grupoDeAbas.getByRole('checkbox', { name: 'Membros' }).click();

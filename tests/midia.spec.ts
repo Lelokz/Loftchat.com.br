@@ -40,7 +40,7 @@ test('mídia: imagem, GIF e vídeo pelo +, colando, com legenda, e o outro membr
   const pAna = await cAna.newPage();
   await pAna.goto('/');
   await signUpThroughUi(pAna, ana);
-  await createGroupThroughUi(pAna, 'Grupo das fotos');
+  await createGroupThroughUi(pAna, 'Servidor das fotos');
   const grupo = await activeGroupId(pAna);
   const foto = await pAna.screenshot(); // uma imagem de verdade, 1280×720
 
@@ -145,7 +145,7 @@ test('mídia no celular: o + e a imagem cabem na tela', async ({ browser }) => {
   const page = await ctx.newPage();
   await page.goto('/');
   await signUpThroughUi(page, conta);
-  await createGroupThroughUi(page, 'Grupo cel');
+  await createGroupThroughUi(page, 'Servidor cel');
   const foto = await page.screenshot();
   const escolha = page.waitForEvent('filechooser');
   // O menu fecha se a lista rolar (mensagem chegando): tenta de novo.

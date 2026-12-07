@@ -32,7 +32,7 @@ export function renderNotificacoesSection(): HTMLElement[] {
   });
 
   const ajuda = pode
-    ? 'Nos grupos e no privado, mesmo com o Loftchat fechado. A conversa que você está olhando não avisa.'
+    ? 'Nos servidores e no privado, mesmo com o Loftchat fechado. A conversa que você está olhando não avisa.'
     : 'Aqui no navegador não tem aviso. Use o programa no PC ou o app no celular.';
 
   // 0.12.0: onde aparece o aviso de insígnia nova (no celular é sempre embaixo, acima da caixa de mensagem).

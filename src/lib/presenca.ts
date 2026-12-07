@@ -34,7 +34,7 @@ export const STATUS_ESCOLHIDOS: StatusEscolhido[] = ['online', 'ocupado', 'naoPe
 
 export const NOMES_DO_STATUS: Record<StatusEscolhido, { nome: string; desc: string }> = {
   online: { nome: 'Online', desc: 'Todo mundo vê que você está aqui. Tudo avisa.' },
-  ocupado: { nome: 'Só importantes', desc: 'Avisa só o privado e as ligações. Grupo não toca.' },
+  ocupado: { nome: 'Só importantes', desc: 'Avisa só o privado e as ligações. Servidor não toca.' },
   naoPerturbe: { nome: 'Não perturbe', desc: 'Nada avisa. As mensagens chegam em silêncio.' },
   invisivel: { nome: 'Invisível', desc: 'Você aparece offline, mas recebe tudo normal.' },
 };

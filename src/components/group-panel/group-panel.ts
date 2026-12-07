@@ -60,7 +60,7 @@ export function renderGroupPanel(props: GroupPanelProps): HTMLElement {
 
   const abas = el(
     'div',
-    { class: 'group-panel__tabs', role: 'tablist', 'aria-label': 'Painel do grupo' },
+    { class: 'group-panel__tabs', role: 'tablist', 'aria-label': 'Painel do servidor' },
     (Object.keys(NOMES) as AbaDoPainel[]).filter((aba) => props.abas.includes(aba)).map((aba) => {
       const botao = el(
         'button',

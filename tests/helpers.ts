@@ -151,7 +151,7 @@ export async function signUpThroughUi(
 
   // O estado vazio é a confirmação de que a pessoa entrou mesmo no app.
   await expect(
-    page.getByRole("button", { name: "Criar meu primeiro grupo" }),
+    page.getByRole("button", { name: "Criar meu primeiro servidor" }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Seu nome de usuário" })).toHaveCount(0);
 }
@@ -229,11 +229,11 @@ export async function abrirPainelCelular(page: Page): Promise<void> {
  */
 export async function openCreateGroupDialog(page: Page) {
   const fromEmptyState = page.getByRole("button", {
-    name: "Criar meu primeiro grupo",
+    name: "Criar meu primeiro servidor",
   });
   // O "+" ao lado dos grupos abre um menu: Criar grupo / Entrar num grupo (16/11/2026).
   const fromRail = page.getByRole("button", {
-    name: "Criar ou entrar num grupo",
+    name: "Criar ou entrar num servidor",
     exact: true,
   });
 
@@ -243,7 +243,7 @@ export async function openCreateGroupDialog(page: Page) {
     // 0.20 celular: o "+" mora no painel (☰ / 💬).
     if (!(await fromRail.first().isVisible().catch(() => false))) await abrirPainelCelular(page);
     await fromRail.first().click();
-    await page.getByRole("menuitem", { name: "Criar grupo", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Criar servidor", exact: true }).click();
   }
 
   const dialog = page.getByRole("dialog");
@@ -256,8 +256,8 @@ export async function createGroupThroughUi(
   name: string,
 ): Promise<void> {
   const dialog = await openCreateGroupDialog(page);
-  await dialog.getByLabel("Nome do grupo").fill(name);
-  await dialog.getByRole("button", { name: "Criar grupo" }).click();
+  await dialog.getByLabel("Nome do servidor").fill(name);
+  await dialog.getByRole("button", { name: "Criar servidor" }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   await expect(page.locator(".channels__group-name")).toHaveText(name, {
     timeout: 30_000,
@@ -829,7 +829,7 @@ export async function activeGroupId(page: Page): Promise<string> {
     .first()
     .getAttribute('data-group-id', { timeout: 15_000 })
     .catch(() => null);
-  expect(id, 'o grupo ativo precisa ter data-group-id no DOM').not.toBeNull();
+  expect(id, 'o servidor ativo precisa ter data-group-id no DOM').not.toBeNull();
   return id ?? '';
 }
 

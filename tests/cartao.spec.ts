@@ -33,8 +33,8 @@ test('o cartão abre pelos membros e pelas mensagens, sempre com o perfil mais n
   const pDono = await (await browser.newContext()).newPage();
   await pDono.goto('/');
   await signUpThroughUi(pDono, dono);
-  await createGroupThroughUi(pDono, 'Grupo cartão');
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
+  await createGroupThroughUi(pDono, 'Servidor cartão');
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
   await pDono.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   const link = pDono.locator('.modal__link');
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -44,14 +44,14 @@ test('o cartão abre pelos membros e pelas mensagens, sempre com o perfil mais n
   const pAmigo = await (await browser.newContext()).newPage();
   await pAmigo.goto(convite);
   await signUpFromInviteUi(pAmigo, amigo);
-  await pAmigo.getByRole('button', { name: 'Entrar no grupo' }).click({ timeout: 30_000 });
-  await expect(pAmigo.locator('.channels__group-name')).toHaveText('Grupo cartão', { timeout: 30_000 });
+  await pAmigo.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
+  await expect(pAmigo.locator('.channels__group-name')).toHaveText('Servidor cartão', { timeout: 30_000 });
 
   // O dono põe uma bio DEPOIS que o amigo já carregou o grupo.
   await pDono.getByRole('button', { name: 'Configurações', exact: true }).click();
   const conf = pDono.getByRole('dialog', { name: 'Configurações' });
   await expect(conf.getByLabel('Bio')).toBeVisible({ timeout: 15_000 });
-  await conf.getByLabel('Bio').fill('dono do grupo');
+  await conf.getByLabel('Bio').fill('dono do servidor');
   await conf.getByRole('button', { name: 'Salvar' }).click();
   await expect(conf.getByRole('region', { name: 'Alterações não salvas' })).toBeHidden({ timeout: 15_000 });
   await pDono.keyboard.press('Escape');
@@ -61,7 +61,7 @@ test('o cartão abre pelos membros e pelas mensagens, sempre com o perfil mais n
   await pAmigo.locator('.member', { hasText: dono.displayName }).click();
   const cartao = pAmigo.getByRole('dialog', { name: `Perfil de ${dono.displayName}` });
   await expect(cartao).toBeVisible();
-  await expect(cartao.locator('.person-card__bio')).toHaveText('dono do grupo', { timeout: 15_000 });
+  await expect(cartao.locator('.person-card__bio')).toHaveText('dono do servidor', { timeout: 15_000 });
   await expect(cartao.locator('.person-card__handle')).toHaveText(`@${usernameFor(dono)}`);
 
   // Esc fecha.
@@ -96,7 +96,7 @@ test('o cartão abre pelos membros e pelas mensagens, sempre com o perfil mais n
   await pDono.locator('[data-tela="amigos"]:visible').click();
   await pDono.locator('.friends__tab[data-tab="pendentes"]').click();
   await pDono.getByRole('button', { name: 'Aceitar' }).click();
-  await pDono.getByRole('button', { name: 'Grupo cartão' }).click();
+  await pDono.getByRole('button', { name: 'Servidor cartão' }).click();
   await pDono.locator('.member', { hasText: amigo.displayName }).click();
   await cartaoAmigo.getByRole('button', { name: 'Enviar mensagem' }).click();
   await expect(pDono.locator('.dm-chat__name')).toHaveText(amigo.displayName, { timeout: 15_000 });

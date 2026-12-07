@@ -12,7 +12,7 @@ export const CATEGORIAS_DE_BUG = [
   { id: 'chamada', nome: 'Chamada de voz e vídeo', icone: 'fone' },
   { id: 'tela', nome: 'Compartilhar tela', icone: 'tela' },
   { id: 'notificacoes', nome: 'Notificações', icone: 'sino' },
-  { id: 'grupos', nome: 'Grupos, canais e cargos', icone: 'grupo' },
+  { id: 'grupos', nome: 'Servidores, canais e cargos', icone: 'grupo' },
   { id: 'amigos', nome: 'Amigos e conversa privada', icone: 'pessoa' },
   { id: 'midia', nome: 'Fotos, vídeos, áudios e arquivos', icone: 'foto' },
   { id: 'perfil', nome: 'Perfil, jogos e insígnias', icone: 'estrela' },

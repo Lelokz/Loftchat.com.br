@@ -31,13 +31,13 @@ export function renderInviteScreen(props: InviteScreenProps): HTMLElement {
       el('div', { class: 'invite__mark' }, [iconEl(logoIcon(24))]),
       el('h1', { class: 'invite__title' }, ['Convite inválido']),
       el('p', { class: 'invite__text' }, [
-        'Este link não corresponde a nenhum grupo. Ele pode ter sido digitado errado ou o convite foi removido.',
+        'Este link não corresponde a nenhum servidor. Ele pode ter sido digitado errado ou o convite foi removido.',
       ]),
       el('div', { class: 'invite__actions' }, [declineButton]),
     ]);
   }
 
-  const acceptLabel = alreadyMember ? 'Abrir o grupo' : 'Entrar no grupo';
+  const acceptLabel = alreadyMember ? 'Abrir o servidor' : 'Entrar no servidor';
   const acceptButton = el('button', { class: 'invite__accept', type: 'button' }, [acceptLabel]);
 
   acceptButton.addEventListener('click', () => {
@@ -49,8 +49,8 @@ export function renderInviteScreen(props: InviteScreenProps): HTMLElement {
     void onAccept()
       .catch((error: unknown) => {
         // Erro visível na tela; o console é complemento, não o único sinal.
-        console.error('Não foi possível entrar no grupo.', error);
-        errorBox.textContent = firestoreErrorMessage(error, 'Não foi possível entrar no grupo.');
+        console.error('Não foi possível entrar no servidor.', error);
+        errorBox.textContent = firestoreErrorMessage(error, 'Não foi possível entrar no servidor.');
         errorBox.hidden = false;
       })
       .finally(() => {
@@ -69,9 +69,9 @@ export function renderInviteScreen(props: InviteScreenProps): HTMLElement {
    */
   return el('section', { class: 'invite' }, [
     el('div', { class: 'invite__mark' }, [iconEl(logoIcon(24))]),
-    el('h1', { class: 'invite__title' }, ['Convite para um grupo']),
+    el('h1', { class: 'invite__title' }, ['Convite para um servidor']),
     el('p', { class: 'invite__text' }, [
-      alreadyMember ? 'Você já faz parte do grupo ' : 'Você foi convidado para o grupo ',
+      alreadyMember ? 'Você já faz parte do servidor ' : 'Você foi convidado para o servidor ',
       el('strong', { class: 'invite__group' }, [groupName]),
       '.',
     ]),

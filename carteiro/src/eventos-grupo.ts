@@ -46,7 +46,7 @@ export async function rotaEventosDoGrupo(req: Request, env: Env): Promise<Respon
       mensagem: `evg-${id}-${para}`,
       de: nome,
       deUid: uid,
-      onde: `${String(g?.['name'] ?? 'Grupo')} · Eventos`,
+      onde: `${String(g?.['name'] ?? 'Servidor')} · Eventos`,
       texto: `📅 marcou: ${String(ev['titulo'] ?? 'um evento')} · ${textoDoQuando(String(ev['quando']))}`,
       conversa: '',
       abrir: `grupo/${grupo}`,
@@ -94,7 +94,7 @@ export async function lembrarEventosDoGrupo(env: Env): Promise<number> {
       await avisarPessoa(env, para, {
         mensagem: `evg-lembrete-${id}-${para}`,
         de: 'Loftchat',
-        onde: `${String(g?.['name'] ?? 'Grupo')} · Eventos`,
+        onde: `${String(g?.['name'] ?? 'Servidor')} · Eventos`,
         texto: `⏰ ${String(ev['titulo'] ?? 'O evento')} começa ${textoDoQuando(String(ev['quando'])).split(', ')[1] === undefined ? 'em breve' : `às ${textoDoQuando(String(ev['quando'])).split(', ')[1]}`}!`,
         conversa: '',
         abrir: `grupo/${grupo}`,

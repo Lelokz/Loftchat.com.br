@@ -22,7 +22,7 @@ import type { TestAccount } from './helpers';
 const accounts: TestAccount[] = [];
 
 test.afterAll(async () => {
-  await limparTudo(accounts, 'grupo — limpeza');
+  await limparTudo(accounts, 'servidor — limpeza');
 });
 
 async function imagemDeTeste(page: Page, largura: number, altura: number): Promise<Buffer> {
@@ -45,7 +45,7 @@ async function imagemDeTeste(page: Page, largura: number, altura: number): Promi
 }
 
 async function escolherEAplicar(page: Page, botao: string, titulo: string, largura: number, altura: number) {
-  const tela = page.getByRole('dialog', { name: 'Configurações do grupo' });
+  const tela = page.getByRole('dialog', { name: 'Configurações do servidor' });
   const escolha = page.waitForEvent('filechooser');
   await tela.getByRole('button', { name: botao }).click();
   await (await escolha).setFiles({ name: 'grupo.png', mimeType: 'image/png', buffer: await imagemDeTeste(page, largura, altura) });
@@ -55,18 +55,18 @@ async function escolherEAplicar(page: Page, botao: string, titulo: string, largu
   await expect(ajustador).toBeHidden();
 }
 
-test('o dono muda foto, banner, nome, descrição e cor; o membro vê na aba e no cartão do grupo', async ({ browser }) => {
+test('o dono muda foto, banner, nome, descrição e cor; o membro vê na aba e no cartão do servidor', async ({ browser }) => {
   test.setTimeout(150_000);
-  const dono = newAccount('Dono grupo');
-  const membro = newAccount('Membro grupo');
+  const dono = newAccount('Dono servidor');
+  const membro = newAccount('Membro servidor');
   accounts.push(dono, membro);
 
   const pDono = await (await browser.newContext()).newPage();
   await pDono.goto('/');
   await signUpThroughUi(pDono, dono);
   await resolveTokens(dono);
-  await createGroupThroughUi(pDono, 'Grupo velho');
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
+  await createGroupThroughUi(pDono, 'Servidor velho');
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
   await pDono.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   const link = pDono.locator('.modal__link');
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -77,34 +77,34 @@ test('o dono muda foto, banner, nome, descrição e cor; o membro vê na aba e n
   await pMembro.goto(convite);
   await signUpFromInviteUi(pMembro, membro);
   await resolveTokens(membro);
-  await pMembro.getByRole('button', { name: 'Entrar no grupo' }).click({ timeout: 30_000 });
-  await expect(pMembro.locator('.channels__group-name')).toHaveText('Grupo velho', { timeout: 30_000 });
+  await pMembro.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
+  await expect(pMembro.locator('.channels__group-name')).toHaveText('Servidor velho', { timeout: 30_000 });
 
   // O membro NÃO vê as configurações do grupo.
-  await pMembro.getByRole('button', { name: 'Opções do grupo' }).click();
-  await expect(pMembro.getByRole('menuitem', { name: 'Sair do grupo' })).toBeVisible();
-  await expect(pMembro.getByRole('menuitem', { name: 'Configurações do grupo' })).toHaveCount(0);
+  await pMembro.getByRole('button', { name: 'Opções do servidor' }).click();
+  await expect(pMembro.getByRole('menuitem', { name: 'Sair do servidor' })).toBeVisible();
+  await expect(pMembro.getByRole('menuitem', { name: 'Configurações do servidor' })).toHaveCount(0);
   await pMembro.keyboard.press('Escape');
 
   // --- o dono abre ---
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
-  await pDono.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const tela = pDono.getByRole('dialog', { name: 'Configurações do grupo' });
-  await expect(tela.getByLabel('Nome do grupo')).toHaveValue('Grupo velho', { timeout: 15_000 });
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
+  await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const tela = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
+  await expect(tela.getByLabel('Nome do servidor')).toHaveValue('Servidor velho', { timeout: 15_000 });
   const previa = tela.locator('.settings__preview .group-card');
   await expect(previa.locator('.person-card__handle')).toHaveText('2 membros');
 
   // Nome obrigatório: vazio avisa e não salva.
-  await tela.getByLabel('Nome do grupo').fill('   ');
-  await expect(tela.locator('#grupo-nome-aviso')).toHaveText('O grupo precisa de um nome.');
+  await tela.getByLabel('Nome do servidor').fill('   ');
+  await expect(tela.locator('#grupo-nome-aviso')).toHaveText('O servidor precisa de um nome.');
   const barra = tela.getByRole('region', { name: 'Alterações não salvas' });
   await barra.getByRole('button', { name: 'Salvar' }).click();
-  await expect(tela.locator('.settings__error')).toHaveText('O grupo precisa de um nome.');
+  await expect(tela.locator('.settings__error')).toHaveText('O servidor precisa de um nome.');
 
-  await tela.getByLabel('Nome do grupo').fill('Turma do Loft');
+  await tela.getByLabel('Nome do servidor').fill('Turma do Loft');
   await tela.getByLabel('Descrição').fill('Jogos toda sexta às 20h.');
-  await tela.getByRole('radiogroup', { name: 'Cor do grupo' }).getByRole('radio', { name: 'Verde' }).click();
-  await escolherEAplicar(pDono, 'Escolher foto do grupo', 'Ajustar foto do grupo', 800, 800);
+  await tela.getByRole('radiogroup', { name: 'Cor do servidor' }).getByRole('radio', { name: 'Verde' }).click();
+  await escolherEAplicar(pDono, 'Escolher foto do servidor', 'Ajustar foto do servidor', 800, 800);
   await escolherEAplicar(pDono, 'Escolher banner', 'Ajustar banner', 1600, 500);
   await expect(previa.locator('.person-card__avatar img')).toBeVisible();
   await expect(previa.locator('.person-card__name')).toHaveText('Turma do Loft');

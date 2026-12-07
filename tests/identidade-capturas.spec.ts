@@ -83,7 +83,7 @@ for (const tamanho of ['desktop', 'mobile'] as const) {
     // O `@` do cadastro é reservado sozinho: não existe mais a tela 05.
 
     /* --- sem grupo, depois um grupo com conversa ------------------------- */
-    await expect(page.getByText('Nenhum grupo por aqui ainda')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Nenhum servidor por aqui ainda')).toBeVisible({ timeout: 30_000 });
     await foto(page, p('06-sem-grupos'));
 
     await createGroupThroughUi(page, 'Os de sempre');
@@ -111,7 +111,7 @@ for (const tamanho of ['desktop', 'mobile'] as const) {
 
     // Um modal comum: convidar pessoas. No mobile o menu do grupo mora na gaveta.
     if (mobile) await page.locator('.chat .chat__mobile-button--left').click();
-    await page.getByRole('button', { name: 'Opções do grupo' }).click();
+    await page.getByRole('button', { name: 'Opções do servidor' }).click();
     await page.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
     await expect(page.locator('.modal__link')).toBeVisible({ timeout: 30_000 });
     await foto(page, p('10-modal-convite'));

@@ -215,7 +215,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     const cartaoTodos = el('button', { class: 'cg-todos', type: 'button', disabled: todos === undefined }, [
       el('span', { class: 'cg-todos__ic', 'aria-hidden': 'true' }, ['@']),
       el('span', { class: 'cg-todos__texto' }, [
-        el('b', {}, ['@todos — o básico do grupo']),
+        el('b', {}, ['@todos — o básico do servidor']),
         el('small', {}, [`Vale para todo mundo, com ou sem cargo · ${membrosCrus.length} ${membrosCrus.length === 1 ? 'membro' : 'membros'}`]),
       ]),
       el('span', { class: 'cg-todos__seta', 'aria-hidden': 'true' }, ['›']),
@@ -421,7 +421,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     const nomeNoTopo = ehTodos ? '@todos' : rascunho.nome.trim() || 'cargo';
     const voltarCel = el('button', { class: 'cg-dir__voltar', type: 'button' }, ['‹ Cargos']);
     voltarCel.addEventListener('click', () => irPara({ tipo: 'lista' }));
-    const verComoBotao = el('button', { class: 'cg-ver', type: 'button', hidden: !podeGerenciar() }, ['👁  Ver o grupo como este cargo']);
+    const verComoBotao = el('button', { class: 'cg-ver', type: 'button', hidden: !podeGerenciar() }, ['👁  Ver o servidor como este cargo']);
     verComoBotao.addEventListener('click', () => {
       if (sujo()) {
         op.piscar();
@@ -680,7 +680,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     });
     return [
       ehTodos
-        ? el('p', { class: 'settings__help' }, ['O que todo mundo do grupo pode fazer, mesmo sem cargo nenhum. Os cargos somam por cima disto.'])
+        ? el('p', { class: 'settings__help' }, ['O que todo mundo do servidor pode fazer, mesmo sem cargo nenhum. Os cargos somam por cima disto.'])
         : null,
       el('div', { class: 'cg-pbarra' }, [busca, desligar]),
       el('p', { class: 'settings__help cg-etapa' }, [
@@ -749,7 +749,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     return [
       el('header', { class: 'settings__header' }, [
         el('h2', { class: 'settings__title' }, ['Membros']),
-        el('p', { class: 'settings__subtitle' }, [`${membrosCrus.length} ${membrosCrus.length === 1 ? 'pessoa' : 'pessoas'} no grupo. Dê e tire cargos pelas etiquetas.`]),
+        el('p', { class: 'settings__subtitle' }, [`${membrosCrus.length} ${membrosCrus.length === 1 ? 'pessoa' : 'pessoas'} no servidor. Dê e tire cargos pelas etiquetas.`]),
       ]),
       busca,
       el('ul', { class: 'cg-mlista', 'aria-label': 'Membros' }, lista.map((m) =>
@@ -757,7 +757,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
           avatarEl(m.initials, 'md', '', m.photo, m.id),
           el('span', { class: 'cg-mlinha__quem' }, [
             el('span', { class: 'cg-mlinha__nome' }, [corDoCargo(el('span', {}, [m.displayName]), m), iconeDoCargo(m)]),
-            el('small', {}, [m.id === op.ownerId ? 'Dono do grupo' : m.entrouEm !== undefined ? `Entrou em ${dataCurta(m.entrouEm)}` : '']),
+            el('small', {}, [m.id === op.ownerId ? 'Dono do servidor' : m.entrouEm !== undefined ? `Entrou em ${dataCurta(m.entrouEm)}` : '']),
           ]),
           chipsDeCargos({
             membro: m,
@@ -932,7 +932,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
       const nome = el('input', { id: 'cmd-nome', class: 'settings__input cg-input', type: 'text', maxlength: 32, placeholder: 'regras', autocomplete: 'off' });
       nome.value = r.nome;
       nome.addEventListener('input', () => (r.nome = nome.value.toLowerCase().replace(/[^a-z0-9-]/g, '')));
-      const desc = el('input', { id: 'cmd-desc', class: 'settings__input cg-input', type: 'text', maxlength: 100, placeholder: 'Mostra as regras do grupo', autocomplete: 'off' });
+      const desc = el('input', { id: 'cmd-desc', class: 'settings__input cg-input', type: 'text', maxlength: 100, placeholder: 'Mostra as regras do servidor', autocomplete: 'off' });
       desc.value = r.descricao;
       desc.addEventListener('input', () => (r.descricao = desc.value));
       const resp = el('textarea', { id: 'cmd-resposta', class: 'settings__input settings__textarea', rows: 5, maxlength: 2000, placeholder: '1. Respeito com todo mundo…' });
@@ -1010,7 +1010,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     return [
       el('header', { class: 'settings__header' }, [
         el('h2', { class: 'settings__title' }, ['Comandos']),
-        el('p', { class: 'settings__subtitle' }, ['Comandos com / só deste grupo (ex.: /regras, /ip). Quem digita "/" na caixa de mensagem vê a lista.']),
+        el('p', { class: 'settings__subtitle' }, ['Comandos com / só deste servidor (ex.: /regras, /ip). Quem digita "/" na caixa de mensagem vê a lista.']),
       ]),
       novo,
       editandoComando === 'novo' ? formulario() : el('span', { hidden: true }),

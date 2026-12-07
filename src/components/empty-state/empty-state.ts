@@ -34,7 +34,7 @@ export interface NoGroupsProps {
 export function renderNoGroups({ onCreateGroup, onJoinByCode }: NoGroupsProps): HTMLElement {
   const createButton = el('button', { class: 'empty__action', type: 'button' }, [
     iconEl(plusIcon(16)),
-    el('span', {}, ['Criar meu primeiro grupo']),
+    el('span', {}, ['Criar meu primeiro servidor']),
   ]);
   createButton.addEventListener('click', onCreateGroup);
 
@@ -82,9 +82,9 @@ export function renderNoGroups({ onCreateGroup, onJoinByCode }: NoGroupsProps): 
 
   return el('div', { class: 'empty' }, [
     el('div', { class: 'empty__mark' }, [iconEl(logoIcon(26))]),
-    el('h2', { class: 'empty__title' }, ['Nenhum grupo por aqui ainda']),
+    el('h2', { class: 'empty__title' }, ['Nenhum servidor por aqui ainda']),
     el('p', { class: 'empty__text' }, [
-      'Crie um grupo para começar, ou entre em um usando o convite que alguém te mandar.',
+      'Crie um servidor para começar, ou entre em um usando o convite que alguém te mandar.',
     ]),
     createButton,
     el('p', { class: 'empty__or' }, ['ou']),
@@ -103,8 +103,8 @@ export function renderNoMessages(texto = 'Seja a primeira pessoa a falar neste c
 /** Grupo sem nenhum canal — possível se alguém apagar todos. */
 export function renderNoChannel(): HTMLElement {
   return el('div', { class: 'empty' }, [
-    el('p', { class: 'empty__title empty__title--small' }, ['Este grupo não tem canais']),
-    el('p', { class: 'empty__text' }, ['Crie um canal pelo menu ao lado do nome do grupo.']),
+    el('p', { class: 'empty__title empty__title--small' }, ['Este servidor não tem canais']),
+    el('p', { class: 'empty__text' }, ['Crie um canal pelo menu ao lado do nome do servidor.']),
   ]);
 }
 

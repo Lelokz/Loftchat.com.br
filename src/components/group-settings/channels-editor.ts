@@ -376,7 +376,7 @@ export function renderChannelsEditor(options: ChannelsEditorOptions): HTMLElemen
   return [
     el('header', { class: 'settings__header' }, [
       el('h2', { class: 'settings__title' }, ['Canais']),
-      el('p', { class: 'settings__subtitle' }, ['Emoji, nome, ordem e categorias. Vale para todo mundo do grupo.']),
+      el('p', { class: 'settings__subtitle' }, ['Emoji, nome, ordem e categorias. Vale para todo mundo do servidor.']),
     ]),
     el('p', { class: 'settings__help', id: 'gc-dica' }, [
       'Arraste pela alça ⠿ para mudar a ordem ou de categoria. No teclado: as setas na alça sobem e descem.',

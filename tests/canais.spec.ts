@@ -35,8 +35,8 @@ test('emoji, renomear, ordem pelo teclado e arrastando, categoria nova; o membro
   await pDono.goto('/');
   await signUpThroughUi(pDono, dono);
   await resolveTokens(dono);
-  await createGroupThroughUi(pDono, 'Grupo canais');
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
+  await createGroupThroughUi(pDono, 'Servidor canais');
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
   await pDono.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   const link = pDono.locator('.modal__link');
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -47,14 +47,14 @@ test('emoji, renomear, ordem pelo teclado e arrastando, categoria nova; o membro
   await pMembro.goto(convite);
   await signUpFromInviteUi(pMembro, membro);
   await resolveTokens(membro);
-  await pMembro.getByRole('button', { name: 'Entrar no grupo' }).click({ timeout: 30_000 });
-  await expect(pMembro.locator('.channels__group-name')).toHaveText('Grupo canais', { timeout: 30_000 });
+  await pMembro.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
+  await expect(pMembro.locator('.channels__group-name')).toHaveText('Servidor canais', { timeout: 30_000 });
 
   // --- o dono abre Configurações do grupo → Canais ---
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
-  await pDono.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const tela = pDono.getByRole('dialog', { name: 'Configurações do grupo' });
-  await expect(tela.getByLabel('Nome do grupo')).toBeVisible({ timeout: 15_000 });
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
+  await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const tela = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
+  await expect(tela.getByLabel('Nome do servidor')).toBeVisible({ timeout: 15_000 });
   await tela.getByRole('button', { name: 'Canais' }).click();
   await expect(tela.getByRole('heading', { name: 'Canais' })).toBeVisible();
 
@@ -144,13 +144,13 @@ test('no celular: a seção Canais abre pela lista e o arrastar com o dedo muda 
   const page = await contexto.newPage();
   await page.goto('/');
   await signUpThroughUi(page, dono);
-  await createGroupThroughUi(page, 'Grupo celular');
+  await createGroupThroughUi(page, 'Servidor celular');
 
   await page.getByRole('button', { name: 'Abrir canais' }).click();
-  await page.getByRole('button', { name: 'Opções do grupo' }).click();
-  await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const tela = page.getByRole('dialog', { name: 'Configurações do grupo' });
-  await expect(tela.getByLabel('Nome do grupo')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Opções do servidor' }).click();
+  await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const tela = page.getByRole('dialog', { name: 'Configurações do servidor' });
+  await expect(tela.getByLabel('Nome do servidor')).toBeVisible({ timeout: 15_000 });
   await tela.getByRole('button', { name: 'Voltar para as seções' }).click();
   await tela.getByRole('button', { name: 'Canais' }).click();
 

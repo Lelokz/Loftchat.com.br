@@ -48,8 +48,8 @@ export function watchGroupBanner(groupId: string, onBanner: (banner: string | un
 /** O problema do nome do grupo, ou null. O nome é OBRIGATÓRIO. */
 export function groupNameProblem(nome: string): string | null {
   const limpo = nome.trim();
-  if (limpo === '') return 'O grupo precisa de um nome.';
-  if (limpo.length > MAX_GROUP_NAME) return `O nome do grupo vai até ${MAX_GROUP_NAME} letras.`;
+  if (limpo === '') return 'O servidor precisa de um nome.';
+  if (limpo.length > MAX_GROUP_NAME) return `O nome do servidor vai até ${MAX_GROUP_NAME} letras.`;
   return null;
 }
 

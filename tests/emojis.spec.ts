@@ -19,7 +19,7 @@ test('emojis: painel, categorias, busca, tom de pele e recentes', async ({ page 
   accounts.push(conta);
   await page.goto('/');
   await signUpThroughUi(page, conta);
-  await createGroupThroughUi(page, 'Grupo dos emojis');
+  await createGroupThroughUi(page, 'Servidor dos emojis');
 
   const campo = page.locator('.composer__input');
   const botao = page.getByRole('button', { name: 'Emojis e figurinhas' });
@@ -76,7 +76,7 @@ test('emojis no celular: o painel sobe de baixo na largura toda', async ({ brows
   const page = await contexto.newPage();
   await page.goto('/');
   await signUpThroughUi(page, conta);
-  await createGroupThroughUi(page, 'Grupo cel');
+  await createGroupThroughUi(page, 'Servidor cel');
   await page.getByRole('button', { name: 'Emojis e figurinhas' }).click();
   const painel = page.getByRole('dialog', { name: 'Emojis e figurinhas' });
   await expect(painel.locator('[data-secao="rostos"] .painel__emoji').first()).toBeVisible({ timeout: 15_000 });

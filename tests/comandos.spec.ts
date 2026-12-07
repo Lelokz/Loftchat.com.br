@@ -36,7 +36,7 @@ test('comandos: lista do "/", prontos, permissão e personalizados', async ({ br
   await page.goto('/');
   await signUpThroughUi(page, dono);
   await resolveTokens(dono);
-  await createGroupThroughUi(page, 'Grupo dos comandos');
+  await createGroupThroughUi(page, 'Servidor dos comandos');
   const grupo = await activeGroupId(page);
   await comoDono(`users/${ana.uid}`, { uid: ana.uid!, displayName: 'Ana', initials: 'AN', username: `t${ana.uid!.slice(0, 10).toLowerCase()}` });
   await comoDono(`memberships/${grupo}_${ana.uid}`, { groupId: grupo, memberId: ana.uid!, role: 'member', joinedAt: new Date().toISOString() });
@@ -92,9 +92,9 @@ test('comandos: lista do "/", prontos, permissão e personalizados', async ({ br
   await expect(page.locator('.message__text--acao')).toHaveCount(0);
 
   // PERSONALIZADO: Configurações do grupo → Comandos → /regras.
-  await page.getByRole('button', { name: 'Opções do grupo' }).click();
-  await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const tela = page.getByRole('dialog', { name: 'Configurações do grupo' });
+  await page.getByRole('button', { name: 'Opções do servidor' }).click();
+  await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const tela = page.getByRole('dialog', { name: 'Configurações do servidor' });
   await tela.getByRole('button', { name: 'Comandos' }).click();
   await tela.getByRole('button', { name: '+ Criar comando' }).click();
   await tela.getByLabel('Nome (o que vem depois do /)').fill('regras');
