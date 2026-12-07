@@ -125,7 +125,7 @@ test.afterAll(async () => {
 });
 
 // 0.20 BUG: o Loft atrás de outra janela gastava um núcleo inteiro desenhando enfeites.
-test('com o Loft atrás de outra janela, os enfeites animados param', async () => {
+test('enfeites: no máximo 30 quadros por segundo, e parados com o Loft atrás de outra janela', async () => {
   await expect(janela.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible({ timeout: 30_000 });
   await janela.evaluate(() => {
     const caixa = document.createElement('div');
@@ -134,12 +134,20 @@ test('com o Loft atrás de outra janela, os enfeites animados param', async () =
       '<span class="cos cos--aura cos-aura--aura-arcoiris cos--moldura cos-moldura--aro-fogo"><i style="width:60px;height:60px"></i></span><b class="nome-brilho nome-brilho--roxo">Nome que brilha</b>';
     document.body.append(caixa);
   });
-  const rodando = () =>
-    janela.evaluate(
-      () =>
-        document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity)
-          .length,
-    );
+  // Quantas animações sem fim andaram, e quantas posições diferentes a primeira teve, em 1 segundo.
+  const medir = () =>
+    janela.evaluate(async () => {
+      const lista = document.getAnimations().filter((a) => a.effect?.getTiming().iterations === Infinity);
+      const comeco = lista.map((a) => Number(a.currentTime));
+      const posicoes = new Set<number>();
+      const fim = performance.now() + 1000;
+      while (performance.now() < fim) {
+        posicoes.add(Number(lista[0]?.currentTime));
+        await new Promise((r) => setTimeout(r, 4));
+      }
+      return { andaram: lista.filter((a, n) => Number(a.currentTime) !== comeco[n]).length, quadros: posicoes.size };
+    });
+  const rodando = async () => (await medir()).andaram;
   const gasto = async (): Promise<number> => {
     const soma = () => app.evaluate(({ app: e }) => e.getAppMetrics().reduce((s, m) => s + m.cpu.percentCPUUsage, 0));
     await soma();
@@ -147,6 +155,10 @@ test('com o Loft atrás de outra janela, os enfeites animados param', async () =
     return soma();
   };
   await expect.poll(rodando).toBe(3);
+  // No máximo 30 quadros por segundo, seja qual for o monitor.
+  const { quadros } = await medir();
+  expect(quadros).toBeGreaterThan(10);
+  expect(quadros).toBeLessThanOrEqual(33);
   const naFrente = await gasto();
   // O Playwright finge que a página está sempre em foco: o foco muda à mão.
   const foco = (tem: boolean) =>
