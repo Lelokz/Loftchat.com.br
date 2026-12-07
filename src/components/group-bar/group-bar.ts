@@ -78,7 +78,7 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
       'aria-label': 'Início',
       'aria-current': homeActive ? 'true' : undefined,
     },
-    [iconEl(logoIcon(17)), !homeActive && bolinha(props.naoLidas?.privado() ?? 0, 'aba')],
+    [iconEl(logoIcon(28)), !homeActive && bolinha(props.naoLidas?.privado() ?? 0, 'aba')],
   );
   casinha.addEventListener('click', onOpenHome);
   const brand = el('span', { class: 'group-bar__brand' }, [

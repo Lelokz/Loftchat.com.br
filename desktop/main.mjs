@@ -376,7 +376,7 @@ const BANDEJA = join(import.meta.dirname, 'bandeja');
 /** A imagem da bandeja: preto e branco (claro ou escuro, conforme a barra de tarefas) ou colorida; bolinha vermelha com mensagem nova. */
 function imagemDaBandeja() {
   const tamanho = process.platform === 'win32' ? 16 : 24;
-  // No Windows a barra de tarefas pode ser clara: aí a casinha é preta.
+  // No Windows a barra de tarefas pode ser clara: aí o gatinho é preto.
   const tom =
     process.platform === 'win32' && !nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ? 'escuro' : 'claro';
   const nome = escolhas.bandeja === 'cor' ? 'cor' : `pb-${tom}`;

@@ -81,7 +81,7 @@ export function renderNoGroups({ onCreateGroup, onJoinByCode }: NoGroupsProps): 
   });
 
   return el('div', { class: 'empty' }, [
-    el('div', { class: 'empty__mark' }, [iconEl(logoIcon(26))]),
+    el('div', { class: 'empty__mark' }, [iconEl(logoIcon(34))]),
     el('h2', { class: 'empty__title' }, ['Nenhum grupo por aqui ainda']),
     el('p', { class: 'empty__text' }, [
       'Crie um grupo para começar, ou entre em um usando o convite que alguém te mandar.',

@@ -310,7 +310,7 @@ export function openSettings(options: SettingsOptions): void {
 
   const menu = el('nav', { class: 'settings__nav', 'aria-label': 'Seções das configurações' }, [
     el('span', { class: 'settings__brand' }, [
-      el('span', { class: 'settings__mark' }, [iconEl(logoIcon(17))]),
+      el('span', { class: 'settings__mark' }, [iconEl(logoIcon(22))]),
       el('span', {}, ['Loft', el('b', {}, ['chat'])]),
     ]),
     el('span', { class: 'settings__nav-label' }, ['Você']),

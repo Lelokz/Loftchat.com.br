@@ -138,7 +138,7 @@ export function renderSobreSection(nome: () => string = () => ''): SobreSection 
   const elementos = [
     el('h2', { class: 'settings__title' }, ['Sobre o Loftchat']),
     el('div', { class: 'sobre__cartao' }, [
-      el('span', { class: 'sobre__marca', 'aria-hidden': 'true' }, [iconEl(logoIcon(28))]),
+      el('span', { class: 'sobre__marca', 'aria-hidden': 'true' }, [iconEl(logoIcon(40))]),
       el('div', {}, [
         el('p', { class: 'sobre__nome' }, ['Loft', el('b', {}, ['chat'])]),
         el('p', { class: 'sobre__numero' }, [
