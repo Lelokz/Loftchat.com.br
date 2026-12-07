@@ -107,7 +107,7 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
   const topo = el('div', { class: 'rbg-topo' }, [
     el('header', { class: 'settings__header' }, [
       el('h2', { class: 'settings__title' }, ['Reportar bug']),
-      el('p', { class: 'settings__subtitle' }, ['Achou algo errado? Conta aqui com print ou áudio. Só o criador do Loftchat lê os reportes.']),
+      el('p', { class: 'settings__subtitle' }, ['Achou algo errado? Conta aqui com print ou áudio. Só a equipe do Loft lê os reportes.']),
     ]),
     cacador,
   ]);
