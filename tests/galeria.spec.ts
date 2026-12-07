@@ -88,7 +88,7 @@ test('galeria: aba Mídia junta os canais, filtra, Ver tudo abre a grande, e o v
   await pBeto.reload();
   await pBeto.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
   const painel = pBeto.locator('.app > .members');
-  await expect.poll(() => painel.locator('.group-panel__tab').allTextContents()).toEqual(['Agora', 'Membros', 'Mídia', 'Fixadas']);
+  await expect.poll(() => painel.locator('.group-panel__tab').allTextContents()).toEqual(['Membros', 'Mídia', 'Fixadas']);
   await painel.getByRole('tab', { name: 'Mídia' }).click();
   const itens = painel.locator('.galeria__item');
   await expect(itens).toHaveCount(4, { timeout: 30_000 });

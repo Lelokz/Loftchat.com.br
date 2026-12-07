@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { abrirSecao,
   activeGroupId,
   createAccountViaRest,
   createGroupThroughUi,
@@ -215,7 +215,7 @@ test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar p
   await page.getByRole('button', { name: 'Opções do servidor' }).click();
   await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
   const cfg = page.getByRole('dialog', { name: 'Configurações do servidor' });
-  await cfg.getByRole('button', { name: 'Insígnias' }).click();
+  await abrirSecao(cfg, 'Insígnias');
   await expect(cfg.getByText('Nenhuma insígnia ainda')).toBeVisible({ timeout: 20_000 });
   await cfg.getByRole('button', { name: '+ Criar insígnia' }).click();
   const ed = page.getByRole('dialog', { name: 'Criar insígnia' });
@@ -318,7 +318,7 @@ test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar p
   // CELULAR: a tela de criar ocupa a tela toda.
   await page.getByRole('button', { name: 'Opções do servidor' }).click();
   await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
-  await cfg.getByRole('button', { name: 'Insígnias' }).click();
+  await abrirSecao(cfg, 'Insígnias');
   await page.setViewportSize({ width: 390, height: 844 });
   await cfg.getByRole('button', { name: '+ Criar insígnia' }).click();
   const edCel = page.getByRole('dialog', { name: 'Criar insígnia' });

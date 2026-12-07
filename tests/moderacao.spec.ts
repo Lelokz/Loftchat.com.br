@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { abrirSecao,
   activeGroupId,
   createAccountViaRest,
   createGroupThroughUi,
@@ -148,12 +148,12 @@ test('canal privado, castigo, banir/desbanir, apelido, modo lento e registro', a
   await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
   await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
   const tela = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
-  await tela.getByRole('button', { name: 'Banidos' }).click();
+  await abrirSecao(tela, 'Banidos');
   const linhaBan = tela.locator('.rg-linha').first();
   await expect(linhaBan).toContainText('teste');
   await linhaBan.getByRole('button', { name: 'Desbanir' }).click();
   await expect(tela.getByText('Ninguém banido.')).toBeVisible({ timeout: 20_000 });
-  await tela.getByRole('button', { name: 'Registro' }).click();
+  await abrirSecao(tela, 'Registro');
   const registro = tela.locator('.rg-linha');
   await expect(registro.filter({ hasText: / baniu / })).toHaveCount(1, { timeout: 20_000 });
   await expect(registro.filter({ hasText: 'pôs de castigo' })).toHaveCount(1);

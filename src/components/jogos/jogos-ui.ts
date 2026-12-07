@@ -1,7 +1,7 @@
 import './jogos.css';
 
 import { promocaoDe } from '../../lib/promocoes';
-import { avatarEl, el, iconEl } from '../../lib/dom';
+import { el, iconEl } from '../../lib/dom';
 import { controllerIcon, cubeIcon } from '../../lib/icons';
 import { haQuantoTempo } from '../../lib/jogando';
 import type { Jogando } from '../../lib/jogando';
@@ -114,33 +114,3 @@ function itemDaFila(j: JogoDoPerfil, completo: boolean, celular: boolean): HTMLE
   ]);
 }
 
-export interface PessoaJogando {
-  uid: string;
-  nome: string;
-  initials: string;
-  photo?: string | undefined;
-  jogo: Jogando;
-}
-
-/** Aba Agora: "Jogando agora — 2", quem do grupo está jogando o quê. */
-export function secaoJogandoAgora(pessoas: PessoaJogando[]): HTMLElement | false {
-  if (pessoas.length === 0) return false;
-  return el('section', { class: 'jg-ag' }, [
-    el('h4', { class: 'jg-ag__titulo' }, [`Jogando agora — ${pessoas.length}`]),
-    el(
-      'ul',
-      { class: 'jg-ag__lista' },
-      pessoas.map((p) =>
-        el('li', { class: 'jg-ag__pessoa', 'data-profile-uid': p.uid, tabindex: 0 }, [
-          avatarEl(p.initials, 'sm', 'jg-ag__foto', p.photo, p.uid),
-          el('div', { class: 'jg-ag__txt' }, [
-            el('b', {}, [p.nome]),
-            el('span', { class: 'jg-ag__jogo' }, [p.jogo.nome]),
-            el('span', {}, [`${p.jogo.loja === null ? '' : `${p.jogo.loja} · `}${haQuantoTempo(p.jogo.desde)}`]),
-          ]),
-          capaDoJogo(p.jogo, 36, 48),
-        ]),
-      ),
-    ),
-  ]);
-}

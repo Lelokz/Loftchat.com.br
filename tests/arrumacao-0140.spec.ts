@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createAccountViaRest, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { abrirSecao, createAccountViaRest, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { FS, comoDono, ligarCarteiroLocal } from './carteiro-local';
 
@@ -90,7 +90,7 @@ test('0.14.0: meu perfil, olhinho, sair, barras, insígnias e fixar conversas', 
   await page.getByRole('button', { name: 'Opções do servidor' }).click();
   await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
   const cfg = page.getByRole('dialog', { name: 'Configurações do servidor' });
-  await cfg.getByRole('button', { name: 'Cargos' }).click();
+  await abrirSecao(cfg, 'Cargos');
   await cfg.getByRole('button', { name: '+ Criar cargo' }).click();
   await expect(cfg.getByRole('tab', { name: 'Aparência' })).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
   await cfg.getByLabel('Nome do cargo').fill('Moderador');

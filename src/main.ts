@@ -1,6 +1,6 @@
 import './styles/fonts.css';
 import { ligarRelogio } from './lib/relogio';
-import { recalcularDepois } from './lib/cargos';
+import { cargosLivres, carregarCargos, escolherMeusCargos, recalcularDepois } from './lib/cargos';
 import './styles/emoji.css';
 import './styles/tokens.css';
 import './styles/reset.css';
@@ -22,7 +22,11 @@ import {
 import type { User } from 'firebase/auth';
 
 import { mountApp } from './app';
-import { esquecerEsteAparelho } from './lib/avisos';
+import { CARTEIRO, esquecerEsteAparelho, pedirAoCarteiro } from './lib/avisos';
+import { loadGroupBanner } from './lib/group-profile';
+import { markWelcomeSeen } from './lib/welcome';
+import { renderEntrada } from './components/servidor/entrada';
+import type { CaraDoConvite } from './components/invite-screen/invite-screen';
 import type { AppHandle } from './app';
 import { renderAuthScreen } from './components/auth/auth-screen';
 import { renderChooseUsername } from './components/auth/choose-username';
@@ -39,9 +43,10 @@ import { ligarAtualizacao } from './lib/atualizacao';
 import { ligarDescansoDosEnfeites } from './lib/descanso';
 import { ligarJanela } from './lib/janela';
 import { ligarRolagemLateral } from './lib/rolagem-lateral';
+import { safeImage } from './lib/images';
 import { authErrorMessage } from './lib/auth-errors';
 import { auth } from './lib/firebase';
-import { getInvite, isMemberOf, joinGroup, upsertUserProfile } from './lib/firestore';
+import { getGroup, getInvite, isMemberOf, joinGroup, upsertUserProfile } from './lib/firestore';
 import { claimUsername, publicProfile, usernameFree, UsernameTakenError } from './lib/friends';
 import { isWellFormedInviteCode } from './lib/invite-code';
 import {
@@ -327,6 +332,80 @@ function showAuth(): void {
   );
 }
 
+/** 1.0: a cara do servidor do convite, contada pelo carteiro (ainda não sou membro para ler). */
+async function caraDoConvite(user: User, code: string, id: string): Promise<(CaraDoConvite & { nome: string }) | null> {
+  try {
+    const r = await pedirAoCarteiro(`${CARTEIRO}/convite/${code}`, {
+      headers: { authorization: `Bearer ${await user.getIdToken()}` },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!r.ok) return null;
+    const d = (await r.json()) as Record<string, unknown>;
+    // Carteiro de antes da 1.0: não conta quem está online — fica só o nome.
+    if (typeof d['online'] !== 'number') return null;
+    const texto = (k: string): string => (typeof d[k] === 'string' ? d[k] : '');
+    return {
+      id,
+      nome: texto('grupo'),
+      chamou: texto('chamou'),
+      descricao: texto('descricao'),
+      cor: texto('cor'),
+      foto: safeImage(d['foto'], 'grupo') ?? '',
+      banner: safeImage(d['banner'], 'banner') ?? '',
+      online: d['online'],
+      pessoas: typeof d['pessoas'] === 'number' ? d['pessoas'] : 1,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 1.0 ENTRADA: depois de aceitar, as boas-vindas e os cargos que a pessoa
+ * escolhe. Servidor sem texto e sem cargo liberado vai direto para a página.
+ */
+async function mostrarEntrada(user: User, groupId: string): Promise<void> {
+  const ir = (): void => {
+    pendingGroupFocus = groupId;
+    navigate('/');
+  };
+  try {
+    const [group, cargos, banner] = await Promise.all([
+      getGroup(groupId),
+      carregarCargos(groupId),
+      loadGroupBanner(groupId).catch(() => undefined),
+    ]);
+    const livres = cargosLivres(cargos);
+    if (group === null || (livres.length === 0 && group.welcome === undefined)) {
+      ir();
+      return;
+    }
+    const pronto = (): void => {
+      // Já leu aqui: o cartão de boas-vindas não aparece de novo no chat.
+      void markWelcomeSeen(user.uid, groupId).catch(() => undefined);
+      ir();
+    };
+    showScreen(
+      renderEntrada({
+        servidor: group,
+        banner,
+        titulo: `Boas-vindas a ${group.name}!`,
+        texto: group.welcome,
+        cargos: livres,
+        botoes: ['Pular', 'Continuar'],
+        onPular: pronto,
+        onContinuar: async (ids) => {
+          if (ids.length > 0) await escolherMeusCargos(groupId, ids);
+          pronto();
+        },
+      }),
+    );
+  } catch (error) {
+    console.error('Não foi possível mostrar a entrada do servidor.', error);
+    ir();
+  }
+}
+
 async function showInvite(user: User, code: string): Promise<void> {
   showScreen(renderSplash());
 
@@ -345,6 +424,7 @@ async function showInvite(user: User, code: string): Promise<void> {
   let groupName: string | null = null;
   let groupId: string | null = null;
   let alreadyMember = false;
+  let cara: (CaraDoConvite & { nome: string }) | null = null;
 
   try {
     const invite = await getInvite(code);
@@ -353,7 +433,8 @@ async function showInvite(user: User, code: string): Promise<void> {
       // o documento do grupo, e quem está abrindo o convite ainda não é membro.
       groupId = invite.groupId;
       groupName = invite.groupName === '' ? 'um servidor' : invite.groupName;
-      alreadyMember = await isMemberOf(invite.groupId, user.uid);
+      [alreadyMember, cara] = await Promise.all([isMemberOf(invite.groupId, user.uid), caraDoConvite(user, code, invite.groupId)]);
+      if (cara !== null && cara.nome !== '') groupName = cara.nome;
     }
   } catch (error) {
     console.error('Não foi possível carregar o convite.', error);
@@ -366,14 +447,21 @@ async function showInvite(user: User, code: string): Promise<void> {
     renderInviteScreen({
       groupName,
       alreadyMember,
+      cara,
       onAccept: async () => {
         if (groupId === null) return;
         // O código vai junto: é a única forma de a regra saber que existe um
         // convite válido para este grupo.
         await joinGroup(groupId, user.uid, code);
         recalcularDepois(groupId);
-        pendingGroupFocus = groupId;
-        navigate('/');
+        if (alreadyMember) {
+          entrouAgora = false;
+          pendingGroupFocus = groupId;
+          navigate('/');
+          return;
+        }
+        entrouAgora = true;
+        await mostrarEntrada(user, groupId);
       },
       onDecline: () => navigate('/'),
     }),
@@ -382,6 +470,8 @@ async function showInvite(user: User, code: string): Promise<void> {
 
 /** Grupo a selecionar assim que o app montar, logo depois de aceitar um convite. */
 let pendingGroupFocus: string | null = null;
+/** 1.0: entrou agora (cai na página do servidor) ou já era membro (cai no chat). */
+let entrouAgora = false;
 
 /* -------------------------------------------------------------------------- */
 /* Decisão de tela                                                             */
@@ -436,7 +526,7 @@ function decide(): void {
     // garante que o grupo recém-aceito é o selecionado assim que ele chegar.
     const groupId = pendingGroupFocus;
     pendingGroupFocus = null;
-    window.setTimeout(() => app?.focusGroup(groupId), 0);
+    window.setTimeout(() => app?.focusGroup(groupId, entrouAgora), 0);
   }
 }
 

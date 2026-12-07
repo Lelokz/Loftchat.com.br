@@ -74,3 +74,8 @@
 .member__linha .member__name {
   min-width: 0;
 }
+
+/* 1.0: offline no fim, apagado (passar o mouse acende). */
+.members__section--offline .member:not(:hover, :focus-visible) {
+  opacity: 0.5;
+}

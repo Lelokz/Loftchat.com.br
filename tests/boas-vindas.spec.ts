@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { abrirSecao, irParaOChat,
   createGroupThroughUi,
   limparTudo,
   newAccount,
@@ -13,8 +13,8 @@ import {
 import type { TestAccount } from './helpers';
 
 /**
- * Proposta A, etapa 3c — boas-vindas: o dono escreve; quem entra vê o
- * cartão no topo do chat até "Entendi", e isso fica guardado na conta.
+ * Proposta A, etapa 3c — boas-vindas: o dono escreve; quem entra vê na
+ * entrada do servidor (1.0), e isso fica guardado na conta.
  */
 
 const accounts: TestAccount[] = [];
@@ -23,7 +23,7 @@ test.afterAll(async () => {
   await limparTudo(accounts, 'boas-vindas — limpeza');
 });
 
-test('o dono escreve as boas-vindas; quem entra vê até "Entendi", e não volta depois de recarregar', async ({
+test('o dono escreve as boas-vindas; quem entra vê na entrada, e não volta depois de recarregar', async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -41,12 +41,8 @@ test('o dono escreve as boas-vindas; quem entra vê até "Entendi", e não volta
   await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
   const tela = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
   await expect(tela.getByLabel('Nome do servidor')).toBeVisible({ timeout: 15_000 });
-  await tela.getByRole('button', { name: 'Boas-vindas' }).click();
+  await abrirSecao(tela, 'Entrada');
   await tela.getByLabel('Texto de boas-vindas').fill('Leia o #anúncios.\nPartida toda sexta às 20h.');
-  // A prévia mostra o cartão como quem entra vai ver.
-  const previa = tela.locator('.settings__preview .welcome-card');
-  await expect(previa.locator('.welcome-card__title')).toHaveText('Boas-vindas a Servidor boas!');
-  await expect(previa.locator('.welcome-card__text')).toHaveText('Leia o #anúncios.\nPartida toda sexta às 20h.');
   await tela.getByRole('button', { name: 'Salvar' }).click();
   await expect(tela.getByRole('region', { name: 'Alterações não salvas' })).toBeHidden({ timeout: 15_000 });
   await pDono.keyboard.press('Escape');
@@ -67,16 +63,12 @@ test('o dono escreve as boas-vindas; quem entra vê até "Entendi", e não volta
   await signUpFromInviteUi(pNovo, novato);
   await resolveTokens(novato);
   await pNovo.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
-  const cartao = pNovo.getByRole('region', { name: 'Boas-vindas a Servidor boas' });
-  await expect(cartao).toBeVisible({ timeout: 30_000 });
-  await expect(cartao.locator('.welcome-card__text')).toHaveText('Leia o #anúncios.\nPartida toda sexta às 20h.');
-  // Não é pop-up: a caixa de mensagem continua usável.
-  await expect(pNovo.getByRole('dialog')).toHaveCount(0);
-  await expect(pNovo.locator('.composer__input')).toBeEditable();
-
-  await cartao.getByRole('button', { name: 'Entendi' }).click();
-  await expect(cartao).toBeHidden();
-  await expect(pNovo.locator('.composer__input')).toBeFocused();
+  // 1.0: as boas-vindas aparecem na entrada (sem cargo para escolher, só "Continuar").
+  const entrada = pNovo.getByRole('region', { name: 'Boas-vindas a Servidor boas' });
+  await expect(entrada).toContainText('Partida toda sexta às 20h.', { timeout: 30_000 });
+  await expect(entrada.getByRole('button', { name: 'Pular' })).toHaveCount(0);
+  await entrada.getByRole('button', { name: 'Continuar' }).click();
+  await irParaOChat(pNovo);
 
   // Guardado na conta: recarregar não traz de volta.
   await expect

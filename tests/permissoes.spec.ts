@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { abrirSecao,
   activeGroupId,
   createAccountViaRest,
   createGroupThroughUi,
@@ -118,9 +118,9 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   await expect(pBeto.getByRole('menuitem', { name: 'Convidar pessoas' })).toHaveCount(0);
   await pBeto.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
   const tela = pBeto.getByRole('dialog', { name: 'Configurações do servidor' });
-  await expect(tela.getByRole('button', { name: 'Cargos', exact: true })).toBeVisible();
-  await expect(tela.getByRole('button', { name: 'Visão geral' })).toBeHidden();
-  await expect(tela.getByRole('button', { name: 'Canais' })).toBeHidden();
+  await expect(tela.getByRole('tab', { name: 'Visão geral' })).toHaveCount(0);
+  await expect(tela.getByRole('button', { name: 'Canais' })).toHaveCount(0);
+  await abrirSecao(tela, 'Cargos');
   await expect(tela.locator('.cg-linha', { hasText: 'Administrador' })).toContainText('acima do seu', { timeout: 20_000 });
   // No editor do Novato, "Banir" (que ele não tem) fica travado.
   await tela.locator('.cg-linha', { hasText: 'Novato' }).click();
@@ -143,7 +143,7 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
   await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
   const telaDono = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
-  await telaDono.getByRole('button', { name: 'Cargos', exact: true }).click();
+  await abrirSecao(telaDono, 'Cargos');
   await telaDono.locator('.cg-linha', { hasText: 'Novato' }).click();
   await telaDono.getByRole('button', { name: /Ver o servidor como este cargo/ }).click();
   const faixa = pDono.locator('.ver-como');

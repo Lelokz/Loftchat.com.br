@@ -291,7 +291,7 @@ test('painel da direita: esconder pelo botão, quais abas e qual abre primeiro; 
   const painel = pc.locator('.app > .members');
   const abas = () => pc.locator('.group-panel__tab').allTextContents();
   await expect(painel).toBeVisible();
-  expect(await abas()).toEqual(['Agora', 'Membros', 'Mídia', 'Fixadas']);
+  expect(await abas()).toEqual(['Membros', 'Mídia', 'Fixadas']);
   await expect(pc.locator('.group-panel__tab.is-active')).toHaveText('Membros');
 
   // Botão do cabeçalho: esconde na hora, o chat ocupa o espaço, e fica guardado.
@@ -308,12 +308,11 @@ test('painel da direita: esconder pelo botão, quais abas e qual abre primeiro; 
   await botao.click();
   await expect(painel).toBeVisible();
 
-  // Configurações: tira "Agora", abre em "Fixadas"; a última aba não desmarca.
+  // Configurações: abre em "Fixadas"; a última aba não desmarca.
   await pc.getByRole('button', { name: 'Configurações', exact: true }).click();
   const tela = pc.getByRole('dialog', { name: 'Configurações' });
   await tela.getByRole('button', { name: 'Aparência' }).click();
   const grupoDeAbas = tela.getByRole('group', { name: 'Abas do painel do servidor' });
-  await grupoDeAbas.getByRole('checkbox', { name: 'Agora' }).click();
   await tela.getByRole('radiogroup', { name: 'Aba que abre primeiro' }).getByRole('radio', { name: 'Fixadas' }).click();
   await grupoDeAbas.getByRole('checkbox', { name: 'Membros' }).click();
   // A Mídia (0.8.0) também desliga — e continua desligada depois de recarregar.
@@ -328,7 +327,7 @@ test('painel da direita: esconder pelo botão, quais abas e qual abre primeiro; 
   await expect.poll(abas).toEqual(['Membros', 'Fixadas']);
   await expect(pc.locator('.group-panel__tab.is-active')).toHaveText('Fixadas');
 
-  // Recarregar: abre direto em Fixadas, sem Agora.
+  // Recarregar: abre direto em Fixadas.
   await pc.reload();
   await expect(painel).toBeVisible({ timeout: 30_000 });
   await expect.poll(abas).toEqual(['Membros', 'Fixadas']);

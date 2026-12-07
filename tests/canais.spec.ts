@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { irParaOChat, abrirSecao,
   createGroupThroughUi,
   limparTudo,
   newAccount,
@@ -49,13 +49,14 @@ test('emoji, renomear, ordem pelo teclado e arrastando, categoria nova; o membro
   await resolveTokens(membro);
   await pMembro.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
   await expect(pMembro.locator('.channels__group-name')).toHaveText('Servidor canais', { timeout: 30_000 });
+  await irParaOChat(pMembro);
 
   // --- o dono abre Configurações do grupo → Canais ---
   await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
   await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
   const tela = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
   await expect(tela.getByLabel('Nome do servidor')).toBeVisible({ timeout: 15_000 });
-  await tela.getByRole('button', { name: 'Canais' }).click();
+  await abrirSecao(tela, 'Canais');
   await expect(tela.getByRole('heading', { name: 'Canais' })).toBeVisible();
 
   // Emoji em "anúncios".
@@ -117,6 +118,20 @@ test('emoji, renomear, ordem pelo teclado e arrastando, categoria nova; o membro
   await expect(pMembro.locator('.chat__title')).toHaveText('papo');
   await expect(pMembro.locator('.composer__input')).toHaveAttribute('placeholder', 'Mensagem para #papo');
 
+  // 1.0: a categoria fecha e abre pelo título; fechada, mostra as não lidas (e continua fechada ao recarregar).
+  const titulo = jogos.locator('.channels__categoria');
+  await titulo.click();
+  await expect(titulo).toHaveAttribute('aria-expanded', 'false');
+  await expect(jogos.locator('.channel')).toHaveCount(0);
+  await pDono.locator('.channel', { hasText: 'anúncios' }).click();
+  await pDono.locator('.composer__input').fill('olha o aviso');
+  await pDono.keyboard.press('Enter');
+  await expect(titulo).toContainText('1', { timeout: 15_000 });
+  await pMembro.reload();
+  await expect(titulo).toHaveAttribute('aria-expanded', 'false', { timeout: 30_000 });
+  await titulo.click();
+  await expect(jogos.locator('.channel__name')).toHaveText(['anúncios', 'Sala Principal']);
+
   // --- regra ---
   const algumCanal = await pMembro.locator('.channel', { hasText: 'papo' }).getAttribute('data-channel-id');
   const caminho = `channels/${algumCanal}`;
@@ -152,7 +167,7 @@ test('no celular: a seção Canais abre pela lista e o arrastar com o dedo muda 
   const tela = page.getByRole('dialog', { name: 'Configurações do servidor' });
   await expect(tela.getByLabel('Nome do servidor')).toBeVisible({ timeout: 15_000 });
   await tela.getByRole('button', { name: 'Voltar para as seções' }).click();
-  await tela.getByRole('button', { name: 'Canais' }).click();
+  await abrirSecao(tela, 'Canais');
 
   const lista = tela.locator('.gc-list[data-kind="text"][data-cat=""]');
   const nomes = () => lista.locator('.gc-name').evaluateAll((ns) => ns.map((n) => (n as HTMLInputElement).value));

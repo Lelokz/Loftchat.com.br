@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
+import { irParaOChat,
   activeGroupId,
   createAccountViaRest,
   createGroupThroughUi,
@@ -349,6 +349,7 @@ test.describe('seletor: transmitir pela janela', () => {
     await expect(navegador.locator('.channels__group-name')).toHaveText('Servidor tela', {
       timeout: 30_000,
     });
+    await irParaOChat(navegador);
 
     await abrirPalco();
     await entrarNaSala(janela);

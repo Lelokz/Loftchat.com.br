@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { irParaOChat,
   createGroupThroughUi,
   limparTudo,
   newAccount,
@@ -47,6 +47,7 @@ test('status com emoji e prazo, links e cor do nome: a prévia mostra, salva, e 
   await signUpFromInviteUi(pAmigo, amigo);
   await pAmigo.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
   await expect(pAmigo.locator('.channels__group-name')).toHaveText('Servidor status', { timeout: 30_000 });
+  await irParaOChat(pAmigo);
 
   // --- Configurações do dono ---
   await pDono.getByRole('button', { name: 'Configurações', exact: true }).click();

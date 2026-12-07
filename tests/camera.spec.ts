@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import {
+import { irParaOChat,
   activeGroupId,
   createGroupThroughUi,
   limparTudo,
@@ -64,6 +64,7 @@ test('câmera: prévia, vídeo chega no outro, foco, esconder, desligar e permis
   await resolveTokens(ana);
   await pAna.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
   await expect(pAna.locator('.channels__group-name')).toHaveText('Câmera', { timeout: 30_000 });
+  await irParaOChat(pAna);
 
   for (const p of [pDono, pAna]) {
     await p.locator('.channels__body').getByRole('button', { name: 'Sala Principal' }).click();

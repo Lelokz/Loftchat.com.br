@@ -446,7 +446,7 @@ function groupItems(
 
   items.push({ label: 'Apelido do servidor', onSelect: () => actions.groupNickname(groupId) });
   // 0.11.0: silenciar o grupo inteiro.
-  items.push(itemDeSilenciar(`g_${groupId}`, 'grupo', group.name));
+  items.push(itemDeSilenciar(`g_${groupId}`, 'servidor', group.name));
 
   items.push({
     label: 'Sair do servidor',

@@ -40,7 +40,7 @@ export const SECOES_DE_PERMISSOES: SecaoDePermissoes[] = [
       { id: 'ordenar-canais', nome: 'Mudar a ordem dos canais', desc: 'Arrasta canais e categorias para outra posição.' },
       { id: 'permissoes-canais', nome: 'Gerenciar permissões dos canais', desc: 'Escolhe quem vê, escreve, entra e fala em cada canal.' },
       { id: 'gerenciar-cargos', nome: 'Gerenciar cargos', desc: 'Cria e edita cargos ABAIXO do cargo mais alto dele, e só com permissões que ele tem.' },
-      { id: 'ver-registro', nome: 'Ver registro de auditoria', desc: 'Vê quem fez o quê no grupo: cargos, remoções, mensagens apagadas…' },
+      { id: 'ver-registro', nome: 'Ver registro de auditoria', desc: 'Vê quem fez o quê no servidor: cargos, remoções, mensagens apagadas…' },
       { id: 'adicionar-figurinhas', nome: 'Adicionar figurinhas do servidor', desc: 'Põe figurinhas novas no servidor, que todo mundo pode usar.' },
       { id: 'gerenciar-figurinhas', nome: 'Gerenciar figurinhas do servidor', desc: 'Edita e apaga figurinhas do servidor, inclusive as dos outros.' },
       { id: 'criar-comandos', nome: 'Criar comandos personalizados', desc: 'Cria comandos com / próprios do servidor (ex.: /regras).' },
@@ -217,6 +217,21 @@ export interface CargoParaCalculo {
   posicao: number;
   permissoes: string[];
   todos?: boolean | undefined;
+  /** 1.0: a pessoa pega sozinha. Não conta para a posição (ninguém sobe de nível se servindo). */
+  livre?: boolean | undefined;
+}
+
+/**
+ * 1.0 ENTRADA: este cargo pode ser pego pela própria pessoa? Só se não der
+ * nada além do básico — nem no servidor, nem na regra de algum canal.
+ */
+export function podeSerLivre(cargo: { id: string; permissoes: string[]; todos?: boolean | undefined }, regras: RegrasDoCanal[] = []): boolean {
+  const basico = new Set(PERMISSOES_DO_TODOS);
+  return (
+    cargo.todos !== true &&
+    cargo.permissoes.every((p) => basico.has(p)) &&
+    regras.every((r) => (r[cargo.id]?.permite ?? []).every((p) => basico.has(p)))
+  );
 }
 
 export const SEM_TOPO = 99999;
@@ -231,7 +246,7 @@ export function calcServidor(uid: string, dono: string, cargos: CargoParaCalculo
   for (const c of cargos) {
     if (c.todos === true || !meus.includes(c.id)) continue;
     for (const p of c.permissoes) base.add(p);
-    topo = Math.min(topo, c.posicao);
+    if (c.livre !== true) topo = Math.min(topo, c.posicao);
   }
   if (base.has('administrador')) return { perms: todas, topo, admin: true };
   return { perms: [...base], topo, admin: false };

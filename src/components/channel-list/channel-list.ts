@@ -1,11 +1,12 @@
 import './channel-list.css';
 
 import { avatarEl, corDoCargo, el, iconEl, iconeDoCargo } from '../../lib/dom';
-import { bellOffIcon, chevronDownIcon, micIcon, speakerIcon } from '../../lib/icons';
+import { bellOffIcon, casaIcon, chevronDownIcon, micIcon, speakerIcon } from '../../lib/icons';
 import { renderCallBar } from '../call-bar/call-bar';
 import type { CallBarProps } from '../call-bar/call-bar';
 import { renderLoading } from '../empty-state/empty-state';
 import { bolinha } from '../bolinha/bolinha';
+import { quantosOnline } from '../servidor/capa';
 import { channelSections } from '../../lib/channel-layout';
 import type { Channel, ChannelId, Group, Insignia } from '../../types/models';
 
@@ -24,6 +25,14 @@ export interface ChannelListProps {
   onEnterVoice: (channelId: ChannelId) => void;
   /** Quantas pessoas o grupo tem — embaixo do nome, no cabeçalho. */
   memberCount?: number;
+  /** 1.0: quantos estão online agora (ao lado dos membros). */
+  onlineCount?: number;
+  /** 1.0: a "Página do servidor" está aberta no meio? */
+  paginaAberta: boolean;
+  onAbrirPagina: () => void;
+  /** 1.0: categorias que a pessoa fechou (neste aparelho). */
+  fechada: (categoria: string) => boolean;
+  onFechar: (categoria: string) => void;
   /** Recebe o próprio botão, para o menu se ancorar nele. */
   onOpenGroupMenu: (anchor: HTMLElement) => void;
   /** Faixa de chamada em andamento; ausente quando a sala está na tela. */
@@ -180,22 +189,37 @@ export function renderChannelList(props: ChannelListProps): HTMLElement {
       ),
     );
 
+  /** 1.0: o título abre e fecha a categoria; fechada, mostra quantas não lidas tem dentro. */
+  const secao = (id: string, nome: string, canais: Channel[], extra: Record<string, string> = {}): HTMLElement => {
+    const fechada = props.fechada(id);
+    const novas = fechada
+      ? canais.reduce((n, c) => n + (c.kind === 'voice' || props.silenciado?.(c.id) === true ? 0 : (props.naoLidas?.(c.id) ?? 0)), 0)
+      : 0;
+    const titulo = el('button', { class: 'channels__categoria', type: 'button', 'aria-expanded': String(!fechada), 'data-categoria': id }, [
+      iconEl(chevronDownIcon(13)),
+      el('span', { class: 'channels__categoria-nome' }, [nome]),
+      bolinha(novas, 'fim', false),
+    ]);
+    titulo.addEventListener('click', () => props.onFechar(id));
+    return el('section', { class: `channels__section${'data-category-id' in extra ? ' channels__section--category' : ''}${fechada ? ' is-fechada' : ''}`, ...extra }, [
+      el('h2', { class: 'section-title' }, [titulo]),
+      !fechada && lista(canais),
+    ]);
+  };
+
   const sections: (HTMLElement | false)[] = channelSections(channels, group?.categories ?? []).flatMap((bloco) => {
     if (bloco.category === null) {
       return [
         bloco.text.length > 0 &&
-          el('section', { class: 'channels__section' }, [el('h2', { class: 'section-title' }, ['texto']), lista(bloco.text)]),
+          secao('texto', 'texto', bloco.text),
         bloco.voice.length > 0 &&
-          el('section', { class: 'channels__section' }, [el('h2', { class: 'section-title' }, ['voz']), lista(bloco.voice)]),
+          secao('voz', 'voz', bloco.voice),
       ];
     }
     // Categoria vazia não aparece na coluna (só nas Configurações do grupo).
     if (bloco.text.length + bloco.voice.length === 0) return [];
     return [
-      el('section', { class: 'channels__section channels__section--category', 'data-category-id': bloco.category.id }, [
-        el('h2', { class: 'section-title' }, [bloco.category.name]),
-        lista([...bloco.text, ...bloco.voice]),
-      ]),
+      secao(bloco.category.id, bloco.category.name, [...bloco.text, ...bloco.voice], { 'data-category-id': bloco.category.id }),
     ];
   });
 
@@ -207,6 +231,13 @@ export function renderChannelList(props: ChannelListProps): HTMLElement {
         ? [el('p', { class: 'channels__empty' }, ['Nenhum canal ainda.'])]
         : sections;
 
+  const pagina = el(
+    'button',
+    { class: `channels__pagina${props.paginaAberta ? ' is-active' : ''}`, type: 'button', 'aria-current': props.paginaAberta ? 'page' : undefined },
+    [iconEl(casaIcon(18)), 'Página do servidor'],
+  );
+  pagina.addEventListener('click', props.onAbrirPagina);
+
   return el('aside', { class: 'channels', 'aria-label': 'Canais' }, [
     el('header', { class: 'channels__header' }, [
       el('div', { class: 'channels__title' }, [
@@ -215,13 +246,13 @@ export function renderChannelList(props: ChannelListProps): HTMLElement {
         ]),
         props.memberCount !== undefined &&
           el('span', { class: 'channels__meta' }, [
-            props.memberCount === 1 ? '1 membro' : `${props.memberCount} membros`,
+            ...quantosOnline(props.onlineCount ?? 0, props.memberCount),
           ]),
       ]),
       menuButton,
     ]),
 
-    el('div', { class: 'channels__body column-scroll scroll-area' }, [props.eventos ?? false, ...body]),
+    el('div', { class: 'channels__body column-scroll scroll-area' }, [group !== null && pagina, props.eventos ?? false, ...body]),
 
     // O meu cartão e a faixa da chamada: no pé da coluna (app.ts, peDaColuna).
     props.callBar !== undefined && renderCallBar(props.callBar, 'desktop'),

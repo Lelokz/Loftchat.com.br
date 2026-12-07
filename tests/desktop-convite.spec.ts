@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 
-import { createGroupThroughUi, limparTudo, newAccount, signUpFromInviteUi, signUpThroughUi } from './helpers';
+import { irParaOChat, createGroupThroughUi, limparTudo, newAccount, signUpFromInviteUi, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { MEDIA_ARGS } from '../playwright.config';
 
@@ -55,14 +55,14 @@ test('site: a página do convite manda para o programa e mostra o código', asyn
   await servirSite(page);
   await page.goto('https://loftchat.com.br/convite/abcd2345');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Te chamaram');
-  await expect(page.getByRole('link', { name: 'Entrar no servidor' })).toHaveAttribute('href', 'loftchat://convite/ABCD2345');
+  await expect(page.getByRole('link', { name: 'Entrar no grupo' })).toHaveAttribute('href', 'loftchat://convite/ABCD2345');
   await expect(page.getByRole('link', { name: /Ainda não tenho o Loft/ })).toHaveAttribute('href', '/baixar/');
   await expect(page.locator('#codigo')).toHaveText('ABCD2345');
 
   // Código que não existe no alfabeto do convite (tem 0 e 1): avisa, sem botão de abrir.
   await page.goto('https://loftchat.com.br/convite/10000000');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('não parece certo');
-  await expect(page.getByRole('link', { name: 'Entrar no servidor' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Entrar no grupo' })).toHaveCount(0);
 });
 
 test.describe('programa', () => {
@@ -123,6 +123,7 @@ test.describe('programa', () => {
     await expect(janela.getByText('Servidor do link')).toBeVisible({ timeout: 30_000 });
     await janela.getByRole('button', { name: 'Entrar no servidor' }).click();
     await expect(janela.locator('.channels__group-name')).toHaveText('Servidor do link', { timeout: 30_000 });
+    await irParaOChat(janela);
 
     // Com o programa aberto, outro clique num link (o sistema chama a mesma
     // instância): abre o convite sem recarregar a página.

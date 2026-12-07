@@ -44,7 +44,7 @@ import { aoMudarPrivado, dadosDoPrivado, ligarDadosDoPrivado } from './component
 import { aoMudarMissoes, progressoDasMissoes } from './lib/missoes-app';
 import { deJogoDe, diaDeHoje, diariasDe, feitoDe, pega } from './lib/missoes';
 import type { TelaDoPrivado } from './state/store';
-import { acompanharPresenca, aoMudarPresenca, ligarMinhaPresenca, pararPresenca } from './lib/presenca';
+import { acompanharPresenca, aoMudarPresenca, ligarMinhaPresenca, pararPresenca, presencaDe } from './lib/presenca';
 import { estaSilenciado, ligarSilencios, ouvirSilencios, reativar, silenciadoAte, textoDoSilencio } from './lib/silencios';
 import type { Alvo } from './lib/silencios';
 import { bellOffIcon } from './lib/icons';
@@ -75,7 +75,6 @@ import { renderGroupBar } from './components/group-bar/group-bar';
 import { openSettings } from './components/settings/settings';
 import type { Secao as SettingsSection } from './components/settings/settings';
 import { openGroupSettings } from './components/group-settings/group-settings';
-import { renderGroupCard } from './components/group-settings/group-card';
 import { watchGroupBanner } from './lib/group-profile';
 import { markWelcomeSeen } from './lib/welcome';
 import { saveAppearance, saveTabPrefs, sortGroups, watchPrivatePrefs } from './lib/private-prefs';
@@ -109,11 +108,11 @@ import { MAX_CAMERAS } from './lib/voice-engine';
 import type { AbaDaSala, RoomPanelParts } from './components/room-panel/room-panel';
 import { memberListContent } from './components/member-list/member-list';
 import { renderPinnedList } from './components/pinned/pinned-list';
-import type { AbaDoPainel, SalaAgora } from './components/group-panel/group-panel';
+import type { AbaDoPainel } from './components/group-panel/group-panel';
 import { abaMidia } from './components/galeria/galeria';
 import { chipsDeCargos } from './components/cargos/chips';
 import { abrirPermissoesDoCanal } from './components/cargos/permissoes-canal';
-import { banir, darCargo, expulsar, limparMensagens, mudarApelido, passarDono, porDeCastigo, quemConvidou, recalcularDepois, tirarCastigo } from './lib/cargos';
+import { banir, cargosLivres, escolherMeusCargos, darCargo, expulsar, limparMensagens, mudarApelido, passarDono, porDeCastigo, quemConvidou, recalcularDepois, tirarCastigo } from './lib/cargos';
 import { COMANDOS_PRONTOS, lerPessoa, lerTempo, separar, sortearNumero } from './lib/comandos';
 import { abrirApelido, abrirBanir, abrirCastigo, abrirModoLento, abrirPassarDono } from './components/cargos/moderacao';
 import { closeGroupMenu, openGroupMenu } from './components/group-menu/group-menu';
@@ -168,21 +167,24 @@ import { createStore, screenShareSupported } from './state/store';
 import { capturarAudioDoPc, loftDesktop } from './lib/desktop';
 import { openScreenPicker } from './components/screen-picker/screen-picker';
 import type { AppState, Store } from './state/store';
+import { channelSections } from './lib/channel-layout';
 import { MAX_PINNED_MESSAGES } from './types/models';
 import { animarChegada, trocarComTransicao } from './lib/transition';
 import type { MessageBase, PinnedMessage, ReplyTo } from './types/models';
 import type { User } from 'firebase/auth';
-import type { Member, MemberId, VoiceParticipant } from './types/models';
+import type { Group, Member, MemberId, VoiceParticipant } from './types/models';
 import { textoDoErro } from './lib/firestore-errors';
 import { ligarAvisos } from './lib/avisos';
 import { acompanharJogando, aoMudarJogando, jogandoDe, ligarMeuJogo, pararJogando } from './lib/jogando';
 import { capaPeloNome } from './lib/catalogo-jogos';
-import { secaoJogandoAgora } from './components/jogos/jogos-ui';
+import { fundoDaCapa } from './components/servidor/capa';
+import { abrirMeusCargos } from './components/servidor/entrada';
+import { renderPagina } from './components/servidor/pagina';
+import type { PaginaDados, PaginaPartes, SalaComGente } from './components/servidor/pagina';
 import { abrirPerfilCompleto, fecharPerfilCompleto } from './components/perfil-completo/perfil-completo';
 import type { AbaDoPerfil } from './components/perfil-completo/perfil-completo';
 import { ligarAvisosDeInsignias, mostrarAvisoDeInsignia } from './components/insignias/insignias-ui';
 import { contarConquista } from './lib/conquistas';
-import type { PessoaJogando } from './components/jogos/jogos-ui';
 import { criarNaoLidas } from './lib/nao-lidas';
 import { instalarArrastarParaResponder } from './lib/arrastar-responder';
 import { aoMudarPrivacidadeDoVisto, mostrandoVisto, ouvirVistos, vistosDaLista } from './lib/vistos';
@@ -198,7 +200,7 @@ import type { Midia } from './lib/firestore';
 export interface AppHandle {
   element: HTMLElement;
   /** Seleciona um grupo de fora — usado ao voltar de um convite aceito. */
-  focusGroup(groupId: string): void;
+  focusGroup(groupId: string, naPagina?: boolean): void;
   destroy(): void;
 }
 
@@ -236,6 +238,18 @@ let eventosDoGrupo: EventoDoGrupo[] = [];
  * ESCONDIDO e volta na 1.0 com uma tela de criar/editar feita direito.
  */
 const EVENTOS_DO_GRUPO_LIGADOS = false;
+/** 1.0: as categorias de canais que a pessoa fechou, neste aparelho (`grupo/categoria`). */
+const CHAVE_CATEGORIAS = 'loft:categorias-fechadas';
+const categoriasFechadas = new Set<string>(
+  (() => {
+    try {
+      const salvo: unknown = JSON.parse(localStorage.getItem(CHAVE_CATEGORIAS) ?? '[]');
+      return Array.isArray(salvo) ? salvo.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  })(),
+);
 /** 28/11: janela estreita no PC — o painel da direita abre por cima do chat (layout.css). */
 const janelaEstreita = matchMedia('(min-width: 721px) and (max-width: 960px)');
 
@@ -330,8 +344,11 @@ export function mountApp(
    * chega.
    */
   let centerEl: HTMLElement | null = null;
-  let centerMode: 'chat' | 'voice' | 'friends' | 'no-groups' | 'dm' | 'tela' | null = null;
+  let centerMode: 'chat' | 'voice' | 'friends' | 'no-groups' | 'dm' | 'tela' | 'pagina' | null = null;
   let chat: ChatParts | null = null;
+  /** 1.0: a página do servidor, enquanto está na coluna do meio. */
+  let pagina: PaginaPartes | null = null;
+  let paginaDe: string | null = null;
   let chatChannelId: string | null = null;
   let friends: FriendsScreenParts | null = null;
   /** Casca do PV — mesma ideia de `chat`/`chatChannelId`, uma por PESSOA. */
@@ -533,11 +550,23 @@ export function mountApp(
     escuta.parar = watchGroupBanner(groupId, (banner) => {
       if (bannerAtual !== escuta || escuta.banner === banner) return;
       escuta.banner = banner;
-      if (store.getState().activeGroupId === groupId && memberListEl !== null) {
-        memberListEl = swap(memberListEl, buildMemberList(store.getState()));
-      }
+      pintarCapa(store.getState());
     });
     return undefined;
+  }
+
+  /**
+   * 1.0: a capa do servidor aberto (banner, ou a cor dele) mora numa variável
+   * do CSS. Os canais e a página usam a mesma, e trocar o banner não
+   * redesenha nada.
+   */
+  let capaPintada = '';
+  function pintarCapa(state: AppState): void {
+    const group = activeGroup(state);
+    const capa = group === undefined ? 'none' : fundoDaCapa(group, bannerDoGrupo(group.id));
+    if (capa === capaPintada) return;
+    capaPintada = capa;
+    root.style.setProperty('--capa-servidor', capa);
   }
 
   const handleGroupSettings = (groupId?: string): void => {
@@ -1602,6 +1631,8 @@ export function mountApp(
         // nada é desmontado, então uma chamada de voz em curso continua.
         store.setView('group');
         store.focusGroup(groupId);
+        // 1.0: clicar no servidor abre o chat, mesmo se a página dele ficou aberta.
+        store.mostrarPagina(false);
       },
       onCreateGroup: handleAddGroup,
       me,
@@ -1879,6 +1910,11 @@ export function mountApp(
     };
   }
 
+  /** Quantos membros do servidor aberto estão online agora. */
+  function quantosAqui(state: AppState): number {
+    return state.members.filter((m) => presencaDe(m.id).estado !== 'offline').length;
+  }
+
   function buildChannelList(state: AppState): HTMLElement {
     const callBar = buildCallBar(state);
     const coluna = renderChannelList({
@@ -1888,7 +1924,7 @@ export function mountApp(
       // 0.8.5: canal que eu não vejo não aparece (o conteúdo o banco já fecha).
       channels: state.channels.filter((c) => posso(state, c.kind === 'voice' ? 'ver-sala' : 'ver-canal', c.id)),
       channelsLoaded: state.channelsLoaded,
-      activeChannelId: state.activeChannelId,
+      activeChannelId: state.centerView === 'pagina' ? null : state.activeChannelId,
       activeVoiceChannelId:
         state.voice !== null && state.voice.groupId === state.activeGroupId
           ? state.voice.channelId
@@ -1911,7 +1947,29 @@ export function mountApp(
         return op === null ? null : faixaDosEventos(op);
       })(),
       onOpenGroupMenu: handleOpenGroupMenu,
-      ...(state.membersLoaded ? { memberCount: state.members.length } : {}),
+      ...(state.membersLoaded ? { memberCount: state.members.length, onlineCount: quantosAqui(state) } : {}),
+      paginaAberta: state.centerView === 'pagina',
+      onAbrirPagina: () => {
+        setDrawer(null);
+        store.mostrarPagina(true);
+      },
+      fechada: (categoria) => categoriasFechadas.has(`${state.activeGroupId}/${categoria}`),
+      onFechar: (categoria) => {
+        const id = `${state.activeGroupId}/${categoria}`;
+        if (!categoriasFechadas.delete(id)) categoriasFechadas.add(id);
+        try {
+          localStorage.setItem(CHAVE_CATEGORIAS, JSON.stringify([...categoriasFechadas]));
+        } catch {
+          // Sem armazenamento: abre e fecha só nesta visita.
+        }
+        const rolagem = channelListEl?.querySelector('.channels__body')?.scrollTop ?? 0;
+        channelListEl = swap(channelListEl, buildChannelList(store.getState()));
+        const corpo = channelListEl.querySelector('.channels__body');
+        if (corpo !== null) corpo.scrollTop = rolagem;
+        channelListEl.querySelectorAll<HTMLElement>('.channels__categoria').forEach((b) => {
+          if (b.dataset['categoria'] === categoria) b.focus({ preventScroll: true });
+        });
+      },
       voiceRosters: voiceRosters(state),
       // No mobile a faixa vai para cima do composer, e SÓ para lá: dois
       // `.callbar` no DOM ao mesmo tempo mudariam o documento do desktop, que
@@ -2442,25 +2500,12 @@ export function mountApp(
         abaDoPainel = aba;
         memberListEl = swap(memberListEl, buildMemberList(store.getState()));
       },
-      salas: salasAgora(state),
-      onEntrar: (channelId) => {
-        setDrawer(null);
-        handleEnterVoice(channelId);
-      },
       membros: {
         members: state.members,
         membersLoaded: state.membersLoaded,
         ownerId: group?.ownerId ?? null,
       },
       fixadas: buildGroupPins(state, group !== null && posso(state, 'desafixar', state.activeChannelId ?? undefined)),
-      // 0.12.0: quem do grupo está jogando (aba Agora).
-      jogando: secaoJogandoAgora(
-        state.members.flatMap((m): PessoaJogando[] => {
-          const jogo = jogandoDe(m.id);
-          return jogo === null ? [] : [{ uid: m.id, nome: m.displayName, initials: m.initials, photo: m.photo, jogo }];
-        }),
-      ),
-      // O cartão do grupo no topo da aba Agora (etapa 3a).
       ...(group === null
         ? {}
         : {
@@ -2472,29 +2517,66 @@ export function mountApp(
                 membros: state.members,
                 canais: state.channels.filter((c) => posso(state, 'ver-galeria', c.id) && posso(state, c.kind === 'voice' ? 'ver-chat-sala' : 'ver-canal', c.id)),
               }),
-            cartao: renderGroupCard({
-              name: group.name,
-              description: group.description,
-              accentId: group.accentId,
-              photo: group.photo,
-              banner: bannerDoGrupo(group.id),
-              memberCount: state.members.length,
-            }),
           }),
     });
   }
 
-  /** As salas de voz do grupo com alguém dentro — a aba Agora. */
-  function salasAgora(state: AppState): SalaAgora[] {
-    const salas: SalaAgora[] = [];
+  /** 1.0: redesenha a página do servidor, se ela estiver na tela (jogo, presença e "há 5 min" mudam fora do store). */
+  function atualizarPagina(state: AppState): void {
+    const group = activeGroup(state);
+    if (centerMode === 'pagina' && pagina !== null && group !== undefined && paginaDe === group.id) pagina.atualizar(dadosDaPagina(state, group));
+  }
+
+  /** 1.0: o que a página do servidor mostra. */
+  function dadosDaPagina(state: AppState, group: Group): PaginaDados {
+    const sala = channelSections(state.channels, group.categories ?? [])
+      .flatMap((b) => b.voice)
+      .find((c) => posso(state, 'ver-sala', c.id) && posso(state, 'entrar', c.id));
+    return {
+      servidor: { id: group.id, name: group.name, photo: group.photo, accentId: group.accentId, description: group.description },
+      online: quantosAqui(state),
+      membros: state.members.length,
+      salas: salasAgora(state),
+      salaVazia: sala === undefined ? null : { id: sala.id, nome: sala.name },
+      jogando: state.members.flatMap((m) => {
+        const jogo = jogandoDe(m.id);
+        return jogo === null ? [] : [{ uid: m.id, nome: m.displayName, initials: m.initials, photo: m.photo, jogo }];
+      }),
+      podeConvidar: posso(state, 'criar-convites'),
+      temCargosLivres: cargosLivres(state.cargos).length > 0,
+    };
+  }
+
+  function handleMeusCargos(): void {
+    const state = store.getState();
+    const group = activeGroup(state);
+    if (group === undefined) return;
+    abrirMeusCargos({
+      servidor: group,
+      banner: bannerDoGrupo(group.id),
+      cargos: cargosLivres(state.cargos),
+      marcados: state.members.find((m) => m.id === user.uid)?.cargos ?? [],
+      onContinuar: async (ids) => {
+        await escolherMeusCargos(group.id, ids);
+        showToast('Cargos salvos.');
+      },
+    });
+  }
+
+  /** As salas de voz do servidor com alguém dentro (as que eu vejo). */
+  function salasAgora(state: AppState): SalaComGente[] {
+    const salas: SalaComGente[] = [];
     for (const channel of state.channels) {
-      if (channel.kind !== 'voice') continue;
+      if (channel.kind !== 'voice' || !posso(state, 'ver-sala', channel.id)) continue;
       const aqui = state.voiceParticipants.filter((p) => p.channelId === channel.id);
       if (aqui.length === 0) continue;
       salas.push({
         id: channel.id,
         nome: channel.name,
-        pessoas: aqui.map((p) => ({ ...presenceView(state, p), transmitindo: p.sharingScreen })),
+        pessoas: aqui.map((p) => {
+          const v = presenceView(state, p);
+          return { uid: v.uid, displayName: v.displayName, initials: v.initials, photo: v.photo, transmitindo: p.sharingScreen };
+        }),
         estouAqui: state.voice?.channelId === channel.id,
       });
     }
@@ -2727,7 +2809,11 @@ export function mountApp(
       jumpToMessage(messageId);
       return;
     }
-    if (pvAberto(store.getState()) === null) pinsPanel?.close();
+    if (pvAberto(store.getState()) === null) {
+      pinsPanel?.close();
+      // 1.0: estava na página do servidor — volta para o chat antes de rolar.
+      store.mostrarPagina(false);
+    }
     jumpToMessage(messageId);
   }
 
@@ -3324,6 +3410,7 @@ export function mountApp(
     // voltar) não mexe em `groups`/`activeGroupId`, e sem este termo o rail
     // ficava com o DOM velho — o grupo anterior e a casinha "ativos" ao
     // mesmo tempo (achado usando o app, não lendo o código).
+    pintarCapa(state);
     if (groupsChanged || viewChanged) groupBarEl = swap(groupBarEl, buildGroupBar(state));
     if (channelsChanged) {
       channelListEl = swap(
@@ -3591,8 +3678,31 @@ export function mountApp(
     // antecipado acima) — `isViewingRoom` inclui a checagem mesmo assim, para
     // que esta condição e a de `buildCallBar` nunca voltem a divergir.
     const showRoom = isViewingRoom(state);
+    const grupoDaPagina = state.centerView === 'pagina' ? activeGroup(state) : undefined;
 
-    if (showRoom) {
+    if (grupoDaPagina !== undefined) {
+      const dados = dadosDaPagina(state, grupoDaPagina);
+      const nova = centerMode !== 'pagina' || pagina === null || paginaDe !== grupoDaPagina.id;
+      if (nova) {
+        pagina = renderPagina(dados, {
+          onEntrar: (canal) => handleEnterVoice(canal),
+          onConvidar: handleInvite,
+          onMeusCargos: handleMeusCargos,
+          onAbrirCanais: () => setDrawer('left'),
+          onAbrirMembros: () => setDrawer('right'),
+        });
+        paginaDe = grupoDaPagina.id;
+        centerEl = swapCenter(centerEl, pagina.element);
+        centerMode = 'pagina';
+        chat = null;
+        chatChannelId = null;
+      }
+      pagina!.atualizar(dados);
+      if (nova || voiceChanged) {
+        const callBar = isMobileLayout() ? buildCallBar(state) : undefined;
+        pagina!.callBarSlot.replaceChildren(...(callBar === undefined ? [] : [renderCallBar(callBar, 'mobile')]));
+      }
+    } else if (showRoom) {
       // Na sala, a casca do chat é descartada. Não há texto de composer para
       // preservar aqui, então reconstruir a sala inteira é barato e honesto.
       if (centerMode !== 'voice' || voiceChanged || channelsChanged) {
@@ -3743,7 +3853,8 @@ export function mountApp(
       const aberto = state.activeChannelId;
       if (!posso(state, 'ver-canal', aberto)) {
         const outro = state.channels.find((c) => c.kind === 'text' && c.id !== aberto && posso(state, 'ver-canal', c.id));
-        if (outro !== undefined) queueMicrotask(() => store.setActiveChannel(outro.id));
+        // focusGroup troca só o canal: quem está na página do servidor (ou na sala) continua nela.
+        if (outro !== undefined) queueMicrotask(() => store.focusGroup(outro.groupId, outro.id));
       }
     }
     previous = state;
@@ -4375,6 +4486,8 @@ export function mountApp(
   };
   const conversaAberta = (state: AppState): string => {
     if (state.view === 'home') return state.activeDmUid === null ? '' : `pv:${state.activeDmUid}`;
+    // Na página do servidor não estou lendo canal nenhum.
+    if (state.centerView === 'pagina') return '';
     if (state.centerView === 'chat') return state.activeChannelId === null ? '' : `canal:${state.activeChannelId}`;
     return state.roomChatChannelId === null ? '' : `canal:${state.roomChatChannelId}`;
   };
@@ -4417,6 +4530,7 @@ export function mountApp(
   // não contava NADA nas missões, e os últimos minutos de toda call se perdiam.
   const batidaDaVoz = window.setInterval(() => {
     if (store.getState().voice !== null) contarConquista({ evento: 'voz' });
+    atualizarPagina(store.getState());
   }, 60_000);
   const acompanharQuemJoga = (state: AppState): void => {
     const uids = new Set([
@@ -4432,6 +4546,7 @@ export function mountApp(
     const st = store.getState();
     // 0.20: a lista de amigos mostra o "Jogando…" também.
     if (centerMode === 'friends' && friends !== null) friends.update(friendsScreenProps(st));
+    atualizarPagina(st);
     if (st.view !== 'group' || memberListEl === null || painelDaSalaNaTela(st)) return;
     const escondida = memberListEl.hidden;
     memberListEl = swap(memberListEl, buildMemberList(st));
@@ -4647,10 +4762,12 @@ export function mountApp(
 
   return {
     element: root,
-    focusGroup(groupId: string): void {
+    focusGroup(groupId: string, naPagina = false): void {
       // Quem entra pelo convite vai para o grupo (o Loft abre no Início, ver store).
       store.setView('group');
       store.focusGroup(groupId);
+      // 1.0: quem acabou de entrar cai na página do servidor.
+      if (naPagina) store.mostrarPagina(true);
     },
     destroy(): void {
       closeGroupMenu();

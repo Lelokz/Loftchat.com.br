@@ -1,9 +1,9 @@
-import { collection, doc, getDoc, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
 
 import { auth, db } from './firebase';
 import { CARTEIRO, pedirAoCarteiro as chamarCarteiro } from './avisos';
-import { permissoesValidas } from './permissoes';
+import { permissoesValidas, podeSerLivre } from './permissoes';
 import type { Cargo, CorDoCargo, Insignia, Member } from '../types/models';
 
 /**
@@ -43,6 +43,7 @@ function paraCargo(id: string, d: Record<string, unknown>): Cargo {
     separado: d['separado'] === true,
     mencionavel: d['mencionavel'] === true,
     permissoes: permissoesValidas(d['permissoes']),
+    ...(d['livre'] === true ? { livre: true } : {}),
     ...(d['todos'] === true ? { todos: true } : {}),
     criadoEm: typeof d['criadoEm'] === 'string' ? d['criadoEm'] : '',
   };
@@ -125,6 +126,26 @@ export async function apagarCargo(groupId: string, id: string): Promise<void> {
 
 export async function darCargo(groupId: string, memberId: string, cargoId: string, dar: boolean): Promise<void> {
   await pedirAoCarteiro(groupId, 'dar', { membro: memberId, cargo: cargoId, dar });
+}
+
+/** 1.0 ENTRADA: deixa (ou não) a pessoa pegar este cargo sozinha. */
+export async function liberarCargo(groupId: string, cargoId: string, livre: boolean): Promise<void> {
+  await pedirAoCarteiro(groupId, 'livre', { cargo: cargoId, livre });
+}
+
+/** 1.0: os meus cargos livres passam a ser exatamente estes. */
+export async function escolherMeusCargos(groupId: string, ids: string[]): Promise<void> {
+  await pedirAoCarteiro(groupId, 'escolher', { cargos: ids });
+}
+
+/** Os cargos que a pessoa pode pegar sozinha. */
+export function cargosLivres(cargos: Cargo[]): Cargo[] {
+  return cargos.filter((c) => c.livre === true && podeSerLivre(c));
+}
+
+export async function carregarCargos(groupId: string): Promise<Cargo[]> {
+  const snap = await getDocs(query(collection(db, 'cargos'), where('groupId', '==', groupId)));
+  return ordenar(snap.docs.map((d) => paraCargo(d.id, d.data())));
 }
 
 /** Tira alguém do grupo (permissão "Expulsar" + hierarquia). */

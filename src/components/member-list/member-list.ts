@@ -1,4 +1,4 @@
-import { comPresenca } from '../../lib/presenca';
+import { comPresenca, presencaDe } from '../../lib/presenca';
 import './member-list.css';
 
 import { avatarEl, corDoCargo, el, iconeDoCargo } from '../../lib/dom';
@@ -22,16 +22,8 @@ export interface MemberListProps {
 }
 
 /**
- * Coluna 4 — membros do grupo ativo.
- *
- * NÃO separa mais por presença nem mostra a bolinha verde (ajuste pós-
- * etapa-19): presença de verdade não existe (precisa de heartbeat ou
- * onDisconnect, cancelado etapas atrás), e com `member.status` sempre
- * `'online'` a seção "offline" nunca aparecia de verdade — a divisão e o
- * rótulo eram peso morto, e pior: "online" para todo mundo é informação
- * ERRADA, não só incompleta. Volta a diferenciar quando presença de
- * verdade for implementada — `Member.status`/`PresenceStatus` continuam
- * existindo em `types/models.ts` para esse dia, só a exibição mudou.
+ * Coluna 4 — membros do grupo ativo. 1.0: quem está offline vai para o fim,
+ * apagado ("offline — N"); os online ficam nos blocos dos cargos.
  */
 export function renderMemberList({
   members,
@@ -62,7 +54,9 @@ export function memberListContent({
 function section(people: Member[], ownerId: MemberId | null): HTMLElement[] | false {
   if (people.length === 0) return false;
   const blocos = new Map<string, { posicao: number; pessoas: Member[] }>();
+  const fora = people.filter((m) => presencaDe(m.id).estado === 'offline');
   for (const m of people) {
+    if (fora.includes(m)) continue;
     const dono = m.id === ownerId;
     const nome = m.insignia?.bloco ?? (dono ? 'Dono' : 'Membros');
     const posicao = m.insignia?.blocoPosicao ?? (dono ? -1 : 99999);
@@ -70,13 +64,14 @@ function section(people: Member[], ownerId: MemberId | null): HTMLElement[] | fa
     bloco.pessoas.push(m);
     blocos.set(nome, bloco);
   }
-  return [...blocos.entries()]
-    .sort((a, b) => a[1].posicao - b[1].posicao)
-    .map(([nome, bloco]) => bloco_(nome, bloco.pessoas));
+  return [
+    ...[...blocos.entries()].sort((a, b) => a[1].posicao - b[1].posicao).map(([nome, bloco]) => bloco_(nome, bloco.pessoas)),
+    ...(fora.length === 0 ? [] : [bloco_('Offline', fora, ' members__section--offline')]),
+  ];
 }
 
-function bloco_(titulo: string, people: Member[]): HTMLElement {
-  return el('section', { class: 'members__section' }, [
+function bloco_(titulo: string, people: Member[], extra = ''): HTMLElement {
+  return el('section', { class: `members__section${extra}` }, [
     el('h2', { class: 'section-title' }, [`${titulo.toLowerCase()} — ${people.length}`]),
     el(
       'ul',

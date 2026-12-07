@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import {
+import { irParaOChat,
   createGroupThroughUi,
   limparTudo,
   newAccount,
@@ -79,6 +79,7 @@ test('o dono muda foto, banner, nome, descrição e cor; o membro vê na aba e n
   await resolveTokens(membro);
   await pMembro.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
   await expect(pMembro.locator('.channels__group-name')).toHaveText('Servidor velho', { timeout: 30_000 });
+  await irParaOChat(pMembro);
 
   // O membro NÃO vê as configurações do grupo.
   await pMembro.getByRole('button', { name: 'Opções do servidor' }).click();
@@ -134,11 +135,12 @@ test('o dono muda foto, banner, nome, descrição e cor; o membro vê na aba e n
   const aba = pMembro.locator(`.group-bar__tab[data-group-id="${grupoId}"]`);
   await expect(aba).toContainText('Turma do Loft', { timeout: 15_000 });
   await expect(aba.locator('img.avatar__img')).toBeVisible();
-  await pMembro.locator('.group-panel__tab', { hasText: 'Agora' }).click();
-  const cartao = pMembro.locator('.group-panel .group-card');
-  await expect(cartao.locator('.person-card__name')).toHaveText('Turma do Loft');
-  await expect(cartao.locator('.person-card__bio')).toHaveText('Jogos toda sexta às 20h.');
-  await expect(cartao.locator('.person-card__banner')).toHaveCSS('background-image', /data:image/, { timeout: 15_000 });
+  await expect(pMembro.locator('.channels__header')).toHaveCSS('background-image', /data:image/, { timeout: 15_000 });
+  await pMembro.getByRole('button', { name: 'Página do servidor' }).click();
+  const pagina = pMembro.locator('.servidor-pagina');
+  await expect(pagina.getByRole('heading', { level: 1 })).toHaveText('Turma do Loft');
+  await expect(pagina).toContainText('Jogos toda sexta às 20h.');
+  await expect(pagina.locator('.servidor__capa')).toHaveCSS('background-image', /data:image/, { timeout: 15_000 });
 
   // --- regra ---
   const caminho = `groups/${grupoId}`;

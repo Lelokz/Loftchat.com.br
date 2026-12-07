@@ -12,18 +12,20 @@ import {
   criarCargo,
   darCargo,
   garantirBasicos,
+  liberarCargo,
   ouvirCargos,
   reordenarCargos,
   salvarCargo,
 } from '../../lib/cargos';
 import { apagarComando, desbanir as desbanirPessoa, ouvirBanidos, ouvirComandos, ouvirRegistro, salvarComando } from '../../lib/cargos';
 import type { Banido, CamposDoCargo, ComandoDoGrupo, LinhaDoRegistro } from '../../lib/cargos';
-import { SECOES_DE_PERMISSOES, TODAS_AS_PERMISSOES } from '../../lib/permissoes';
+import { SECOES_DE_PERMISSOES, TODAS_AS_PERMISSOES, podeSerLivre } from '../../lib/permissoes';
 import { isPermissionDenied, textoDoErro } from '../../lib/firestore-errors';
 import { showToast } from '../toast/toast';
 import type { Cargo, Group, Member } from '../../types/models';
 import { meuTopo, minhasPermissoes, pode } from '../../lib/permissions';
 import type { ContextoDePermissao } from '../../lib/permissions';
+import { iconeDoCargoLivre } from '../servidor/entrada';
 import { bolinhaDoCargo, chipsDeCargos } from './chips';
 
 /**
@@ -63,6 +65,8 @@ export interface SecaoCargos {
   banidos(): HTMLElement[];
   /** Etapa 6: comandos personalizados. */
   comandos(): HTMLElement[];
+  /** 1.0: os cargos que a pessoa pode escolher quando entra. */
+  entrada(): HTMLElement;
   /** Prévia (aba Aparência) — fica dentro do conteúdo, não na coluna da direita. */
   sujo(): boolean;
   salvar(): Promise<void>;
@@ -206,6 +210,43 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
 
   function falhou(e: unknown, texto: string): void {
     showToast(textoDoErro(e, texto));
+  }
+
+  /* --- ENTRADA (1.0) ---------------------------------------------------------- */
+
+  /** Um interruptor por cargo. Grava na hora, como dar e tirar cargo. */
+  function entrada(): HTMLElement {
+    const linhas = normais().map((c) => {
+      const pode_ = podeSerLivre(c);
+      const ligado = pode_ && c.livre === true;
+      const nome = el('strong', {}, [c.nome]);
+      if (c.cor !== null) corDoCargo(nome, { insignia: { cor: c.cor, bloco: null, blocoPosicao: 0, cargos: [], dono: false } });
+      const sw = interruptor(
+        ligado,
+        `Deixar escolher ${c.nome}`,
+        (v) => {
+          sw.disabled = true;
+          sw.setAttribute('aria-checked', String(v));
+          void liberarCargo(op.groupId, c.id, v).catch((e) => {
+            falhou(e, 'Não deu para mudar esse cargo.');
+            op.redesenhar();
+          });
+        },
+        !pode_ || !podeGerenciar() || acima(c),
+      );
+      return el('div', { class: `servidor__liberar${pode_ ? '' : ' is-travado'}` }, [
+        iconeDoCargoLivre(c),
+        el('div', { class: 'servidor__texto' }, [
+          nome,
+          !pode_ && el('small', {}, [souDono ? 'Dá poder de moderação. Só você pode dar.' : 'Dá poder de moderação. Ninguém pega sozinho.']),
+        ]),
+        sw,
+      ]);
+    });
+    return el('div', { class: 'settings__field' }, [
+      el('span', { class: 'settings__label' }, ['Cargos que a pessoa pode escolher']),
+      ...(linhas.length > 0 ? linhas : [el('p', { class: 'settings__help' }, [carregou ? 'O servidor ainda não tem cargos. Crie em Pessoas → Cargos.' : 'Carregando os cargos…'])]),
+    ]);
   }
 
   /* --- LISTA ------------------------------------------------------------------ */
@@ -816,7 +857,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     return [
       el('header', { class: 'settings__header' }, [
         el('h2', { class: 'settings__title' }, ['Registro']),
-        el('p', { class: 'settings__subtitle' }, ['Quem fez o quê no grupo: cargos, permissões, castigos, expulsões e banimentos. As últimas 200 ações.']),
+        el('p', { class: 'settings__subtitle' }, ['Quem fez o quê no servidor: cargos, permissões, castigos, expulsões e banimentos. As últimas 200 ações.']),
       ]),
       busca,
       linhasDoRegistro === null
@@ -1024,6 +1065,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
 
   return {
     comandos: secaoComandos,
+    entrada,
     cargos: () => (tela.tipo === 'editar' ? editor(tela) : lista()),
     membros: secaoMembros,
     registro: secaoRegistro,

@@ -184,7 +184,7 @@ export interface AppState {
    * aberta, `activeChannelId` continua apontando para o canal de texto — e é
    * exatamente por isso que voltar para o chat não desconecta.
    */
-  centerView: 'chat' | 'voice';
+  centerView: 'chat' | 'voice' | 'pagina';
   /** Meu microfone está mudo? Estado local, espelhado no documento de presença. */
   voiceMuted: boolean;
   /** Entrei sem microfone: ouço, mas não falo. */
@@ -301,6 +301,8 @@ export interface Store {
   /** Troca o grupo ativo. `channelId` força a seleção assim que os canais chegarem. */
   focusGroup(groupId: string, channelId?: string): void;
   setActiveChannel(channelId: string): void;
+  /** 1.0: abre (ou fecha, voltando ao chat) a página do servidor na coluna do meio. */
+  mostrarPagina(aberta: boolean): void;
   /** Carrega a página anterior do histórico. Idempotente e com teto. */
   loadOlderMessages(): void;
   /**
@@ -1576,6 +1578,11 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       patch({ view });
     },
 
+    mostrarPagina(aberta) {
+      if (aberta) patch({ view: 'group', centerView: 'pagina' });
+      else if (state.centerView === 'pagina') patch({ centerView: 'chat' });
+    },
+
     setActiveChannel(channelId) {
       patch({ centerView: 'chat' });
       selectChannel(channelId);
@@ -1678,7 +1685,7 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       void stopVoice();
       patch({
         voice: null,
-        centerView: 'chat',
+        centerView: state.centerView === 'pagina' ? 'pagina' : 'chat',
         voiceMicDenied: false,
         voiceAudioBlocked: false,
         voiceFailedPeers: [],

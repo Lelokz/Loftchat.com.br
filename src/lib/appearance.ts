@@ -81,7 +81,7 @@ export const DENSITIES = ['confortavel', 'compacto'] as const;
 export type Density = (typeof DENSITIES)[number];
 
 /** As abas do painel da direita do grupo (o mesmo `AbaDoPainel` do group-panel). */
-export const PANEL_TABS = ['agora', 'membros', 'midia', 'fixadas'] as const;
+export const PANEL_TABS = ['membros', 'midia', 'fixadas'] as const;
 export type PanelTab = (typeof PANEL_TABS)[number];
 
 export interface Appearance {

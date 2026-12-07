@@ -944,8 +944,18 @@
 @media (max-width: 720px) {
   .cg-cab,
   .cg-linha {
-    grid-template-columns: 22px minmax(0, 1fr) 54px auto;
+    /* 1.0: a última coluna tem tamanho certo (o título é outra grade: com "auto" ele passava da borda). */
+    grid-template-columns: 22px minmax(0, 1fr) 72px 74px;
     padding: 0 4px;
+  }
+
+  /* "Apagar? Apagar / Cancelar" precisa de mais lugar: a contagem sai. */
+  .cg-linha:has(.cg-acoes--confirma) {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+
+  .cg-linha:has(.cg-acoes--confirma) .cg-qtd {
+    display: none;
   }
 
   .cg-barra {

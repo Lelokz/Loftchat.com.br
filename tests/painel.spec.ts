@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { irParaOChat,
   createGroupThroughUi,
   limparTudo,
   newAccount,
@@ -47,32 +47,31 @@ test('o painel do grupo: Agora mostra quem está na voz e leva para a sala; Fixa
   await expect(paginaAmigo.locator('.channels__group-name')).toHaveText('Servidor painel', {
     timeout: 30_000,
   });
+  await irParaOChat(paginaAmigo);
 
   // Começa em Membros, como a coluna era antes.
   const painel = paginaAmigo.locator('.group-panel');
   await expect(painel.getByRole('tab', { name: 'Membros' })).toHaveAttribute('aria-selected', 'true');
   await expect(painel.locator('.member')).toHaveCount(2, { timeout: 30_000 });
 
-  // Ninguém na voz: a aba Agora diz isso.
-  await painel.getByRole('tab', { name: 'Agora' }).click();
-  await expect(painel.getByText('Ninguém em chamada agora.', { exact: false })).toBeVisible();
+  // Ninguém na voz: a página do servidor diz isso.
+  const abrirPagina = () => paginaAmigo.getByRole('button', { name: 'Página do servidor' }).click();
+  await abrirPagina();
+  const emCall = paginaAmigo.getByRole('region', { name: 'Em call agora' });
+  await expect(emCall).toContainText('Ninguém em call');
 
-  // O dono entra na voz: aparece no Agora do amigo, em tempo real.
+  // O dono entra na voz: aparece na página do amigo, em tempo real.
   await paginaDono.locator('.channels__body').getByRole('button', { name: 'Sala Principal' }).click();
-  const sala = painel.locator('.group-panel__room', { hasText: 'Sala Principal' });
-  await expect(sala).toBeVisible({ timeout: 30_000 });
-  await expect(sala.locator('.group-panel__person-name')).toHaveText([dono.displayName]);
+  await expect(emCall.locator('.servidor__sala', { hasText: 'Sala Principal' })).toContainText(dono.displayName, { timeout: 30_000 });
 
-  // Entrar pelo painel leva o amigo para a sala; dentro dela, o botão some.
-  await sala.getByRole('button', { name: 'Entrar na sala' }).click();
+  // Entrar pela página leva para a sala; de volta à página, o botão é "Voltar para a call".
+  await emCall.getByRole('button', { name: 'Entrar na call' }).click();
   await expect(paginaAmigo.locator('.room')).toBeVisible({ timeout: 30_000 });
-  // Dentro da sala o painel vira o chat da sala (etapa 8b)…
   await expect(paginaAmigo.locator('.room-panel .group-panel__tab.is-active')).toHaveText('Chat da sala');
-  // …e de volta ao #geral (ainda conectado) é o painel do grupo: os dois na sala, sem "Entrar".
+  await abrirPagina();
+  await expect(emCall.locator('.servidor__rostos > span')).toHaveCount(2, { timeout: 30_000 });
+  await expect(emCall.getByRole('button', { name: 'Voltar para a call' })).toBeVisible();
   await paginaAmigo.locator('.channels__body').getByRole('button', { name: 'geral' }).click();
-  await painel.getByRole('tab', { name: 'Agora' }).click();
-  await expect(sala.locator('.group-panel__person')).toHaveCount(2, { timeout: 30_000 });
-  await expect(sala.getByRole('button', { name: 'Entrar na sala' })).toHaveCount(0);
 
   // Fixadas: o dono fixa uma mensagem e ela aparece na aba do amigo.
   await paginaDono.locator('.channels__body').getByRole('button', { name: 'geral' }).click();

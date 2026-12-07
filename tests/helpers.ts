@@ -1221,3 +1221,21 @@ export async function abrirAmigos(page: Page): Promise<void> {
     await expect(page.locator('.friends')).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
 }
+
+/** 1.0: quem acabou de entrar por convite cai na página do servidor. Vai para o primeiro canal. */
+export async function irParaOChat(page: Page): Promise<void> {
+  await expect(page.locator(".servidor-pagina")).toBeVisible({ timeout: 30_000 });
+  const canal = page.locator(".channels__body .channel").first();
+  // (No computador os canais podem ainda estar chegando: o clique espera.)
+  if (await page.locator(".servidor-pagina .chat__mobile-button--left").isVisible()) await abrirPainelCelular(page);
+  await canal.click();
+  await expect(page.locator(".composer__input")).toBeVisible({ timeout: 30_000 });
+}
+
+/** 1.0: Configurações do servidor — a parte (Servidor, Canais, Pessoas, Moderação) e a aba dentro dela. */
+export async function abrirSecao(tela: Locator, nome: string): Promise<void> {
+  const parte = ["Membros", "Cargos", "Insígnias"].includes(nome) ? "Pessoas" : ["Registro", "Banidos"].includes(nome) ? "Moderação" : nome === "Canais" ? "Canais" : "Servidor";
+  await tela.locator(".group-settings__parte", { has: tela.page().locator("b", { hasText: parte }) }).click();
+  const aba = tela.locator(".group-settings__aba", { hasText: nome });
+  if (nome !== "Canais" && (await tela.locator(".group-settings__abas").count()) > 0) await aba.click();
+}

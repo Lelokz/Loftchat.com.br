@@ -22,11 +22,20 @@
   flex: none;
   position: relative; /* âncora de detalhe decorativo, não estrutura */
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--space-2);
-  height: var(--header-h);
-  padding: 0 var(--space-2) 0 var(--space-4);
-  border-bottom: 1px solid var(--border);
+  height: 136px;
+  padding: 0 var(--space-2) 12px var(--space-4);
+  /* 1.0: o banner (ou a cor) do servidor, sumindo na cor da coluna. */
+  background:
+    linear-gradient(180deg, transparent 20%, color-mix(in srgb, var(--surface-side) 88%, transparent) 64%, var(--surface-side)),
+    var(--capa-servidor, none) center / cover;
+}
+
+@media (max-height: 560px) {
+  .channels__header {
+    height: 84px;
+  }
 }
 
 /* Nome do grupo grande e, embaixo, quantos membros (proposta A). */
@@ -38,8 +47,11 @@
 }
 
 .channels__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--font-size-xs);
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .channels__empty {
@@ -242,4 +254,75 @@
   margin-left: auto;
   display: inline-flex;
   color: var(--text-muted);
+}
+
+/* --- 1.0: página do servidor e categorias que abrem e fecham --------------- */
+
+.channels__pagina {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  margin-bottom: var(--space-3);
+  padding: 0 10px;
+  border-radius: 12px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  text-align: left;
+}
+
+.channels__pagina:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.channels__pagina.is-active {
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.channels__categoria {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 24px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: inherit;
+}
+
+.channels__categoria:hover {
+  color: var(--text-primary);
+}
+
+.channels__categoria .icon {
+  flex: none;
+  margin-left: -4px;
+}
+
+.channels__categoria[aria-expanded='false'] .icon {
+  transform: rotate(-90deg);
+}
+
+.channels__categoria-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .channels__header {
+    height: 148px;
+  }
+
+  .channels__categoria {
+    min-height: 40px;
+  }
 }

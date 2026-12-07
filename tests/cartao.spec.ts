@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { irParaOChat,
   createGroupThroughUi,
   limparTudo,
   newAccount,
@@ -46,6 +46,7 @@ test('o cartão abre pelos membros e pelas mensagens, sempre com o perfil mais n
   await signUpFromInviteUi(pAmigo, amigo);
   await pAmigo.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
   await expect(pAmigo.locator('.channels__group-name')).toHaveText('Servidor cartão', { timeout: 30_000 });
+  await irParaOChat(pAmigo);
 
   // O dono põe uma bio DEPOIS que o amigo já carregou o grupo.
   await pDono.getByRole('button', { name: 'Configurações', exact: true }).click();

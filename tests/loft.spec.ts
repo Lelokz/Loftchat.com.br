@@ -4,7 +4,7 @@ import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { MEDIA_ARGS } from "../playwright.config";
 import { ligarCarteiroLocal } from "./carteiro-local";
 
-import {
+import { irParaOChat,
   activeGroupId,
   blockFirestore,
   canReadGroupMessages,
@@ -374,12 +374,9 @@ test("convite: B abre o link deslogado, autentica e entra no servidor de A", asy
   ).toBeVisible({
     timeout: 30_000,
   });
-  // O nome vem do CONVITE (congelado) e aparece como rótulo dentro da frase,
-  // não como título — o título é genérico.
   await expect(
-    guestPage.getByRole("heading", { name: "Convite para um servidor" }),
+    guestPage.getByRole("heading", { name: "Servidor Convite" }),
   ).toBeVisible();
-  await expect(guestPage.locator(".invite__group")).toHaveText("Servidor Convite");
 
   await guestPage.getByRole("button", { name: "Entrar no servidor" }).click();
 
@@ -390,6 +387,7 @@ test("convite: B abre o link deslogado, autentica e entra no servidor de A", asy
       timeout: 30_000,
     },
   );
+  await irParaOChat(guestPage);
   await expect(guestPage.getByRole("button", { name: "geral" })).toBeVisible();
 
   // E o dono vê o novo membro chegar em tempo real, sem recarregar.
@@ -747,6 +745,7 @@ async function groupWithMember(
       timeout: 30_000,
     },
   );
+  await irParaOChat(guestPage);
 
   // Do DOM, não por consulta REST: ver `activeGroupId` em helpers.ts — a query
   // de uma tentativa só derrubava 24 testes quando o índice atrasava.
@@ -807,7 +806,7 @@ test("membro comum não vê os itens de dono no menu, e o dono não pode sair", 
   }
   const leave = ownerMenu.getByRole("menuitem", { name: "Sair do servidor" });
   await expect(leave).toBeDisabled();
-  await expect(leave).toHaveAttribute("title", /dono deste grupo/);
+  await expect(leave).toHaveAttribute("title", /dono deste servidor/);
 
   await scene.ownerContext.close();
   await scene.guestContext.close();
@@ -1263,6 +1262,7 @@ test("entrar em servidor colando o link inteiro, ou só o código", async ({
         timeout: 30_000,
       },
     );
+    await irParaOChat(guestPage);
     await context.close();
   }
 

@@ -3,7 +3,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import { activeGroupId, createGroupThroughUi, newAccount, resolveTokens, sendMessageThroughUi, signUpThroughUi } from './helpers';
+import { abrirSecao, activeGroupId, createGroupThroughUi, newAccount, resolveTokens, sendMessageThroughUi, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { comoDono, ligarCarteiroLocal, mesclarComoDono } from './carteiro-local';
 
@@ -257,7 +257,7 @@ test('caça de telas cortadas', async ({ browser }) => {
     await tentar(page, 'criar-insignia-grupo', async () => {
       await page.getByRole('button', { name: 'Opções do servidor' }).click();
       await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
-      await page.locator('dialog[open] .settings__nav-item', { hasText: 'Insígnias' }).click();
+      await abrirSecao(page.locator('dialog[open]'), 'Insígnias');
       await page.getByRole('button', { name: '+ Criar insígnia' }).click();
       await page.getByRole('dialog', { name: 'Criar insígnia' }).waitFor();
     });
@@ -265,7 +265,7 @@ test('caça de telas cortadas', async ({ browser }) => {
     await tentar(page, 'criar-cargo', async () => {
       await page.getByRole('button', { name: 'Opções do servidor' }).click();
       await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
-      await page.locator('dialog[open] .settings__nav-item', { hasText: 'Cargos' }).click();
+      await abrirSecao(page.locator('dialog[open]'), 'Cargos');
       await page.getByRole('button', { name: '+ Criar cargo' }).click();
     });
     await fecharTudo(page);

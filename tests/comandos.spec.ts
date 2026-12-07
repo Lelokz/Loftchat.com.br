@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { activeGroupId, createAccountViaRest, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signInThroughUi, signUpThroughUi } from './helpers';
+import { abrirSecao, activeGroupId, createAccountViaRest, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signInThroughUi, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { comoDono, ligarCarteiroLocal } from './carteiro-local';
 
@@ -95,7 +95,7 @@ test('comandos: lista do "/", prontos, permissão e personalizados', async ({ br
   await page.getByRole('button', { name: 'Opções do servidor' }).click();
   await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
   const tela = page.getByRole('dialog', { name: 'Configurações do servidor' });
-  await tela.getByRole('button', { name: 'Comandos' }).click();
+  await abrirSecao(tela, 'Comandos');
   await tela.getByRole('button', { name: '+ Criar comando' }).click();
   await tela.getByLabel('Nome (o que vem depois do /)').fill('regras');
   await tela.getByLabel('Descrição (aparece na lista do /)').fill('Mostra as regras');

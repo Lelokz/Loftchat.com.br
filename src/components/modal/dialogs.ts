@@ -121,7 +121,7 @@ export function openInviteDialog(props: InviteDialogProps): void {
 
   const controller = openModal({
     title: 'Convidar pessoas',
-    description: 'Passe o código do grupo: a pessoa toca no + ao lado dos servidores, em "Entrar num servidor", e digita.',
+    description: 'Passe o código do servidor: a pessoa toca no + ao lado dos servidores, em "Entrar num servidor", e digita.',
     body,
     confirmLabel: 'Fechar',
   });

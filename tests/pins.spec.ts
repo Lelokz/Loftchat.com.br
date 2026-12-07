@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 
-import {
+import { irParaOChat,
   activeGroupId,
   createGroupThroughUi,
   limparTudo,
@@ -76,6 +76,7 @@ async function groupScene(browser: Browser, label: string): Promise<GroupScene> 
   await expect(guestPage.locator('.channels__group-name')).toHaveText(groupName, {
     timeout: 30_000,
   });
+  await irParaOChat(guestPage);
 
   await resolveTokens(owner);
   await resolveTokens(guest);

@@ -106,7 +106,7 @@ test('silenciar: canal, aviso no topo, carteiro calado, privado, servidor e celu
   // Grupo inteiro pela aba: "Silenciar grupo" › Até eu reativar.
   const aba = page.locator(`.group-bar__button[data-group-id="${grupo}"]`);
   await aba.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: /Silenciar grupo/ }).click();
+  await page.getByRole('menuitem', { name: /Silenciar servidor/ }).click();
   await page.getByRole('menuitem', { name: 'Até eu reativar' }).click();
   await expect(aba).toHaveClass(/is-silenciado/);
   await expect(page.locator('.silenciado-topo')).toContainText('Silenciado até você reativar');

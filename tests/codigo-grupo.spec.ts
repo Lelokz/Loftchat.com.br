@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { irParaOChat, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 
 /**
@@ -64,6 +64,7 @@ test('código do grupo: fixo, entrar pelo +, trocar invalida o antigo', async ({
   await expect(pAmiga.getByText('Turma do Código')).toBeVisible({ timeout: 30_000 });
   await pAmiga.getByRole('button', { name: 'Entrar no servidor' }).click();
   await expect(pAmiga.locator('.channels__group-name')).toHaveText('Turma do Código', { timeout: 30_000 });
+  await irParaOChat(pAmiga);
 
   // O dono troca o código: confirma no lugar, sai outro, e o antigo para de valer.
   await abrirConvite();

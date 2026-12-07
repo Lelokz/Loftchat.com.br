@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import {
+import { abrirSecao,
   activeGroupId,
   createAccountViaRest,
   createGroupThroughUi,
@@ -41,7 +41,7 @@ async function abrirCargos(page: Page): Promise<ReturnType<Page['getByRole']>> {
   await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
   const tela = page.getByRole('dialog', { name: 'Configurações do servidor' });
   await expect(tela).toBeVisible();
-  await tela.getByRole('button', { name: 'Cargos', exact: true }).click();
+  await abrirSecao(tela, 'Cargos');
   return tela;
 }
 
@@ -66,7 +66,7 @@ test('cargos: criar, editar, ordenar, dar, aparecer no chat/lista/perfil, e só 
 
   // A tela de Cargos: @todos, Dono fixo e o Administrador que já vem criado.
   const tela = await abrirCargos(page);
-  await expect(tela.getByRole('button', { name: /@todos — o básico do grupo/ })).toBeVisible();
+  await expect(tela.getByRole('button', { name: /@todos — o básico do servidor/ })).toBeVisible();
   const linhas = tela.locator('.cg-linha');
   await expect(linhas).toHaveCount(2, { timeout: 20_000 });
   await expect(linhas.nth(0)).toContainText('Dono');
@@ -95,7 +95,7 @@ test('cargos: criar, editar, ordenar, dar, aparecer no chat/lista/perfil, e só 
   await expect(barra).toBeHidden({ timeout: 20_000 });
 
   // Membros do cargo: dar para o Beto.
-  await tela.getByRole('tab', { name: /Membros/ }).click();
+  await tela.getByRole('tab', { name: /Membros \(/ }).click();
   await tela.locator('.cg-membro', { hasText: 'Beto' }).getByRole('button', { name: 'Dar' }).click();
   await expect(tela.getByRole('tab', { name: 'Membros (1)' })).toBeVisible({ timeout: 20_000 });
 
@@ -114,7 +114,7 @@ test('cargos: criar, editar, ordenar, dar, aparecer no chat/lista/perfil, e só 
   await expect(linhas.nth(1)).toContainText('👤 1');
 
   // Seção Membros: o Beto com a etiqueta.
-  await tela.getByRole('button', { name: 'Membros', exact: true }).click();
+  await abrirSecao(tela, 'Membros');
   await expect(tela.locator('.cg-mlinha', { hasText: 'Beto' }).locator('.cg-chip', { hasText: 'Moderador' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(tela).toHaveCount(0);
@@ -126,6 +126,9 @@ test('cargos: criar, editar, ordenar, dar, aparecer no chat/lista/perfil, e só 
   // Lista de membros em blocos: Dono e Moderador.
   const painel = page.locator('.app > .members');
   await painel.getByRole('tab', { name: 'Membros' }).click();
+  // 1.0: offline fica no fim; online, vai para o bloco do cargo.
+  await expect(painel.locator('.section-title')).toHaveText(['dono — 1', 'offline — 1']);
+  await comoDono(`presenca/${beto.uid}`, { estado: 'online', onde: 'pc' });
   await expect(painel.locator('.section-title')).toHaveText(['dono — 1', 'moderador — 1']);
   await expect(painel.locator('.members__section', { hasText: 'moderador' }).locator('.icone-cargo')).toHaveText('🛡️');
 

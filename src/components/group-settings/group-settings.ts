@@ -5,11 +5,10 @@ import { recalcularDepois } from '../../lib/cargos';
 import './group-settings.css';
 
 import { el, iconEl } from '../../lib/dom';
-import { arrowLeftIcon, closeIcon, faceIcon, gearIcon, medalIcon, menuIcon, peopleIcon, shieldIcon } from '../../lib/icons';
+import { arrowLeftIcon, casaIcon, chevronDownIcon, closeIcon, hashIcon, peopleIcon, shieldIcon } from '../../lib/icons';
 import { criarSecaoCargos } from '../cargos/cargos-section';
 import { fecharEscolhaDeCargos } from '../cargos/chips';
 import { MAX_WELCOME, welcomeProblem } from '../../lib/welcome';
-import { renderWelcomeCard } from '../welcome-card/welcome-card';
 import { CARD_COLOR_IDS, CARD_COLORS, cardColorId } from '../../lib/person-theme';
 import type { CardColorId } from '../../lib/person-theme';
 import {
@@ -47,6 +46,13 @@ export interface GroupSettingsOptions {
 
 type Secao = 'visao' | 'canais' | 'cargos' | 'membros' | 'boas' | 'registro' | 'banidos' | 'comandos' | 'insignias';
 
+const PARTES: { nome: string; icone: string; secoes: [Secao, string][] }[] = [
+  { nome: 'Servidor', icone: casaIcon(20), secoes: [['visao', 'Visão geral'], ['boas', 'Entrada'], ['comandos', 'Comandos']] },
+  { nome: 'Canais', icone: hashIcon(20), secoes: [['canais', 'Canais']] },
+  { nome: 'Pessoas', icone: peopleIcon(20), secoes: [['membros', 'Membros'], ['cargos', 'Cargos'], ['insignias', 'Insígnias']] },
+  { nome: 'Moderação', icone: shieldIcon(20), secoes: [['registro', 'Registro'], ['banidos', 'Banidos']] },
+];
+
 interface Rascunho {
   name: string;
   description: string;
@@ -78,9 +84,8 @@ let aberta: HTMLDialogElement | null = null;
  *
  * Mesma casca das Configurações pessoais (settings.css): tela inteira por
  * cima do app, prévia ao vivo à direita, barra de salvar que pisca no Esc
- * em vez de pop-up. Por ora uma seção, "Visão geral": foto, banner, nome
- * (obrigatório), descrição e cor. Canais, categorias e boas-vindas entram
- * nas próximas partes da etapa 3.
+ * em vez de pop-up. 1.0: quatro partes (Servidor, Canais, Pessoas e
+ * Moderação), com abas dentro.
  */
 export function openGroupSettings(options: GroupSettingsOptions): void {
   if (aberta !== null) return;
@@ -118,55 +123,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
 
   /* --- casca --------------------------------------------------------------- */
 
-  const visao = el('button', { class: 'settings__nav-item', type: 'button' }, [
-    iconEl(gearIcon(18)),
-    el('span', {}, ['Visão geral']),
-  ]);
-  const canaisBotao = el('button', { class: 'settings__nav-item', type: 'button' }, [
-    iconEl(menuIcon(18)),
-    el('span', {}, ['Canais']),
-  ]);
-  const boasBotao = el('button', { class: 'settings__nav-item', type: 'button' }, [
-    iconEl(faceIcon(18)),
-    el('span', {}, ['Boas-vindas']),
-  ]);
-  // 0.8.5: Cargos e Membros.
-  const cargosBotao = el('button', { class: 'settings__nav-item', type: 'button' }, [
-    iconEl(shieldIcon(18)),
-    el('span', {}, ['Cargos']),
-  ]);
-  const membrosBotao = el('button', { class: 'settings__nav-item', type: 'button' }, [
-    iconEl(peopleIcon(18)),
-    el('span', {}, ['Membros']),
-  ]);
-  // 0.12.5: as insígnias do servidor (a seção liga quando abre pela primeira vez).
-  const insigniasBotao = el('button', { class: 'settings__nav-item', type: 'button' }, [
-    iconEl(medalIcon(18)),
-    el('span', {}, ['Insígnias']),
-  ]);
   let secaoInsignias: SecaoDeInsignias | null = null;
-  // 0.8.5 etapa 4: Registro e Banidos, na parte "Moderação".
-  const registroBotao = el('button', { class: 'settings__nav-item', type: 'button' }, [
-    el('span', { class: 'icon', 'aria-hidden': 'true' }, ['📜']),
-    el('span', {}, ['Registro']),
-  ]);
-  const banidosBotao = el('button', { class: 'settings__nav-item', type: 'button' }, [
-    el('span', { class: 'icon', 'aria-hidden': 'true' }, ['🚫']),
-    el('span', {}, ['Banidos']),
-  ]);
-  const comandosBotao = el('button', { class: 'settings__nav-item', type: 'button' }, [
-    el('span', { class: 'icon', 'aria-hidden': 'true' }, ['⌘']),
-    el('span', {}, ['Comandos']),
-  ]);
-  comandosBotao.addEventListener('click', () => irPara('comandos'));
-  insigniasBotao.addEventListener('click', () => irPara('insignias'));
-  registroBotao.addEventListener('click', () => irPara('registro'));
-  banidosBotao.addEventListener('click', () => irPara('banidos'));
-  cargosBotao.addEventListener('click', () => irPara('cargos'));
-  membrosBotao.addEventListener('click', () => irPara('membros'));
-  boasBotao.addEventListener('click', () => irPara('boas'));
-  visao.addEventListener('click', () => irPara('visao'));
-  canaisBotao.addEventListener('click', () => irPara('canais'));
 
   function irPara(nova: Secao): void {
     // Cargo com mudança não salva: não sai da seção (a barra pisca).
@@ -184,38 +141,47 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
   const podeCanais = ['editar-canais', 'ordenar-canais', 'gerenciar-categorias', 'permissoes-canais'].some(p);
   const podeCargos = p('gerenciar-cargos') || p('dar-cargos');
   const podeMembros = ['dar-cargos', 'expulsar', 'banir', 'castigo'].some(p);
-  const podeBoas = p('editar-boas-vindas');
-  visao.hidden = !podeVisao;
-  canaisBotao.hidden = !podeCanais;
-  cargosBotao.hidden = !podeCargos;
-  membrosBotao.hidden = !podeMembros;
-  boasBotao.hidden = !podeBoas;
-  secao = podeVisao ? 'visao' : podeCanais ? 'canais' : podeCargos ? 'cargos' : podeMembros ? 'membros' : 'boas';
-  const podeComandos = p('criar-comandos') || p('gerenciar-comandos');
-  comandosBotao.hidden = !podeComandos;
-  const podeInsignias = p('criar-insignias') || p('editar-insignias');
-  insigniasBotao.hidden = !podeInsignias;
-  const podeRegistro = p('ver-registro');
-  const podeBanidos = p('banir') || p('desbanir');
-  registroBotao.hidden = !podeRegistro;
-  banidosBotao.hidden = !podeBanidos;
-  const rotuloModeracao = el('span', { class: 'settings__nav-label', hidden: !podeRegistro && !podeBanidos }, ['Moderação']);
-  if (!podeVisao && !podeCanais && !podeCargos && !podeMembros && !podeBoas) secao = podeComandos ? 'comandos' : podeInsignias ? 'insignias' : podeRegistro ? 'registro' : 'banidos';
+  const podeBoas = p('editar-boas-vindas') || p('gerenciar-cargos');
+  const podeSecao: Record<Secao, boolean> = {
+    visao: podeVisao,
+    boas: podeBoas,
+    comandos: p('criar-comandos') || p('gerenciar-comandos'),
+    canais: podeCanais,
+    membros: podeMembros,
+    cargos: podeCargos,
+    insignias: p('criar-insignias') || p('editar-insignias'),
+    registro: p('ver-registro'),
+    banidos: p('banir') || p('desbanir'),
+  };
+  /* 1.0: quatro partes, com as seções em abas dentro. Parte sem nada que eu possa mexer some. */
+  const partes = PARTES.map((parte) => ({ ...parte, secoes: parte.secoes.filter(([id]) => podeSecao[id]) })).filter((parte) => parte.secoes.length > 0);
+  secao = partes[0]?.secoes[0]?.[0] ?? 'visao';
+  const botoesDasPartes = partes.map((parte) => {
+    const nomes = parte.secoes.map(([, nome]) => nome);
+    const resumo = parte.nome === 'Canais' ? 'Canais e categorias' : nomes.map((n, i) => (i === 0 ? n : n.toLowerCase())).join(', ').replace(/, ([^,]*)$/, ' e $1');
+    const b = el('button', { class: 'settings__nav-item group-settings__parte', type: 'button' }, [
+      iconEl(parte.icone),
+      el('span', { class: 'group-settings__parte-texto' }, [el('b', {}, [parte.nome]), el('small', {}, [resumo])]),
+      el('span', { class: 'group-settings__seta' }, [iconEl(chevronDownIcon(16))]),
+    ]);
+    b.addEventListener('click', () => irPara(parte.secoes.some(([id]) => id === secao) ? secao : parte.secoes[0]![0]));
+    return b;
+  });
   const nomeNoMenu = el('span', { class: 'group-settings__nav-name' }, [group.name]);
-  const menu = el('nav', { class: 'settings__nav', 'aria-label': 'Seções do servidor' }, [
-    el('span', { class: 'settings__nav-label' }, ['Servidor']),
-    nomeNoMenu,
-    visao,
-    canaisBotao,
-    cargosBotao,
-    insigniasBotao,
-    membrosBotao,
-    comandosBotao,
-    boasBotao,
-    rotuloModeracao,
-    registroBotao,
-    banidosBotao,
-  ]);
+  const menu = el('nav', { class: 'settings__nav', 'aria-label': 'Seções do servidor' }, [nomeNoMenu, ...botoesDasPartes]);
+
+  /** As abas da parte aberta (uma só = sem abas). */
+  function abas(): HTMLElement[] {
+    const parte = partes.find((x) => x.secoes.some(([id]) => id === secao));
+    if (parte === undefined || parte.secoes.length < 2) return [];
+    return [
+      el('div', { class: 'group-settings__abas', role: 'tablist', 'aria-label': parte.nome }, parte.secoes.map(([id, nome]) => {
+        const b = el('button', { class: 'group-settings__aba', type: 'button', role: 'tab', 'aria-selected': String(id === secao) }, [nome]);
+        b.addEventListener('click', () => irPara(id));
+        return b;
+      })),
+    ];
+  }
 
   const conteudo = el('div', { class: 'settings__content' });
   const previa = el('aside', { class: 'settings__preview', 'aria-label': 'Prévia do servidor' });
@@ -262,7 +228,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       options.aoVerComo(cargoId);
     },
     redesenhar: () => {
-      if (aberta === dialog && (secao === 'cargos' || secao === 'membros' || secao === 'registro' || secao === 'banidos' || secao === 'comandos')) desenhar();
+      if (aberta === dialog && (secao === 'cargos' || secao === 'membros' || secao === 'registro' || secao === 'banidos' || secao === 'comandos' || secao === 'boas')) desenhar();
       else atualizarBarra();
     },
     mudou: () => atualizarBarra(),
@@ -281,19 +247,6 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
   }
 
   function desenharPrevia(): void {
-    if (secao === 'boas') {
-      const nome = atual.name.trim() || 'Nome do servidor';
-      previa.replaceChildren(
-        el('span', { class: 'settings__preview-label' }, ['Quem entra vê no topo do chat']),
-        atual.welcome.trim() === ''
-          ? el('p', { class: 'settings__help' }, ['Sem texto, ninguém vê cartão nenhum.'])
-          : renderWelcomeCard({
-              group: { name: nome, initials: initials(nome), accentId: atual.accentId, ...(atual.photo === '' ? {} : { photo: atual.photo }) },
-              text: atual.welcome,
-            }),
-      );
-      return;
-    }
     previa.replaceChildren(
       el('span', { class: 'settings__preview-label' }, ['Prévia do servidor']),
       renderGroupCard({
@@ -406,7 +359,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       el('div', { class: 'settings__field' }, [
         el('span', { class: 'settings__label' }, ['Imagens do servidor']),
         el('div', { class: 'settings__images group-settings__images' }, [fotoCampo, bannerCampo]),
-        el('p', { class: 'settings__help' }, ['A foto aparece na aba do servidor; o banner, no cartão do servidor.']),
+        el('p', { class: 'settings__help' }, ['A foto aparece na aba do servidor; o banner, em cima dos canais e na página do servidor.']),
       ]),
       el('div', { class: 'settings__field' }, [
         el('label', { class: 'settings__label', for: 'grupo-nome' }, ['Nome do servidor']),
@@ -421,7 +374,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       el('div', { class: 'settings__field' }, [
         el('span', { class: 'settings__label' }, ['Cor do servidor']),
         cores,
-        el('p', { class: 'settings__help' }, ['Fundo da aba quando o servidor não tem foto, e a faixa do cartão.']),
+        el('p', { class: 'settings__help' }, ['Fundo da aba quando o servidor não tem foto, e a capa quando não tem banner.']),
       ]),
       erroGeral,
     ];
@@ -433,10 +386,11 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       id: 'grupo-boas-vindas',
       class: 'settings__input settings__textarea',
       maxlength: MAX_WELCOME,
-      rows: 6,
+      rows: 3,
       placeholder: 'Ex.: Leia o #anúncios. Partida toda sexta às 20h na Sala Principal.',
     });
     texto.value = atual.welcome;
+    texto.disabled = !p('editar-boas-vindas');
     const contar = (): void => {
       contador.textContent = `${texto.value.length}/${MAX_WELCOME}`;
     };
@@ -450,29 +404,29 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
     erroGeral.hidden = true;
     return [
       el('header', { class: 'settings__header' }, [
-        el('h2', { class: 'settings__title' }, ['Boas-vindas']),
-        el('p', { class: 'settings__subtitle' }, [
-          'Quem entra no servidor vê este texto num cartão no topo do chat, até tocar em "Entendi".',
-        ]),
+        el('h2', { class: 'settings__title' }, ['Entrada']),
+        el('p', { class: 'settings__subtitle' }, ['O que a pessoa vê quando chega no servidor.']),
       ]),
       el('div', { class: 'settings__field' }, [
         el('label', { class: 'settings__label', for: 'grupo-boas-vindas' }, ['Texto de boas-vindas']),
         texto,
         el('p', { class: 'settings__help' }, [`Até ${MAX_WELCOME} caracteres. Deixe vazio para não mostrar nada. `, contador]),
       ]),
+      cargosSecao.entrada(),
       erroGeral,
     ];
   }
 
   function desenhar(refocus?: string): void {
     erroGeral = null;
-    for (const [qual, botao] of [['visao', visao], ['canais', canaisBotao], ['cargos', cargosBotao], ['membros', membrosBotao], ['boas', boasBotao], ['registro', registroBotao], ['banidos', banidosBotao], ['comandos', comandosBotao], ['insignias', insigniasBotao]] as const) {
-      botao.classList.toggle('is-active', qual === secao);
-      if (qual === secao) botao.setAttribute('aria-current', 'page');
-      else botao.removeAttribute('aria-current');
-    }
+    partes.forEach((parte, i) => {
+      const aberta_ = parte.secoes.some(([id]) => id === secao);
+      botoesDasPartes[i]!.classList.toggle('is-active', aberta_);
+      if (aberta_) botoesDasPartes[i]!.setAttribute('aria-current', 'page');
+      else botoesDasPartes[i]!.removeAttribute('aria-current');
+    });
     const largo = secao === 'cargos' || secao === 'membros' || secao === 'registro' || secao === 'banidos' || secao === 'comandos' || secao === 'insignias';
-    dialog.classList.toggle('settings--com-previa', secao !== 'canais' && !largo);
+    dialog.classList.toggle('settings--com-previa', secao === 'visao');
     dialog.classList.toggle('group-settings--larga', largo);
     const rolagem = conteudo.scrollTop;
     if (!carregado) {
@@ -487,10 +441,10 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       erroGeral.hidden = true;
       if (secao === 'insignias') {
         secaoInsignias ??= criarSecaoDeInsignias({ grupo: group, canais: options.channels, pode: p });
-        conteudo.replaceChildren(secaoInsignias.raiz);
+        conteudo.replaceChildren(...abas(), secaoInsignias.raiz);
         return;
       }
-      const partes =
+      const pecas =
         secao === 'cargos'
           ? cargosSecao.cargos()
           : secao === 'membros'
@@ -500,7 +454,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
               : secao === 'comandos'
                 ? cargosSecao.comandos()
                 : cargosSecao.banidos();
-      conteudo.replaceChildren(...partes, erroGeral);
+      conteudo.replaceChildren(...abas(), ...pecas, erroGeral);
       conteudo.scrollTop = rolagem;
       if (idDoFoco !== '') {
         const de = document.getElementById(idDoFoco);
@@ -510,9 +464,18 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
         }
       }
     } else if (secao === 'visao') {
-      conteudo.replaceChildren(...visaoGeral());
+      conteudo.replaceChildren(...abas(), ...visaoGeral());
     } else if (secao === 'boas') {
-      conteudo.replaceChildren(...boasVindas());
+      // Os cargos chegam pelo banco: quem está digitando as boas-vindas continua no lugar.
+      const campo = document.activeElement instanceof HTMLTextAreaElement && conteudo.contains(document.activeElement) ? document.activeElement : null;
+      const cursor = campo?.selectionStart ?? null;
+      conteudo.replaceChildren(...abas(), ...boasVindas());
+      conteudo.scrollTop = rolagem;
+      if (cursor !== null) {
+        const novo = conteudo.querySelector('textarea');
+        novo?.focus();
+        novo?.setSelectionRange(cursor, cursor);
+      }
     } else {
       erroGeral = el('p', { class: 'settings__error', role: 'alert' });
       erroGeral.hidden = true;

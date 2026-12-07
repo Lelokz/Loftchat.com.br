@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
-import { createGroupThroughUi, limparTudo, newAccount, signUpThroughUi } from './helpers';
+import { irParaOChat, createGroupThroughUi, limparTudo, newAccount, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 
 /**
@@ -62,6 +62,7 @@ test('fotos da sala no celular', async ({ browser }) => {
   await ana.locator('#join-code').press('Enter');
   await ana.getByRole('button', { name: 'Entrar no servidor' }).click();
   await expect(ana.locator('.channels__group-name')).toHaveText('Turma do Loft', { timeout: 30_000 });
+  await irParaOChat(ana);
 
   await entrarNaSala(leo, false);
   await entrarNaSala(ana, true);

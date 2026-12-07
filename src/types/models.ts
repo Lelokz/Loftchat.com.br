@@ -278,6 +278,8 @@ export interface Cargo {
   /** Qualquer um pode mencionar @cargo. */
   mencionavel: boolean;
   permissoes: string[];
+  /** 1.0: a pessoa pode pegar sozinha, na entrada do servidor e em "Meus cargos". */
+  livre?: boolean;
   /** O "@todos": o básico de quem não tem cargo nenhum. */
   todos?: boolean;
   criadoEm: string;

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
-import { createGroupThroughUi, limparTudo, newAccount, sendMessageThroughUi, signUpThroughUi } from './helpers';
+import { irParaOChat, createGroupThroughUi, limparTudo, newAccount, sendMessageThroughUi, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 
 /**
@@ -57,6 +57,7 @@ async function entrarPeloCodigo(page: Page, codigo: string): Promise<void> {
   await page.locator('#join-code').press('Enter');
   await page.getByRole('button', { name: 'Entrar no servidor' }).click();
   await expect(page.locator('.channels__group-name')).toHaveText('Turma do Loft', { timeout: 30_000 });
+  await irParaOChat(page);
 }
 
 test('fotos do README', async ({ browser }) => {

@@ -281,3 +281,12 @@ export const medalIcon = (size?: number): string =>
 /** 0.13.0: Reportar bug. */
 export const bugIcon = (size?: number): string =>
   svg('<path d="M8 8.5V7a4 4 0 0 1 8 0v1.5"/><rect x="6.5" y="8.5" width="11" height="11.5" rx="5.5"/><path d="M12 12v8M3.5 13h3M17.5 13h3M4.5 8.5l2.3 1.6M19.5 8.5l-2.3 1.6M4.5 19l2.5-2M19.5 19 17 17"/>', size);
+
+/* 1.0: servidores. */
+export const casaIcon = (size?: number): string =>
+  svg('<path d="m4 11 8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/>', size);
+export const hashIcon = (size?: number): string => svg('<path d="m9.500 4-2 16M16.500 4l-2 16M4.500 9h16M3.500 15h16"/>', size);
+export const certoIcon = (size?: number): string => svg('<path d="M5 12.500l4.500 4.500L19 7.500" stroke-width="3"/>', size);
+export const etiquetaIcon = (size?: number): string => svg('<path d="M4 4.500h7.500l8.500 8.500-7 7L4.500 11.500z"/><path d="M8.300 8.500h.010"/>', size);
+export const pessoaMaisIcon = (size?: number): string =>
+  svg('<circle cx="9.500" cy="8" r="3.500"/><path d="M3.500 19.500a6 6 0 0 1 12 0M18.500 8v6M15.500 11h6"/>', size);
