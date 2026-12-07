@@ -25,6 +25,16 @@
     border-width: var(--tela-t) var(--tela-r) var(--tela-b) var(--tela-l);
   }
 
+  /* A faixa da câmera tem a MESMA cor da tela embaixo dela. Início, Loja,
+     Missões e Eventos são de uma cor só; em Amigos o fundo é o do app. */
+  html .app.tela-cheia {
+    background: var(--surface-chat);
+  }
+
+  html .friends .in-chips {
+    background: none;
+  }
+
   /* A lista das seções é de outra cor: a folga acompanha. */
   html .settings:not(.settings--secao-aberta) {
     background-color: var(--surface-side);

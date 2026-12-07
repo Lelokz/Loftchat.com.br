@@ -1911,8 +1911,8 @@ button.in-cx:hover {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 14px 18px calc(22px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-    background: linear-gradient(180deg, #0b0a26, #140d24);
+    padding: 14px 18px 22px; /* a folga da barra de baixo vem de bordas.css */
+    background: #0b0a26;
     width: 100%;
   }
 
@@ -2320,10 +2320,25 @@ button.in-cx:hover {
   flex: none;
 }
 
+/* Celular: no vão entre as setas (em cima cobria a fase e a meta do jogo). */
 @media (max-width: 720px) {
-  .in-jogar__sons {
-    top: 10px;
-    right: 10px;
+  .in-jogar:not(.in-jogar--salto) .in-jogar__sons {
+    top: auto;
+    right: auto;
+    bottom: 35px;
+    left: 50%;
+    flex-direction: column;
+    transform: translateX(-50%);
+  }
+
+  .in-jogar:not(.in-jogar--salto) .in-som {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 350px) {
+  .in-seta {
+    width: 100px;
   }
 }
 
