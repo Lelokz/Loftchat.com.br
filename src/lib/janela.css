@@ -84,6 +84,11 @@ html.janela-propria .group-bar :is(button, a, input, li, [role='button']) {
     display: flex;
   }
 
+  /* A faixa da janela mora na coluna dos grupos: a coluna não desliza, senão a faixa ia junto. */
+  html.janela-propria .app > .group-bar {
+    animation: none !important;
+  }
+
   /* Painel fechado: a coluna dos grupos some, mas a faixa (filha dela) fica. */
   html.janela-propria .app:not(.drawer-left) > .group-bar {
     display: block;

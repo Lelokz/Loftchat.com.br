@@ -197,12 +197,14 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${PASTA}/c1-celular-novo.png` });
-  const titulo = await cfg.getByRole('heading', { name: 'Reportar bug' }).boundingBox();
-  const cacador = await cfg.locator('.rbg-cacador').boundingBox();
-  expect(cacador!.y - (titulo!.y + titulo!.height)).toBeLessThan(90);
+  // Passo 1 sem o Caçador (cabe numa tela); ele fica em Meus reportes.
+  await expect(cfg.locator('.rbg-cacador')).toBeHidden();
   const [c1, c2] = await Promise.all([cats.getByRole('radio').nth(0).boundingBox(), cats.getByRole('radio').nth(1).boundingBox()]);
   expect(Math.round(c1!.y)).toBe(Math.round(c2!.y));
   await cfg.getByRole('tab', { name: /Meus reportes/ }).click();
+  const titulo = await cfg.getByRole('heading', { name: 'Reportar bug' }).boundingBox();
+  const cacador = await cfg.locator('.rbg-cacador').boundingBox();
+  expect(cacador!.y - (titulo!.y + titulo!.height)).toBeLessThan(90);
   await page.screenshot({ path: `${PASTA}/c3-celular-meus.png` });
   await ctx.close();
 });

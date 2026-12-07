@@ -105,8 +105,8 @@ test('as gavetas abrem por botão e fecham por toque fora; o chat ocupa a tela',
   await expect(app).toHaveClass(/drawer-left/);
   await expect(channels).toBeVisible();
   await expect(page.locator('.group-bar')).toBeVisible();
-  const painel = (await channels.boundingBox())!;
-  expect(Math.round(painel.x + painel.width)).toBe(390);
+  // Ele desliza da esquerda para a direita: espera chegar.
+  await expect.poll(async () => { const c = (await channels.boundingBox())!; return Math.round(c.x + c.width); }).toBe(390);
   await expect(page.locator('.group-bar .session-footer__name')).toBeVisible();
 
   // O voltar do celular fecha o painel.

@@ -1094,6 +1094,7 @@ export function openSettings(options: SettingsOptions): void {
     secaoBug = null;
     secaoInsignias?.parar();
     secaoInsignias = null;
+    const trocou = secaoAtual !== secao;
     secaoAtual = secao;
     for (const [qual, botao] of botoesDoMenu) {
       botao.classList.toggle('is-active', qual === secao);
@@ -1161,6 +1162,8 @@ export function openSettings(options: SettingsOptions): void {
     } else {
       conteudo.replaceChildren(...secaoConta());
     }
+    // Seção nova começa do topo (antes herdava a rolagem da anterior).
+    if (trocou) conteudo.scrollTop = 0;
     atualizarBarra();
   }
 

@@ -878,23 +878,6 @@
   min-height: 150px;
 }
 
-.rbg-guia {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.rbg-guia span {
-  padding: 5px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-raised);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 800;
-}
-
 .rbg-falar {
   display: flex;
   flex-direction: column;
@@ -977,9 +960,62 @@
     width: 16px;
   }
 
-  .rbg-acoes--fim {
-    flex-direction: column-reverse;
-    align-items: stretch;
+  .rbg-acoes--fim .rbg-fim {
+    flex: 1;
+  }
+
+  /* Cada passo cabe numa tela: o Caçador fica em "Meus reportes", e o título
+     e as abas só aparecem no passo 1. */
+  .settings__content:has(> .rbg-topo) {
+    gap: 12px;
+    padding-top: 6px;
+    padding-bottom: 20px;
+  }
+
+  .rbg-topo[data-passo='1'] .rbg-cacador,
+  .rbg-topo[data-passo='1'] p,
+  .rbg-topo[data-passo='2'],
+  .rbg-topo[data-passo='3'],
+  .rbg-abas[data-passo='2'],
+  .rbg-abas[data-passo='3'] {
+    display: none;
+  }
+
+  .rbg-etapa {
+    gap: 12px;
+  }
+
+  .rbg-cats {
+    gap: 8px;
+  }
+
+  .rbg-cat2 {
+    gap: 8px;
+    min-height: 44px;
+    padding: 5px 9px;
+    font-size: 12.5px;
+    line-height: 1.2;
+  }
+
+  .rbg-cats ~ .rbg-acoes {
+    margin-top: 0;
+  }
+
+  .rbg-etapa:has(.rbg-cats) .rbg-etapa__sub {
+    display: none;
+  }
+
+  .rbg-dois__texto .rbg-ta {
+    min-height: 110px;
+  }
+
+  .rbg-falar {
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .rbg-fim {
+    gap: 8px;
   }
 }
 

@@ -230,19 +230,21 @@
   }
 
   /* Fechado o painel, a coluna dos grupos some. */
-  .app:not(.drawer-left) > .group-bar {
+  .app:not(.drawer-left, .gaveta-sai-left) > .group-bar {
     display: none;
   }
 
-  .app.drawer-left > .group-bar {
+  .app:is(.drawer-left, .gaveta-sai-left) > .group-bar {
     position: fixed;
     z-index: 31;
     top: 0;
-    bottom: calc(var(--pe-cel-h) + var(--inset-bottom));
+    /* Vai até o pé da tela: deslizando (transform), o cartão de baixo, que é
+       fixed e mora aqui dentro, passa a se prender nesta coluna. */
+    bottom: 0;
     left: 0;
     width: calc(var(--trilho-w) + var(--tela-l));
     margin: 0;
-    padding: calc(var(--inset-top) + 12px) 0 12px var(--tela-l);
+    padding: calc(var(--inset-top) + 12px) 0 calc(var(--pe-cel-h) + var(--inset-bottom) + 12px) var(--tela-l);
     border-right: 1px solid var(--border);
     border-bottom: 0;
     background-color: var(--surface-rail);
@@ -330,11 +332,6 @@
     padding-bottom: var(--inset-bottom);
     z-index: 20;
     display: none;
-    /* transição 1 (etapa 20): a gaveta esmaece ao abrir e ao fechar, 200 ms */
-    opacity: 0;
-    transition:
-      opacity 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      display 200ms allow-discrete;
   }
 
   /* 0.20: o painel da esquerda vai até a borda da direita, ao lado da coluna
@@ -365,18 +362,38 @@
     display: flex;
   }
 
-  .app.drawer-left > .channels,
-  .app.drawer-left > .home-column,
-  .app.drawer-right > .members {
-    opacity: 1;
+  /* O deslize (07/12, ver deslizar() em app.ts). Saindo, a coluna continua na
+     tela até o fim, sem receber toque. */
+  .app.gaveta-sai-left > .channels,
+  .app.gaveta-sai-left > .home-column {
+    display: flex;
   }
 
-  @starting-style {
-    .app.drawer-left > .channels,
-    .app.drawer-left > .home-column,
-    .app.drawer-right > .members {
-      opacity: 0;
-    }
+  .app.gaveta-sai-right > .members {
+    display: grid;
+  }
+
+  .app.gaveta-entra-left > :is(.group-bar, .channels, .home-column) {
+    animation: gaveta-esquerda 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .app.gaveta-sai-left > :is(.group-bar, .channels, .home-column) {
+    animation: gaveta-esquerda 240ms cubic-bezier(0.4, 0, 0.7, 0.4) reverse forwards;
+    pointer-events: none;
+  }
+
+  /* Deslizando, o cartão de baixo se prende na coluna: sem isto ela o cortava. */
+  :root .app:is(.gaveta-entra-left, .gaveta-sai-left) > .group-bar {
+    overflow: visible;
+  }
+
+  .app.gaveta-entra-right > .members {
+    animation: gaveta-direita 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .app.gaveta-sai-right > .members {
+    animation: gaveta-direita 240ms cubic-bezier(0.4, 0, 0.7, 0.4) reverse forwards;
+    pointer-events: none;
   }
 
   /*
@@ -404,16 +421,6 @@
   .app.drawer-right::before {
     opacity: 1;
     pointer-events: auto;
-  }
-
-  /* O painel da esquerda cobre a tela toda: o véu não aparece. */
-  .app.drawer-left::before {
-    opacity: 0;
-  }
-
-  /* A coluna dos grupos e o cartão esmaecem junto com o painel. */
-  .app.drawer-left > .group-bar {
-    animation: painel-cel-entra 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   /* --- cabeçalho e áreas seguras ----------------------------------------- */
@@ -693,9 +700,15 @@
   }
 }
 
-@keyframes painel-cel-entra {
+@keyframes gaveta-esquerda {
   from {
-    opacity: 0;
+    transform: translateX(-100vw);
+  }
+}
+
+@keyframes gaveta-direita {
+  from {
+    transform: translateX(100%);
   }
 }
 

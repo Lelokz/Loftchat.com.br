@@ -169,7 +169,7 @@ import { capturarAudioDoPc, loftDesktop } from './lib/desktop';
 import { openScreenPicker } from './components/screen-picker/screen-picker';
 import type { AppState, Store } from './state/store';
 import { MAX_PINNED_MESSAGES } from './types/models';
-import { animarChegada, trocarComTransicao } from './lib/transition';
+import { animarChegada, movimentoReduzido, trocarComTransicao } from './lib/transition';
 import type { MessageBase, PinnedMessage, ReplyTo } from './types/models';
 import type { User } from 'firebase/auth';
 import type { Member, MemberId, VoiceParticipant } from './types/models';
@@ -367,8 +367,25 @@ export function mountApp(
   /** Empilhei uma entrada de histórico para esta gaveta? */
   let drawerInHistory = false;
 
+  /**
+   * 07/12: no celular o painel DESLIZA (o da esquerda vem da esquerda, o da
+   * direita vem da direita) e volta pelo mesmo lado. É uma classe de passagem
+   * no #app: a tela pode trocar a coluna por uma nova no meio do caminho, e só
+   * com `transition` a nova aparecia (ou sumia) de uma vez.
+   */
+  const CLASSES_DO_DESLIZE = ['gaveta-entra-left', 'gaveta-entra-right', 'gaveta-sai-left', 'gaveta-sai-right'];
+  let fimDoDeslize: number | undefined;
+  function deslizar(de: 'left' | 'right' | null, para: 'left' | 'right' | null): void {
+    window.clearTimeout(fimDoDeslize);
+    root.classList.remove(...CLASSES_DO_DESLIZE);
+    if (movimentoReduzido()) return;
+    root.classList.add(para === null ? `gaveta-sai-${de}` : `gaveta-entra-${para}`);
+    fimDoDeslize = window.setTimeout(() => root.classList.remove(...CLASSES_DO_DESLIZE), 260);
+  }
+
   function setDrawer(next: 'left' | 'right' | null): void {
     if (drawer === next) return;
+    deslizar(drawer, next);
     drawer = next;
     root.classList.toggle('drawer-left', next === 'left');
     root.classList.toggle('drawer-right', next === 'right');

@@ -1,6 +1,7 @@
 import './inicio.css';
 
-import { el } from '../../lib/dom';
+import { el, iconEl } from '../../lib/dom';
+import { logoIcon } from '../../lib/icons';
 import type { TelaDoPrivado } from '../../state/store';
 import { moeda, numero } from './comum';
 
@@ -59,9 +60,9 @@ export function menuDoPrivado(atual: TelaDoPrivado | null, b: Bolinhas, aoAbrir:
   ]);
 }
 
-/** A fileira de botões no alto (celular). O primeiro abre as conversas. */
+/** A fileira de botões no alto (celular). O primeiro, a casinha do Loft (a mesma da coluna dos grupos), abre as conversas e os grupos. */
 export function chipsDoPrivado(atual: TelaDoPrivado, b: Bolinhas, aoAbrir: (t: TelaDoPrivado) => void, aoConversas: () => void): HTMLElement {
-  const conversas = el('button', { class: 'in-chip', type: 'button', 'aria-label': 'Conversas' }, ['💬']);
+  const conversas = el('button', { class: 'in-chip in-chip--casinha', type: 'button', 'aria-label': 'Conversas' }, [iconEl(logoIcon(17))]);
   conversas.addEventListener('click', aoConversas);
   const fileira = el('div', { class: 'in-chips', role: 'navigation', 'aria-label': 'Telas do Privado' }, [
     conversas,

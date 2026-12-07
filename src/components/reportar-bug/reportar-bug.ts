@@ -122,6 +122,7 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
 
   function mostrarAba(qual: 'novo' | 'meus'): void {
     aba = qual;
+    marcarPasso();
     abaNovo.setAttribute('aria-selected', String(qual === 'novo'));
     abaMeus.setAttribute('aria-selected', String(qual === 'meus'));
     painelNovo.hidden = qual !== 'novo';
@@ -498,7 +499,6 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
     el('div', { class: 'rbg-dois' }, [
       el('div', { class: 'rbg-dois__texto' }, [
         texto,
-        el('div', { class: 'rbg-guia', 'aria-hidden': 'true' }, [el('span', {}, ['O que você fez']), el('span', {}, ['O que esperava']), el('span', {}, ['O que aconteceu'])]),
       ]),
       el('div', { class: 'rbg-falar' }, [el('b', {}, ['Prefere falar?']), el('span', {}, ['Grave um áudio contando.']), caixaAudio]),
     ]),
@@ -523,8 +523,13 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
     el('div', { class: 'rbg-acoes rbg-acoes--fim' }, [voltar(2), el('div', { class: 'rbg-fim' }, [enviar, restam])]),
   ]);
 
+  /** No celular, o topo e as abas somem nos passos 2 e 3 (cada passo cabe na tela). */
+  function marcarPasso(): void {
+    topo.dataset.passo = abas.dataset.passo = aba === 'meus' ? 'meus' : String(passo);
+  }
   function irPara(n: 1 | 2 | 3): void {
     passo = n;
+    marcarPasso();
     mostrarErro(null);
     desenharEtapas();
     desenharEscolhida();

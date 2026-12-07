@@ -140,6 +140,16 @@
   border-color: transparent;
 }
 
+.in-chip--casinha {
+  justify-content: center;
+  width: 38px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--accent-gradient);
+  color: var(--accent-on);
+}
+
 .in-chip__bol {
   min-width: 8px;
   height: 8px;
@@ -2057,8 +2067,26 @@ button.in-cx:hover {
     padding: 10px 0;
   }
 
+  /* Loja: abas e moedas na mesma linha (no S21 FE, de 360 px, as moedas caíam para baixo). */
+  .in--loja .in-topo {
+    flex-wrap: nowrap;
+  }
+
   .in-topo .in-abas {
     flex-wrap: nowrap;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .in--loja .in-topo .in-aba {
+    flex: none;
+    padding: 7px 8px;
+  }
+
+  .in-hero__botoes {
+    justify-content: center;
   }
 
   .in-topo__dir {
