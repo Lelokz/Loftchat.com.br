@@ -2,7 +2,7 @@
 .in-vila { position: absolute; inset: 0; overflow: hidden; --px: 3; background: #0b0a26; }
 .in-vila i { position: absolute; display: block; image-rendering: pixelated; background-repeat: no-repeat; }
 .in-vila__fundo { inset: 0; background-size: calc(640px * var(--px)) auto; background-position: right bottom; }
-.in-vila__treno { width: calc(98px * var(--px)); height: calc(44px * var(--px)); right: calc(172px * var(--px)); bottom: calc(76px * var(--px)); background-size: 100% 100%; animation: in-treno 5s ease-in-out infinite; }
+.in-vila__treno { width: calc(98px * var(--px)); height: calc(44px * var(--px)); right: calc(118px * var(--px)); bottom: calc(82px * var(--px)); background-size: 100% 100%; animation: in-treno 5s ease-in-out infinite; }
 .in-vila__neve { inset: calc(-96px * var(--px)) 0 0; background-repeat: repeat !important; background-size: calc(120px * var(--px)) auto; animation: in-neve 14s linear infinite; }
 /* Tela mais larga que o desenho: a beira some no escuro. */
 .in-vila::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0b0a26 calc(100% - 636px * var(--px)), transparent calc(100% - 440px * var(--px))); }
@@ -38,6 +38,8 @@
 .in-loja-ev .in-vila__treno { display: none; }
 .in-loja-ev .in-vila::after { background: linear-gradient(90deg, #0b0a26 max(0px, calc(100% - 1272px)), rgb(11 10 38 / 70%) 55%, transparent 72%); }
 
+/* Sem espaço entre o texto e a árvore, o trenó sai (não voa atrás do título). */
+@media (max-width: 1500px) { .in-vila .in-vila__treno { display: none; } }
 @media (max-width: 1250px) {
   .in-faixas .in-cal { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .in-jogo__topo { flex-direction: column; align-items: stretch; }
