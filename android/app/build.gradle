@@ -8,6 +8,8 @@ apply plugin: 'com.android.application'
 def versaoDoLoft = new groovy.json.JsonSlurper().parse(file('../../desktop/package.json')).version
 def partesDaVersao = versaoDoLoft.tokenize('.').collect { it.toInteger() }
 def codigoDaVersao = partesDaVersao[0] * 10000 + partesDaVersao[1] * 100 + partesDaVersao[2]
+// A 0.20.0 usa 2001: os testes com o ícone antigo eram 2000 e o celular guardava o ícone velho.
+if (versaoDoLoft == '0.20.0') codigoDaVersao += 1
 
 /*
  * ASSINATURA de verdade (a que permite atualizar por cima), só quando o
