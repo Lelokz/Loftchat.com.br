@@ -15,6 +15,16 @@ import type { JogoDoPerfil, JogosDoPerfil } from '../../lib/jogos-perfil';
 /** A capa vertical do jogo; sem imagem, um cubo com o nome. */
 export function capaDoJogo(jogo: { nome: string; capa?: string | undefined }, largura: number, altura: number, classe = ''): HTMLElement {
   const estilo = `width:${largura}px;height:${altura}px`;
+  // Roblox só tem ícone QUADRADO (reporte do Lucas, 08/12): ele inteiro no meio, e ele mesmo embaçado no fundo.
+  if (jogo.capa?.startsWith('https://tr.rbxcdn.com/') === true) {
+    const inteiro = el('img', { class: 'jg-capa__inteira', src: jogo.capa, alt: '', draggable: 'false' });
+    const moldura = el('span', { class: `jg-capa jg-capa--quadrada ${classe}`, style: estilo, title: jogo.nome }, [
+      el('img', { class: 'jg-capa__fundo', src: jogo.capa, alt: '', draggable: 'false' }),
+      inteiro,
+    ]);
+    inteiro.addEventListener('error', () => moldura.replaceWith(capaDoJogo({ nome: jogo.nome }, largura, altura, classe)), { once: true });
+    return moldura;
+  }
   if (jogo.capa !== undefined && jogo.capa !== '') {
     const img = el('img', { class: `jg-capa ${classe}`, src: jogo.capa, alt: '', style: estilo, title: jogo.nome, draggable: 'false' });
     // Capa que não abre vira o cubo (sem ícone quebrado na tela).
