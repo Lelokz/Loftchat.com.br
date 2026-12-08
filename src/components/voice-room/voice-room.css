@@ -82,14 +82,10 @@
 
 /* Transmissao ao vivo: o slot ESTICA na celula em vez de ficar do tamanho do
    conteudo — e o <video> herda uma caixa com altura de verdade. */
-.room__screen--live {
-  place-items: stretch;
-}
-
+.room__screen--live,
 .room__screen--mine {
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: stretch;
 }
 
 /*
@@ -155,49 +151,39 @@
   color: var(--text-primary);
 }
 
-/*
- * Miniatura da MINHA transmissão.
- *
- * Pequena de propósito: ela existe para eu conferir que compartilhei a janela
- * certa, não para eu assistir. Grande criaria efeito de túnel e gastaria CPU.
- */
+/* A MINHA transmissão: ocupa o palco todo, com a barrinha do Parar embaixo. */
 .room__preview {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.room__preview-barra {
   position: absolute;
-  right: var(--space-3);
+  left: var(--space-3);
   bottom: var(--space-3);
-  width: 200px;
+  z-index: 1;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-raised);
-}
-
-.room__preview-slot {
-  aspect-ratio: 16 / 9;
-  border-radius: var(--radius-sm);
-  background-color: var(--surface-sunken);
-  overflow: hidden;
-}
-
-.room__preview-slot video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100% - 2 * var(--space-3));
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background-color: rgb(10 8 20 / 0.72);
 }
 
 .room__preview-label {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: var(--font-size-xs);
-  color: var(--text-secondary);
+  color: #fff;
 }
 
 .room__preview-stop {
-  align-self: flex-start;
+  flex: none;
   color: var(--danger);
   font-size: var(--font-size-xs);
   font-weight: 600;
@@ -250,23 +236,6 @@
 .room.is-maximized.is-idle .room__screen-caption {
   opacity: 0;
   pointer-events: none;
-}
-
-.room__screen-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  text-align: center;
-}
-
-.room__screen-icon {
-  color: var(--text-muted);
-}
-
-.room__screen-text {
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
 }
 
 /* --- grade de participantes ----------------------------------------------- */

@@ -1626,14 +1626,25 @@ test.describe("compartilhar tela — chegada da faixa de vídeo", () => {
         .getByRole("button", { name: "Compartilhar tela" })
         .click();
 
-      // Quem transmite vê a MINIATURA e a mensagem no palco — não a própria tela
-      // em tamanho grande, que criaria efeito de túnel.
+      // Quem transmite vê a PRÓPRIA tela ao vivo, ocupando o palco (08/12).
       await expect(scene.ownerPage.locator(".room__preview")).toBeVisible({
         timeout: 30_000,
       });
       await expect(
         scene.ownerPage.locator(".room__screen--mine"),
       ).toContainText("Você está transmitindo");
+      await expect
+        .poll(() =>
+          scene.ownerPage.evaluate(() => {
+            const v = document.querySelector<HTMLVideoElement>(".room__preview video");
+            const palco = document.querySelector(".room__screen--mine");
+            if (v === null || palco === null || v.videoWidth === 0 || v.paused) return 0;
+            const a = v.getBoundingClientRect();
+            const b = palco.getBoundingClientRect();
+            return Math.min(a.width / b.width, a.height / b.height);
+          }),
+        )
+        .toBeGreaterThan(0.97);
 
       // A outra aba recebe a faixa de vídeo de verdade.
       const guestVideo = scene.guestPage.locator(".room__video-slot video");

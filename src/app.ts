@@ -2284,7 +2284,11 @@ export function mountApp(
     }
     if (parts.previewSlot !== null) {
       const stream = store.localScreenStream();
-      if (stream !== null) parts.previewSlot.append(localPreview(stream));
+      if (stream !== null) {
+        const meu = localPreview(stream);
+        parts.previewSlot.append(meu);
+        void meu.play().catch(() => {});
+      }
     }
     // 0.9.5: as câmeras — a minha (local) e a de cada pessoa (do motor).
     for (const [uid, slot] of parts.camSlots) {

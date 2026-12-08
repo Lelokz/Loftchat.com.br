@@ -54,7 +54,6 @@ function icone(nome: string, tamanho = 18): HTMLSpanElement {
 }
 
 const categoriaDe = (id: string) => CATEGORIAS_DE_BUG.find((c) => c.id === id) ?? CATEGORIAS_DE_BUG.at(-1)!;
-const ROMANOS = ['I', 'II', 'III'];
 const METAS = [1, 5, 15];
 
 function quando(iso: string): string {
@@ -84,16 +83,16 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
   const cacador = el('div', { class: 'rbg-cacador' });
   function desenharCacador(n: number): void {
     const nivel = METAS.filter((m) => n >= m).length;
-    const ins = POR_ID.get(`bug${Math.max(1, nivel)}`);
+    // 08/12: em cima fica a insígnia que FALTA ganhar (a barra é dela), não a que já tem.
+    const completa = nivel >= METAS.length;
+    const ins = POR_ID.get(`bug${Math.min(nivel + 1, METAS.length)}`);
     const ate = METAS[nivel] ?? METAS.at(-1)!;
-    const frac = nivel >= METAS.length ? 1 : n / ate;
-    const conta = n === 0 ? 'Nenhum bug confirmado ainda' : `${n} ${n === 1 ? 'bug confirmado' : 'bugs confirmados'}`;
-    // 0.15.0: cada nível tem nome próprio (Caçador de Bugs → Exterminador → Dedetizador Lendário).
-    const proximo = POR_ID.get(`bug${nivel + 1}`)?.nome ?? ROMANOS[nivel];
-    const falta = nivel >= METAS.length ? 'série completa' : `${ate - n === 1 ? 'falta' : 'faltam'} ${ate - n} para ${proximo}`;
+    const frac = completa ? 1 : n / ate;
+    const conta = n === 0 ? 'Nenhum bug confirmado ainda' : completa ? `${n} bugs confirmados` : `${n} de ${ate} bugs confirmados`;
+    const falta = completa ? 'série completa' : `${ate - n === 1 ? 'falta' : 'faltam'} ${ate - n}`;
     const barra = el('div', { class: 'rbg-cacador__barra' }, [el('i', { style: `width:${Math.round(frac * 100)}%` })]);
     cacador.replaceChildren(
-      ins === undefined ? el('span') : medalha(ins, 46, nivel === 0 ? 'falta' : 'tem'),
+      ins === undefined ? el('span') : medalha(ins, 46, completa ? 'tem' : 'falta'),
       el('div', {}, [
         el('b', {}, [ins?.nome ?? 'Caçador de Bugs']),
         el('small', {}, [`${conta} · ${falta}`]),

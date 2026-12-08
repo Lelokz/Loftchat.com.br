@@ -260,7 +260,9 @@ test('insígnias: o carteiro conta, não conta duas vezes, avisa no canto e as 5
   await expect(aviso).toBeVisible({ timeout: 20_000 });
   const caixa = await page.locator('.ins-avisos').boundingBox();
   expect(caixa!.x + caixa!.width).toBeGreaterThan(1400);
-  expect(caixa!.y + caixa!.height).toBeGreaterThan(850);
+  expect(caixa!.y + caixa!.height).toBeGreaterThan(760);
+  // 08/12: fica acima da caixa de mensagem (não cobre o microfone nem o enviar).
+  expect(caixa!.y + caixa!.height).toBeLessThanOrEqual((await page.locator('.composer').boundingBox())!.y);
   await expect.poll(() => ganhas(ana.uid!)).toEqual(expect.arrayContaining(['pioneiro', 'anfitriao', 'enturmado1']));
   await page.screenshot({ path: `${PASTA}/6-aviso.png` });
 
