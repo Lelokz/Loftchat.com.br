@@ -4541,3 +4541,10 @@ Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
 - Testes: novo ajudante `abrirPainelCelular`; `abrirOGrupo` e criar grupo
   abrem o painel sozinhos no celular; o ideias-0175 não marca mais evento de
   grupo (escondido até a 1.0 desde 8add679).
+
+## 0.20.0 lançada (08/12/2026)
+
+- Regras do Firestore, carteiro, release `v0.20.0` (Windows, Linux, Android) e
+  site no ar. APK com versionCode 2001, mesma assinatura de sempre.
+- Bateria completa: 208 ok, 4 puladas, 1 falha que era só do teste (o painel do
+  celular ainda deslizando deixava dois "Amigos" visíveis); corrigido e ok.
