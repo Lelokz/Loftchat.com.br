@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { CARTEIRO, pedirAoCarteiro } from './avisos';
-import { celularAtual } from './android';
+import { celularAtual, emAppAndroid } from './android';
 import { loftDesktop } from './desktop';
 import { subirArquivo } from './midia';
 import { LIMITE_DE_REPORTES_POR_DIA, lerReporte } from './reportes-comum';
@@ -58,25 +58,24 @@ export function aparelhoAtual(): Aparelho {
   };
 }
 
-/** O "Tirar print agora" só existe no programa do PC (versão nova). */
-export function podeTirarPrint(): boolean {
-  return typeof loftDesktop()?.tirarPrint === 'function';
+/** O "Colar foto": no programa do PC e nos navegadores que deixam ler o que foi copiado. */
+export function podeColarFoto(): boolean {
+  if (typeof loftDesktop()?.colarFoto === 'function') return true;
+  return !emAppAndroid() && typeof navigator.clipboard?.read === 'function';
 }
 
-/** Tira o print da janela do Loft, escondendo `esconder` (as Configurações) enquanto isso. */
-export async function tirarPrint(esconder: HTMLElement): Promise<Blob> {
+/** A foto que a pessoa copiou (print ou imagem), ou null se não tiver nenhuma. */
+export async function fotoCopiada(): Promise<Blob | null> {
   const ponte = loftDesktop();
-  if (ponte?.tirarPrint === undefined) throw new Error('O print só funciona no programa do computador.');
-  esconder.style.visibility = 'hidden';
-  try {
-    // Dois quadros e um respiro: a tela redesenha sem as Configurações.
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    await new Promise((r) => setTimeout(r, 150));
-    const png = await ponte.tirarPrint();
-    return new Blob([new Uint8Array(png)], { type: 'image/png' });
-  } finally {
-    esconder.style.visibility = '';
+  if (ponte?.colarFoto !== undefined) {
+    const png = await ponte.colarFoto();
+    return png === null ? null : new Blob([new Uint8Array(png)], { type: 'image/png' });
   }
+  for (const item of await navigator.clipboard.read()) {
+    const tipo = item.types.find((t) => t.startsWith('image/'));
+    if (tipo !== undefined) return await item.getType(tipo);
+  }
+  return null;
 }
 
 export interface ArquivoDoReporte {

@@ -4,7 +4,7 @@ import { el } from '../../lib/dom';
 import { comecarGravacao, MicrofoneRecusado, relogio, resumirOndas } from '../../lib/gravador';
 import type { Gravador } from '../../lib/gravador';
 import { POR_ID } from '../../lib/insignias';
-import { aparelhoAtual, enviarReporte, ouvirMeusReportes, podeTirarPrint, restamHoje, tirarPrint } from '../../lib/reportes';
+import { aparelhoAtual, enviarReporte, fotoCopiada, ouvirMeusReportes, podeColarFoto, restamHoje } from '../../lib/reportes';
 import type { ArquivoDoReporte } from '../../lib/reportes';
 import { CATEGORIAS_DE_BUG, LIMITE_DE_REPORTES_POR_DIA, MAX_ANEXOS } from '../../lib/reportes-comum';
 import type { Reporte } from '../../lib/reportes-comum';
@@ -41,7 +41,7 @@ const ICONES: Record<string, string> = {
   parar: '<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" stroke="none"/>',
   lixo: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
   clipe: '<path d="m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/>',
-  camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
+  colar: '<path d="M9 5H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 18 5h-3"/><rect x="9" y="3" width="6" height="4" rx="1.2"/><path d="m7.5 17.5 3-3.5 2 2 1.5-1.5 2.5 3"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
   enviar: '<path d="M4 12 20 4l-6 16-3-7z"/><path d="m11 13 9-9"/>',
   doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
@@ -72,9 +72,40 @@ export interface SecaoDeBug {
   parar(): void;
 }
 
-/** `dialogo` = as Configurações (somem durante o print). */
-export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug {
+interface Gravacao {
+  blob: Blob;
+  duracaoMs: number;
+  ondas: number[];
+  url: string;
+}
+
+/**
+ * 08/12: o reporte começado. Sair da tela (ou fechar as Configurações) não
+ * apaga nada; some ao enviar, ao trocar de conta ou ao fechar o Loft.
+ */
+interface RascunhoDeBug {
+  uid: string;
+  titulo: string;
+  texto: string;
+  categoria: string;
+  passo: 1 | 2 | 3;
+  gravacao: Gravacao | null;
+  anexos: Array<ArquivoDoReporte & { url: string }>;
+}
+let guardado: RascunhoDeBug | null = null;
+
+function pegarRascunho(uid: string): RascunhoDeBug | null {
+  const r = guardado;
+  guardado = null;
+  if (r === null || r.uid === uid) return r;
+  r.anexos.forEach((a) => URL.revokeObjectURL(a.url));
+  if (r.gravacao !== null) URL.revokeObjectURL(r.gravacao.url);
+  return null;
+}
+
+export function renderReportarBug(uid: string): SecaoDeBug {
   const paradas: Array<() => void> = [];
+  const rascunho = pegarRascunho(uid);
   let lista: Reporte[] = [];
   let aba: 'novo' | 'meus' = 'novo';
   let acabouDeMandar: string | null = null;
@@ -134,7 +165,8 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
 
   /* --- o formulário ------------------------------------------------------ */
   const titulo = el('input', { class: 'settings__input', id: 'rbg-titulo', type: 'text', maxlength: 80, autocomplete: 'off', placeholder: 'Uma frase curta do problema' });
-  const contaTitulo = el('span', { class: 'settings__help settings__count' }, ['0/80']);
+  titulo.value = rascunho?.titulo ?? '';
+  const contaTitulo = el('span', { class: 'settings__help settings__count' }, [`${titulo.value.length}/80`]);
   titulo.addEventListener('input', () => {
     contaTitulo.textContent = `${titulo.value.length}/80`;
   });
@@ -144,7 +176,7 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
    * comprido confuso): 1) O que é (cartões de categoria), 2) Conte (resumo,
    * texto ou áudio), 3) Enviar (prints, o resumo e o que vai junto).
    */
-  let categoria = '';
+  let categoria = rascunho?.categoria ?? '';
   let passo: 1 | 2 | 3 = 1;
   const cartoesDeCategoria = CATEGORIAS_DE_BUG.map((c) => {
     const b = el('button', { class: 'rbg-cat2', type: 'button', role: 'radio', 'aria-checked': 'false' }, [icone(c.icone, 22), el('span', {}, [c.nome])]);
@@ -173,10 +205,11 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
   }
 
   const texto = el('textarea', { class: 'settings__input settings__textarea rbg-ta', id: 'rbg-texto', maxlength: 2000, rows: 5 });
+  texto.value = rascunho?.texto ?? '';
 
   /* --- áudio ------------------------------------------------------------- */
   const caixaAudio = el('div', { class: 'rbg-audio-caixa' });
-  let gravacao: { blob: Blob; duracaoMs: number; ondas: number[]; url: string } | null = null;
+  let gravacao: Gravacao | null = rascunho?.gravacao ?? null;
   let gravador: Gravador | null = null;
   let tocador: HTMLAudioElement | null = null;
   let relogioDaGravacao: ReturnType<typeof setInterval> | null = null;
@@ -193,9 +226,21 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
     gravador?.cancelar();
     gravador = null;
   }
+  async function fecharGravacao(g: Gravador): Promise<Gravacao> {
+    const r = await g.parar();
+    return { blob: r.blob, duracaoMs: r.duracaoMs, ondas: resumirOndas(r.ondas, 40), url: URL.createObjectURL(r.blob) };
+  }
+  // Saiu da tela: guarda o que já tinha. Gravando, o áudio para e fica guardado também.
   paradas.push(() => {
-    pararGravador();
-    soltarAudio();
+    tocador?.pause();
+    tocador = null;
+    const r: RascunhoDeBug = { uid, titulo: titulo.value, texto: texto.value, categoria, passo, gravacao, anexos };
+    guardado = r;
+    const g = gravador;
+    gravador = null;
+    if (relogioDaGravacao !== null) clearInterval(relogioDaGravacao);
+    relogioDaGravacao = null;
+    if (g !== null) void fecharGravacao(g).then((feita) => (r.gravacao = feita)).catch(() => undefined);
   });
 
   function desenharAudio(): void {
@@ -290,32 +335,44 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
     if (relogioDaGravacao !== null) clearInterval(relogioDaGravacao);
     relogioDaGravacao = null;
     niveis = null;
-    const r = await g.parar();
-    gravacao = { blob: r.blob, duracaoMs: r.duracaoMs, ondas: resumirOndas(r.ondas, 40), url: URL.createObjectURL(r.blob) };
+    gravacao = await fecharGravacao(g);
     desenharAudio();
   }
   desenharAudio();
 
   /* --- anexos ------------------------------------------------------------ */
-  const anexos: Array<ArquivoDoReporte & { url: string }> = [];
+  const anexos: Array<ArquivoDoReporte & { url: string }> = rascunho?.anexos ?? [];
   const contaAnexos = el('span', { class: 'settings__help' }, [`0 de ${MAX_ANEXOS}`]);
   const grade = el('div', { class: 'rbg-anexos' });
   const escolher = el('input', { type: 'file', multiple: true, hidden: true, id: 'rbg-arquivos' });
   const adicionar = el('button', { class: 'rbg-add', type: 'button' }, [icone('clipe', 22), el('span', {}, ['Adicionar'])]);
-  const print = el('button', { class: 'rbg-add rbg-add--print', type: 'button' }, [icone('camera', 22), el('span', {}, ['Tirar print agora'])]);
+  const colar = el('button', { class: 'rbg-add rbg-add--print', type: 'button', title: 'Cola o print ou a imagem que você copiou (Ctrl+V)' }, [icone('colar', 22), el('span', {}, ['Colar foto'])]);
   adicionar.addEventListener('click', () => escolher.click());
   escolher.addEventListener('change', () => {
     for (const f of Array.from(escolher.files ?? [])) juntar(f, f.name);
     escolher.value = '';
   });
-  print.addEventListener('click', async () => {
+  const nomeDaFoto = (tipo: string): string => `foto-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${tipo === 'image/jpeg' ? 'jpg' : (tipo.split('/')[1] ?? 'png')}`;
+  colar.addEventListener('click', async () => {
     try {
-      const png = await tirarPrint(dialogo);
-      juntar(png, `print-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`);
-    } catch (e) {
-      mostrarErro(e instanceof Error ? e.message : 'Não deu para tirar o print.');
+      const foto = await fotoCopiada();
+      if (foto === null) return mostrarErro('Nenhuma foto copiada. Tire um print ou copie uma imagem e tente de novo.');
+      juntar(foto, nomeDaFoto(foto.type));
+    } catch {
+      mostrarErro('Não deu para colar por aqui. Tente com Ctrl+V.');
     }
   });
+  // Ctrl+V no passo dos prints: foto, vídeo ou arquivo copiado.
+  const aoColar = (e: ClipboardEvent): void => {
+    if (aba !== 'novo' || passo !== 3 || enviando) return;
+    const arquivos = Array.from(e.clipboardData?.files ?? []);
+    if (arquivos.length === 0) return;
+    e.preventDefault();
+    // O print copiado vem sempre como "image.png": ganha nome com a hora.
+    for (const f of arquivos) juntar(f, f.name === '' || f.name === 'image.png' ? nomeDaFoto(f.type) : f.name);
+  };
+  document.addEventListener('paste', aoColar);
+  paradas.push(() => document.removeEventListener('paste', aoColar));
 
   function juntar(blob: Blob, nome: string): void {
     mostrarErro(null);
@@ -348,11 +405,10 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
       ]);
     });
     adicionar.hidden = anexos.length >= MAX_ANEXOS;
-    print.hidden = anexos.length >= MAX_ANEXOS || !podeTirarPrint();
-    grade.replaceChildren(...cartoes, adicionar, print, escolher);
+    colar.hidden = anexos.length >= MAX_ANEXOS || !podeColarFoto();
+    grade.replaceChildren(...cartoes, adicionar, colar, escolher);
   }
   desenharAnexos();
-  paradas.push(() => anexos.forEach((a) => URL.revokeObjectURL(a.url)));
 
   /* --- vai junto, erro e enviar ----------------------------------------- */
   const ap = aparelhoAtual();
@@ -408,6 +464,8 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
           rotulo.textContent = total === 0 ? 'Enviando…' : `Enviando… (${feitos} de ${total})`;
         },
       );
+      // Saiu da tela durante o envio: o rascunho guardado é este que acabou de ir.
+      if (guardado?.anexos === anexos) guardado = null;
       // Limpa e pula para a lista.
       titulo.value = '';
       contaTitulo.textContent = '0/80';
@@ -544,7 +602,7 @@ export function renderReportarBug(uid: string, dialogo: HTMLElement): SecaoDeBug
 
   painelNovo.append(etapas, etapa1, etapa2, etapa3);
   desenharCategorias();
-  irPara(1);
+  irPara(rascunho?.passo ?? 1);
 
   /* --- meus reportes ------------------------------------------------------ */
   function passos(r: Reporte): HTMLElement {

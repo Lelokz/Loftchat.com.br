@@ -843,3 +843,30 @@ test('jogando agora (0.12.0): o PC grava o jogo aberto, e a chave de Configuraç
   await expect(janela.locator('.jg-cfg__programa').first()).toBeVisible({ timeout: 20_000 });
   await janela.screenshot({ path: 'test-results/jogos-insignias/pc-configuracoes-jogos.png' });
 });
+
+test('Reportar bug: "Colar foto" lê a foto copiada no PC', async () => {
+  const conta = newAccount('colar');
+  accounts.push(conta);
+  await signUpThroughUi(janela, conta);
+  await janela.getByRole('button', { name: 'Configurações', exact: true }).first().click();
+  const cfg = janela.locator('dialog.settings');
+  await expect(cfg.locator('.settings__nav-label')).toHaveText(['Personalização', 'Loftchat', 'Ajuda']);
+  await janela.screenshot({ path: 'test-results/colar/menu.png' });
+  await cfg.locator('.settings__nav-item', { hasText: 'Reportar bug' }).click();
+  await cfg.getByRole('radio', { name: 'Outro' }).click();
+  await cfg.getByRole('button', { name: 'Continuar' }).first().click();
+  await cfg.getByLabel('Resumo em uma frase').fill('Teste de colar');
+  await cfg.getByLabel('O que aconteceu').fill('Colando uma foto.');
+  await cfg.locator('.rbg-etapa:not([hidden])').getByRole('button', { name: 'Continuar' }).click();
+  // A área de transferência é a do Xvfb, não a da máquina.
+  await app.evaluate(({ clipboard }) => clipboard.clear());
+  await cfg.getByRole('button', { name: 'Colar foto' }).click();
+  await expect(cfg.locator('.settings__error:visible')).toContainText('Nenhuma foto copiada');
+  await app.evaluate(async ({ clipboard, ClipboardItem, nativeImage }) => {
+    const png = nativeImage.createFromBitmap(Buffer.alloc(64 * 64 * 4, 160), { width: 64, height: 64 }).toPNG();
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(png)], { type: 'image/png' }) })]);
+  });
+  await cfg.getByRole('button', { name: 'Colar foto' }).click();
+  await expect(cfg.locator('.rbg-anx img')).toHaveCount(1);
+  await janela.screenshot({ path: 'test-results/colar/colado.png' });
+});

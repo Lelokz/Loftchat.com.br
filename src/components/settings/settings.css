@@ -72,6 +72,13 @@
   text-transform: uppercase;
 }
 
+/* Da segunda categoria em diante: um risco separa uma da outra. */
+.settings__nav-item + .settings__nav-label {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
 .settings__nav-item {
   display: flex;
   align-items: center;

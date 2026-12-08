@@ -522,6 +522,14 @@
   font-size: var(--font-size-sm);
 }
 
+/* No computador a engrenagem do rodapé já está à vista (reporte do Lucas, 08/12);
+   no celular o rodapé some na chamada, e esta é o atalho. */
+@media (min-width: 721px) {
+  .room__settings-button {
+    display: none;
+  }
+}
+
 /* --- desenho a-sala: cabeçalho, palco ao vivo, microfone ------------------ */
 
 /* Título e "3 pessoas · 12:04": uma linha no PC; no celular, duas (layout.css). */

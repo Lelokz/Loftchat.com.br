@@ -34,8 +34,8 @@ export interface ProgramaAberto {
 }
 
 export interface LoftDesktop {
-  /** 0.13.0: print da janela do Loft (PNG) para o Reportar bug. Só nas versões novas. */
-  tirarPrint?(): Promise<Uint8Array>;
+  /** A foto copiada (PNG) para o Reportar bug, ou null se não houver. Só nas versões novas. */
+  colarFoto?(): Promise<Uint8Array | null>;
   fontesDeTela(): Promise<FonteDeTela[]>;
   /** Avisa a janela qual fonte o próximo getDisplayMedia deve entregar. */
   escolherFonte(id: string): Promise<void>;

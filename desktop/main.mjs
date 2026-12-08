@@ -14,6 +14,7 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   desktopCapturer,
   ipcMain,
   Menu,
@@ -564,8 +565,13 @@ function ligarJogos() {
     ligarDeteccao(app.getPath('userData'), mandar);
     ipcMain.handle('loft:jogo-atual', () => jogoAtual());
   }
-  // 0.13.0: Reportar bug — o print da própria janela (nada de outras janelas nem da tela toda).
-  ipcMain.handle('loft:tirar-print', async (evento) => (await evento.sender.capturePage()).toPNG());
+  // Reportar bug → "Colar foto": a imagem copiada (PNG), ou null se não tiver nenhuma.
+  ipcMain.handle('loft:colar-foto', async () => {
+    for (const item of await clipboard.read()) {
+      if (item.types.includes('image/png')) return new Uint8Array(await (await item.getType('image/png')).arrayBuffer());
+    }
+    return null;
+  });
   ipcMain.handle('loft:programas-abertos', () => programasAbertos());
   ipcMain.handle('loft:jogos-escolhidos', () => jogosEscolhidos());
   ipcMain.handle('loft:jogo-marcar', (_evento, caminho, nome) => marcarJogo(String(caminho), String(nome)));

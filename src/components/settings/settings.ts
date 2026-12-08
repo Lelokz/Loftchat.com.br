@@ -313,20 +313,22 @@ export function openSettings(options: SettingsOptions): void {
       el('span', { class: 'settings__mark' }, [iconEl(logoIcon(22))]),
       el('span', {}, ['Loft', el('b', {}, ['chat'])]),
     ]),
-    el('span', { class: 'settings__nav-label' }, ['Você']),
-    // 0.12.5: só na conta do criador (quem barra de verdade é o carteiro).
-    options.criador === true && itemDoMenu('criador', 'Criador', sparkleIcon(18)),
+    // 08/12: por categoria (reporte do Léo). Personalização = a sua cara; Loftchat = como o app funciona.
+    el('span', { class: 'settings__nav-label' }, ['Personalização']),
     itemDoMenu('perfil', 'Perfil', faceIcon(18)),
-    itemDoMenu('jogos', 'Jogos', controllerIcon(18)),
-    itemDoMenu('insignias', 'Insígnias', medalIcon(18)),
-    itemDoMenu('conta', 'Conta e segurança', shieldIcon(18)),
-    itemDoMenu('grupos', 'Grupos', peopleIcon(18)),
     itemDoMenu('aparencia', 'Aparência', paletteIcon(18)),
-    itemDoMenu('voz', 'Voz e vídeo', micIcon(18)),
-    itemDoMenu('notificacoes', 'Notificações', bellIcon(18)),
+    itemDoMenu('insignias', 'Insígnias', medalIcon(18)),
+    itemDoMenu('jogos', 'Jogos', controllerIcon(18)),
+    itemDoMenu('grupos', 'Grupos', peopleIcon(18)),
     el('span', { class: 'settings__nav-label' }, ['Loftchat']),
+    itemDoMenu('conta', 'Conta e segurança', shieldIcon(18)),
+    itemDoMenu('notificacoes', 'Notificações', bellIcon(18)),
+    itemDoMenu('voz', 'Voz e vídeo', micIcon(18)),
     // Só no programa do PC (no celular não tem janela nem bandeja).
     temSecaoJanela() && itemDoMenu('janela', 'Janela e bandeja', windowIcon(18)),
+    // 0.12.5: só na conta do criador (quem barra de verdade é o carteiro).
+    options.criador === true && itemDoMenu('criador', 'Criador', sparkleIcon(18)),
+    el('span', { class: 'settings__nav-label' }, ['Ajuda']),
     // 0.13.0: Reportar bug.
     itemDoMenu('bug', 'Reportar bug', bugIcon(18)),
     itemDoMenu('sobre', 'Sobre o Loftchat', logoIcon(18)),
@@ -1147,7 +1149,7 @@ export function openSettings(options: SettingsOptions): void {
     } else if (secao === 'janela') {
       conteudo.replaceChildren(...renderJanelaSection());
     } else if (secao === 'bug') {
-      secaoBug = renderReportarBug(user.uid, dialog);
+      secaoBug = renderReportarBug(user.uid);
       conteudo.replaceChildren(...secaoBug.elementos);
     } else if (secao === 'sobre') {
       secaoSobre = renderSobreSection(() => salvo.displayName);
