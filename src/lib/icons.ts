@@ -1,3 +1,5 @@
+import { LOGO_GRANDE, LOGO_PEQUENA } from './logo';
+
 /**
  * Ícones em SVG inline, escritos à mão.
  *
@@ -13,9 +15,8 @@ const svg = (paths: string, size = 20): string =>
 
 /** Marca do app — um "loft" (sótão). Único ícone preenchido. */
 export const logoIcon = (size = 22): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" ` +
-  `fill="currentColor" focusable="false">` +
-  `<path d="M4 10 12 4l8 6v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9Z"/></svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 6.2 98 98" width="${size}" height="${size}" ` +
+  `fill="currentColor" focusable="false">${size <= 22 ? LOGO_PEQUENA : LOGO_GRANDE}</svg>`;
 
 export const speakerIcon = (size?: number): string =>
   svg('<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>', size);

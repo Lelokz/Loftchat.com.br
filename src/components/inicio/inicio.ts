@@ -10,8 +10,7 @@ import { agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvent
 import { deJogoDe, diaDeHoje, diariasDe, feitoDe, ondeJoga, pega } from '../../lib/missoes';
 import { aoMudarMissoes, progressoDasMissoes } from '../../lib/missoes-app';
 import { showToast } from '../toast/toast';
-import cenaBanner from '../natal/cenas/banner.png';
-import { botao, card, imagemDaCena, linhaDeMissao, linkDoCard } from './comum';
+import { botao, card, cenaDoNatal, linhaDeMissao, linkDoCard } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { aoMudarPrivado, dadosDoPrivado, mudarLembrete, recordesDosAmigos, recordesJaLidos } from './dados';
 import { abrirCaixinhaDoDia } from './eventos';
@@ -42,7 +41,7 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
   const grade = el('div', { class: 'in-grade' });
   let relogio: number | undefined;
   // A cena do banner é feita uma vez (redesenhar não pisca).
-  let cena: HTMLImageElement | null = null;
+  let cena: HTMLElement | null = null;
 
   /* ---------------------------------- banner ---------------------------------- */
   function desenharBanner(): void {
@@ -54,7 +53,7 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
       banner.replaceChildren();
       return;
     }
-    cena ??= imagemDaCena('in-banner__cena', cenaBanner);
+    cena ??= cenaDoNatal();
     const txt = el('div', { class: 'in-banner__txt' });
     banner.replaceChildren(el('div', { class: `in-banner${noAr === null ? '' : ' in-banner--durante'}` }, [cena, el('div', { class: 'in-banner__veu' }), txt]));
     if (noAr === null) desenharAntes(txt, e);
@@ -115,11 +114,10 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
     const caixaDeHoje = e.caixas[hoje] !== undefined && !meu.caixas.has(chaveDaCaixa(hoje));
     const recordes = recordesJaLidos();
     let frase = 'Jogue os mini-jogos, faça as missões e abra as caixinhas pra juntar flocos ❄ e liberar a trilha de prêmios.';
-    let posicao = '—';
+    const proximo = e.trilha.find((d, i) => !meu.trilha.has(`t${i}`) && d.flocos > meu.flocos);
     if (recordes !== null) {
       const meuPega = meu.recordes.pega;
       const acima = [...recordes.entries()].filter(([u, r]) => u !== ctx.uid && r.pega > meuPega).sort((a, b) => b[1].pega - a[1].pega);
-      posicao = `${acima.length + 1}º`;
       if (acima.length > 0 && meuPega > 0) frase = `${ctx.perfil(acima[acima.length - 1]![0])?.displayName ?? 'Um amigo'} passou o seu recorde no Pega-presente!`;
     } else {
       void recordesDosAmigos(ctx.amigos(), e);
@@ -131,12 +129,11 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
       el('p', {}, [frase]),
       el('div', { class: 'in-cont' }, [
         el('div', {}, [el('b', {}, [`❄${meu.flocos}`]), el('small', {}, ['flocos'])]),
-        el('div', {}, [el('b', {}, [String(meu.recordes.pega)]), el('small', {}, ['recorde'])]),
-        el('div', {}, [el('b', {}, [posicao]), el('small', {}, ['amigos'])]),
+        proximo === undefined ? false : el('div', {}, [el('b', {}, [String(proximo.flocos - meu.flocos)]), el('small', {}, ['pro prêmio'])]),
       ]),
       el('div', { class: 'in-banner__botoes' }, [
-        caixaDeHoje ? botao(['🎁 Abrir a caixinha'], 'in-btn--natal', () => abrirCaixinhaDoDia(ctx, e, hoje)) : botao(['🎄 Ver o evento'], 'in-btn--natal', () => ctx.abrirTela('eventos')),
-        botao(['▶ Jogar'], 'in-btn--sec', () => ctx.abrirTela('eventos')),
+        caixaDeHoje ? botao(['Abrir a caixinha'], 'in-btn--natal', () => abrirCaixinhaDoDia(ctx, e, hoje)) : false,
+        botao(['Ver o evento'], caixaDeHoje ? 'in-btn--sec' : 'in-btn--natal', () => ctx.abrirTela('eventos')),
       ]),
     );
   }

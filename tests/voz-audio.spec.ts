@@ -47,9 +47,15 @@ test('voz e áudio: engrenagem da sala, aparelhos, barra do teste, filtros e tro
   // Ao entrar: os filtros padrão (todos ligados).
   expect((await pedidos())[0]!.audio).toMatchObject({ noiseSuppression: true, echoCancellation: true, autoGainControl: true });
 
-  // A engrenagem da sala abre direto em Voz e áudio.
-  await page.locator('.room__header').getByRole('button', { name: 'Voz e vídeo' }).click();
+  // 08/12: no computador só a engrenagem do rodapé; no celular a sala tem a dela.
+  await expect(page.locator('.room__settings-button')).toBeHidden();
+  const tamanho = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.room__settings-button')).toBeVisible();
+  await page.setViewportSize(tamanho);
+  await page.getByRole('button', { name: 'Configurações', exact: true }).click();
   const tela = page.getByRole('dialog', { name: 'Configurações' });
+  await tela.locator('.settings__nav-item', { hasText: 'Voz e vídeo' }).click();
   await expect(tela.getByRole('heading', { name: 'Voz e vídeo' })).toBeVisible();
 
   // Microfone: o padrão e os aparelhos (falsos) do navegador.

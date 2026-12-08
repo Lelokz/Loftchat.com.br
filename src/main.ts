@@ -5,10 +5,13 @@ import './styles/emoji.css';
 import './styles/tokens.css';
 import './styles/reset.css';
 import './styles/layout.css';
+import './styles/bordas.css';
 import './styles/motion.css';
 import './styles/presenca.css';
 import './styles/amizade.css';
 import './styles/chamada-0170.css';
+import './styles/compacto.css';
+import './styles/previa-fixa.css';
 
 import {
   createUserWithEmailAndPassword,

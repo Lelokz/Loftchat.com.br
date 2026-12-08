@@ -302,13 +302,14 @@
   pointer-events: none;
 }
 
+/* Acima da caixa de mensagem: o aviso não cobre o microfone nem o enviar. */
 .ins-avisos[data-canto='inf-dir'] {
   right: 20px;
-  bottom: 20px;
+  bottom: 96px;
 }
 
 .ins-avisos[data-canto='inf-esq'] {
-  bottom: 20px;
+  bottom: 96px;
   left: 20px;
 }
 

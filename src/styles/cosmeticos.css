@@ -187,7 +187,7 @@
 .cos-fundo--fundo-praia-2026 { --cos-cena: url('../components/natal/fundos/praia.png'); }
 .cos-fundo--fundo-floresta-2026 { --cos-cena: url('../components/natal/fundos/floresta.png'); }
 :is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) {
-  --cos-fundo: linear-gradient(180deg, rgb(20 14 36 / 0%) 0, rgb(20 14 36 / 0%) 22%, rgb(20 14 36 / 94%) 46%), var(--cos-cena) top center / 100% auto no-repeat, #140e24;
+  --cos-fundo: linear-gradient(#140e24, #140e24);
   image-rendering: pixelated;
 }
 :is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) > * {
@@ -212,6 +212,29 @@
 }
 .person-card.cos-fundo .person-card__banner:not([style*='background-image']) {
   background: transparent;
+}
+/*
+ * 07/12: a cena do Natal É a capa: entra no lugar do banner da pessoa (como já
+ * era no perfil completo) e some aos poucos, na medida da própria cena. Antes o
+ * banner cobria metade e o resto da cena vazava embaixo.
+ */
+.person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) {
+  position: relative;
+  isolation: isolate;
+}
+.person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  aspect-ratio: 128 / 48;
+  background: var(--cos-cena) center / 100% 100% no-repeat;
+  -webkit-mask: linear-gradient(#000 45%, transparent 90%);
+  mask: linear-gradient(#000 45%, transparent 90%);
+  pointer-events: none;
+}
+.person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) .person-card__banner {
+  background: transparent !important;
 }
 .pfc__banner.cos-fundo {
   background: var(--cos-fundo) !important;

@@ -171,7 +171,7 @@ import { openScreenPicker } from './components/screen-picker/screen-picker';
 import type { AppState, Store } from './state/store';
 import { channelSections } from './lib/channel-layout';
 import { MAX_PINNED_MESSAGES } from './types/models';
-import { animarChegada, trocarComTransicao } from './lib/transition';
+import { animarChegada, movimentoReduzido, trocarComTransicao } from './lib/transition';
 import type { MessageBase, PinnedMessage, ReplyTo } from './types/models';
 import type { User } from 'firebase/auth';
 import type { Group, Member, MemberId, VoiceParticipant } from './types/models';
@@ -394,8 +394,25 @@ export function mountApp(
   /** Empilhei uma entrada de histórico para esta gaveta? */
   let drawerInHistory = false;
 
+  /**
+   * 07/12: no celular o painel DESLIZA (o da esquerda vem da esquerda, o da
+   * direita vem da direita) e volta pelo mesmo lado. É uma classe de passagem
+   * no #app: a tela pode trocar a coluna por uma nova no meio do caminho, e só
+   * com `transition` a nova aparecia (ou sumia) de uma vez.
+   */
+  const CLASSES_DO_DESLIZE = ['gaveta-entra-left', 'gaveta-entra-right', 'gaveta-sai-left', 'gaveta-sai-right'];
+  let fimDoDeslize: number | undefined;
+  function deslizar(de: 'left' | 'right' | null, para: 'left' | 'right' | null): void {
+    window.clearTimeout(fimDoDeslize);
+    root.classList.remove(...CLASSES_DO_DESLIZE);
+    if (movimentoReduzido()) return;
+    root.classList.add(para === null ? `gaveta-sai-${de}` : `gaveta-entra-${para}`);
+    fimDoDeslize = window.setTimeout(() => root.classList.remove(...CLASSES_DO_DESLIZE), 260);
+  }
+
   function setDrawer(next: 'left' | 'right' | null): void {
     if (drawer === next) return;
+    deslizar(drawer, next);
     drawer = next;
     root.classList.toggle('drawer-left', next === 'left');
     root.classList.toggle('drawer-right', next === 'right');
@@ -1414,24 +1431,48 @@ export function mountApp(
    * arquivo vira uma mensagem; a legenda vai com o primeiro.
    */
   const avisarErroDoArquivo = (texto: string): void => showToast(texto);
+  /*
+   * Resposta com áudio, foto, arquivo ou figurinha: tira a faixa "Respondendo
+   * a…" na hora (como no texto) e entrega a citação uma vez só, para a
+   * primeira mensagem do envio.
+   */
+  const tirarResposta = (sala = false): (() => ReplyTo | undefined) => {
+    let citando = (sala ? replyingToSala : replyingTo) ?? undefined;
+    if (citando !== undefined) {
+      if (sala) {
+        replyingToSala = null;
+        renderReplySala();
+      } else {
+        replyingTo = null;
+        renderReplySlot();
+      }
+    }
+    return () => {
+      const uma = citando;
+      citando = undefined;
+      return uma;
+    };
+  };
   const handleArquivos = (arquivos: File[], legenda: string, vezes?: number): void => {
     const state = store.getState();
     const amigo = pvAberto(state);
+    const citar = tirarResposta();
     if (amigo !== null) {
-      void mandarArquivos(`pv:${amigo}`, arquivos, legenda, (midia, texto) => sendDmMessage(user.uid, amigo, texto, undefined, midia), avisarErroDoArquivo, vezes);
+      void mandarArquivos(`pv:${amigo}`, arquivos, legenda, (midia, texto) => sendDmMessage(user.uid, amigo, texto, citar(), midia), avisarErroDoArquivo, vezes);
       return;
     }
     if (state.activeGroupId === null || state.activeChannelId === null) return;
     const grupo = state.activeGroupId;
     const canal = state.activeChannelId;
-    void mandarArquivos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, undefined, midia), avisarErroDoArquivo, vezes);
+    void mandarArquivos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, citar(), midia), avisarErroDoArquivo, vezes);
   };
   const handleArquivosSala = (arquivos: File[], legenda: string, vezes?: number): void => {
     const state = store.getState();
     const grupo = state.voice?.groupId ?? null;
     const canal = state.roomChatChannelId;
     if (grupo === null || canal === null) return;
-    void mandarArquivos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, undefined, midia), avisarErroDoArquivo, vezes);
+    const citar = tirarResposta(true);
+    void mandarArquivos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, citar(), midia), avisarErroDoArquivo, vezes);
   };
 
   /* ENQUETES (0.18.5): "Criar enquete" e manda no grupo ou no PV aberto. */
@@ -1455,42 +1496,46 @@ export function mountApp(
   const handleDocumentos = (arquivos: File[], legenda: string): void => {
     const state = store.getState();
     const amigo = pvAberto(state);
+    const citar = tirarResposta();
     if (amigo !== null) {
-      void mandarDocumentos(`pv:${amigo}`, arquivos, legenda, (midia, texto) => sendDmMessage(user.uid, amigo, texto, undefined, midia), avisarErroDoArquivo);
+      void mandarDocumentos(`pv:${amigo}`, arquivos, legenda, (midia, texto) => sendDmMessage(user.uid, amigo, texto, citar(), midia), avisarErroDoArquivo);
       return;
     }
     if (state.activeGroupId === null || state.activeChannelId === null) return;
     const grupo = state.activeGroupId;
     const canal = state.activeChannelId;
-    void mandarDocumentos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, undefined, midia), avisarErroDoArquivo);
+    void mandarDocumentos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, citar(), midia), avisarErroDoArquivo);
   };
   const handleDocumentosSala = (arquivos: File[], legenda: string): void => {
     const state = store.getState();
     const grupo = state.voice?.groupId ?? null;
     const canal = state.roomChatChannelId;
     if (grupo === null || canal === null) return;
-    void mandarDocumentos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, undefined, midia), avisarErroDoArquivo);
+    const citar = tirarResposta(true);
+    void mandarDocumentos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, citar(), midia), avisarErroDoArquivo);
   };
 
   /* MENSAGEM DE VOZ (0.5.5): sobe o áudio e grava a mensagem (grupo, PV ou sala). */
   const handleVoz = (gravacao: Gravacao): void => {
     const state = store.getState();
     const amigo = pvAberto(state);
+    const citar = tirarResposta();
     if (amigo !== null) {
-      void mandarVoz(`pv:${amigo}`, gravacao, (midia) => sendDmMessage(user.uid, amigo, '', undefined, midia), avisarErroDoArquivo);
+      void mandarVoz(`pv:${amigo}`, gravacao, (midia) => sendDmMessage(user.uid, amigo, '', citar(), midia), avisarErroDoArquivo);
       return;
     }
     if (state.activeGroupId === null || state.activeChannelId === null) return;
     const grupo = state.activeGroupId;
     const canal = state.activeChannelId;
-    void mandarVoz(`canal:${canal}`, gravacao, (midia) => sendMessage(grupo, canal, user.uid, '', undefined, midia), avisarErroDoArquivo);
+    void mandarVoz(`canal:${canal}`, gravacao, (midia) => sendMessage(grupo, canal, user.uid, '', citar(), midia), avisarErroDoArquivo);
   };
   const handleVozSala = (gravacao: Gravacao): void => {
     const state = store.getState();
     const grupo = state.voice?.groupId ?? null;
     const canal = state.roomChatChannelId;
     if (grupo === null || canal === null) return;
-    void mandarVoz(`canal:${canal}`, gravacao, (midia) => sendMessage(grupo, canal, user.uid, '', undefined, midia), avisarErroDoArquivo);
+    const citar = tirarResposta(true);
+    void mandarVoz(`canal:${canal}`, gravacao, (midia) => sendMessage(grupo, canal, user.uid, '', citar(), midia), avisarErroDoArquivo);
   };
 
   /* FIGURINHA (0.5.0): vai como mensagem pequena, sem balão, e entra nas recentes. */
@@ -1500,11 +1545,12 @@ export function mountApp(
     void usouFigurinha(f).catch(() => undefined);
     const state = store.getState();
     const amigo = pvAberto(state);
+    const citar = tirarResposta();
     const enviar =
       amigo !== null
-        ? sendDmMessage(user.uid, amigo, '', undefined, figurinhaComoMidia(f))
+        ? sendDmMessage(user.uid, amigo, '', citar(), figurinhaComoMidia(f))
         : state.activeGroupId !== null && state.activeChannelId !== null
-          ? sendMessage(state.activeGroupId, state.activeChannelId, user.uid, '', undefined, figurinhaComoMidia(f))
+          ? sendMessage(state.activeGroupId, state.activeChannelId, user.uid, '', citar(), figurinhaComoMidia(f))
           : Promise.resolve();
     void enviar.catch(() => showToast('Não deu para mandar a figurinha.'));
   };
@@ -1513,8 +1559,9 @@ export function mountApp(
     const grupo = state.voice?.groupId ?? null;
     const canal = state.roomChatChannelId;
     if (grupo === null || canal === null) return;
+    const citar = tirarResposta(true);
     void usouFigurinha(f).catch(() => undefined);
-    void sendMessage(grupo, canal, user.uid, '', undefined, figurinhaComoMidia(f)).catch(() => showToast('Não deu para mandar a figurinha.'));
+    void sendMessage(grupo, canal, user.uid, '', citar(), figurinhaComoMidia(f)).catch(() => showToast('Não deu para mandar a figurinha.'));
   };
 
   /** Envia no chat da sala (etapa 8b): o canal de voz em que estou, no grupo da chamada. */
@@ -2305,7 +2352,11 @@ export function mountApp(
     }
     if (parts.previewSlot !== null) {
       const stream = store.localScreenStream();
-      if (stream !== null) parts.previewSlot.append(localPreview(stream));
+      if (stream !== null) {
+        const meu = localPreview(stream);
+        parts.previewSlot.append(meu);
+        void meu.play().catch(() => {});
+      }
     }
     // 0.9.5: as câmeras — a minha (local) e a de cada pessoa (do motor).
     for (const [uid, slot] of parts.camSlots) {

@@ -1,4 +1,8 @@
+import cenaNeve from '../natal/cenas/neve.png';
+import cenaTreno from '../natal/cenas/treno.png';
+import cenaVila from '../natal/cenas/vila.png';
 import './inicio.css';
+import './natal-tela.css';
 
 import { avatarEl, el } from '../../lib/dom';
 import { COSMETICO_POR_ID } from '../../lib/cosmeticos';
@@ -155,6 +159,20 @@ export function amostra(c: Cosmetico, eu: Eu, tamanho: 'md' | 'lg' | 'xl' = 'lg'
 
 export function cosmetico(id: string): Cosmetico | undefined {
   return COSMETICO_POR_ID.get(id);
+}
+
+/**
+ * 0.20: a Vila do Natal (o desenho do evento: Início, Eventos e a aba do Natal
+ * na Loja). Pixel inteiro em qualquer tamanho; a neve e o trenó são camadas
+ * que só se movem (não redesenham a tela).
+ */
+export function cenaDoNatal(): HTMLElement {
+  const fundo = (src: string): string => `background-image:url("${src}")`;
+  return el('div', { class: 'in-vila', 'aria-hidden': 'true' }, [
+    el('i', { class: 'in-vila__fundo', style: fundo(cenaVila) }),
+    el('i', { class: 'in-vila__treno', style: fundo(cenaTreno) }),
+    el('i', { class: 'in-vila__neve', style: fundo(cenaNeve) }),
+  ]);
 }
 
 /* ------------------------------ as cenas dos jogos ------------------------------ */

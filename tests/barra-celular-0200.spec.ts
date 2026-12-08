@@ -40,7 +40,8 @@ test('barra do celular à mostra: o fundo cobre ela e os botões descem a altura
   // Cada celular informa a sua: 30 aqui, 41 no outro.
   for (const altura of [30, 41]) {
     await page.evaluate((a) => document.documentElement.style.setProperty('--safe-area-inset-top', `${a}px`), altura);
-    await expect.poll(async () => (await inicio.boundingBox())!.y).toBeCloseTo(botaoAntes.y + altura, 0);
+    // Folga de 1 px: com o mouse em cima a casinha sobe 1 px, animando.
+    await expect.poll(async () => Math.abs((await inicio.boundingBox())!.y - botaoAntes.y - altura)).toBeLessThanOrEqual(1.1);
     // A coluna continua colada na borda de cima (o fundo cobre a barra do celular).
     expect((await coluna.boundingBox())!.y).toBe(0);
   }

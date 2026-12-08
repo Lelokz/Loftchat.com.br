@@ -72,3 +72,43 @@ test('itens do perfil: usar, tirar, adesivos até 3, prévia e Loja', async ({ b
   await expect(cfg).toHaveCount(0);
   await expect(page.locator('.in--loja')).toBeVisible();
 });
+
+// Bug achado pelo Léo (07/12): com banner próprio, a cena do Natal vazava por baixo dele na prévia da Loja.
+test('fundo do Natal com banner próprio: a cena entra no lugar do banner', async ({ browser }) => {
+  test.setTimeout(150_000);
+  const conta = newAccount('Fundo');
+  contas.push(conta);
+  const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
+  page.setDefaultTimeout(20_000);
+  await page.goto('/');
+  await signUpThroughUi(page, conta);
+  await resolveTokens(conta);
+  const banner = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 96;
+    c.height = 28;
+    const x = c.getContext('2d')!;
+    x.fillStyle = '#e22';
+    x.fillRect(0, 0, 96, 28);
+    return c.toDataURL('image/jpeg', 0.8);
+  });
+  await comoDono(`profileArt/${conta.uid}`, { banner } as never);
+  await comoDono(`cosmeticos/${conta.uid}`, { tem: { 'fundo-praia-2026': new Date().toISOString(), 'fundo-nebulosa': new Date().toISOString() } } as never);
+
+  await page.getByRole('button', { name: 'Configurações', exact: true }).click();
+  await page.getByRole('button', { name: 'Ver mais na Loja →' }).click();
+  const loja = page.locator('.in--loja');
+  for (const [id, some] of [['fundo-praia-2026', true], ['fundo-nebulosa', false]] as const) {
+    await loja.getByRole('tab', { name: some ? /Natal 2026/ : 'Navegar' }).click();
+    if (!some) await loja.getByRole('tab', { name: 'Fundos' }).click();
+    await loja.locator(`[data-item="${id}"]`).first().click();
+    const capa = page.locator('.in-previa .person-card__banner');
+    await expect(capa).toHaveAttribute('style', /background-image/);
+    const imagem = await capa.evaluate((e) => getComputedStyle(e).backgroundImage);
+    if (some) expect(imagem).toBe('none');
+    else expect(imagem).toContain('data:image/');
+    if (process.env['FOTO_FUNDO']) await page.screenshot({ path: `${process.env['FOTO_FUNDO']}/${id}.png`, clip: { x: 300, y: 250, width: 1000, height: 500 } });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.in-previa')).toHaveCount(0);
+  }
+});

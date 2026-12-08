@@ -36,6 +36,7 @@ import { lerEnquete } from './enquetes';
 import { avisarCarteiro } from './avisos';
 import { contarConquista } from './conquistas';
 import { arquivoDoLoft } from './midia';
+import { relogio } from './gravador';
 import { isPermissionDenied } from './firestore-errors';
 import { pairId } from './friends';
 import { initials } from './format';
@@ -294,6 +295,8 @@ function toMessageBase(id: string, data: DocumentData): MessageBase {
           authorName: typeof raw['authorName'] === 'string' ? raw['authorName'] : 'Usuário',
           excerpt: typeof raw['excerpt'] === 'string' ? raw['excerpt'] : '',
           sentAt: typeof raw['sentAt'] === 'string' ? raw['sentAt'] : '',
+          ...(TIPOS_COM_ANEXO.has(raw['tipo']) ? { tipo: raw['tipo'] as MessageKind } : {}),
+          ...(typeof raw['previa'] === 'string' && arquivoDoLoft(raw['previa']) ? { previa: raw['previa'] } : {}),
         },
       });
     }
@@ -899,18 +902,44 @@ function excerptOf(rawBody: string): string {
  * quanto de PV — nenhum dos dois campos extras de `Message` é usado aqui.
  */
 export function buildReplyTo(message: MessageBase, authorName: string): ReplyTo {
+  const previa = previaCitada(message);
   return {
     messageId: message.id,
     authorId: message.authorId,
     authorName,
-    excerpt: excerptOf(message.enquete !== undefined ? `📊 ${message.body}` : message.body !== '' && message.unica === undefined ? message.body : rotuloDaMidia(message.kind, message.unica !== undefined)),
+    excerpt: excerptOf(resumoCitado(message)),
     sentAt: message.sentAt,
+    ...(message.kind === 'text' || message.unica !== undefined ? {} : { tipo: message.kind }),
+    ...(previa === undefined ? {} : { previa }),
   };
 }
 
 /** As menções antigas que continuam no texto editado (@todos e @aqui, só se a pessoa ainda pode). */
 function mantidas(antes: Record<string, string> | undefined, body: string): Record<string, string> {
   return Object.fromEntries(Object.entries(antes ?? {}).filter(([trecho, alvo]) => alvo !== 'todos' && alvo !== 'aqui' && body.includes(trecho)));
+}
+
+/** O que identifica a mensagem citada: a pergunta da enquete, a legenda, o nome do arquivo, a duração. */
+function resumoCitado(message: MessageBase): string {
+  if (message.enquete !== undefined) return `📊 ${message.body}`;
+  if (message.unica !== undefined) return rotuloDaMidia(message.kind, true);
+  const nome = message.attachment?.fileName;
+  if (message.kind === 'file' && typeof nome === 'string' && nome !== '') return `📎 ${nome}`;
+  if (message.body !== '') return message.body;
+  const ms = message.attachment?.durationMs;
+  const duracao = (message.kind === 'audio' || message.kind === 'video') && typeof ms === 'number' && ms > 0 ? ` · ${relogio(ms)}` : '';
+  // Curto no áudio: no celular "Mensagem de voz" cortava a duração.
+  return (message.kind === 'audio' ? '🎤 Áudio' : rotuloDaMidia(message.kind)) + duracao;
+}
+
+/** A miniatura da citação. Visualização única NUNCA tem. */
+function previaCitada(message: MessageBase): string | undefined {
+  const anexo = message.attachment;
+  if (anexo === undefined || message.unica !== undefined) return undefined;
+  if (!['image', 'gif', 'video', 'sticker'].includes(message.kind)) return undefined;
+  const video = message.kind === 'video' || String(anexo.mimeType).startsWith('video/');
+  const url = anexo.capaUrl ?? (video ? undefined : anexo.url);
+  return arquivoDoLoft(url) ? url : undefined;
 }
 
 /**

@@ -199,26 +199,19 @@
      * navegador, a da barra de cima. Embaixo: a barra de gestos. Em
      * variáveis para todo mundo usar a mesma (e o teste poder simular).
      */
-    --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
-    --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-  }
-
-  /* App Android cujo celular ESCONDEU a barra de cima do sistema: os botões
-     vão até a borda de cima, sem espaço vazio (pedido do Leo, 16/11). Celular
-     que não esconde: fica a folga da barra, como antes (src/lib/android.ts). */
-  :root.barra-escondida {
-    --inset-top: 0px;
+    --inset-top: var(--tela-t);
+    --inset-bottom: var(--tela-b);
   }
 
   /*
    * 0.20 SEM BARRA DE CIMA: a coluna do meio ocupa a tela toda. Os grupos
-   * moram numa coluna fina à esquerda DENTRO do painel (☰ no grupo, 💬 no
+   * moram numa coluna fina à esquerda DENTRO do painel (☰ no grupo, casinha no
    * Início), que abre em tela cheia com o meu cartão no pé.
    */
   :root {
     --topbar-h: 0px;
     --pe-cel-h: 76px;
-    --trilho-w: 76px;
+    --trilho-w: 60px; /* 07/12: era 76, um quinto da tela de 360 */
   }
 
   .app {
@@ -231,22 +224,27 @@
        borda): sem isto as abas e o perfil ficavam embaixo da hora e da
        bateria, sem dar para tocar (16/11). */
     padding-top: var(--inset-top);
+    /* Deitado, a câmera fica de um dos lados. */
+    padding-left: var(--tela-l);
+    padding-right: var(--tela-r);
   }
 
   /* Fechado o painel, a coluna dos grupos some. */
-  .app:not(.drawer-left) > .group-bar {
+  .app:not(.drawer-left, .gaveta-sai-left) > .group-bar {
     display: none;
   }
 
-  .app.drawer-left > .group-bar {
+  .app:is(.drawer-left, .gaveta-sai-left) > .group-bar {
     position: fixed;
     z-index: 31;
     top: 0;
-    bottom: calc(var(--pe-cel-h) + var(--inset-bottom));
+    /* Vai até o pé da tela: deslizando (transform), o cartão de baixo, que é
+       fixed e mora aqui dentro, passa a se prender nesta coluna. */
+    bottom: 0;
     left: 0;
-    width: var(--trilho-w);
+    width: calc(var(--trilho-w) + var(--tela-l));
     margin: 0;
-    padding: calc(var(--inset-top) + 12px) 0 12px;
+    padding: calc(var(--inset-top) + 12px) 0 calc(var(--pe-cel-h) + var(--inset-bottom) + 12px) var(--tela-l);
     border-right: 1px solid var(--border);
     border-bottom: 0;
     background-color: var(--surface-rail);
@@ -262,7 +260,7 @@
     max-width: none;
     height: calc(var(--pe-cel-h) + var(--inset-bottom));
     margin: 0;
-    padding: 0 14px var(--inset-bottom);
+    padding: 0 calc(14px + var(--tela-r)) var(--inset-bottom) calc(14px + var(--tela-l));
     border-top: 1px solid var(--border);
     border-radius: 0;
     background-color: var(--surface-raised);
@@ -334,27 +332,23 @@
     padding-bottom: var(--inset-bottom);
     z-index: 20;
     display: none;
-    /* transição 1 (etapa 20): a gaveta esmaece ao abrir e ao fechar, 200 ms */
-    opacity: 0;
-    transition:
-      opacity 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      display 200ms allow-discrete;
   }
 
   /* 0.20: o painel da esquerda vai até a borda da direita, ao lado da coluna
      dos grupos, e para em cima do meu cartão. */
   .app > .channels,
   .app > .home-column {
-    left: var(--trilho-w);
-    width: calc(100vw - var(--trilho-w));
+    left: calc(var(--trilho-w) + var(--tela-l));
+    width: calc(100vw - var(--trilho-w) - var(--tela-l));
     bottom: calc(var(--pe-cel-h) + var(--inset-bottom));
     padding-bottom: 0;
-    border-right: 0;
+    border-right: var(--tela-r) solid transparent;
   }
 
   .app > .members {
     right: 0;
-    width: min(var(--members-w), calc(100vw - var(--space-6)));
+    width: min(calc(var(--members-w) + var(--tela-r)), calc(100vw - var(--space-6)));
+    border-right: var(--tela-r) solid transparent;
     border-left: 1px solid var(--border);
   }
 
@@ -368,18 +362,38 @@
     display: flex;
   }
 
-  .app.drawer-left > .channels,
-  .app.drawer-left > .home-column,
-  .app.drawer-right > .members {
-    opacity: 1;
+  /* O deslize (07/12, ver deslizar() em app.ts). Saindo, a coluna continua na
+     tela até o fim, sem receber toque. */
+  .app.gaveta-sai-left > .channels,
+  .app.gaveta-sai-left > .home-column {
+    display: flex;
   }
 
-  @starting-style {
-    .app.drawer-left > .channels,
-    .app.drawer-left > .home-column,
-    .app.drawer-right > .members {
-      opacity: 0;
-    }
+  .app.gaveta-sai-right > .members {
+    display: grid;
+  }
+
+  .app.gaveta-entra-left > :is(.group-bar, .channels, .home-column) {
+    animation: gaveta-esquerda 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .app.gaveta-sai-left > :is(.group-bar, .channels, .home-column) {
+    animation: gaveta-esquerda 240ms cubic-bezier(0.4, 0, 0.7, 0.4) reverse forwards;
+    pointer-events: none;
+  }
+
+  /* Deslizando, o cartão de baixo se prende na coluna: sem isto ela o cortava. */
+  :root .app:is(.gaveta-entra-left, .gaveta-sai-left) > .group-bar {
+    overflow: visible;
+  }
+
+  .app.gaveta-entra-right > .members {
+    animation: gaveta-direita 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .app.gaveta-sai-right > .members {
+    animation: gaveta-direita 240ms cubic-bezier(0.4, 0, 0.7, 0.4) reverse forwards;
+    pointer-events: none;
   }
 
   /*
@@ -409,16 +423,6 @@
     pointer-events: auto;
   }
 
-  /* O painel da esquerda cobre a tela toda: o véu não aparece. */
-  .app.drawer-left::before {
-    opacity: 0;
-  }
-
-  /* A coluna dos grupos e o cartão esmaecem junto com o painel. */
-  .app.drawer-left > .group-bar {
-    animation: painel-cel-entra 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
   /* --- cabeçalho e áreas seguras ----------------------------------------- */
 
   .chat .chat__mobile-button,
@@ -439,8 +443,8 @@
   /* A barra do sistema em cima já é resolvida no .app (os cabeçalhos ficam logo abaixo dela). */
   .chat__header,
   .room__header {
-    padding-left: max(var(--space-2), var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
-    padding-right: max(var(--space-2), var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
   }
 
   /* Os botões da sala longe da barra de gestos do sistema, embaixo. */
@@ -459,8 +463,8 @@
   .composer,
   .callbar--mobile {
     padding-bottom: calc(var(--space-2) + var(--inset-bottom));
-    padding-left: max(var(--space-3), var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
-    padding-right: max(var(--space-3), var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
   }
 
   /* A faixa de chamada do rodapé da coluna some; a de cima do composer entra. */
@@ -532,25 +536,8 @@
     aspect-ratio: 16 / 9;
   }
 
-  .app .room--palco .room__stage:has(.room__screen--mine) {
-    aspect-ratio: auto;
-  }
-
   .app .room__controls {
     margin-top: auto;
-  }
-
-  /* Eu transmitindo: o aviso e a miniatura um embaixo do outro. */
-  .app .room__screen--mine {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding: calc(var(--space-6) + var(--space-3)) var(--space-3) var(--space-3);
-  }
-
-  .app .room__screen--mine .room__preview {
-    position: static;
-    width: min(260px, 100%);
   }
 
   /* Fila: uma linha que rola de lado, blocos menores. */
@@ -696,9 +683,15 @@
   }
 }
 
-@keyframes painel-cel-entra {
+@keyframes gaveta-esquerda {
   from {
-    opacity: 0;
+    transform: translateX(-100vw);
+  }
+}
+
+@keyframes gaveta-direita {
+  from {
+    transform: translateX(100%);
   }
 }
 

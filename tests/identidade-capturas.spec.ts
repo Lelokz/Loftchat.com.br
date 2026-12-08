@@ -149,8 +149,8 @@ for (const tamanho of ['desktop', 'mobile'] as const) {
     /* --- tela inicial ---------------------------------------------------- */
     if (mobile) await page.locator('.room .chat__mobile-button--left').click();
     await irParaInicio(page);
-    if (mobile) await page.mouse.click(TAMANHOS.mobile.width - 10, TAMANHOS.mobile.height / 2);
-    await page.locator('[data-tela="amigos"]:visible').click();
+    // No celular o painel ainda está deslizando para fora: o chip é o da tela.
+    await page.locator(mobile ? '.in-chip[data-tela="amigos"]:visible' : '[data-tela="amigos"]:visible').click();
     await expect(page.locator('.friends')).toBeVisible({ timeout: 15_000 });
     for (const aba of ['amigos', 'pendentes', 'adicionar', 'bloqueados'] as const) {
       await page.locator(`.friends__tab[data-tab="${aba}"]`).click();

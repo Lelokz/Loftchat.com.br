@@ -125,7 +125,7 @@ test.afterAll(async () => {
 });
 
 // 0.20 BUG: o Loft atrás de outra janela gastava um núcleo inteiro desenhando enfeites.
-test('com o Loft atrás de outra janela, os enfeites animados param', async () => {
+test('enfeites: no máximo 30 quadros por segundo, e parados com o Loft atrás de outra janela', async () => {
   await expect(janela.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible({ timeout: 30_000 });
   await janela.evaluate(() => {
     const caixa = document.createElement('div');
@@ -134,12 +134,20 @@ test('com o Loft atrás de outra janela, os enfeites animados param', async () =
       '<span class="cos cos--aura cos-aura--aura-arcoiris cos--moldura cos-moldura--aro-fogo"><i style="width:60px;height:60px"></i></span><b class="nome-brilho nome-brilho--roxo">Nome que brilha</b>';
     document.body.append(caixa);
   });
-  const rodando = () =>
-    janela.evaluate(
-      () =>
-        document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity)
-          .length,
-    );
+  // Quantas animações sem fim andaram, e quantas posições diferentes a primeira teve, em 1 segundo.
+  const medir = () =>
+    janela.evaluate(async () => {
+      const lista = document.getAnimations().filter((a) => a.effect?.getTiming().iterations === Infinity);
+      const comeco = lista.map((a) => Number(a.currentTime));
+      const posicoes = new Set<number>();
+      const fim = performance.now() + 1000;
+      while (performance.now() < fim) {
+        posicoes.add(Number(lista[0]?.currentTime));
+        await new Promise((r) => setTimeout(r, 4));
+      }
+      return { andaram: lista.filter((a, n) => Number(a.currentTime) !== comeco[n]).length, quadros: posicoes.size };
+    });
+  const rodando = async () => (await medir()).andaram;
   const gasto = async (): Promise<number> => {
     const soma = () => app.evaluate(({ app: e }) => e.getAppMetrics().reduce((s, m) => s + m.cpu.percentCPUUsage, 0));
     await soma();
@@ -147,6 +155,10 @@ test('com o Loft atrás de outra janela, os enfeites animados param', async () =
     return soma();
   };
   await expect.poll(rodando).toBe(3);
+  // No máximo 30 quadros por segundo, seja qual for o monitor.
+  const { quadros } = await medir();
+  expect(quadros).toBeGreaterThan(10);
+  expect(quadros).toBeLessThanOrEqual(33);
   const naFrente = await gasto();
   // O Playwright finge que a página está sempre em foco: o foco muda à mão.
   const foco = (tem: boolean) =>
@@ -161,6 +173,33 @@ test('com o Loft atrás de outra janela, os enfeites animados param', async () =
   expect(atras).toBeLessThan(naFrente / 2);
   await foco(true);
   await expect.poll(rodando).toBe(3);
+});
+
+// 07/12 BUG: a janela inteira escutava a rodinha sem `passive`, e toda rolagem esperava o programa desocupar.
+test('rodinha: só a faixa de lado segura a rolagem, e ela continua rolando de lado', async () => {
+  await expect(janela.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible({ timeout: 30_000 });
+  await janela.evaluate(() => {
+    const faixa = document.createElement('div');
+    faixa.id = 'prova-lado';
+    faixa.style.cssText = 'position:fixed;left:40px;top:60px;width:300px;height:60px;z-index:99;overflow-x:auto;overflow-y:hidden';
+    faixa.innerHTML = '<div style="width:2000px;height:40px"></div>';
+    document.body.append(faixa);
+  });
+  await janela.mouse.move(150, 80);
+  await janela.mouse.wheel(0, 300);
+  await expect.poll(() => janela.evaluate(() => document.querySelector('#prova-lado')!.scrollLeft)).toBeGreaterThan(200);
+
+  // Quem ainda faz a rolagem esperar, perguntando ao próprio Chromium.
+  const cdp = await janela.context().newCDPSession(janela);
+  const seguram = async (expression: string): Promise<number> => {
+    const { result } = await cdp.send('Runtime.evaluate', { expression });
+    const { listeners } = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId! });
+    return listeners.filter((l) => /wheel|touchstart|touchmove/.test(l.type) && !l.passive).length;
+  };
+  expect(await seguram("document.querySelector('#prova-lado')")).toBe(1);
+  for (const alvo of ['window', 'document', 'document.documentElement', 'document.body']) {
+    expect(await seguram(alvo), alvo).toBe(0);
+  }
 });
 
 test('a janela abre o Loft', async () => {
@@ -804,4 +843,31 @@ test('jogando agora (0.12.0): o PC grava o jogo aberto, e a chave de Configuraç
   await janela.getByRole('button', { name: /Escolher o programa aberto/ }).click();
   await expect(janela.locator('.jg-cfg__programa').first()).toBeVisible({ timeout: 20_000 });
   await janela.screenshot({ path: 'test-results/jogos-insignias/pc-configuracoes-jogos.png' });
+});
+
+test('Reportar bug: "Colar foto" lê a foto copiada no PC', async () => {
+  const conta = newAccount('colar');
+  accounts.push(conta);
+  await signUpThroughUi(janela, conta);
+  await janela.getByRole('button', { name: 'Configurações', exact: true }).first().click();
+  const cfg = janela.locator('dialog.settings');
+  await expect(cfg.locator('.settings__nav-label')).toHaveText(['Personalização', 'Loftchat', 'Ajuda']);
+  await janela.screenshot({ path: 'test-results/colar/menu.png' });
+  await cfg.locator('.settings__nav-item', { hasText: 'Reportar bug' }).click();
+  await cfg.getByRole('radio', { name: 'Outro' }).click();
+  await cfg.getByRole('button', { name: 'Continuar' }).first().click();
+  await cfg.getByLabel('Resumo em uma frase').fill('Teste de colar');
+  await cfg.getByLabel('O que aconteceu').fill('Colando uma foto.');
+  await cfg.locator('.rbg-etapa:not([hidden])').getByRole('button', { name: 'Continuar' }).click();
+  // A área de transferência é a do Xvfb, não a da máquina.
+  await app.evaluate(({ clipboard }) => clipboard.clear());
+  await cfg.getByRole('button', { name: 'Colar foto' }).click();
+  await expect(cfg.locator('.settings__error:visible')).toContainText('Nenhuma foto copiada');
+  await app.evaluate(async ({ clipboard, ClipboardItem, nativeImage }) => {
+    const png = nativeImage.createFromBitmap(Buffer.alloc(64 * 64 * 4, 160), { width: 64, height: 64 }).toPNG();
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(png)], { type: 'image/png' }) })]);
+  });
+  await cfg.getByRole('button', { name: 'Colar foto' }).click();
+  await expect(cfg.locator('.rbg-anx img')).toHaveCount(1);
+  await janela.screenshot({ path: 'test-results/colar/colado.png' });
 });

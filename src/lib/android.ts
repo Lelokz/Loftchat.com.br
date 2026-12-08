@@ -26,17 +26,11 @@ export function ligarAndroid(): void {
   conferirTransmissaoDoAndroid();
   lerCelular();
   /*
-   * A BARRA DE CIMA DO SISTEMA: o app pede para escondê-la (MainActivity).
-   * Se o celular obedeceu, o Loftchat vai até a borda de cima, sem folga
-   * nenhuma (pedido do Leo); se não, os botões ficam abaixo da barra, como
-   * antes. Quem sabe é o `PluginDaTela.java`.
+   * A BARRA DE CIMA DO SISTEMA fica escondida (MainActivity). A folga de cima
+   * é a que o celular informa (bordas.css): sem câmera na tela é 0; com
+   * câmera, os botões começam logo abaixo dela (07/12).
    */
-  const marcar = (): void => document.documentElement.classList.add('barra-escondida');
-  void tela.addListener('escondida', marcar);
-  // 0.20: a pessoa escolheu a barra à mostra: os botões descem a altura dela.
-  void tela.addListener('mostrada', () => document.documentElement.classList.remove('barra-escondida'));
-  void tela.estado().then(({ escondida, querEsconder }) => {
-    if (escondida) marcar();
+  void tela.estado().then(({ querEsconder }) => {
     if (typeof querEsconder === 'boolean') escolhaDaBarra = querEsconder;
   });
 
@@ -91,13 +85,12 @@ export function mudarBarraDeCima(esconder: boolean): Promise<void> {
 
 /** A barra de cima do sistema sumiu de verdade? (`PluginDaTela.java`) */
 interface Tela {
-  estado(): Promise<{ escondida: boolean; querEsconder?: boolean }>;
+  estado(): Promise<{ querEsconder?: boolean }>;
   /** 0.20: esconder ou mostrar a barra de cima (guardado no aparelho). */
   barraDeCima(opcoes: { esconder: boolean }): Promise<void>;
   telaCheia(opcoes: { ligar: boolean }): Promise<void>;
   /** 0.10.0: print e gravação de tela saem pretos (FLAG_SECURE). */
   proteger(opcoes: { ligar: boolean }): Promise<void>;
-  addListener(evento: 'escondida' | 'mostrada', ouvinte: () => void): Promise<{ remove: () => Promise<void> }>;
   /** 0.14.0: marca e modelo (APK novo; o velho não tem o método). */
   aparelho(): Promise<{ marca: string; modelo: string; android: string; sdk: number }>;
 }

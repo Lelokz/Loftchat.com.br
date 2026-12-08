@@ -154,7 +154,7 @@ public class PluginDoCompartilhar extends Plugin {
                         .setShortLabel(nome)
                         .setLongLived(true)
                         .setPerson(new Person.Builder().setName(nome).build())
-                        .setIcon(IconCompat.createWithResource(ctx, R.mipmap.ic_launcher))
+                        .setIcon(IconCompat.createWithResource(ctx, R.mipmap.loftchat_icone))
                         .setCategories(categorias)
                         .setIntent(abrir)
                         .setRank(i)

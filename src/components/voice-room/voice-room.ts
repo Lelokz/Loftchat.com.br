@@ -13,7 +13,6 @@ import {
   menuIcon,
   expandIcon,
   micIcon,
-  monitorIcon,
   peopleIcon,
   screenShareIcon,
   shrinkIcon,
@@ -92,7 +91,7 @@ export interface VoiceRoomParts {
    * vez que alguém entrasse ou apertasse mudo.
    */
   stageSlot: HTMLElement | null;
-  /** Onde entra a miniatura da MINHA transmissão, para eu conferir. */
+  /** Onde entra a MINHA transmissão, para eu ver o que está indo. */
   previewSlot: HTMLElement | null;
   /**
    * 0.9.5: onde ENCAIXAR o <video> da câmera de cada pessoa (uid → lugar).
@@ -231,25 +230,25 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
     ]);
   } else if (screen.isMine) {
     /*
-     * EU transmitindo: o palco NÃO repete a minha própria tela em tamanho
-     * grande. Isso criaria o efeito de túnel (a tela dentro da tela) e gastaria
-     * CPU à toa. A miniatura no canto é o que importa — ela é a chance de eu
-     * perceber que compartilhei a janela errada, que é o pior erro possível.
+     * EU transmitindo: a minha tela ao vivo, grande, no mesmo lugar em que os
+     * outros a veem (pedido do Léo, 08/12). Embaixo, O QUE está indo e o Parar.
+     * Com a tela inteira e o Loft visível aparece o efeito de túnel: é esperado.
      */
-    previewSlot = el('div', { class: 'room__preview-slot' });
+    previewSlot = el('div', { class: 'room__video-slot room__preview-slot' });
     const stop = el('button', { class: 'room__preview-stop', type: 'button' }, ['Parar']);
     stop.addEventListener('click', props.onToggleScreenShare);
 
     stageInner = el('div', { class: 'room__screen room__screen--mine' }, [
-      el('div', { class: 'room__live' }, [el('span', { class: 'room__live-badge' }, ['AO VIVO'])]),
-      el('div', { class: 'room__screen-empty' }, [
-        iconEl(monitorIcon(30), 'icon room__screen-icon'),
-        el('p', { class: 'room__screen-text' }, ['Você está transmitindo a sua tela']),
+      el('div', { class: 'room__live' }, [
+        el('p', { class: 'room__screen-caption' }, ['Você está transmitindo']),
+        el('span', { class: 'room__live-badge' }, ['AO VIVO']),
       ]),
       el('div', { class: 'room__preview' }, [
         previewSlot,
-        el('p', { class: 'room__preview-label' }, [screen.label ?? 'Compartilhando']),
-        stop,
+        el('div', { class: 'room__preview-barra' }, [
+          el('p', { class: 'room__preview-label' }, [screen.label ?? 'Compartilhando']),
+          stop,
+        ]),
       ]),
     ]);
   }

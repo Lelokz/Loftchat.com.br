@@ -310,23 +310,25 @@ export function openSettings(options: SettingsOptions): void {
 
   const menu = el('nav', { class: 'settings__nav', 'aria-label': 'Seções das configurações' }, [
     el('span', { class: 'settings__brand' }, [
-      el('span', { class: 'settings__mark' }, [iconEl(logoIcon(17))]),
+      el('span', { class: 'settings__mark' }, [iconEl(logoIcon(22))]),
       el('span', {}, ['Loft', el('b', {}, ['chat'])]),
     ]),
-    el('span', { class: 'settings__nav-label' }, ['Você']),
-    // 0.12.5: só na conta do criador (quem barra de verdade é o carteiro).
-    options.criador === true && itemDoMenu('criador', 'Criador', sparkleIcon(18)),
+    // 08/12: por categoria (reporte do Léo). Personalização = a sua cara; Loftchat = como o app funciona.
+    el('span', { class: 'settings__nav-label' }, ['Personalização']),
     itemDoMenu('perfil', 'Perfil', faceIcon(18)),
-    itemDoMenu('jogos', 'Jogos', controllerIcon(18)),
-    itemDoMenu('insignias', 'Insígnias', medalIcon(18)),
-    itemDoMenu('conta', 'Conta e segurança', shieldIcon(18)),
-    itemDoMenu('grupos', 'Servidores', peopleIcon(18)),
     itemDoMenu('aparencia', 'Aparência', paletteIcon(18)),
-    itemDoMenu('voz', 'Voz e vídeo', micIcon(18)),
-    itemDoMenu('notificacoes', 'Notificações', bellIcon(18)),
+    itemDoMenu('insignias', 'Insígnias', medalIcon(18)),
+    itemDoMenu('jogos', 'Jogos', controllerIcon(18)),
+    itemDoMenu('grupos', 'Servidores', peopleIcon(18)),
     el('span', { class: 'settings__nav-label' }, ['Loftchat']),
+    itemDoMenu('conta', 'Conta e segurança', shieldIcon(18)),
+    itemDoMenu('notificacoes', 'Notificações', bellIcon(18)),
+    itemDoMenu('voz', 'Voz e vídeo', micIcon(18)),
     // Só no programa do PC (no celular não tem janela nem bandeja).
     temSecaoJanela() && itemDoMenu('janela', 'Janela e bandeja', windowIcon(18)),
+    // 0.12.5: só na conta do criador (quem barra de verdade é o carteiro).
+    options.criador === true && itemDoMenu('criador', 'Criador', sparkleIcon(18)),
+    el('span', { class: 'settings__nav-label' }, ['Ajuda']),
     // 0.13.0: Reportar bug.
     itemDoMenu('bug', 'Reportar bug', bugIcon(18)),
     itemDoMenu('sobre', 'Sobre o Loftchat', logoIcon(18)),
@@ -403,6 +405,8 @@ export function openSettings(options: SettingsOptions): void {
   let jogosDaPrevia: JogosDoPerfil | undefined;
 
   function desenharPrevia(): void {
+    if (secaoAtual !== 'perfil' && secaoAtual !== 'jogos') return; // a da Aparência é outra
+    const rolagem = previa.querySelector('.person-card')?.scrollTop ?? 0;
     const nome = atual.displayName.trim() === '' ? 'Seu nome' : atual.displayName.trim();
     previa.replaceChildren(
       el('span', { class: 'settings__preview-label' }, ['Prévia do seu cartão']),
@@ -430,6 +434,7 @@ export function openSettings(options: SettingsOptions): void {
       el('span', { class: 'settings__preview-label' }, ['Nas mensagens']),
       previaMensagem(nome),
     );
+    previa.querySelector('.person-card')!.scrollTop = rolagem;
   }
 
   /** Uma mensagem de mentira, com o nome na cor escolhida. */
@@ -1094,6 +1099,7 @@ export function openSettings(options: SettingsOptions): void {
     secaoBug = null;
     secaoInsignias?.parar();
     secaoInsignias = null;
+    const trocou = secaoAtual !== secao;
     secaoAtual = secao;
     for (const [qual, botao] of botoesDoMenu) {
       botao.classList.toggle('is-active', qual === secao);
@@ -1101,7 +1107,12 @@ export function openSettings(options: SettingsOptions): void {
       else botao.removeAttribute('aria-current');
     }
     dialog.classList.add('settings--secao-aberta');
-    dialog.classList.toggle('settings--com-previa', secao === 'perfil' || secao === 'jogos');
+    const comCartao = secao === 'perfil' || secao === 'jogos';
+    dialog.classList.toggle('settings--com-previa', comCartao || secao === 'aparencia');
+    dialog.classList.toggle('settings--previa-cartao', comCartao);
+    dialog.classList.toggle('settings--previa-loft', secao === 'aparencia');
+    previa.dataset['titulo'] = secao === 'perfil' ? 'Perfil' : secao === 'jogos' ? 'Jogos' : 'Aparência';
+    previa.setAttribute('aria-label', comCartao ? 'Prévia do seu cartão' : 'Prévia do Loft');
     avisoArroba = null;
     erroGeral = null;
     erroDoArroba = null;
@@ -1138,7 +1149,7 @@ export function openSettings(options: SettingsOptions): void {
     } else if (secao === 'janela') {
       conteudo.replaceChildren(...renderJanelaSection());
     } else if (secao === 'bug') {
-      secaoBug = renderReportarBug(user.uid, dialog);
+      secaoBug = renderReportarBug(user.uid);
       conteudo.replaceChildren(...secaoBug.elementos);
     } else if (secao === 'sobre') {
       secaoSobre = renderSobreSection(() => salvo.displayName);
@@ -1146,21 +1157,22 @@ export function openSettings(options: SettingsOptions): void {
     } else if (secao === 'aparencia') {
       erroGeral = el('p', { class: 'settings__error', role: 'alert' });
       erroGeral.hidden = true;
-      conteudo.replaceChildren(
-        ...renderAppearanceSection(
-          aparenciaAtual,
-          () => {
-            // Igual à salva: desliga a prévia (o app volta a seguir a conta).
-            previewAppearance(aparenciaMudou() ? { ...aparenciaAtual } : null);
-            atualizarBarra();
-          },
-          fundo,
-        ),
-        erroGeral,
+      const aparencia = renderAppearanceSection(
+        aparenciaAtual,
+        () => {
+          // Igual à salva: desliga a prévia (o app volta a seguir a conta).
+          previewAppearance(aparenciaMudou() ? { ...aparenciaAtual } : null);
+          atualizarBarra();
+        },
+        fundo,
       );
+      conteudo.replaceChildren(...aparencia.elementos, erroGeral);
+      previa.replaceChildren(el('span', { class: 'settings__preview-label' }, ['Prévia']), aparencia.previa);
     } else {
       conteudo.replaceChildren(...secaoConta());
     }
+    // Seção nova começa do topo (antes herdava a rolagem da anterior).
+    if (trocou) conteudo.scrollTop = 0;
     atualizarBarra();
   }
 

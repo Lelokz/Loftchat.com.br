@@ -84,6 +84,11 @@ html.janela-propria .group-bar :is(button, a, input, li, [role='button']) {
     display: flex;
   }
 
+  /* A faixa da janela mora na coluna dos grupos: a coluna não desliza, senão a faixa ia junto. */
+  html.janela-propria .app > .group-bar {
+    animation: none !important;
+  }
+
   /* Painel fechado: a coluna dos grupos some, mas a faixa (filha dela) fica. */
   html.janela-propria .app:not(.drawer-left) > .group-bar {
     display: block;
@@ -166,6 +171,15 @@ html.janela-redonda body {
 html.janela-redonda #app {
   height: 100%;
   background-color: var(--surface-chat);
+}
+
+/*
+ * 07/12: cada lista que rola ganha camada própria, para a rodinha não esperar
+ * o programa desocupar. Só aqui: nas janelas comuns isso pioraria a letra
+ * (a janela transparente já não usa o contorno colorido do ClearType).
+ */
+html.janela-redonda :is(.messages, .column-scroll, .home-column__dm-list, .settings__nav, .settings__content) {
+  will-change: scroll-position;
 }
 
 html.janela-redonda:not(.janela-maximizada) #app {

@@ -92,10 +92,30 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   // Áudio (microfone de mentira do Chromium).
   await cfg.getByRole('button', { name: 'Gravar áudio' }).click();
   await expect(cfg.locator('.rbg-audio--gravando')).toBeVisible();
-  await page.waitForTimeout(1600);
+  // A barra fica do tamanho da caixa (antes cada onda esticava e os botões sumiam).
+  const cabe = async (nome: string): Promise<void> => {
+    for (const [width, height] of [[1440, 900], [820, 600], [360, 780]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.locator('.rbg-falar').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      const fora = await page.evaluate(() => {
+        const c = document.querySelector('.rbg-falar')!.getBoundingClientRect();
+        return [...document.querySelectorAll('.rbg-falar .rbg-audio, .rbg-falar .rbg-audio > *')].filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.left < c.left || r.right > c.right || r.top < c.top || r.bottom > c.bottom || c.right > innerWidth;
+        }).map((e) => e.className);
+      });
+      await page.screenshot({ path: `${PASTA}/audio-${nome}-${width}.png` });
+      expect(fora, `${nome} em ${width}px`).toEqual([]);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  await expect(cfg.locator('.rbg-audio__onda i')).toHaveCount(60, { timeout: 20_000 });
+  await cabe('gravando');
   await cfg.getByRole('button', { name: 'Parar a gravação' }).click();
   await expect(cfg.getByRole('button', { name: 'Ouvir o áudio' })).toBeVisible();
-  await expect(cfg.locator('.rbg-audio__tm')).toContainText('0:00 / 0:0');
+  await cabe('gravado');
+  await expect(cfg.locator('.rbg-audio__tm')).toContainText('0:00 / 0:');
   // "trocar" volta ao passo 1 sem perder nada.
   await cfg.locator('.rbg-escolhida__trocar').click();
   await expect(cats).toBeVisible();
@@ -108,8 +128,37 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   await expect(cfg.locator('.rbg-resumo')).toContainText('O áudio corta quando alguém entra na sala');
   await expect(cfg.locator('.rbg-vai')).toContainText('Loftchat');
   await expect(cfg.locator('.rbg-fim__restam')).toContainText('Você ainda pode mandar 5 hoje.');
-  // No navegador não tem "Tirar print agora" (só no programa do PC).
-  await expect(cfg.getByRole('button', { name: 'Tirar print agora' })).toBeHidden();
+  // 08/12: "Colar foto" (botão e Ctrl+V) no lugar do "Tirar print agora".
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const copiar = (texto: boolean) =>
+    page.evaluate(async (soTexto) => {
+      if (soTexto) return navigator.clipboard.writeText('oi');
+      const c = document.createElement('canvas');
+      c.width = c.height = 40;
+      c.getContext('2d')!.fillRect(0, 0, 40, 40);
+      const png = await new Promise<Blob>((r) => c.toBlob((b) => r(b!)));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    }, texto);
+  await copiar(true);
+  await cfg.getByRole('button', { name: 'Colar foto' }).click();
+  await expect(cfg.locator('.settings__error:visible')).toContainText('Nenhuma foto copiada');
+  await copiar(false);
+  await cfg.getByRole('button', { name: 'Colar foto' }).click();
+  await expect(cfg.locator('.rbg-anx img')).toHaveCount(1);
+  await page.keyboard.press('Control+v');
+  await expect(cfg.locator('.rbg-anx img')).toHaveCount(2);
+  await page.screenshot({ path: `${PASTA}/0-colar.png` });
+
+  // Sair da tela (outra seção e fechar tudo) não apaga o reporte começado.
+  const menu = page.locator('dialog.settings');
+  await menu.locator('.settings__nav-item', { hasText: 'Aparência' }).click();
+  await menu.getByRole('button', { name: 'Fechar configurações' }).click();
+  await page.getByRole('button', { name: 'Configurações', exact: true }).click();
+  await menu.locator('.settings__nav-item', { hasText: 'Reportar bug' }).click();
+  await expect(cfg.locator('.rbg-resumo')).toBeVisible();
+  await expect(cfg.locator('.rbg-resumo')).toContainText('O áudio corta quando alguém entra na sala');
+  await expect(cfg.locator('.rbg-anx img')).toHaveCount(2);
+  for (let k = 0; k < 2; k += 1) await cfg.locator('.rbg-anx__x').first().click();
   await page.locator('#rbg-arquivos').setInputFiles([
     { name: 'print.png', mimeType: 'image/png', buffer: PNG },
     { name: 'log.txt', mimeType: 'text/plain', buffer: Buffer.from('erro: áudio cortou') },
@@ -170,8 +219,10 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   expect(confirmou[id]).toContain('bug1');
   expect((await marcar('confirmar', [id]))['feito']).toEqual({ [id]: 'nada a mudar' });
   await expect(cartao.locator('.rbg-ponto')).toContainText('Bug confirmado');
-  await expect(cfg.locator('.rbg-cacador')).toContainText('Caçador de Bugs');
-  await expect(cfg.locator('.rbg-cacador')).toContainText('1 bug confirmado · faltam 4 para Exterminador');
+  await expect(cfg.locator('.rbg-cacador')).toContainText('Exterminador');
+  await expect(cfg.locator('.rbg-cacador')).not.toContainText('Caçador de Bugs');
+  await expect(cfg.locator('.rbg-cacador')).toContainText('1 de 5 bugs confirmados · faltam 4');
+  await cfg.locator('.rbg-cacador').screenshot({ path: `${PASTA}/cacador.png` });
   expect(await marcar('consertado', [id], 'x')).toEqual({ erro: 'versao (ex.: 0.13.5)' });
   await marcar('consertado', [id], '0.13.0');
   await expect(cartao.locator('.rbg-est')).toHaveText('Consertado na 0.13.0');
@@ -197,12 +248,14 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${PASTA}/c1-celular-novo.png` });
-  const titulo = await cfg.getByRole('heading', { name: 'Reportar bug' }).boundingBox();
-  const cacador = await cfg.locator('.rbg-cacador').boundingBox();
-  expect(cacador!.y - (titulo!.y + titulo!.height)).toBeLessThan(90);
+  // Passo 1 sem o Caçador (cabe numa tela); ele fica em Meus reportes.
+  await expect(cfg.locator('.rbg-cacador')).toBeHidden();
   const [c1, c2] = await Promise.all([cats.getByRole('radio').nth(0).boundingBox(), cats.getByRole('radio').nth(1).boundingBox()]);
   expect(Math.round(c1!.y)).toBe(Math.round(c2!.y));
   await cfg.getByRole('tab', { name: /Meus reportes/ }).click();
+  const titulo = await cfg.getByRole('heading', { name: 'Reportar bug' }).boundingBox();
+  const cacador = await cfg.locator('.rbg-cacador').boundingBox();
+  expect(cacador!.y - (titulo!.y + titulo!.height)).toBeLessThan(90);
   await page.screenshot({ path: `${PASTA}/c3-celular-meus.png` });
   await ctx.close();
 });

@@ -2,6 +2,7 @@ import './reply-bar.css';
 
 import { el, iconEl } from '../../../lib/dom';
 import { closeIcon } from '../../../lib/icons';
+import { previaDaCitacao, textoDaCitacao } from '../citacao';
 import type { ReplyTo } from '../../../types/models';
 
 export interface ReplyBarProps {
@@ -30,8 +31,9 @@ export function renderReplyBar({ replyTo, onCancel }: ReplyBarProps): HTMLElemen
   return el('div', { class: 'reply-bar' }, [
     el('div', { class: 'reply-bar__body' }, [
       el('span', { class: 'reply-bar__label' }, [`Respondendo a ${replyTo.authorName}`]),
-      el('span', { class: 'reply-bar__excerpt' }, [replyTo.excerpt]),
+      el('span', { class: 'reply-bar__excerpt' }, [textoDaCitacao(replyTo)]),
     ]),
+    previaDaCitacao(replyTo),
     cancelar,
   ]);
 }

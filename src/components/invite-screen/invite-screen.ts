@@ -43,7 +43,7 @@ export function renderInviteScreen(props: InviteScreenProps): HTMLElement {
   // Convite inválido: sem botão de aceitar, só o caminho de volta.
   if (groupName === null) {
     return el('section', { class: 'invite' }, [
-      el('div', { class: 'invite__mark' }, [iconEl(logoIcon(24))]),
+      el('div', { class: 'invite__mark' }, [iconEl(logoIcon(34))]),
       el('h1', { class: 'invite__title' }, ['Convite inválido']),
       el('p', { class: 'invite__text' }, [
         'Este link não corresponde a nenhum servidor. Ele pode ter sido digitado errado ou o convite foi removido.',

@@ -14,6 +14,7 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   desktopCapturer,
   ipcMain,
   Menu,
@@ -376,7 +377,7 @@ const BANDEJA = join(import.meta.dirname, 'bandeja');
 /** A imagem da bandeja: preto e branco (claro ou escuro, conforme a barra de tarefas) ou colorida; bolinha vermelha com mensagem nova. */
 function imagemDaBandeja() {
   const tamanho = process.platform === 'win32' ? 16 : 24;
-  // No Windows a barra de tarefas pode ser clara: aí a casinha é preta.
+  // No Windows a barra de tarefas pode ser clara: aí o gatinho é preto.
   const tom =
     process.platform === 'win32' && !nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ? 'escuro' : 'claro';
   const nome = escolhas.bandeja === 'cor' ? 'cor' : `pb-${tom}`;
@@ -564,8 +565,13 @@ function ligarJogos() {
     ligarDeteccao(app.getPath('userData'), mandar);
     ipcMain.handle('loft:jogo-atual', () => jogoAtual());
   }
-  // 0.13.0: Reportar bug — o print da própria janela (nada de outras janelas nem da tela toda).
-  ipcMain.handle('loft:tirar-print', async (evento) => (await evento.sender.capturePage()).toPNG());
+  // Reportar bug → "Colar foto": a imagem copiada (PNG), ou null se não tiver nenhuma.
+  ipcMain.handle('loft:colar-foto', async () => {
+    for (const item of await clipboard.read()) {
+      if (item.types.includes('image/png')) return new Uint8Array(await (await item.getType('image/png')).arrayBuffer());
+    }
+    return null;
+  });
   ipcMain.handle('loft:programas-abertos', () => programasAbertos());
   ipcMain.handle('loft:jogos-escolhidos', () => jogosEscolhidos());
   ipcMain.handle('loft:jogo-marcar', (_evento, caminho, nome) => marcarJogo(String(caminho), String(nome)));
