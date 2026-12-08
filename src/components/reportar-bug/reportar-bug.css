@@ -208,6 +208,11 @@
   overflow: hidden;
 }
 
+/* Gravando: as mais novas entram pela direita. */
+.rbg-audio__onda--viva {
+  justify-content: flex-end;
+}
+
 .rbg-audio__onda i {
   flex: none;
   width: 3px;
@@ -903,9 +908,51 @@
 }
 
 .rbg-falar .rbg-audio-caixa {
+  container-type: inline-size;
   align-self: stretch;
   display: flex;
   justify-content: center;
+  min-width: 0;
+}
+
+/* Do tamanho da caixa, sempre: as ondas não podem esticar a barra. */
+.rbg-falar .rbg-audio {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Caixa estreita (no PC, ao lado do texto): ondas em cima, botões embaixo. */
+@container (max-width: 300px) {
+  .rbg-falar .rbg-audio {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .rbg-falar .rbg-audio__onda {
+    flex: 0 0 100%;
+    order: -1;
+    justify-content: center;
+    gap: 1.5px;
+    height: 24px;
+  }
+
+  .rbg-falar .rbg-audio__onda i {
+    flex: 0 1 3px;
+    min-width: 1px;
+  }
+
+  .rbg-falar .rbg-audio__tm {
+    font-size: 12px;
+  }
+
+  .rbg-falar .rbg-audio__b {
+    width: 30px;
+    height: 30px;
+  }
 }
 
 .rbg-resumo {

@@ -92,10 +92,30 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   // Áudio (microfone de mentira do Chromium).
   await cfg.getByRole('button', { name: 'Gravar áudio' }).click();
   await expect(cfg.locator('.rbg-audio--gravando')).toBeVisible();
-  await page.waitForTimeout(1600);
+  // A barra fica do tamanho da caixa (antes cada onda esticava e os botões sumiam).
+  const cabe = async (nome: string): Promise<void> => {
+    for (const [width, height] of [[1440, 900], [820, 600], [360, 780]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.locator('.rbg-falar').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      const fora = await page.evaluate(() => {
+        const c = document.querySelector('.rbg-falar')!.getBoundingClientRect();
+        return [...document.querySelectorAll('.rbg-falar .rbg-audio, .rbg-falar .rbg-audio > *')].filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.left < c.left || r.right > c.right || r.top < c.top || r.bottom > c.bottom || c.right > innerWidth;
+        }).map((e) => e.className);
+      });
+      await page.screenshot({ path: `${PASTA}/audio-${nome}-${width}.png` });
+      expect(fora, `${nome} em ${width}px`).toEqual([]);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  await expect(cfg.locator('.rbg-audio__onda i')).toHaveCount(60, { timeout: 20_000 });
+  await cabe('gravando');
   await cfg.getByRole('button', { name: 'Parar a gravação' }).click();
   await expect(cfg.getByRole('button', { name: 'Ouvir o áudio' })).toBeVisible();
-  await expect(cfg.locator('.rbg-audio__tm')).toContainText('0:00 / 0:0');
+  await cabe('gravado');
+  await expect(cfg.locator('.rbg-audio__tm')).toContainText('0:00 / 0:');
   // "trocar" volta ao passo 1 sem perder nada.
   await cfg.locator('.rbg-escolhida__trocar').click();
   await expect(cats).toBeVisible();
