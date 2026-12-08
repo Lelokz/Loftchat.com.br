@@ -1392,24 +1392,48 @@ export function mountApp(
    * arquivo vira uma mensagem; a legenda vai com o primeiro.
    */
   const avisarErroDoArquivo = (texto: string): void => showToast(texto);
+  /*
+   * Resposta com áudio, foto, arquivo ou figurinha: tira a faixa "Respondendo
+   * a…" na hora (como no texto) e entrega a citação uma vez só, para a
+   * primeira mensagem do envio.
+   */
+  const tirarResposta = (sala = false): (() => ReplyTo | undefined) => {
+    let citando = (sala ? replyingToSala : replyingTo) ?? undefined;
+    if (citando !== undefined) {
+      if (sala) {
+        replyingToSala = null;
+        renderReplySala();
+      } else {
+        replyingTo = null;
+        renderReplySlot();
+      }
+    }
+    return () => {
+      const uma = citando;
+      citando = undefined;
+      return uma;
+    };
+  };
   const handleArquivos = (arquivos: File[], legenda: string, vezes?: number): void => {
     const state = store.getState();
     const amigo = pvAberto(state);
+    const citar = tirarResposta();
     if (amigo !== null) {
-      void mandarArquivos(`pv:${amigo}`, arquivos, legenda, (midia, texto) => sendDmMessage(user.uid, amigo, texto, undefined, midia), avisarErroDoArquivo, vezes);
+      void mandarArquivos(`pv:${amigo}`, arquivos, legenda, (midia, texto) => sendDmMessage(user.uid, amigo, texto, citar(), midia), avisarErroDoArquivo, vezes);
       return;
     }
     if (state.activeGroupId === null || state.activeChannelId === null) return;
     const grupo = state.activeGroupId;
     const canal = state.activeChannelId;
-    void mandarArquivos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, undefined, midia), avisarErroDoArquivo, vezes);
+    void mandarArquivos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, citar(), midia), avisarErroDoArquivo, vezes);
   };
   const handleArquivosSala = (arquivos: File[], legenda: string, vezes?: number): void => {
     const state = store.getState();
     const grupo = state.voice?.groupId ?? null;
     const canal = state.roomChatChannelId;
     if (grupo === null || canal === null) return;
-    void mandarArquivos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, undefined, midia), avisarErroDoArquivo, vezes);
+    const citar = tirarResposta(true);
+    void mandarArquivos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, citar(), midia), avisarErroDoArquivo, vezes);
   };
 
   /* ENQUETES (0.18.5): "Criar enquete" e manda no grupo ou no PV aberto. */
@@ -1433,42 +1457,46 @@ export function mountApp(
   const handleDocumentos = (arquivos: File[], legenda: string): void => {
     const state = store.getState();
     const amigo = pvAberto(state);
+    const citar = tirarResposta();
     if (amigo !== null) {
-      void mandarDocumentos(`pv:${amigo}`, arquivos, legenda, (midia, texto) => sendDmMessage(user.uid, amigo, texto, undefined, midia), avisarErroDoArquivo);
+      void mandarDocumentos(`pv:${amigo}`, arquivos, legenda, (midia, texto) => sendDmMessage(user.uid, amigo, texto, citar(), midia), avisarErroDoArquivo);
       return;
     }
     if (state.activeGroupId === null || state.activeChannelId === null) return;
     const grupo = state.activeGroupId;
     const canal = state.activeChannelId;
-    void mandarDocumentos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, undefined, midia), avisarErroDoArquivo);
+    void mandarDocumentos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, citar(), midia), avisarErroDoArquivo);
   };
   const handleDocumentosSala = (arquivos: File[], legenda: string): void => {
     const state = store.getState();
     const grupo = state.voice?.groupId ?? null;
     const canal = state.roomChatChannelId;
     if (grupo === null || canal === null) return;
-    void mandarDocumentos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, undefined, midia), avisarErroDoArquivo);
+    const citar = tirarResposta(true);
+    void mandarDocumentos(`canal:${canal}`, arquivos, legenda, (midia, texto) => sendMessage(grupo, canal, user.uid, texto, citar(), midia), avisarErroDoArquivo);
   };
 
   /* MENSAGEM DE VOZ (0.5.5): sobe o áudio e grava a mensagem (grupo, PV ou sala). */
   const handleVoz = (gravacao: Gravacao): void => {
     const state = store.getState();
     const amigo = pvAberto(state);
+    const citar = tirarResposta();
     if (amigo !== null) {
-      void mandarVoz(`pv:${amigo}`, gravacao, (midia) => sendDmMessage(user.uid, amigo, '', undefined, midia), avisarErroDoArquivo);
+      void mandarVoz(`pv:${amigo}`, gravacao, (midia) => sendDmMessage(user.uid, amigo, '', citar(), midia), avisarErroDoArquivo);
       return;
     }
     if (state.activeGroupId === null || state.activeChannelId === null) return;
     const grupo = state.activeGroupId;
     const canal = state.activeChannelId;
-    void mandarVoz(`canal:${canal}`, gravacao, (midia) => sendMessage(grupo, canal, user.uid, '', undefined, midia), avisarErroDoArquivo);
+    void mandarVoz(`canal:${canal}`, gravacao, (midia) => sendMessage(grupo, canal, user.uid, '', citar(), midia), avisarErroDoArquivo);
   };
   const handleVozSala = (gravacao: Gravacao): void => {
     const state = store.getState();
     const grupo = state.voice?.groupId ?? null;
     const canal = state.roomChatChannelId;
     if (grupo === null || canal === null) return;
-    void mandarVoz(`canal:${canal}`, gravacao, (midia) => sendMessage(grupo, canal, user.uid, '', undefined, midia), avisarErroDoArquivo);
+    const citar = tirarResposta(true);
+    void mandarVoz(`canal:${canal}`, gravacao, (midia) => sendMessage(grupo, canal, user.uid, '', citar(), midia), avisarErroDoArquivo);
   };
 
   /* FIGURINHA (0.5.0): vai como mensagem pequena, sem balão, e entra nas recentes. */
@@ -1478,11 +1506,12 @@ export function mountApp(
     void usouFigurinha(f).catch(() => undefined);
     const state = store.getState();
     const amigo = pvAberto(state);
+    const citar = tirarResposta();
     const enviar =
       amigo !== null
-        ? sendDmMessage(user.uid, amigo, '', undefined, figurinhaComoMidia(f))
+        ? sendDmMessage(user.uid, amigo, '', citar(), figurinhaComoMidia(f))
         : state.activeGroupId !== null && state.activeChannelId !== null
-          ? sendMessage(state.activeGroupId, state.activeChannelId, user.uid, '', undefined, figurinhaComoMidia(f))
+          ? sendMessage(state.activeGroupId, state.activeChannelId, user.uid, '', citar(), figurinhaComoMidia(f))
           : Promise.resolve();
     void enviar.catch(() => showToast('Não deu para mandar a figurinha.'));
   };
@@ -1491,8 +1520,9 @@ export function mountApp(
     const grupo = state.voice?.groupId ?? null;
     const canal = state.roomChatChannelId;
     if (grupo === null || canal === null) return;
+    const citar = tirarResposta(true);
     void usouFigurinha(f).catch(() => undefined);
-    void sendMessage(grupo, canal, user.uid, '', undefined, figurinhaComoMidia(f)).catch(() => showToast('Não deu para mandar a figurinha.'));
+    void sendMessage(grupo, canal, user.uid, '', citar(), figurinhaComoMidia(f)).catch(() => showToast('Não deu para mandar a figurinha.'));
   };
 
   /** Envia no chat da sala (etapa 8b): o canal de voz em que estou, no grupo da chamada. */
