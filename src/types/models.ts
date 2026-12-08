@@ -456,6 +456,9 @@ export interface ReplyTo {
   /** Só o começo do texto — a citação é uma pista, não a mensagem inteira. */
   excerpt: string;
   sentAt: string;
+  /** 1.0: citação de áudio, foto, vídeo… (ausente no texto) e a miniatura, quando tem. */
+  tipo?: MessageKind;
+  previa?: string;
 }
 
 /**

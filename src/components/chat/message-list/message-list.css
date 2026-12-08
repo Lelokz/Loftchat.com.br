@@ -350,6 +350,29 @@
   text-align: left;
 }
 
+/* Com a miniatura do que foi citado, à direita. */
+.quote--previa {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.quote__linhas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.citacao-previa {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
 /* Clicável só quando a original está carregada — ver `citationState`. */
 .quote--jump {
   cursor: pointer;
@@ -371,6 +394,11 @@
   color: var(--text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Áudio: a duração e a hora nunca são cortadas. */
+.quote__text--inteiro {
+  white-space: normal;
 }
 
 /* Apagada ou fora da janela: o texto continua legível, o tom é que muda. */

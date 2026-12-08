@@ -18,6 +18,8 @@ import {
 import { dadosDoYouTube, idDoYouTube, linkDoYouTube, thumbDoYouTube } from "../../../lib/youtube";
 import { abrirVisualizador } from "../../visualizador/visualizador";
 import { renderVoz } from "../../voz/voz";
+import { buildReplyTo } from "../../../lib/firestore";
+import { previaDaCitacao, textoDaCitacao } from "../citacao";
 import { montarTranscricao } from "../../voz/transcricao";
 import { renderBalaoUnica } from "../../unica/balao";
 import { renderReacoes } from "../../reacoes/reacoes";
@@ -254,19 +256,23 @@ export function citationState(
 
 /** A citação acima do texto: quem escreveu e o começo do que disse. */
 function citation(
-  reply: NonNullable<MessageBase['replyTo']>,
+  guardada: NonNullable<MessageBase['replyTo']>,
   messages: MessageBase[],
   atStart: boolean,
   onJumpTo: (messageId: MessageId) => void,
 ): HTMLElement {
-  const estado = citationState(reply, messages, atStart);
+  const estado = citationState(guardada, messages, atStart);
+  // Resposta antiga (guardou só "Mensagem de voz"): com a original na tela, dá
+  // para mostrar a duração, a miniatura e o nome do arquivo.
+  const original = messages.find((m) => m.id === guardada.messageId);
+  const reply = original !== undefined && original.kind !== 'text' ? buildReplyTo(original, guardada.authorName) : guardada;
 
   const corpo =
     estado === 'apagada'
       ? el('span', { class: 'quote__gone' }, ['mensagem apagada'])
-      : el('span', { class: 'quote__text' }, [reply.excerpt]);
+      : el('span', { class: reply.tipo === 'audio' ? 'quote__text quote__text--inteiro' : 'quote__text' }, [textoDaCitacao(reply)]);
 
-  const linhas = [el('span', { class: 'quote__author' }, [reply.authorName]), corpo];
+  const linhas: HTMLElement[] = [el('span', { class: 'quote__author' }, [reply.authorName]), corpo];
 
   // Fora da janela a citação continua LEGÍVEL — é para isso que o texto é
   // copiado dentro da resposta —, só não é clicável.
@@ -278,11 +284,15 @@ function citation(
     );
   }
 
-  if (estado !== 'carregada') return el('div', { class: 'quote' }, linhas);
+  const previa = estado === 'apagada' ? null : previaDaCitacao(reply);
+  if (previa !== null) linhas.splice(0, linhas.length, el('div', { class: 'quote__linhas' }, [...linhas]), previa);
+  const classe = previa === null ? 'quote' : 'quote quote--previa';
+
+  if (estado !== 'carregada') return el('div', { class: classe }, linhas);
 
   const botao = el(
     'button',
-    { class: 'quote quote--jump', type: 'button', 'data-quote-target': reply.messageId },
+    { class: `${classe} quote--jump`, type: 'button', 'data-quote-target': reply.messageId },
     linhas,
   );
   botao.addEventListener('click', () => onJumpTo(reply.messageId));
