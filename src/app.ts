@@ -17,10 +17,10 @@ import { openMenu } from './components/context-menu/context-menu';
 import { openModal } from './components/modal/modal';
 import { SONS, ouvirSonsDaSala, tocarNaSala, tocarSom } from './lib/soundboard';
 import { ajustesDosSons, tocarSomDaLoja, tocarSomDoLoft } from './lib/sons-do-loft';
-import { ouvirEventosDoGrupo } from './lib/eventos-grupo';
+import { eventosQueValem, ouvirEventosDoGrupo } from './lib/eventos-grupo';
 import type { EventoDoGrupo } from './lib/eventos-grupo';
-import { atualizarEventosAbertos, faixaDosEventos } from './components/eventos-grupo/eventos-grupo';
-import type { OpcoesDosEventos } from './components/eventos-grupo/eventos-grupo';
+import { atualizarEventos } from './components/eventos-grupo/eventos-grupo';
+import type { AcoesDosEventos, DadosDosEventos } from './components/eventos-grupo/eventos-grupo';
 import { FILTRO_IDS, FILTROS, filtroAtual, mudarFiltro } from './lib/filtros-camera';
 import { deixarEntrar, ouvirQuemEspera, pedirParaEntrar, recusarEntrada } from './lib/sala-de-espera';
 import type { Esperando } from './lib/sala-de-espera';
@@ -233,13 +233,8 @@ function sessionMember(user: User, username: string): Member {
   };
 }
 
-/** 0.17.5: os eventos do grupo aberto (fora do mountApp: a coluna de canais lê já no primeiro desenho). */
+/** Os eventos do servidor aberto (fora do mountApp: a página lê já no primeiro desenho). */
 let eventosDoGrupo: EventoDoGrupo[] = [];
-/**
- * 0.20 (05/12): o botão "Eventos" do grupo foi feito sem o OK do Léo — fica
- * ESCONDIDO e volta na 1.0 com uma tela de criar/editar feita direito.
- */
-const EVENTOS_DO_GRUPO_LIGADOS = false;
 /** 1.0: as categorias de canais que a pessoa fechou, neste aparelho (`grupo/categoria`). */
 const CHAVE_CATEGORIAS = 'loft:categorias-fechadas';
 const categoriasFechadas = new Set<string>(
@@ -1997,13 +1992,6 @@ export function mountApp(
         setDrawer(null);
         handleEnterVoice(channelId);
       },
-      // 0.17.5: eventos do grupo (marcar jogatina). 0.20: ESCONDIDO até a 1.0
-      // (vai ganhar tela própria de criar/editar — ver EVENTOS_DO_GRUPO_LIGADOS).
-      eventos: (() => {
-        if (!EVENTOS_DO_GRUPO_LIGADOS) return null;
-        const op = opcoesDosEventos(state);
-        return op === null ? null : faixaDosEventos(op);
-      })(),
       onOpenGroupMenu: handleOpenGroupMenu,
       ...(state.membersLoaded ? { memberCount: state.members.length, onlineCount: quantosAqui(state) } : {}),
       paginaAberta: state.centerView === 'pagina',
@@ -2609,8 +2597,51 @@ export function mountApp(
       }),
       podeConvidar: posso(state, 'criar-convites'),
       temCargosLivres: cargosLivres(state.cargos).length > 0,
+      eventos: dadosDosEventos(state, group),
     };
   }
+
+  /** 1.0: os eventos do servidor prontos para a tela. O de um canal que eu não vejo não aparece. */
+  function dadosDosEventos(state: AppState, group: Group): DadosDosEventos {
+    const membros = new Set(state.members.map((m) => m.id));
+    const podeCriar = posso(state, 'criar-eventos');
+    const agora = Date.now();
+    return {
+      groupId: group.id,
+      eu: user.uid,
+      podeCriar,
+      eventos: eventosQueValem(eventosDoGrupo.filter((e) => e.groupId === group.id), agora).flatMap((e) => {
+        const canal = e.tipo === 'fora' ? undefined : state.channels.find((c) => c.id === e.canal);
+        if (canal !== undefined && !posso(state, canal.kind === 'voice' ? 'ver-sala' : 'ver-canal', canal.id)) return [];
+        return [
+          {
+            ...e,
+            vao: e.vao.filter((u) => membros.has(u)),
+            agora: Date.parse(e.quando) <= agora,
+            onde: e.tipo === 'fora' ? e.lugar : (canal?.name ?? ''),
+            naCall: state.voiceParticipants.filter((p) => p.channelId === e.canal).map((p) => p.uid),
+            estouNaCall: state.voice?.channelId === e.canal && e.canal !== '',
+            podeMexer: podeCriar || e.criador === user.uid,
+          },
+        ];
+      }),
+    };
+  }
+
+  const acoesDosEventos: AcoesDosEventos = {
+    pessoa: (uid) => {
+      const m = store.getState().members.find((x) => x.id === uid);
+      return m === undefined ? { nome: 'Alguém que saiu', initials: '?' } : { nome: m.displayName, initials: m.initials, photo: m.photo };
+    },
+    canais: (tipo) => {
+      const st = store.getState();
+      return st.channels
+        .filter((c) => (c.kind === 'voice') === (tipo === 'voz') && posso(st, tipo === 'voz' ? 'ver-sala' : 'ver-canal', c.id))
+        .map((c) => ({ id: c.id, nome: c.name }));
+    },
+    onEntrar: (canal) => handleEnterVoice(canal),
+    onAbrirCanal: (canal) => store.setActiveChannel(canal),
+  };
 
   function handleMeusCargos(): void {
     const state = store.getState();
@@ -3766,6 +3797,7 @@ export function mountApp(
           onMeusCargos: handleMeusCargos,
           onAbrirCanais: () => setDrawer('left'),
           onAbrirMembros: () => setDrawer('right'),
+          eventos: acoesDosEventos,
         });
         paginaDe = grupoDaPagina.id;
         centerEl = swapCenter(centerEl, pagina.element);
@@ -4556,6 +4588,11 @@ export function mountApp(
       store.setView('group');
       store.focusGroup(a, b);
       if (store.getState().activeGroupId === a) store.setActiveChannel(b);
+    } else if (tipo === 'grupo' && a !== undefined && a !== '') {
+      // 1.0: aviso de evento abre a página do servidor.
+      store.setView('group');
+      store.focusGroup(a);
+      store.mostrarPagina(true);
     } else if (tipo === 'eventos' || tipo === 'missoes' || tipo === 'loja' || tipo === 'inicio') {
       // 0.19.5: os avisos do evento ("começou o Natal no Loft").
       store.abrirTela(tipo);
@@ -4608,6 +4645,7 @@ export function mountApp(
   const batidaDaVoz = window.setInterval(() => {
     if (store.getState().voice !== null) contarConquista({ evento: 'voz' });
     atualizarPagina(store.getState());
+    redesenharEventos(store.getState());
   }, 60_000);
   const acompanharQuemJoga = (state: AppState): void => {
     const uids = new Set([
@@ -4737,43 +4775,29 @@ export function mountApp(
     naSalaAntes = agora;
   });
 
-  /*
-   * 0.17.5 EVENTOS DE GRUPO: os do grupo aberto, ao vivo (a faixa na coluna
-   * de canais e a janela, se estiver aberta).
-   */
+  /* 1.0 EVENTOS DO SERVIDOR: os do servidor aberto, ao vivo (a página e as janelas abertas). */
   let grupoDosEventos = '';
   let pararEventosDoGrupo: (() => void) | null = null;
-  function opcoesDosEventos(st: AppState): OpcoesDosEventos | null {
+  function redesenharEventos(st: AppState): void {
     const g = st.view === 'group' ? activeGroup(st) : undefined;
-    if (g === undefined) return null;
-    return {
-      groupId: g.id,
-      eu: user.uid,
-      souDono: isOwner(g, user.uid),
-      eventos: eventosDoGrupo,
-      salas: st.channels.filter((c) => c.kind === 'voice').map((c) => ({ id: c.id, nome: c.name })),
-      nomeDe: (uid) => (uid === user.uid ? 'você' : (st.members.find((m) => m.id === uid)?.displayName ?? 'Alguém')),
-      entrarNaSala: (canal) => handleEnterVoice(canal),
-    };
+    atualizarEventos(g === undefined ? null : dadosDosEventos(st, g), acoesDosEventos);
   }
   const pararOuvirEventos = store.subscribe((st) => {
-    if (!EVENTOS_DO_GRUPO_LIGADOS) return;
     const g = st.activeGroupId ?? '';
-    if (g === grupoDosEventos) return;
-    grupoDosEventos = g;
-    pararEventosDoGrupo?.();
-    eventosDoGrupo = [];
-    if (g === '') return;
-    pararEventosDoGrupo = ouvirEventosDoGrupo(g, (lista) => {
-      eventosDoGrupo = lista;
-      const op = opcoesDosEventos(store.getState());
-      if (op !== null) {
-        atualizarEventosAbertos(op);
-        // Só a faixa muda: redesenhar tudo soltava os botões da tela no meio de um clique.
-        const velha = document.querySelector('.evg-faixa');
-        velha?.replaceWith(faixaDosEventos(op));
+    if (g !== grupoDosEventos) {
+      grupoDosEventos = g;
+      pararEventosDoGrupo?.();
+      pararEventosDoGrupo = null;
+      eventosDoGrupo = [];
+      if (g !== '') {
+        pararEventosDoGrupo = ouvirEventosDoGrupo(g, (lista) => {
+          eventosDoGrupo = lista;
+          atualizarPagina(store.getState());
+          redesenharEventos(store.getState());
+        });
       }
-    });
+    }
+    redesenharEventos(st);
   });
 
   const pararSalaAoVivo = store.subscribe((st) => {

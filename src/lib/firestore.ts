@@ -1306,7 +1306,7 @@ export async function deleteGroupCascade(
     }
   }
   // 0.8.5: cargos, comandos, registro e banidos, junto com os convites na barra.
-  for (const colecao of ['cargos', 'comandos', 'registro', 'banidos']) {
+  for (const colecao of ['cargos', 'comandos', 'registro', 'banidos', 'capasDeEvento', 'eventosDoGrupo']) {
     for (;;) {
       const count = await deletePage(colecao, groupId, null);
       if (count === 0) break;

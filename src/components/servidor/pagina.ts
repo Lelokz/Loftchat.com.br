@@ -3,6 +3,8 @@ import { controllerIcon, menuIcon, peopleIcon, pessoaMaisIcon, etiquetaIcon, spe
 import { haQuantoTempo } from '../../lib/jogando';
 import type { Jogando } from '../../lib/jogando';
 import type { ChannelId, MemberId } from '../../types/models';
+import { cartaoDosEventos } from '../eventos-grupo/eventos-grupo';
+import type { AcoesDosEventos, DadosDosEventos } from '../eventos-grupo/eventos-grupo';
 import { capaDoJogo } from '../jogos/jogos-ui';
 import { fotoDoServidor, quantosOnline } from './capa';
 import type { CaraDoServidor } from './capa';
@@ -25,6 +27,7 @@ export interface PaginaDados {
   jogando: { uid: MemberId; nome: string; initials: string; photo?: string | undefined; jogo: Jogando }[];
   podeConvidar: boolean;
   temCargosLivres: boolean;
+  eventos: DadosDosEventos;
 }
 
 export interface PaginaAcoes {
@@ -33,6 +36,7 @@ export interface PaginaAcoes {
   onMeusCargos: () => void;
   onAbrirCanais: () => void;
   onAbrirMembros: () => void;
+  eventos: AcoesDosEventos;
 }
 
 export interface PaginaPartes {
@@ -126,6 +130,7 @@ export function renderPagina(inicial: PaginaDados, acoes: PaginaAcoes): PaginaPa
           el('div', { class: 'servidor__online' }, quantosOnline(d.online, d.membros)),
         ]),
         el('div', { class: 'servidor__cartoes' }, [
+          cartaoDosEventos(d.eventos, acoes.eventos),
           emCall(d),
           d.jogando.length > 0 &&
             cartao(controllerIcon(18), 'Jogando agora', d.jogando.map((p) =>

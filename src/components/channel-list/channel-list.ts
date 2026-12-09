@@ -43,8 +43,6 @@ export interface ChannelListProps {
   naoLidas?: (channelId: ChannelId) => number;
   /** 0.11.0: o canal está silenciado (apagado, sino riscado, bolinha cinza). */
   silenciado?: (channelId: ChannelId) => boolean;
-  /** 0.17.5: a faixa dos eventos do grupo (o próximo, ou "Marcar uma jogatina"). */
-  eventos?: HTMLElement | null;
 }
 
 /** Uma pessoa na lista indentada sob um canal de voz. */
@@ -252,7 +250,7 @@ export function renderChannelList(props: ChannelListProps): HTMLElement {
       menuButton,
     ]),
 
-    el('div', { class: 'channels__body column-scroll scroll-area' }, [group !== null && pagina, props.eventos ?? false, ...body]),
+    el('div', { class: 'channels__body column-scroll scroll-area' }, [group !== null && pagina, ...body]),
 
     // O meu cartão e a faixa da chamada: no pé da coluna (app.ts, peDaColuna).
     props.callBar !== undefined && renderCallBar(props.callBar, 'desktop'),

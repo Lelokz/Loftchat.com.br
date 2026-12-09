@@ -4576,3 +4576,14 @@ Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
   site no ar. APK com versionCode 2001, mesma assinatura de sempre.
 - Bateria completa: 208 ok, 4 puladas, 1 falha que era só do teste (o painel do
   celular ainda deslizando deixava dois "Amigos" visíveis); corrigido e ok.
+
+## 1.0: eventos do servidor (08/12/2026, sem publicar)
+
+- Cartão "Próximo evento" na página do servidor, lista, criar/editar, evento
+  aberto e cancelar (`components/eventos-grupo`). Permissão nova:
+  `criar-eventos`. A capa mora em `capasDeEvento/{id}`.
+- Só quem marcou "Eu vou" recebe aviso: 15 minutos antes, na hora, se a hora
+  mudar e se cancelar. O de toda semana mantém quem vai.
+- Um evento fica "acontecendo agora" por 3 horas (`lib/eventos-datas.ts`).
+- AO PUBLICAR: regras do Firestore e carteiro (cron novo, de 5 em 5 minutos).
+- Mensagem com quebra de linha aparece com a quebra (reporte do Lucas).

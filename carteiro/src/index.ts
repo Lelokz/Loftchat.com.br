@@ -21,7 +21,7 @@ import { avisarComecoDoEvento, rotaEventos } from './eventos';
 import { avisarFoguinhos, contarFoguinho, rotaFoguinho } from './foguinho';
 import { avisarAniversarios } from './aniversarios';
 import { conferirPromocoes } from './promocoes';
-import { lembrarEventosDoGrupo, rotaEventosDoGrupo } from './eventos-grupo';
+import { avancarEventosDaSemana, lembrarEventosDoGrupo, rotaEventosDoGrupo } from './eventos-grupo';
 import { entregarArquivo, limpar, receberArquivo } from './arquivos';
 import { quemVeOCanal, rotaCargos } from './cargos';
 import { abrirUnica } from './unica';
@@ -737,7 +737,7 @@ export default {
       if (req.method === 'POST' && url.pathname === '/cargos') return await rotaCargos(req, env);
       // 0.15.0: a lojinha de cosméticos (moedas).
       if (req.method === 'POST' && url.pathname === '/loja') return await rotaLoja(req, env);
-      // 0.17.5: eventos de grupo (avisar o grupo do evento novo).
+      // 1.0: eventos do servidor (mudou a hora, cancelar).
       if (req.method === 'POST' && url.pathname === '/eventos-grupo') return await rotaEventosDoGrupo(req, env);
       // 0.16.0: reacender o foguinho.
       if (req.method === 'POST' && url.pathname === '/foguinho') return await rotaFoguinho(req, env);
@@ -768,7 +768,7 @@ export default {
       // 0.16.0: só no teste — roda a tarefa do cron de uma hora (20 = foguinho, 9 = aniversários).
       if (env.EMULADOR !== undefined && req.method === 'POST' && url.pathname === '/teste/cron') {
         const hora = Number(url.searchParams.get('hora'));
-        const n = hora === 20 ? await avisarFoguinhos(env) : hora === 9 ? await avisarAniversarios(env) : hora === 10 ? await conferirPromocoes(env) : hora === -1 ? await lembrarEventosDoGrupo(env) : hora === -2 ? await avisarComecoDoEvento(env, true) : 0;
+        const n = hora === 20 ? await avisarFoguinhos(env) : hora === 9 ? await avisarAniversarios(env) : hora === 10 ? await conferirPromocoes(env) : hora === -1 ? await lembrarEventosDoGrupo(env, Number(url.searchParams.get('agora') ?? Date.now())) : hora === -3 ? await avancarEventosDaSemana(env, Number(url.searchParams.get('agora') ?? Date.now())) : hora === -2 ? await avisarComecoDoEvento(env, true) : 0;
         return json({ ok: true, avisos: n });
       }
       if (env.EMULADOR !== undefined && req.method === 'POST' && url.pathname === '/teste/limpar' && env.ARQUIVOS !== undefined) {
@@ -787,6 +787,11 @@ export default {
   async scheduled(evento: { cron?: string; scheduledTime?: number } | undefined, env: Env, ctx: ExecutionContext): Promise<void> {
     // 0.16.0: o cron roda de hora em hora; a hora (de Brasília) diz o que fazer.
     const quando = (evento as { scheduledTime?: number } | undefined)?.scheduledTime ?? Date.now();
+    // 1.0: o de 5 em 5 minutos é só dos lembretes dos eventos do servidor.
+    if (evento?.cron === '*/5 * * * *') {
+      ctx.waitUntil(lembrarEventosDoGrupo(env, quando).then((n) => (n > 0 ? console.log('eventos do servidor: lembretes', n) : undefined)));
+      return;
+    }
     const hora = new Date(quando - 3 * 3600_000).getUTCHours();
     // 20h: o foguinho que apaga hoje.
     if (hora === 20) ctx.waitUntil(avisarFoguinhos(env).then((n) => console.log('foguinho: avisos', n)));
@@ -796,8 +801,8 @@ export default {
     ctx.waitUntil(avisarComecoDoEvento(env).then((n) => (n > 0 ? console.log('evento: avisos', n) : undefined)));
     // 10h: promoções e lançamentos do "Quero jogar".
     if (hora === 10) ctx.waitUntil(conferirPromocoes(env).then((n) => console.log('promoções: avisos', n)));
-    // Toda hora: o lembrete dos eventos de grupo que começam na próxima hora.
-    ctx.waitUntil(lembrarEventosDoGrupo(env).then((n) => (n > 0 ? console.log('eventos de grupo: lembretes', n) : undefined)));
+    // Toda hora: o evento de toda semana que acabou vai para a próxima.
+    ctx.waitUntil(avancarEventosDaSemana(env).then((n) => (n > 0 ? console.log('eventos do servidor: próxima semana', n) : undefined)));
     // 3h: a limpeza dos arquivos vencidos (como antes).
     if (hora === 3 && env.ARQUIVOS !== undefined) ctx.waitUntil(limpar(env.ARQUIVOS).then((r) => console.log('limpeza', JSON.stringify(r))));
   },

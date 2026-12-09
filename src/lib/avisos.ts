@@ -219,7 +219,9 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
         if (olhando) return;
         let corpo = `${aviso.onde ?? ''} · ${hora(aviso.quando)}\n${aviso.texto ?? ''}`;
         let titulo = aviso.de ?? 'Loftchat';
-        if (aviso.tipo !== 'chamada' && aviso.conversa !== undefined) {
+        // 1.0: evento do servidor ("Começa em 15 minutos · Os de sempre").
+        if (aviso.tipo === 'evento') corpo = `${aviso.texto ?? ''} · ${aviso.onde ?? ''}`;
+        else if (aviso.tipo !== 'chamada' && aviso.conversa !== undefined) {
           const ehGrupo = !aviso.conversa.startsWith('pv:');
           const linha = ehGrupo ? `${aviso.de ?? ''}: ${aviso.texto ?? ''}` : (aviso.texto ?? '');
           const lista = [...(recentes.get(aviso.conversa) ?? []), linha].slice(-6);
@@ -231,7 +233,7 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
             if (ehGrupo) titulo = aviso.onde ?? 'Loftchat';
           }
         }
-        if (aviso.tipo !== 'chamada' && aviso.conversa !== undefined && aviso.quando !== undefined) {
+        if (aviso.tipo !== 'chamada' && aviso.tipo !== 'evento' && aviso.conversa !== undefined && aviso.quando !== undefined) {
           mostrados.set(aviso.conversa, { rota: aviso.abrir ?? '', quando: aviso.quando });
         }
         void desktop.avisar?.({

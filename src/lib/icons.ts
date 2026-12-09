@@ -288,6 +288,13 @@ export const casaIcon = (size?: number): string =>
   svg('<path d="m4 11 8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/>', size);
 export const hashIcon = (size?: number): string => svg('<path d="m9.500 4-2 16M16.500 4l-2 16M4.500 9h16M3.500 15h16"/>', size);
 export const certoIcon = (size?: number): string => svg('<path d="M5 12.500l4.500 4.500L19 7.500" stroke-width="3"/>', size);
+export const calendarioIcon = (size?: number): string =>
+  svg('<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>', size);
+export const lugarIcon = (size?: number): string =>
+  svg('<path d="M12 21s7-6.300 7-11.500A7 7 0 0 0 5 9.500C5 14.700 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', size);
+export const repetirIcon = (size?: number): string =>
+  svg('<path d="M4 11a7 7 0 0 1 12-4.500L19 9M19 4.500V9h-4.500M20 13a7 7 0 0 1-12 4.500L5 15M5 19.500V15h4.500"/>', size);
+export const lapisIcon = (size?: number): string => svg('<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>', size);
 export const etiquetaIcon = (size?: number): string => svg('<path d="M4 4.500h7.500l8.500 8.500-7 7L4.500 11.500z"/><path d="M8.300 8.500h.010"/>', size);
 export const pessoaMaisIcon = (size?: number): string =>
   svg('<circle cx="9.500" cy="8" r="3.500"/><path d="M3.500 19.500a6 6 0 0 1 12 0M18.500 8v6M15.500 11h6"/>', size);

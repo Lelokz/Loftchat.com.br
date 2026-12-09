@@ -11,7 +11,7 @@ import { lerComoDono, ligarCarteiroLocal } from './carteiro-local';
  *   - 3 jogos favoritos; jogos do Roblox na busca;
  *   - tema livre (a cor do fundo);
  *   - sons do Loft (pacotes);
- *   - eventos de grupo (marcar, responder, lembrete).
+ *   (os eventos do servidor têm teste próprio: eventos-servidor.spec.ts)
  */
 
 const PASTA = 'test-results/ideias-0175';
@@ -65,10 +65,6 @@ test('0.17.5: editar, procurar servidor, favoritos, Roblox, tema livre, sons e e
   await procurar.locator('.procurar-grupo__item').click();
   await expect(page.locator('.channels__group-name')).toHaveText('Primeiro servidor');
   await page.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
-
-  // EVENTO DE GRUPO: escondido até a 1.0 (EVENTOS_DO_GRUPO_LIGADOS em app.ts,
-  // 0.20) — a faixa nem aparece. Quando voltar, o teste volta junto.
-  await expect(page.locator('.evg-faixa')).toHaveCount(0);
 
   // 3 FAVORITOS e ROBLOX (Configurações → Jogos).
   await page.getByRole('button', { name: 'Configurações', exact: true }).first().click();

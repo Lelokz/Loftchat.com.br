@@ -53,6 +53,7 @@ export const SECOES_DE_PERMISSOES: SecaoDePermissoes[] = [
       { id: 'gerenciar-figurinhas', nome: 'Gerenciar figurinhas do servidor', desc: 'Edita e apaga figurinhas do servidor, inclusive as dos outros.' },
       { id: 'criar-comandos', nome: 'Criar comandos personalizados', desc: 'Cria comandos com / próprios do servidor (ex.: /regras).' },
       { id: 'gerenciar-comandos', nome: 'Gerenciar comandos personalizados', desc: 'Edita e apaga comandos do servidor, inclusive os dos outros.' },
+      { id: 'criar-eventos', nome: 'Criar eventos', desc: 'Marca eventos no servidor, e edita ou cancela os que já existem.' },
       { id: 'criar-insignias', nome: 'Criar insígnias', desc: 'Cria insígnias do servidor (nome, ícone, raridade e como ganhar).' },
       { id: 'editar-insignias', nome: 'Editar e apagar insígnias', desc: 'Muda ou apaga as insígnias do servidor. Apagar tira de todo mundo.' },
       { id: 'dar-insignias', nome: 'Dar e tirar insígnias', desc: 'Dá ou tira insígnias do servidor à mão, de quem está ABAIXO do cargo mais alto dele.' },

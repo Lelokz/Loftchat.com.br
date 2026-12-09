@@ -133,6 +133,13 @@ public class ServicoDosAvisos extends FirebaseMessagingService {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(aoTocar);
         if (foto != null) aviso.setLargeIcon(foto);
+        // 1.0: evento do servidor: o nome dele em cima e "Começa em 15 minutos · Os de sempre".
+        if ("evento".equals(d.get("tipo"))) {
+            String linha = texto + " · " + valor(d, "onde", "Loftchat");
+            aviso.setContentTitle(de).setContentText(linha).setSubText(null).setNumber(0)
+                .setCategory(NotificationCompat.CATEGORY_EVENT)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(linha));
+        }
 
         try {
             NotificationManagerCompat.from(this).notify(id, aviso.build());
