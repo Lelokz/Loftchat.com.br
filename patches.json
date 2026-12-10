@@ -1,0 +1,15 @@
+[
+  {
+    "patch": 8,
+    "versao": "0.20.1",
+    "data": "2026-12-10",
+    "itens": [
+      "Tela compartilhada: ela aparece grande, com as câmeras embaixo. Clique nela e ela diminui pro tamanho das outras; clique de novo e ela volta grande. Só muda pra quem clicou.",
+      "Quem está transmitindo agora vê a própria tela grande, no mesmo lugar em que os outros veem.",
+      "Responder um áudio, foto, vídeo, figurinha ou arquivo mostra qual é (a duração e a hora do áudio, a miniatura ou o nome do arquivo).",
+      "Mensagem com várias linhas agora aparece com as linhas, do jeito que foi escrita.",
+      "Reportar bug: dá pra colar uma foto (Ctrl+V), o texto não se perde se você fechar, e ele mostra a próxima insígnia de bug.",
+      "Corrigido: a barra do áudio no Reportar bug saindo da caixa, o aviso de insígnia por cima da caixa de mensagem, a capa de jogo do Roblox cortada e a engrenagem da chamada aparecendo no PC."
+    ]
+  }
+]

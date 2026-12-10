@@ -48,7 +48,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node scripts/notas-da-versao.mjs "$GITHUB_REF_NAME" > notas.md
-          gh release create "$GITHUB_REF_NAME" --draft --title "Loftchat ${GITHUB_REF_NAME#v}" --notes-file notas.md
+          gh release create "$GITHUB_REF_NAME" --draft --title "$(node scripts/notas-da-versao.mjs "$GITHUB_REF_NAME" --titulo)" --notes-file notas.md
 
   windows:
     needs: conferir

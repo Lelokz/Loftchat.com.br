@@ -1,3 +1,4 @@
+import { ehSoPatch, versaoNaTela } from '../../lib/versao';
 import { el, iconEl } from '../../lib/dom';
 import { logoIcon } from '../../lib/icons';
 import {
@@ -76,7 +77,7 @@ export function renderSobreSection(nome: () => string = () => ''): SobreSection 
       const baixando = e.progresso !== null && !(e.onde === 'pc' && e.pronta);
       linhas.push(
         el('p', { class: 'sobre__estado-texto' }, [
-          el('b', {}, [`Versão ${e.nova} disponível`]),
+          el('b', {}, [ehSoPatch(e.nova, e.atual) ? 'Correções disponíveis' : `Versão ${versaoNaTela(e.nova)} disponível`]),
           baixando ? ` · baixando ${e.progresso}%` : e.pronta ? '' : ' · baixando…',
         ]),
       );
@@ -121,11 +122,11 @@ export function renderSobreSection(nome: () => string = () => ''): SobreSection 
   const desenharNovidades = (e: EstadoDaAtualizacao): void => {
     const blocos: HTMLElement[] = [];
     if (e.nova !== null && e.notas !== null && e.notas.length > 0) {
-      blocos.push(blocoDeVersao(`Versão ${e.nova}`, e.notas, 'nova · ainda não instalada'));
+      blocos.push(blocoDeVersao(`Versão ${versaoNaTela(e.nova)}`, e.notas, 'nova · ainda não instalada'));
     }
     for (const v of NOVIDADES) {
       blocos.push(
-        blocoDeVersao(`Versão ${v.versao}`, v.itens, v.versao === e.atual ? `${dataBonita(v.data)} · a sua` : dataBonita(v.data)),
+        blocoDeVersao(`Versão ${v.versao}`, v.itens, v.versao === versaoNaTela(e.atual) ? `${dataBonita(v.data)} · a sua` : dataBonita(v.data)),
       );
     }
     novidades.replaceChildren(...blocos);
@@ -142,7 +143,7 @@ export function renderSobreSection(nome: () => string = () => ''): SobreSection 
       el('div', {}, [
         el('p', { class: 'sobre__nome' }, ['Loft', el('b', {}, ['chat'])]),
         el('p', { class: 'sobre__numero' }, [
-          `Versão ${estado.atual} (beta) · `,
+          `Versão ${versaoNaTela(estado.atual)} (beta) · `,
           estado.onde === 'pc' ? 'programa do computador' : estado.onde === 'android' ? 'app Android' : 'site',
         ]),
       ]),

@@ -13,7 +13,9 @@ const versao = (JSON.parse(readFileSync(new URL('./desktop/package.json', import
  * entra direto no index.html — aparece NA HORA, antes do JavaScript — e é o que
  * o `renderSplash` mostra depois (src/components/auth/splash.ts).
  */
-const carregando = readFileSync(new URL('./src/components/auth/carregando.html', import.meta.url), 'utf8').replace('__VERSAO__', versao);
+// Na tela só a versão grande: o patch (0.20.1) aparece como 0.20.0 (src/lib/versao.ts).
+const naTela = versao.replace(/^(\d+)\.(\d+)\.(\d+)$/, (_, x: string, y: string, z: string) => `${x}.${y}.${Number(z) - (Number(z) % 5)}`);
+const carregando = readFileSync(new URL('./src/components/auth/carregando.html', import.meta.url), 'utf8').replace('__VERSAO__', naTela);
 
 export default defineConfig({
   plugins: [

@@ -1,3 +1,4 @@
+import { versaoNaTela } from '../../lib/versao';
 import carregando from './carregando.html?raw';
 
 /**
@@ -14,7 +15,7 @@ export function renderSplash(): HTMLElement {
   const ja = document.querySelector<HTMLElement>('.carregando');
   if (ja !== null) return ja;
   const caixa = document.createElement('div');
-  caixa.innerHTML = carregando.replace('__VERSAO__', __VERSAO__);
+  caixa.innerHTML = carregando.replace('__VERSAO__', versaoNaTela(__VERSAO__));
   const tela = caixa.firstElementChild as HTMLElement;
   tela.dataset['dica'] = String(Math.floor(Math.random() * 6));
   if (eventoGuardado() === 'natal2026') tela.classList.add('carregando--natal');

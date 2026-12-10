@@ -1,3 +1,4 @@
+import { ehSoPatch, versaoNaTela } from '../../lib/versao';
 import './update-bar.css';
 
 import { el } from '../../lib/dom';
@@ -27,9 +28,13 @@ export function ligarFaixaDeAtualizacao(): void {
     }
 
     const baixando = e.progresso !== null && !(e.onde === 'pc' && e.pronta);
+    const nova = e.nova ?? '';
+    const soPatch = ehSoPatch(nova, e.atual);
     const texto = el('span', { class: 'update-bar__texto' }, [
-      el('b', {}, [baixando ? 'Baixando a atualização' : 'Atualização disponível']),
-      baixando ? ` · versão ${e.nova} · ${e.progresso}%` : ` · versão ${e.nova}`,
+      el('b', {}, [baixando ? 'Baixando a atualização' : soPatch ? 'Correções disponíveis' : 'Atualização disponível']),
+      soPatch
+        ? baixando ? ` · ${e.progresso}%` : ''
+        : baixando ? ` · versão ${versaoNaTela(nova)} · ${e.progresso}%` : ` · versão ${versaoNaTela(nova)}`,
     ]);
 
     const depois = el('button', { class: 'update-bar__depois', type: 'button' }, ['Depois']);

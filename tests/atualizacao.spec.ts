@@ -109,3 +109,43 @@ test('programa: acha a versão nova, baixa, avisa; Depois some; Sobre instala', 
     .toBe(1);
   await expect(page.getByRole('button', { name: 'Reiniciando…' })).toBeVisible();
 });
+
+test('patch: a faixa diz "Correções disponíveis" sem número e a tela mostra só a versão grande', async ({ page }) => {
+  const conta = newAccount('Patch programa');
+  accounts.push(conta);
+  await page.addInitScript(() => {
+    const ouvintes: Record<string, (v: unknown) => void> = {};
+    (window as unknown as { __programa: unknown }).__programa = { disparar: (q: string, v: unknown) => ouvintes[q]?.(v) };
+    (window as unknown as { loftDesktop: unknown }).loftDesktop = {
+      fontesDeTela: async () => [],
+      escolherFonte: async () => {},
+      ligarAudioDoPc: async () => false,
+      soltarAudioDoPc: async () => {},
+      desligarAudioDoPc: async () => {},
+      versao: async () => '0.20.1',
+      atualizacaoPronta: async () => null,
+      aoAtualizacaoPronta: (f: (v: unknown) => void) => (ouvintes['pronta'] = f),
+      aoAtualizacaoDisponivel: (f: (v: unknown) => void) => (ouvintes['disponivel'] = f),
+      aoProgressoDaAtualizacao: (f: (v: unknown) => void) => (ouvintes['progresso'] = f),
+      procurarAtualizacao: async () => null,
+      atualizarAgora: async () => {},
+    };
+  });
+  await page.goto('/');
+  await signUpThroughUi(page, conta);
+
+  // Está no Patch 8 (0.20.1) e chega outro patch (0.20.2): sem número na tela.
+  await page.evaluate(() => (window as unknown as { __programa: { disparar: (q: string, v: unknown) => void } }).__programa.disparar('pronta', '0.20.2'));
+  const faixa = page.locator('.update-bar');
+  await expect(faixa).toContainText('Correções disponíveis');
+  await expect(faixa).not.toContainText('0.20');
+  await page.screenshot({ path: 'test-results/atualizacao/faixa-patch.png' });
+
+  await faixa.getByRole('button', { name: 'Depois' }).click();
+  await abrirSobre(page);
+  await expect(page.locator('.sobre__numero')).toContainText('Versão 0.20.0 (beta) · programa do computador');
+  await expect(page.locator('.sobre__estado')).toContainText('Correções disponíveis');
+  await expect(page.locator('.sobre__novidades')).not.toContainText('0.20.1');
+  await expect(page.locator('.sobre__novidades')).not.toContainText('0.20.2');
+  await page.screenshot({ path: 'test-results/atualizacao/sobre-patch.png' });
+});
