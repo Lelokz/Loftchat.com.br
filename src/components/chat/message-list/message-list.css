@@ -191,6 +191,7 @@
 .message__text {
   font-size: var(--font-size-msg);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 /* Link dentro da mensagem: sublinhado; no meu balão (fundo roxo) fica branco. */
