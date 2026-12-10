@@ -6,11 +6,18 @@ apply plugin: 'com.android.application'
  * o Android exige para instalar por cima).
  */
 def versaoDoLoft = new groovy.json.JsonSlurper().parse(file('../../desktop/package.json')).version
+// O nome que aparece no Android (Configurações → Apps): a versão e o patch,
+// como no Loft (lancamento.json); o número de máquina fica só no versionCode.
+def lancamento = new groovy.json.JsonSlurper().parse(file('../../lancamento.json'))
+def nomeDaVersao = (lancamento.patch == null ? lancamento.versao : "${lancamento.versao} · Patch ${lancamento.patch}").toString()
 def partesDaVersao = versaoDoLoft.tokenize('.').collect { it.toInteger() }
 def codigoDaVersao = partesDaVersao[0] * 10000 + partesDaVersao[1] * 100 + partesDaVersao[2]
 // A 0.20.0 usa 2001: os testes com o ícone antigo eram 2000 e o celular guardava o ícone velho.
-// Os patches da 0.20 (0.20.1 = Patch 8) seguem um a mais pra passar dela: 2002.
-if (versaoDoLoft.startsWith('0.20.')) codigoDaVersao += 1
+if (versaoDoLoft == '0.20.0') codigoDaVersao += 1
+// 10/12/2026: o número de máquina virou a DATA do lançamento (2026.1210.0 =
+// 10/12/2026, o 1º do dia): versionCode = AAAA MMDD N → 202612100 (sempre
+// cresce, e é bem maior que o 2001 da 0.20.0).
+if (partesDaVersao[0] >= 2026) codigoDaVersao = (partesDaVersao[0] * 10000 + partesDaVersao[1]) * 10 + partesDaVersao[2]
 
 /*
  * ASSINATURA de verdade (a que permite atualizar por cima), só quando o
@@ -28,7 +35,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode codigoDaVersao
-        versionName versaoDoLoft
+        versionName nomeDaVersao
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

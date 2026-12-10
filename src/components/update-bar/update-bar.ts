@@ -1,4 +1,4 @@
-import { ehSoPatch, versaoNaTela } from '../../lib/versao';
+import { baixandoO, nomeDoLancamento } from '../../lib/versao';
 import './update-bar.css';
 
 import { el } from '../../lib/dom';
@@ -20,21 +20,20 @@ export function ligarFaixaDeAtualizacao(): void {
   let dispensada: string | null = null;
 
   const desenhar = (e: EstadoDaAtualizacao): void => {
-    const mostrar = e.nova !== null && (e.pronta || e.progresso !== null) && e.nova !== dispensada;
+    const mostrar = e.nova !== null && e.novaE !== null && (e.pronta || e.progresso !== null) && e.nova !== dispensada;
     if (!mostrar) {
       faixa?.remove();
       faixa = null;
       return;
     }
 
-    const baixando = e.progresso !== null && !(e.onde === 'pc' && e.pronta);
-    const nova = e.nova ?? '';
-    const soPatch = ehSoPatch(nova, e.atual);
+    // PC com 100% = baixou e está reiniciando (o botão diz "Reiniciando…").
+    const baixando = e.progresso !== null && !(e.onde === 'pc' && e.progresso === 100);
+    // O mesmo nome em todo lugar: "Patch 8" ou "Versão 1.0.0" (10/12/2026).
+    const novaE = e.novaE ?? { versao: '', patch: null };
     const texto = el('span', { class: 'update-bar__texto' }, [
-      el('b', {}, [baixando ? 'Baixando a atualização' : soPatch ? 'Correções disponíveis' : 'Atualização disponível']),
-      soPatch
-        ? baixando ? ` · ${e.progresso}%` : ''
-        : baixando ? ` · versão ${versaoNaTela(nova)} · ${e.progresso}%` : ` · versão ${versaoNaTela(nova)}`,
+      el('b', {}, [baixando ? baixandoO(novaE) : `${nomeDoLancamento(novaE)} disponível`]),
+      baixando ? ` · ${e.progresso}%` : '',
     ]);
 
     const depois = el('button', { class: 'update-bar__depois', type: 'button' }, ['Depois']);

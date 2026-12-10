@@ -126,7 +126,7 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   // 3) Enviar: anexos, o resumo e o que vai junto.
   await expect(cfg.locator('.rbg-resumo')).toContainText('Chamada de voz e vídeo');
   await expect(cfg.locator('.rbg-resumo')).toContainText('O áudio corta quando alguém entra na sala');
-  await expect(cfg.locator('.rbg-vai')).toContainText('Loftchat');
+  await expect(cfg.locator('.rbg-vai')).toContainText(/Versão\d+\.\d+\.\d+/);
   await expect(cfg.locator('.rbg-fim__restam')).toContainText('Você ainda pode mandar 5 hoje.');
   // 08/12: "Colar foto" (botão e Ctrl+V) no lugar do "Tirar print agora".
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -223,7 +223,12 @@ test('reportar bug: mandar pela tela, acompanhar, Caçador de bugs, limite e reg
   await expect(cfg.locator('.rbg-cacador')).not.toContainText('Caçador de Bugs');
   await expect(cfg.locator('.rbg-cacador')).toContainText('1 de 5 bugs confirmados · faltam 4');
   await cfg.locator('.rbg-cacador').screenshot({ path: `${PASTA}/cacador.png` });
-  expect(await marcar('consertado', [id], 'x')).toEqual({ erro: 'versao (ex.: 0.13.5)' });
+  expect(await marcar('consertado', [id], 'x')).toEqual({ erro: 'versao (ex.: 0.13.5 ou Patch 8)' });
+  await marcar('consertado', [id], '0.13.0');
+  await expect(cartao.locator('.rbg-est')).toHaveText('Consertado na 0.13.0');
+  // Patch tem nome próprio (10/12/2026).
+  await marcar('consertado', [id], 'Patch 8');
+  await expect(cartao.locator('.rbg-est')).toHaveText('Consertado no Patch 8');
   await marcar('consertado', [id], '0.13.0');
   await expect(cartao.locator('.rbg-est')).toHaveText('Consertado na 0.13.0');
   await expect(cartao.locator('.rbg-passo--verde')).toHaveCount(3);

@@ -1,4 +1,4 @@
-import { versaoNaTela } from '../../lib/versao';
+import { ESTE, versaoNoLoft } from '../../lib/versao';
 import { renderPainelDoCriador } from '../criador/painel';
 import { renderReportarBug } from '../reportar-bug/reportar-bug';
 import type { SecaoDeBug } from '../reportar-bug/reportar-bug';
@@ -307,7 +307,7 @@ export function openSettings(options: SettingsOptions): void {
   });
 
   // Qual versão está rodando (os detalhes ficam em Sobre o Loftchat).
-  const versao = el('span', { class: 'settings__versao' }, [`Loftchat ${versaoNaTela(__VERSAO__)} (beta)`]);
+  const versao = el('span', { class: 'settings__versao' }, [`Loftchat ${versaoNoLoft(ESTE)}`]);
 
   const menu = el('nav', { class: 'settings__nav', 'aria-label': 'Seções das configurações' }, [
     el('span', { class: 'settings__brand' }, [

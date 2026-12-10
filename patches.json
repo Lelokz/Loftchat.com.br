@@ -1,7 +1,8 @@
 [
   {
     "patch": 8,
-    "versao": "0.20.1",
+    "versao": "0.20.0",
+    "maquina": "2026.1210.0",
     "data": "2026-12-10",
     "itens": [
       "Tela compartilhada: ela aparece grande, com as câmeras embaixo. Clique nela e ela diminui pro tamanho das outras; clique de novo e ela volta grande. Só muda pra quem clicou.",

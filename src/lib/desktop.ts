@@ -50,7 +50,8 @@ export interface LoftDesktop {
   atualizacaoPronta?(): Promise<string | null>;
   aoAtualizacaoPronta?(ouvinte: (versao: string) => void): void;
   /** Fecha e reabre na versão nova. */
-  atualizarAgora?(): Promise<void>;
+  /** Baixa (se ainda não baixou) e reinicia na nova; false = não deu para baixar. */
+  atualizarAgora?(): Promise<boolean>;
   /** Achou uma versão nova; ela começa a baixar sozinha. */
   aoAtualizacaoDisponivel?(ouvinte: (versao: string) => void): void;
   /** Quanto da versão nova já baixou (0–100). */

@@ -155,7 +155,8 @@ async function marcar(req: Request, env: Env): Promise<Response> {
   const versao = texto(corpo?.['versao'], 20);
   if (acao !== 'visto' && acao !== 'confirmar' && acao !== 'consertado') return json({ erro: 'acao' }, 400);
   if (ids.length === 0) return json({ erro: 'sem ids' }, 400);
-  if (acao === 'consertado' && !/^\d+\.\d+\.\d+$/.test(versao)) return json({ erro: 'versao (ex.: 0.13.5)' }, 400);
+  // 10/12/2026: patch tem nome próprio ("Patch 8"), não número de versão.
+  if (acao === 'consertado' && !/^(\d+\.\d+\.\d+|Patch \d+)$/.test(versao)) return json({ erro: 'versao (ex.: 0.13.5 ou Patch 8)' }, 400);
   const agora = new Date().toISOString();
   const feito: Record<string, string> = {};
   for (const id of ids) {

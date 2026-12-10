@@ -1,4 +1,4 @@
-import { ehSoPatch, versaoNaTela } from '../../lib/versao';
+import { ESTE, nomeDoLancamento, versaoNoLoft } from '../../lib/versao';
 import { el, iconEl } from '../../lib/dom';
 import { logoIcon } from '../../lib/icons';
 import {
@@ -73,11 +73,11 @@ export function renderSobreSection(nome: () => string = () => ''): SobreSection 
     const linhas: (HTMLElement | false)[] = [];
     if (e.onde === 'site') {
       linhas.push(el('p', { class: 'sobre__estado-texto' }, ['No site você sempre usa a versão mais nova.']));
-    } else if (e.nova !== null) {
-      const baixando = e.progresso !== null && !(e.onde === 'pc' && e.pronta);
+    } else if (e.nova !== null && e.novaE !== null) {
+      const baixando = e.progresso !== null && !(e.onde === 'pc' && e.progresso === 100);
       linhas.push(
         el('p', { class: 'sobre__estado-texto' }, [
-          el('b', {}, [ehSoPatch(e.nova, e.atual) ? 'Correções disponíveis' : `Versão ${versaoNaTela(e.nova)} disponível`]),
+          el('b', {}, [`${nomeDoLancamento(e.novaE)} disponível`]),
           baixando ? ` · baixando ${e.progresso}%` : e.pronta ? '' : ' · baixando…',
         ]),
       );
@@ -121,12 +121,13 @@ export function renderSobreSection(nome: () => string = () => ''): SobreSection 
   const novidades = el('div', { class: 'sobre__novidades' });
   const desenharNovidades = (e: EstadoDaAtualizacao): void => {
     const blocos: HTMLElement[] = [];
-    if (e.nova !== null && e.notas !== null && e.notas.length > 0) {
-      blocos.push(blocoDeVersao(`Versão ${versaoNaTela(e.nova)}`, e.notas, 'nova · ainda não instalada'));
+    // Patch não entra nas novidades (10/12/2026): só a versão nova.
+    if (e.novaE !== null && e.novaE.patch === null && e.notas !== null && e.notas.length > 0) {
+      blocos.push(blocoDeVersao(nomeDoLancamento(e.novaE), e.notas, 'nova · ainda não instalada'));
     }
     for (const v of NOVIDADES) {
       blocos.push(
-        blocoDeVersao(`Versão ${v.versao}`, v.itens, v.versao === versaoNaTela(e.atual) ? `${dataBonita(v.data)} · a sua` : dataBonita(v.data)),
+        blocoDeVersao(`Versão ${v.versao}`, v.itens, v.versao === ESTE.versao ? `${dataBonita(v.data)} · a sua` : dataBonita(v.data)),
       );
     }
     novidades.replaceChildren(...blocos);
@@ -143,7 +144,7 @@ export function renderSobreSection(nome: () => string = () => ''): SobreSection 
       el('div', {}, [
         el('p', { class: 'sobre__nome' }, ['Loft', el('b', {}, ['chat'])]),
         el('p', { class: 'sobre__numero' }, [
-          `Versão ${versaoNaTela(estado.atual)} (beta) · `,
+          `Versão ${versaoNoLoft(ESTE)} · `,
           estado.onde === 'pc' ? 'programa do computador' : estado.onde === 'android' ? 'app Android' : 'site',
         ]),
       ]),

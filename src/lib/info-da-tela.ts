@@ -1,3 +1,4 @@
+import { ESTE, versaoComPatch } from './versao';
 import { collection } from 'firebase/firestore';
 import { addDoc } from './escrita';
 
@@ -76,7 +77,7 @@ export function juntarInfoDaTela(nome: string): InfoDaTela {
     nome: nome.slice(0, 60),
     quando: new Date().toISOString(),
     onde: estadoDaAtualizacao().onde,
-    versao: __VERSAO__,
+    versao: versaoComPatch(ESTE),
     navegador: navigator.userAgent.slice(0, 300),
     telaW: screen.width,
     telaH: screen.height,

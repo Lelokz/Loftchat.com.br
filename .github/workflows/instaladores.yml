@@ -37,7 +37,7 @@ jobs:
           if [ "v$versao" != "$GITHUB_REF_NAME" ]; then
             echo "A etiqueta é $GITHUB_REF_NAME, mas o desktop/package.json diz $versao."; exit 1
           fi
-          node scripts/notas-da-versao.mjs "$versao" > /dev/null
+          node scripts/notas-da-versao.mjs > /dev/null
       - name: Página da versão, como RASCUNHO (uma só)
         # Criada aqui, antes de tudo: o Windows e o Linux só mandam os arquivos
         # para ela. Antes cada um a criava, e o envio paralelo do Windows criou
@@ -47,8 +47,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          node scripts/notas-da-versao.mjs "$GITHUB_REF_NAME" > notas.md
-          gh release create "$GITHUB_REF_NAME" --draft --title "$(node scripts/notas-da-versao.mjs "$GITHUB_REF_NAME" --titulo)" --notes-file notas.md
+          node scripts/notas-da-versao.mjs > notas.md
+          gh release create "$GITHUB_REF_NAME" --draft --title "$(node scripts/notas-da-versao.mjs --titulo)" --notes-file notas.md
 
   windows:
     needs: conferir

@@ -4,6 +4,7 @@
  * carteiro (carteiro/src/reportes.ts).
  */
 
+import { ESTE, versaoComPatch } from './versao';
 import { medirMargens } from './info-da-tela';
 import { Capacitor } from '@capacitor/core';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
@@ -50,7 +51,7 @@ export function aparelhoAtual(): Aparelho {
   const tela = tipo === 'celular' ? `${screen.width} × ${screen.height}${bordas()}` : `${Math.round(screen.width * escala)} × ${Math.round(screen.height * escala)}`;
   const cel = celularAtual();
   return {
-    versao: `Loftchat ${__VERSAO__}`,
+    versao: versaoComPatch(ESTE),
     tipo,
     sistema: cel !== null && cel.android !== '' ? `Android ${cel.android}` : sistema(),
     tela,
