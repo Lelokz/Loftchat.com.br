@@ -2024,7 +2024,24 @@ export function mountApp(
 
   function alternarJeitoDaSala(): void {
     jeitoDaSala = jeitoDaSala === 'palco' ? 'grade' : 'palco';
+    // A tela "voa" do lugar velho pro novo (FLIP): mede antes, troca, anima.
+    const antes = centerEl?.querySelector('.room__screen')?.getBoundingClientRect();
     redesenharSala();
+    const tela = centerEl?.querySelector<HTMLElement>('.room__screen');
+    if (antes === undefined || tela == null || movimentoReduzido()) return;
+    const depois = tela.getBoundingClientRect();
+    if (depois.width === 0 || depois.height === 0) return;
+    const dx = antes.left - depois.left;
+    const dy = antes.top - depois.top;
+    const sx = antes.width / depois.width;
+    const sy = antes.height / depois.height;
+    tela.animate(
+      [
+        { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+        { transformOrigin: '0 0', transform: 'none' },
+      ],
+      { duration: 260, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+    );
   }
 
   function redesenharSala(): void {

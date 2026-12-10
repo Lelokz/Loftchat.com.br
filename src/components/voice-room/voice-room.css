@@ -620,3 +620,8 @@
 .room__btn--on:hover {
   background: var(--accent-hover);
 }
+
+/* Clicar na própria tela troca grande ↔ pequena (10/12). */
+.room__screen.is-clicavel {
+  cursor: pointer;
+}
