@@ -66,7 +66,8 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
 
   // ------------------------------------------------ abre no Início (não no grupo)
   // Abrir o Loft de novo (sessão nova): cai no Início. Só recarregar volta para onde estava.
-  await page.evaluate(() => sessionStorage.clear());
+  // 1.0: sem a última conversa guardada, abrir do zero cai no Início.
+  await page.evaluate(() => { sessionStorage.clear(); localStorage.removeItem('loft:ultima-conversa'); });
   await page.reload();
   await expect(page.locator('.in--inicio')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.channels__group-name')).toHaveCount(0);

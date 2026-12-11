@@ -72,7 +72,8 @@ test('reações: barrinha, pílulas, celular e regras', async ({ browser }) => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(folha).toBeVisible({ timeout: 1_500 });
   }).toPass({ timeout: 20_000 });
-  await expect(folha.locator('.context-menu__emojis button')).toHaveCount(7);
+  // 1.0: as 5 reações rápidas escolhidas em Configurações → Mensagens, mais o "+".
+  await expect(folha.locator('.context-menu__emojis button')).toHaveCount(6);
   await pb.screenshot({ path: 'test-results/reacoes/2-celular-folha.png' });
   // Uma pessoa leva um instante entre soltar o dedo e tocar de novo (a folha ignora o "soltar").
   await pb.waitForTimeout(400);

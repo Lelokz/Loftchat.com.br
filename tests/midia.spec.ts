@@ -156,8 +156,13 @@ test('mídia no celular: o + e a imagem cabem na tela', async ({ browser }) => {
   await (await escolha).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: foto });
   const img = page.locator('.midia--image img');
   await expect(img).toBeVisible({ timeout: 30_000 });
-  const caixa = await img.boundingBox();
-  expect(caixa!.x + caixa!.width).toBeLessThanOrEqual(393);
+  // A foto troca da prévia local para a enviada: mede quando ela assentar.
+  await expect
+    .poll(async () => {
+      const caixa = await img.boundingBox();
+      return caixa === null ? Infinity : caixa.x + caixa.width;
+    }, { timeout: 15_000 })
+    .toBeLessThanOrEqual(393);
   await page.screenshot({ path: 'test-results/midia/celular.png' });
   await ctx.close();
 });

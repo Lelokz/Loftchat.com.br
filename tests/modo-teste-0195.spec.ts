@@ -64,7 +64,8 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await comoDono(`moedas/${uid}`, { saldo: 300, ganho: 300, inicial: true });
   // Vira o criador (o @ que o emulador e o carteiro de teste reconhecem).
   await mesclarComoDono(`users/${uid}`, { username: 'criadorteste' });
-  await page.evaluate(() => sessionStorage.clear());
+  // 1.0: sem a última conversa guardada, abrir do zero cai no Início.
+  await page.evaluate(() => { sessionStorage.clear(); localStorage.removeItem('loft:ultima-conversa'); });
   await page.reload();
   await expect(page.locator('.in--inicio')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.in-nav__item[data-tela="loja"] .in-nav__moedas')).toContainText('300');
