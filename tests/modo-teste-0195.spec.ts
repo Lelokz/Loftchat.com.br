@@ -160,14 +160,14 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
 
   // ---------------------------------------- Loja: comprar, pegar o do evento, usar
   await page.locator('.in-nav__item[data-tela="loja"]').click();
-  await page.getByRole('tab', { name: 'Navegar' }).click();
-  await page.locator('.in-it[data-item="moldura-neon"], .in-it').first().click();
+  // Patch 9: a Loja é uma página só (tipos em botões; o Natal na mesma página).
+  await page.locator('.lj-chip', { hasText: 'Molduras' }).click();
+  await page.locator('.lj-it[data-item="aro-neon"]').click();
   await page.getByRole('button', { name: /Comprar$/ }).last().click();
-  await expect(page.locator('.in-it').first()).toContainText('É seu');
-  await page.getByRole('tab', { name: /Natal/ }).click();
-  await page.locator('.in-it[data-item="ad-arvore-2026"]').click();
+  await expect(page.locator('.lj-it[data-item="aro-neon"]')).toContainText('É seu');
+  await page.locator('.lj-it[data-item="ad-arvore-2026"]').click();
   await page.getByRole('button', { name: 'Experimentar no teste' }).click();
-  await expect(page.locator('.in-it[data-item="ad-arvore-2026"]')).toContainText('É seu');
+  await expect(page.locator('.lj-it[data-item="ad-arvore-2026"]')).toContainText('É seu');
 
   // ---------------------------------------- missões pelo painel
   await page.locator('.mt-faixa').getByRole('button', { name: 'Painel de teste' }).click();

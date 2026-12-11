@@ -66,10 +66,16 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   await page.locator('.in-nav__item[data-tela="loja"]').click();
   const tela = page.locator('.in--loja');
   await expect(tela.locator('.in-saldo')).toContainText('500 Loft Coins');
-  await tela.getByRole('tab', { name: 'Navegar' }).click();
+  // Patch 9: a Loja é uma página só; os tipos são botões (e listas longas abrem no "Ver todos").
+  const tipo = async (nome: string): Promise<void> => {
+    await tela.locator('.lj-chip', { hasText: nome }).first().click();
+    const mais = tela.locator('.lj-mais');
+    if (await mais.count() > 0) await mais.last().click();
+  };
+  await tipo('Molduras');
 
   // Comprar a moldura Neon roxo (60): a janela de confirmação, e já fica em uso.
-  await tela.locator('.in-it[data-item="aro-neon"]').click();
+  await tela.locator('.lj-it[data-item="aro-neon"]').click();
   const compra = page.getByRole('dialog', { name: 'Comprar Neon roxo' });
   await expect(compra).toContainText('vai ficar com');
   await compra.getByRole('button', { name: /Comprar/ }).click();
@@ -77,34 +83,34 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   await expect.poll(async () => JSON.stringify(await lerComoDono(`users/${ana.uid}`))).toContain('aro-neon');
 
   // Caro demais: Galáxia (1500) — a janela avisa e o botão fica travado.
-  await tela.locator('.in-it[data-item="aro-galaxia"]').click();
+  await tela.locator('.lj-it[data-item="aro-galaxia"]').click();
   const cara = page.getByRole('dialog', { name: 'Comprar Galáxia' });
   await expect(cara).toContainText('Faltam 1.060 Loft Coins');
   await expect(cara.getByRole('button', { name: /Comprar/ })).toBeDisabled();
   await page.keyboard.press('Escape');
 
   // Adesivo Coroa (160).
-  await tela.getByRole('tab', { name: 'Adesivos' }).click();
-  await tela.locator('.in-it[data-item="ad-coroa"]').click();
+  await tipo('Adesivos');
+  await tela.locator('.lj-it[data-item="ad-coroa"]').click();
   await page.getByRole('dialog', { name: 'Comprar Coroa' }).getByRole('button', { name: /Comprar/ }).click();
   await expect(tela.locator('.in-saldo')).toContainText('280 Loft Coins');
   await expect.poll(async () => JSON.stringify(await lerComoDono(`users/${ana.uid}`))).toContain('ad-coroa');
   await page.screenshot({ path: `${PASTA}/1-loja.png` });
 
   // Meus itens: a moldura em uso, com Tirar.
-  await tela.getByRole('tab', { name: 'Meus itens' }).click();
-  await expect(tela.locator('.in-it.is-usando[data-item="aro-neon"]')).toBeVisible();
+  await tela.locator('.lj-topo .in-btn', { hasText: 'Meus itens' }).click();
+  await expect(tela.locator('.lj-it.is-usando[data-item="aro-neon"]')).toBeVisible();
 
   // De insígnia (Navegar → Adesivos): não tem botão de pegar (29/11) — a janela mostra
   // a insígnia e o progresso; quando a pessoa ganha a insígnia, o item chega sozinho.
-  await tela.getByRole('tab', { name: 'Navegar' }).click();
-  await tela.getByRole('tab', { name: 'Adesivos' }).click();
-  await tela.locator('.in-it[data-item="ad-joaninha"]').click();
+  await tela.locator('.lj-voltar').click();
+  await tipo('Adesivos');
+  await tela.locator('.lj-it[data-item="ad-joaninha"]').click();
   await expect(page.locator('.in-vem-com')).toContainText('Vem com a insígnia');
   await expect(page.getByRole('button', { name: /^Pegar/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await comoDono(`insignias/${ana.uid}`, { tem: { bug1: agora }, n: { historico: 1, bugs: 1 } });
-  await expect(tela.locator('.in-it[data-item="ad-joaninha"]')).toContainText('É seu', { timeout: 20_000 });
+  await expect(tela.locator('.lj-it[data-item="ad-joaninha"]')).toContainText('É seu', { timeout: 20_000 });
   await expect(tela.locator('.in-saldo')).toContainText('280 Loft Coins');
 
   // O cartão (Meu perfil) mostra a moldura e o adesivo.

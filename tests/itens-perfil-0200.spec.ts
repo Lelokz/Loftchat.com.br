@@ -99,8 +99,8 @@ test('fundo do Natal com banner próprio: a cena entra no lugar do banner', asyn
   await page.getByRole('button', { name: 'Ver mais na Loja →' }).click();
   const loja = page.locator('.in--loja');
   for (const [id, some] of [['fundo-praia-2026', true], ['fundo-nebulosa', false]] as const) {
-    await loja.getByRole('tab', { name: some ? /Natal 2026/ : 'Navegar' }).click();
-    if (!some) await loja.getByRole('tab', { name: 'Fundos' }).click();
+    // Patch 9: uma página só; o de loja pelo botão do tipo.
+    if (!some) await loja.locator('.lj-chip', { hasText: 'Fundos' }).click();
     await loja.locator(`[data-item="${id}"]`).first().click();
     const capa = page.locator('.in-previa .person-card__banner');
     await expect(capa).toHaveAttribute('style', /background-image/);
