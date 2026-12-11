@@ -11,7 +11,8 @@ import { renderPersonCard } from '../person-card/person-card';
 import { showToast } from '../toast/toast';
 import { medalha, ouvirInsignias } from '../insignias/insignias-ui';
 import type { DadosDeInsignias } from '../insignias/insignias-ui';
-import { cenaDoNatal, abas, abrirJanela, amostra, barra, botao, moeda, NOME_DO_TIPO, numero, raridade } from './comum';
+import './loja.css';
+import { cenaDoNatal, abrirJanela, amostra, barra, botao, moeda, NOME_DO_TIPO, numero, raridade } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { peca } from './eventos';
 import { emTeste } from '../../lib/modo-teste';
@@ -26,7 +27,7 @@ import { alternarUso, estaUsando } from './usar';
  * nunca com dinheiro.
  */
 
-type Aba = 'destaques' | 'navegar' | 'natal' | 'meus';
+type Aba = 'loja' | 'meus';
 
 const TIPOS: Array<{ id: TipoDeCosmetico; nome: string }> = [
   { id: 'moldura', nome: 'Molduras' },
@@ -67,9 +68,11 @@ function quadroDaInsignia(id: string): HTMLElement | false {
 export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   const rolar = el('div', { class: 'in__rolar' });
   const element = el('section', { class: 'in in--loja', 'aria-label': 'Loja' }, [rolar]);
-  let aba: Aba = 'destaques';
-  let tipoNavegar: TipoDeCosmetico = 'moldura';
+  let aba: Aba = 'loja';
+  let tipoLoja: TipoDeCosmetico | 'tudo' = 'tudo';
   let tipoMeus: TipoDeCosmetico = 'moldura';
+  // Patch 9: as listas longas mostram 2 fileiras e abrem no "Ver todos".
+  const abertas = new Set<string>();
   const comprando = new Set<string>();
 
   const hoje = (): string => diaDeHoje();
@@ -244,130 +247,204 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     return el('span', { class: 'in-preco in-preco--evento' }, [caixa === undefined ? 'ganha no evento' : `Caixinha de ${caixa.dia.slice(8)}/${caixa.dia.slice(5, 7)}`]);
   }
 
-  function item(c: Cosmetico): HTMLElement {
-    const b = el('button', { class: 'in-it', type: 'button', 'data-item': c.id, 'aria-label': `${c.nome}, ${NOME_DO_TIPO[c.tipo]}` }, [
-      el('div', { class: 'in-it__amostra' }, [amostra(c, ctx.eu())]),
-      el('b', {}, [c.nome]),
-      el('small', {}, [NOME_DO_TIPO[c.tipo]]),
-      raridade(c),
-      preco(c),
+  /** 11/12 (Patch 9): o cartão do item — a amostra num palco com a cor da raridade. */
+  function item(c: Cosmetico, grande = false): HTMLElement {
+    const r = RARIDADES[c.raridade];
+    const tenho = dadosDoPrivado.tem(c.id);
+    const b = el('button', { class: `lj-it${grande ? ' lj-it--grande' : ''}${tenho ? ' is-meu' : ''}`, type: 'button', 'data-item': c.id, style: `--rar:${r.b}`, 'aria-label': `${c.nome}, ${NOME_DO_TIPO[c.tipo]}, ${r.nome}` }, [
+      el('div', { class: 'lj-it__palco' }, [
+        el('span', { class: 'lj-it__rar' }, [r.nome]),
+        c.ano === undefined ? false : el('span', { class: 'lj-it__ano' }, [String(c.ano)]),
+        el('div', { class: 'lj-it__amostra' }, [amostra(c, ctx.eu(), grande ? 'xl' : 'lg')]),
+      ]),
+      el('div', { class: 'lj-it__txt' }, [el('b', {}, [c.nome]), el('small', {}, [NOME_DO_TIPO[c.tipo]])]),
+      el('div', { class: 'lj-it__pe' }, [preco(c)]),
     ]);
-    b.addEventListener('click', () => {
-      if (!dadosDoPrivado.tem(c.id) && compravel(c)) janelaDeCompra(c);
-      else previa(c);
-    });
+    b.addEventListener('click', () => previa(c));
     return b;
   }
 
-  function grade(lista: Cosmetico[]): HTMLElement {
-    return el('div', { class: 'in-gridloja' }, lista.map(item));
+  function grade(lista: Cosmetico[], classe = ''): HTMLElement {
+    return el('div', { class: `lj-grade ${classe}` }, lista.map((c) => item(c)));
+  }
+
+  /** Grade que começa com 2 fileiras (12 no PC, 6 no celular) e um "Ver todos". */
+  function gradeCurta(id: string, lista: Cosmetico[]): HTMLElement[] {
+    const max = ctx.chips() === null ? 12 : 6;
+    if (lista.length <= max || abertas.has(id)) return [grade(lista)];
+    const mais = el('button', { class: 'lj-mais', type: 'button' }, [`Ver todos os ${lista.length}`]);
+    mais.addEventListener('click', () => {
+      abertas.add(id);
+      desenhar();
+    });
+    return [grade(lista.slice(0, max)), mais];
   }
 
   function secao(titulo: string, sub: string, acao?: { texto: string; fazer: () => void }): HTMLElement {
-    const b = acao === undefined ? false : el('button', { type: 'button' }, [acao.texto]);
+    const b = acao === undefined ? false : el('button', { type: 'button', class: 'lj-sec__acao' }, [acao.texto]);
     if (b !== false) b.addEventListener('click', acao!.fazer);
-    return el('div', { class: 'in-secao' }, [el('h2', {}, [titulo]), el('span', {}, [sub]), b]);
+    return el('div', { class: 'lj-sec' }, [el('div', {}, [el('h2', {}, [titulo]), sub === '' ? false : el('span', {}, [sub])]), b]);
   }
 
-  /* -------------------------------- as abas -------------------------------- */
-  function destaques(): HTMLElement[] {
-    const lista = vendaveis().filter((c) => c.colecao === undefined);
-    const caros = lista.filter((c) => c.raridade === 'lendaria' || c.raridade === 'mitica' || c.raridade === 'epica');
-    const destaque = caros[semana() % Math.max(1, caros.length)] ?? lista[0]!;
-    const vendas = dadosDoPrivado.vendas();
-    const giro = (c: Cosmetico): number => ((COSMETICOS.indexOf(c) * 7919 + semana() * 104729) % 1000) / 1000;
-    const vitrine = lista
-      .filter((c) => c.id !== destaque.id)
-      .sort((a, b) => (vendas.get(b.id) ?? 0) - (vendas.get(a.id) ?? 0) || giro(a) - giro(b))
-      .slice(0, 6);
-    const temVenda = vitrine.some((c) => (vendas.get(c.id) ?? 0) > 0);
-    const preco0 = destaque.como.tipo === 'loja' ? destaque.como.preco : 0;
-    const tenho = dadosDoPrivado.tem(destaque.id);
-    const partes: HTMLElement[] = [
-      el('div', { class: 'in-hero' }, [
-        el('div', { class: 'in-hero__esq' }, [
-          el('span', { class: 'in-rar', style: `--rar:${RARIDADES[destaque.raridade].b};width:fit-content` }, [`${RARIDADES[destaque.raridade].nome} · destaque da semana`]),
-          el('h2', {}, [`${NOME_DO_TIPO[destaque.tipo]} ${destaque.nome}`]),
-          el('p', {}, [destaque.desc ?? 'O item da semana na vitrine da Loja.']),
-          el('div', { class: 'in-hero__botoes' }, [
-            tenho ? botao(['✓ É seu · Meus itens'], 'in-btn--sec', () => trocarAba('meus')) : botao([moeda(false), ` ${numero(preco0)}  Comprar`], '', () => janelaDeCompra(destaque)),
-            botao(['👁️ Ver no meu perfil'], 'in-btn--sec', () => previa(destaque)),
-          ]),
-        ]),
-        el('div', { class: 'in-hero__dir' }, [el('div', { class: 'in-hero__amostra' }, [amostra(destaque, ctx.eu(), 'xl')])]),
-      ]),
-      secao(temVenda ? 'Mais vendidos' : 'Vitrine da semana', 'trocam toda segunda', { texto: 'Ver tudo', fazer: () => trocarAba('navegar') }),
-      grade(vitrine),
-    ];
+  const dm = (dia: string): string => `${dia.slice(8)}/${dia.slice(5, 7)}`;
+  const diasAte = (dia: string): number => Math.round((Date.parse(`${dia}T12:00:00Z`) - Date.parse(`${hoje()}T12:00:00Z`)) / 86_400_000);
+  const peso = (c: Cosmetico): number => ORDEM_DAS_RARIDADES.indexOf(c.raridade);
+
+  /* ----------------------------- 1. o evento ----------------------------- */
+  function doEvento(): HTMLElement[] {
     const ev = evento;
-    if (ev !== null) {
-      const doNatal = COSMETICOS.filter((c) => c.colecao === ev.id).slice(0, 6);
-      partes.push(secao(`${ev.emoji} Do ${ev.nome.replace('no Loft', '').trim()} ${ev.ano}`, 'com flocos, nas missões, na trilha e nas caixinhas', { texto: 'Abrir a aba do evento', fazer: () => trocarAba('natal') }), grade(doNatal));
-    }
-    return partes;
-  }
-
-  function navegar(): HTMLElement[] {
-    const lista = COSMETICOS.filter((c) => c.tipo === tipoNavegar && ((c.como.tipo !== 'evento' && c.como.tipo !== 'flocos') || dadosDoPrivado.tem(c.id)) && (c.como.tipo !== 'loja' || aVenda(c, hoje(), testeDeEvento()) || dadosDoPrivado.tem(c.id))).sort(
-      (a, b) => ORDEM_DAS_RARIDADES.indexOf(a.raridade) - ORDEM_DAS_RARIDADES.indexOf(b.raridade) || (a.como.tipo === 'loja' ? a.como.preco : 0) - (b.como.tipo === 'loja' ? b.como.preco : 0),
-    );
-    return [
-      el('div', { style: 'margin-bottom:14px' }, [abas(TIPOS, tipoNavegar, (t) => {
-        tipoNavegar = t;
-        desenhar();
-      }, 'Tipos')]),
-      lista.length === 0 ? el('p', { class: 'in-vazio' }, ['Nada desse tipo na loja agora.']) : grade(lista),
-    ];
-  }
-
-  function natal(): HTMLElement[] {
-    const ev = evento;
-    if (ev === null) return [el('p', { class: 'in-vazio' }, ['A aba do evento só aparece durante o evento.'])];
+    if (ev === null) return [];
     const noAr = eventoNoAr() !== null;
-    const dm = (dia: string): string => `${dia.slice(8)}/${dia.slice(5, 7)}`;
-    const peso = (c: Cosmetico): number => ORDEM_DAS_RARIDADES.indexOf(c.raridade);
     const da = COSMETICOS.filter((c) => c.colecao === ev.id).sort((a, b) => peso(b) - peso(a));
     const daMissao = new Set(ev.missoes.map((m) => m.premio.cosmetico));
+    const faltam = diasAte(noAr ? ev.fim : ev.inicio);
+    const quando = noAr
+      ? faltam <= 0 ? 'Último dia!' : `Sai da Loja em ${faltam} ${faltam === 1 ? 'dia' : 'dias'} · ${dm(ev.fim)}`
+      : `Abre em ${dm(ev.inicio)} · dá pra escolher desde já`;
+    const nome = `${ev.nome.replace('no Loft', '').trim()} ${ev.ano}`;
     return [
-      el('div', { class: 'in-loja-ev' }, [
+      el('section', { class: 'lj-ev', 'aria-label': `Coleção ${nome}` }, [
         cenaDoNatal(),
-        el('div', {}, [
-          el('h2', {}, [`${ev.nome} ${ev.ano}`]),
-          el('p', {}, [noAr ? `Estes itens só existem no evento. Vão embora depois de ${dm(ev.fim)}.` : `Começa em ${dm(ev.inicio)}. Dá pra ver tudo agora e já escolher o que você quer.`]),
+        el('div', { class: 'lj-ev__veu' }),
+        el('div', { class: 'lj-ev__txt' }, [
+          el('span', { class: 'in-selo' }, [`${ev.emoji} Coleção de ${nome}`]),
+          el('h2', { class: 'in__px' }, ['SÓ NO NATAL']),
+          el('p', {}, [`${da.length} itens que só existem em ${ev.ano}. Compre com flocos ou ganhe nas missões, na trilha e nas caixinhas.`]),
+          el('div', { class: 'lj-ev__linha' }, [
+            el('span', { class: 'lj-ev__quando' }, [quando]),
+            el('span', { class: 'lj-ev__flocos' }, [floco(20), el('b', {}, [numero(saldoDeFlocos())]), el('small', {}, ['flocos'])]),
+          ]),
+          el('div', { class: 'in-banner__botoes' }, [botao([noAr ? 'Ganhar flocos' : 'Ver o evento'], 'in-btn--natal', () => ctx.abrirTela('eventos'))]),
         ]),
-        el('div', { class: 'in-loja-ev__saldo' }, [floco(34), el('div', {}, [el('b', {}, [numero(saldoDeFlocos())]), el('small', {}, ['flocos pra gastar'])])]),
-        botao([noAr ? 'Ganhar flocos' : 'Ver o evento'], 'in-btn--natal', () => ctx.abrirTela('eventos')),
       ]),
       secao('Comprar com flocos', noAr ? 'gastar não atrasa a trilha de prêmios' : `à venda a partir de ${dm(ev.inicio)}`),
-      grade(da.filter((c) => c.como.tipo === 'flocos')),
-      secao('Ganhar nas missões', 'complete a missão e o item é seu'),
+      ...gradeCurta('flocos', da.filter((c) => c.como.tipo === 'flocos')),
+      secao('Prêmios das missões', 'complete a missão do evento e o item é seu'),
       grade(da.filter((c) => c.como.tipo === 'evento' && daMissao.has(c.id))),
-      secao('Trilha e caixinhas', 'os prêmios da tela do evento'),
+      secao('Trilha e caixinhas', 'os prêmios da tela do evento', { texto: 'Abrir o evento', fazer: () => ctx.abrirTela('eventos') }),
       grade(da.filter((c) => c.como.tipo === 'evento' && !daMissao.has(c.id))),
     ];
   }
 
-  /** 0.20: só o que é da pessoa (antes vinham juntos os que ela ainda não tinha). */
+  /** O meu cartão vestindo o item (a prévia de verdade, não um desenho solto). */
+  function cartaoCom(c: Cosmetico): HTMLElement {
+    const eu = ctx.eu();
+    const perfil = dadosDoPrivado.perfil();
+    const visual: Visual = { ...dadosDoPrivado.visual() };
+    if (c.tipo === 'adesivo') visual.adesivos = [...(visual.adesivos ?? []).filter((x) => x !== c.id).slice(0, 2), c.id];
+    else if (c.tipo !== 'tema') visual[c.tipo] = c.id;
+    const caixa = el('div', { class: 'in-previa__cartao' });
+    const desenharCartao = (arte: { banner?: string; cardBg?: string }): void => {
+      caixa.replaceChildren(
+        renderPersonCard({
+          displayName: perfil?.displayName ?? eu.displayName,
+          initials: perfil?.initials ?? eu.initials,
+          username: perfil?.username,
+          accentId: perfil?.accentId,
+          fontId: perfil?.fontId,
+          brilho: perfil?.brilho,
+          photo: perfil?.photo ?? eu.photo,
+          bio: perfil?.bio,
+          customStatus: perfil?.customStatus,
+          banner: arte.banner,
+          cardBg: c.tipo === 'fundo' ? undefined : arte.cardBg,
+          visual,
+        }),
+      );
+    };
+    desenharCartao({});
+    void loadProfileArt(ctx.uid)
+      .then((a) => desenharCartao(a as { banner?: string; cardBg?: string }))
+      .catch(() => undefined);
+    return caixa;
+  }
+
+  /* ------------------------- 2. o destaque da semana ------------------------- */
+  function destaque(): HTMLElement[] {
+    const lista = vendaveis().filter((c) => c.colecao === undefined && c.como.tipo === 'loja');
+    // Fundo, moldura e aura aparecem bem no cartão; adesivo e som não seguram um destaque.
+    const bons = lista.filter((c) => (c.tipo === 'fundo' || c.tipo === 'moldura' || c.tipo === 'aura' || c.tipo === 'efeito') && peso(c) >= ORDEM_DAS_RARIDADES.indexOf('rara'));
+    const d = bons[semana() % Math.max(1, bons.length)] ?? lista[0];
+    if (d === undefined) return [];
+    const r = RARIDADES[d.raridade];
+    const tenho = dadosDoPrivado.tem(d.id);
+    const precoD = d.como.tipo === 'loja' ? d.como.preco : 0;
+    return [
+      el('section', { class: 'lj-hero', style: `--rar:${r.b}`, 'aria-label': 'Destaque da semana' }, [
+        el('div', { class: 'lj-hero__txt' }, [
+          el('span', { class: 'lj-hero__selo' }, [`Destaque da semana · ${r.nome}`]),
+          el('h2', {}, [d.nome]),
+          el('small', {}, [NOME_DO_TIPO[d.tipo]]),
+          el('p', {}, [d.desc ?? 'O item da semana na vitrine da Loja.']),
+          el('div', { class: 'in-hero__botoes' }, [
+            tenho ? botao(['✓ É seu'], 'in-btn--sec', () => trocarAba('meus')) : botao([moeda(false), ` ${numero(precoD)}  Comprar`], '', () => janelaDeCompra(d)),
+          ]),
+          el('small', { class: 'lj-hero__troca' }, ['Troca toda segunda']),
+        ]),
+        el('div', { class: 'lj-hero__cartao' }, [cartaoCom(d)]),
+      ]),
+    ];
+  }
+
+  /* --------------------------- 3. a Loja do Loft --------------------------- */
+  function catalogo(): HTMLElement[] {
+    const daLoja = COSMETICOS.filter((c) => c.colecao === undefined && ((c.como.tipo === 'loja' && aVenda(c, hoje(), testeDeEvento())) || c.como.tipo === 'insignia' || (dadosDoPrivado.tem(c.id) && c.como.tipo !== 'evento' && c.como.tipo !== 'flocos')));
+    // Só os tipos que têm item (nada de categoria vazia).
+    const tipos = TIPOS.filter((t) => daLoja.some((c) => c.tipo === t.id));
+    const filtro = tipoLoja === 'tudo' || tipos.some((t) => t.id === tipoLoja) ? tipoLoja : 'tudo';
+    const lista = daLoja
+      .filter((c) => filtro === 'tudo' || c.tipo === filtro)
+      .sort((a, b) => peso(b) - peso(a) || (b.como.tipo === 'loja' ? b.como.preco : 0) - (a.como.tipo === 'loja' ? a.como.preco : 0));
+    const chip = (id: TipoDeCosmetico | 'tudo', nome: string, n: number): HTMLElement => {
+      const b = el('button', { class: `lj-chip${filtro === id ? ' is-on' : ''}`, type: 'button', 'aria-pressed': String(filtro === id) }, [nome, el('small', {}, [String(n)])]);
+      b.addEventListener('click', () => {
+        tipoLoja = id;
+        desenhar();
+      });
+      return b;
+    };
+    return [
+      secao('Loja do Loft', 'com Loft Coins, pra sempre'),
+      el('div', { class: 'lj-chips', role: 'group', 'aria-label': 'Tipos' }, [chip('tudo', 'Tudo', daLoja.length), ...tipos.map((t) => chip(t.id, t.nome, daLoja.filter((c) => c.tipo === t.id).length))]),
+      ...gradeCurta(`loja-${filtro}`, lista),
+    ];
+  }
+
+  /** Meus itens: só o que é da pessoa, por tipo (só os tipos que ela tem). */
   function meus(): HTMLElement[] {
-    const tenho = COSMETICOS.filter((c) => c.tipo === tipoMeus && dadosDoPrivado.tem(c.id));
+    const todos = COSMETICOS.filter((c) => dadosDoPrivado.tem(c.id));
+    const tipos = TIPOS.filter((t) => todos.some((c) => c.tipo === t.id));
+    if (!tipos.some((t) => t.id === tipoMeus) && tipos[0] !== undefined) tipoMeus = tipos[0].id;
+    const tenho = todos.filter((c) => c.tipo === tipoMeus);
     const meuItem = (c: Cosmetico): HTMLElement => {
       const usando = estaUsando(c);
+      const r = RARIDADES[c.raridade];
       const acao = botao([usando ? 'Tirar' : 'Usar'], usando ? 'in-btn--sec in-btn--peq' : 'in-btn--peq', () => {
         void alternarUso(ctx.uid, c).then(() => desenhar());
       });
-      return el('div', { class: `in-it${usando ? ' is-usando' : ''}`, 'data-item': c.id }, [
-        el('div', { class: 'in-it__amostra' }, [amostra(c, ctx.eu())]),
-        el('b', {}, [c.nome]),
-        el('small', {}, [usando ? 'Em uso' : c.colecao !== undefined ? `${EVENTO_POR_ID.get(c.colecao)?.nome ?? ''} ${c.ano ?? ''}`.trim() : c.como.tipo === 'insignia' ? 'da insígnia' : 'da loja']),
-        acao,
+      return el('div', { class: `lj-it${usando ? ' is-usando' : ''}`, 'data-item': c.id, style: `--rar:${r.b}` }, [
+        el('div', { class: 'lj-it__palco' }, [
+          el('span', { class: 'lj-it__rar' }, [usando ? 'Em uso' : r.nome]),
+          el('div', { class: 'lj-it__amostra' }, [amostra(c, ctx.eu())]),
+        ]),
+        el('div', { class: 'lj-it__txt' }, [el('b', {}, [c.nome]), el('small', {}, [c.colecao !== undefined ? `${EVENTO_POR_ID.get(c.colecao)?.nome ?? ''} ${c.ano ?? ''}`.trim() : c.como.tipo === 'insignia' ? 'da insígnia' : 'da Loja'])]),
+        el('div', { class: 'lj-it__pe' }, [acao]),
       ]);
     };
-    return [
-      el('div', { style: 'margin-bottom:14px' }, [abas(TIPOS, tipoMeus, (t) => {
-        tipoMeus = t;
+    const chip = (id: TipoDeCosmetico, nome: string, n: number): HTMLElement => {
+      const b = el('button', { class: `lj-chip${tipoMeus === id ? ' is-on' : ''}`, type: 'button', 'aria-pressed': String(tipoMeus === id) }, [nome, el('small', {}, [String(n)])]);
+      b.addEventListener('click', () => {
+        tipoMeus = id;
         desenhar();
-      }, 'Tipos')]),
-      tenho.length === 0 ? el('p', { class: 'in-vazio' }, ['Você ainda não tem nada desse tipo.']) : el('div', { class: 'in-gridloja' }, tenho.map(meuItem)),
+      });
+      return b;
+    };
+    if (todos.length === 0) {
+      return [el('div', { class: 'lj-vazio' }, [el('b', {}, ['Você ainda não tem nenhum item']), el('p', {}, ['Compre na Loja com Loft Coins ou ganhe nas missões e nos eventos.']), botao(['Ver a Loja'], '', () => trocarAba('loja'))])];
+    }
+    return [
+      el('div', { class: 'lj-chips', role: 'group', 'aria-label': 'Tipos' }, tipos.map((t) => chip(t.id, t.nome, todos.filter((c) => c.tipo === t.id).length))),
+      el('div', { class: 'lj-grade' }, tenho.map(meuItem)),
     ];
   }
 
@@ -379,27 +456,25 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
 
   function desenhar(): void {
     evento = eventoNoAr() ?? eventoChegando();
-    if (evento === null && aba === 'natal') aba = 'destaques';
     const topo = rolar.scrollTop;
-    const lista: Array<{ id: Aba; nome: string; natal?: boolean }> = [
-      { id: 'destaques', nome: 'Destaques' },
-      { id: 'navegar', nome: 'Navegar' },
-      ...(evento === null ? [] : [{ id: 'natal' as const, nome: ctx.chips() === null ? `${evento.emoji} ${evento.nome.replace('no Loft', '').trim()} ${evento.ano}` : evento.emoji, natal: true }]),
-      { id: 'meus', nome: ctx.chips() === null ? 'Meus itens' : 'Meus' },
-    ];
     const saldo = dadosDoPrivado.moedas();
     const chips = ctx.chips();
+    const cel = chips !== null;
+    const nMeus = COSMETICOS.filter((c) => dadosDoPrivado.tem(c.id)).length;
+    const voltar: HTMLElement | false = aba === 'meus' ? botao(['‹ Loja'], 'in-btn--sec lj-voltar', () => trocarAba('loja')) : false;
     rolar.replaceChildren(
       ...(chips === null ? [] : [chips]),
-      el('div', { class: 'in-topo' }, [
-        el('h1', {}, ['Loja']),
-        abas(lista, aba, trocarAba, 'Abas da Loja'),
+      el('div', { class: 'in-topo lj-topo' }, [
+        voltar,
+        el('h1', {}, [aba === 'meus' ? 'Meus itens' : 'Loja']),
         el('div', { class: 'in-topo__dir' }, [
-          el('span', { class: 'in-saldo', role: 'status', 'aria-label': `${saldo ?? 0} Loft Coins` }, [moeda(false), saldo === null ? '…' : chips === null ? `${numero(saldo)} Loft Coins` : numero(saldo)]),
-          chips === null ? botao(['Como ganhar mais'], 'in-btn--sec', comoGanhar) : false,
+          el('span', { class: 'in-saldo', role: 'status', 'aria-label': `${saldo ?? 0} Loft Coins` }, [moeda(false), saldo === null ? '…' : numero(saldo)]),
+          evento !== null && aba === 'loja' ? el('span', { class: 'in-saldo lj-saldo-flocos', 'aria-label': `${saldoDeFlocos()} flocos` }, [floco(18), numero(saldoDeFlocos())]) : false,
+          aba === 'loja' ? botao([cel ? 'Meus' : 'Meus itens', el('small', { class: 'lj-n' }, [String(nMeus)])], 'in-btn--sec', () => trocarAba('meus')) : false,
+          cel ? false : botao(['Como ganhar moedas'], 'in-btn--sec', comoGanhar),
         ].filter((x): x is HTMLElement => x !== false)),
       ]),
-      ...(aba === 'destaques' ? destaques() : aba === 'navegar' ? navegar() : aba === 'natal' ? natal() : meus()),
+      ...(aba === 'meus' ? meus() : [...doEvento(), ...destaque(), ...catalogo()]),
     );
     rolar.scrollTop = topo;
   }
