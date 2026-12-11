@@ -1249,6 +1249,31 @@ service cloud.firestore {
         && request.resource.data.onde in ['pc', 'celular']
         && request.resource.data.visto == request.time;
     }
+    /*
+     * APARELHOS (Patch 9): qual sistema e jeito (app, programa, site) cada
+     * conta usa, para a contagem do Criador. Ninguém lê pelo app; só o
+     * carteiro. Sem modelo, sem IP, sem nada além disto.
+     */
+    match /aparelhos/{docId} {
+      function aparelhoOk(d) {
+        return d.sistema in ['android', 'ios', 'windows', 'macos', 'linux', 'chromeos', 'outro']
+          && d.jeito in ['app', 'programa', 'site']
+          && d.versao is string && d.versao.size() <= 20
+          && d.ultimaVez == request.time;
+      }
+      allow read: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'aparelho', 'sistema', 'jeito', 'versao', 'primeiraVez', 'ultimaVez'])
+        && request.resource.data.uid == uid()
+        && request.resource.data.aparelho is string
+        && request.resource.data.aparelho.matches('^[a-z0-9]{8,40}$')
+        && docId == uid() + '_' + request.resource.data.aparelho
+        && request.resource.data.primeiraVez == request.time
+        && aparelhoOk(request.resource.data);
+      allow update: if signedIn() && resource.data.uid == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sistema', 'jeito', 'versao', 'ultimaVez'])
+        && aparelhoOk(request.resource.data);
+    }
     match /marcasDeConquista/{chave} {
       allow read, write: if false;
     }

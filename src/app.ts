@@ -45,6 +45,7 @@ import { aoMudarMissoes, progressoDasMissoes } from './lib/missoes-app';
 import { deJogoDe, diaDeHoje, diariasDe, feitoDe, pega } from './lib/missoes';
 import type { TelaDoPrivado } from './state/store';
 import { acompanharPresenca, aoMudarPresenca, ligarMinhaPresenca, pararPresenca } from './lib/presenca';
+import { anotarAparelho } from './lib/aparelhos';
 import { estaSilenciado, ligarSilencios, ouvirSilencios, reativar, silenciadoAte, textoDoSilencio } from './lib/silencios';
 import type { Alvo } from './lib/silencios';
 import { bellOffIcon } from './lib/icons';
@@ -4549,6 +4550,8 @@ export function mountApp(
   const pararOuvirFixadas = ouvirFixadas(() => bolinhasMudaram());
   // 0.14.5: as bolinhas de status — a minha (bate a cada 90 s) e a dos outros.
   const pararMinhaPresenca = ligarMinhaPresenca(user.uid);
+  // Patch 9: qual aparelho a conta usa (só a contagem do Criador; uma vez por dia).
+  void anotarAparelho(user.uid);
   // 0.15.5: o que eu tenho da loja (o tema do evento aparece em Aparência).
   const pararMeusCosmeticos = ligarMeusCosmeticos(user.uid);
   // 0.19.5: o que as telas do Privado ouvem (moedas, itens, evento, missões); o menu redesenha junto.
