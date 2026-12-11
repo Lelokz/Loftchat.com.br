@@ -83,8 +83,10 @@ export function renderMissoes(ctx: ContextoDoPrivado): TelaMontada {
       ]),
       el('div', { class: 'in-grade in-grade--missoes mi-grade' }, [
         mostrarNatal && e !== null ? doEvento(e, noAr !== null) : false,
-        // No celular a ordem é a de quem usa: diárias, de jogo, semanais.
-        ...(curta ? [cDiarias, cJogo, cSemanais] : [cDiarias, cSemanais, cJogo]),
+        // Mesma ordem no PC e no celular (pedido do Léo): as de jogo por último.
+        cDiarias,
+        cSemanais,
+        cJogo,
       ]),
     );
     rolar.scrollTop = topo;
