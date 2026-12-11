@@ -93,6 +93,8 @@ test.beforeEach(async () => {
       LOFT_AUDIO_TESTE: '1',
       // As notificações ficam guardadas para o teste, nunca na tela de verdade.
       LOFT_AVISOS_TESTE: '1',
+      // 1.0: os atalhos aceitam tecla de mentira (o Xvfb não entrega a de verdade).
+      LOFT_ATALHOS_TESTE: '1',
       // 0.12.0: um jogo "aberto" de mentira (o teste do jogando agora).
       ...(test.info().title.startsWith('jogando agora')
         ? { LOFT_JOGO_TESTE: JSON.stringify({ nome: 'Terraria', loja: 'Steam', steamId: 105600 }) }
@@ -829,6 +831,53 @@ test('janela própria (0.7.0): botões, maximizar, puxar a borda e Configuraçõ
   await d.getByRole('radio', { name: 'Automática' }).click();
   await expect(d.getByRole('button', { name: 'Reiniciar agora' })).toBeHidden();
   await janela.screenshot({ path: 'test-results/janela/desempenho.png' });
+});
+
+// 1.0: Configurações → Atalhos. O Xvfb não entrega tecla falsa para a escuta do
+// sistema (bug do xserver #191), então a tecla entra direto na lógica (LOFT_ATALHOS_TESTE).
+test('atalhos (1.0): escolher a tecla, ela chega no Loft, e Backspace tira', async () => {
+  test.setTimeout(120_000);
+  const conta = newAccount('Atalhos PC');
+  accounts.push(conta);
+  await signUpThroughUi(janela, conta);
+  const CODIGOS: Record<string, number> = { K: 37, Backspace: 14 };
+  const apertar = async (tecla: string): Promise<void> => {
+    for (const tipo of ['aperta', 'solta'])
+      await app.evaluate((_e, { tipo, k }) => (globalThis as unknown as { __loftTecla: (t: string, e: { keycode: number }) => void }).__loftTecla(tipo, { keycode: k }), { tipo, k: CODIGOS[tecla]! });
+  };
+
+  await janela.getByRole('button', { name: 'Configurações', exact: true }).first().click();
+  const d = janela.getByRole('dialog', { name: 'Configurações' });
+  await d.getByRole('button', { name: 'Atalhos', exact: true }).click();
+  await expect(d.getByRole('heading', { name: 'Atalhos' })).toBeVisible();
+  // O padrão: microfone Ctrl+Shift+M; apertar para falar sem tecla.
+  await expect(d.getByRole('button', { name: /Ligar e desligar o microfone: Ctrl\+Shift\+M/ })).toBeVisible();
+  await expect(d.getByRole('button', { name: /Apertar para falar: sem tecla/ })).toBeVisible();
+
+  // Escolher a tecla da mesa de sons: K.
+  await d.getByRole('button', { name: /Abrir a mesa de sons/ }).click();
+  await expect(d.getByText('Aperte a tecla… Esc cancela')).toBeVisible();
+  await apertar('K');
+  await expect(d.getByRole('button', { name: /Abrir a mesa de sons: K\./ })).toBeVisible();
+  await expect.poll(() => JSON.parse(readFileSync(join(dados, 'atalhos.json'), 'utf8')).teclas.sons?.nome).toBe('K');
+
+  // Apertar K chega na página (aperta e solta).
+  await janela.evaluate(() => {
+    const w = window as unknown as { __atalhos: string[]; loftDesktop: { aoAtalho: (f: (a: string, b: string) => void) => void } };
+    w.__atalhos = [];
+    w.loftDesktop.aoAtalho((a, f) => w.__atalhos.push(`${a}:${f}`));
+  });
+  await apertar('K');
+  await expect.poll(() => janela.evaluate(() => (window as unknown as { __atalhos: string[] }).__atalhos.join(' '))).toContain('sons:solta');
+  expect(await janela.evaluate(() => (window as unknown as { __atalhos: string[] }).__atalhos[0])).toBe('sons:aperta');
+
+  // "Só com o Loft na frente" grava; Backspace tira a tecla.
+  await d.getByRole('radio', { name: 'Só com o Loft na frente' }).click();
+  await expect.poll(() => JSON.parse(readFileSync(join(dados, 'atalhos.json'), 'utf8')).quando).toBe('loft');
+  await d.getByRole('button', { name: /Abrir a mesa de sons/ }).click();
+  await apertar('Backspace');
+  await expect(d.getByRole('button', { name: /Abrir a mesa de sons: sem tecla/ })).toBeVisible();
+  await janela.screenshot({ path: 'test-results/janela/atalhos.png' });
 });
 
 test('jogando agora (0.12.0): o PC grava o jogo aberto, e a chave de Configurações → Jogos apaga e volta', async () => {

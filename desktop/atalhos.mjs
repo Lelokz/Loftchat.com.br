@@ -111,7 +111,7 @@ export function ligarAtalhos({ pasta, mandar, naFrente }) {
   lerAtalhos(pasta);
   if (carregarHook() === false) return null;
 
-  hook.on('keydown', (e) => {
+  const aoApertar = (e) => {
     if (capturando !== null) {
       const nome = nomes.get(e.keycode);
       if (nome === 'Escape') return capturando(null);
@@ -130,8 +130,8 @@ export function ligarAtalhos({ pasta, mandar, naFrente }) {
         mandar(a, 'aperta');
       }
     }
-  });
-  hook.on('keyup', (e) => {
+  };
+  const aoSoltar = (e) => {
     if (!apertadas.delete(e.keycode)) return;
     for (const a of ACOES) {
       const t = atalhos.teclas[a];
@@ -140,7 +140,13 @@ export function ligarAtalhos({ pasta, mandar, naFrente }) {
       if (a === 'falar' && atalhos.soltar !== '0') setTimeout(() => mandar(a, 'solta'), Number(atalhos.soltar));
       else mandar(a, 'solta');
     }
-  });
+  };
+  hook.on('keydown', aoApertar);
+  hook.on('keyup', aoSoltar);
+  // Nos testes (Xvfb não entrega tecla falsa para a escuta): a tecla entra direto aqui.
+  if (process.env.LOFT_ATALHOS_TESTE === '1') {
+    globalThis.__loftTecla = (tipo, e) => (tipo === 'aperta' ? aoApertar : aoSoltar)({ ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, ...e });
+  }
   ajustarEscuta();
 
   return {
