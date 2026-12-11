@@ -55,7 +55,9 @@
     fetch('https://api.github.com/repos/Lelokz/Loftchat.com.br/releases/latest')
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        var v = d && d.tag_name ? d.tag_name.replace(/^v/, '') : '';
+        // O título da página ("Loftchat 0.20.0 · Patch 8"): a etiqueta é só o
+        // número de máquina (a data), que nunca aparece (10/12/2026).
+        var v = d && d.name ? d.name.replace(/^Loftchat\s*/, '') : '';
         if (v === '') return;
         alvos.forEach(function (el) { el.textContent = 'Versão ' + v + '.'; el.hidden = false; });
       })
