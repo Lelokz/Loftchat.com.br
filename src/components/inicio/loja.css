@@ -1,0 +1,581 @@
+/*
+ * Patch 9 (11/12/2026): a LOJA numa página só — a coleção do evento em cima,
+ * o destaque da semana no meu cartão e a Loja do Loft por tipo (sem tipo vazio).
+ * O item é um "palco" com a cor da raridade (como as lojas de jogo fazem).
+ */
+
+.lj-topo .in-btn small.lj-n {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #fff;
+  font: 800 11px var(--font-sans);
+}
+
+.lj-saldo-flocos {
+  color: #dff3ff;
+}
+
+.lj-voltar {
+  padding: 8px 14px;
+}
+
+/* ------------------------------ a coleção do evento ------------------------------ */
+.lj-ev {
+  position: relative;
+  min-height: 300px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--vidro-traco, var(--border));
+  box-shadow: 0 20px 60px rgb(0 0 0 / 40%);
+  background: #0b0a26;
+  display: flex;
+  align-items: center;
+}
+
+.lj-ev .in-vila {
+  --px: 2.4;
+}
+
+.lj-ev__veu {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(11 10 38 / 94%) 0%, rgb(11 10 38 / 74%) 38%, transparent 66%);
+}
+
+.lj-ev__txt {
+  position: relative;
+  padding: 30px 36px;
+  max-width: 600px;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.lj-ev h2 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1;
+  color: #fff1a2;
+  text-shadow: 0 3px 0 #9e2438, 0 6px 0 #140d24;
+}
+
+.lj-ev p {
+  margin: 0;
+  font: 600 15px/1.45 var(--font-sans);
+  color: #e9efff;
+}
+
+.lj-ev__linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.lj-ev__quando,
+.lj-ev__flocos {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: rgb(20 13 36 / 80%);
+  border: 1px solid rgb(255 255 255 / 14%);
+  font: 700 13px var(--font-sans);
+  color: #fff;
+}
+
+.lj-ev__quando {
+  color: var(--in-ouro);
+}
+
+.lj-ev__flocos b {
+  font: 800 16px var(--font-sans);
+}
+
+.lj-ev__flocos small {
+  color: #c9d3f5;
+  font: 600 12px var(--font-sans);
+}
+
+/* ------------------------------ as seções ------------------------------ */
+.lj-sec {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 30px 0 14px;
+}
+
+.lj-sec h2 {
+  margin: 0;
+  font: 800 19px var(--font-sans);
+}
+
+.lj-sec span {
+  display: block;
+  margin-top: 3px;
+  font: 600 13px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.lj-sec__acao {
+  margin-left: auto;
+  font: 700 13px var(--font-sans);
+  color: var(--in-roxo);
+  white-space: nowrap;
+}
+
+/* ------------------------------ o item ------------------------------ */
+.lj-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 14px;
+}
+
+.lj-it {
+  --rar: #a77bff;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  text-align: left;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid color-mix(in srgb, var(--rar) 26%, var(--vidro-traco, var(--border)));
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+button.lj-it:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--rar) 75%, transparent);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--rar) 22%, transparent);
+}
+
+.lj-it.is-usando {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.lj-it__palco {
+  position: relative;
+  height: 128px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--rar) 34%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--rar) 14%, #120d22), #120d22);
+  border-bottom: 1px solid color-mix(in srgb, var(--rar) 22%, transparent);
+}
+
+.lj-it__amostra {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 18px 12px 10px;
+}
+
+.lj-it__amostra .in-amostra-fundo {
+  width: 100%;
+  height: 76px;
+}
+
+.lj-it__rar,
+.lj-it__ano {
+  position: absolute;
+  top: 9px;
+  z-index: 1;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font: 800 9.5px var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lj-it__rar {
+  left: 9px;
+  background: color-mix(in srgb, var(--rar) 30%, rgb(10 8 20 / 70%));
+  color: color-mix(in srgb, var(--rar) 55%, #fff);
+}
+
+.lj-it__ano {
+  right: 9px;
+  background: rgb(228 59 68 / 85%);
+  color: #fff;
+}
+
+.lj-it__txt {
+  display: grid;
+  gap: 2px;
+  padding: 11px 13px 4px;
+  min-width: 0;
+}
+
+.lj-it__txt b {
+  font: 800 14.5px var(--font-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lj-it__txt small {
+  font: 600 12px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.lj-it__pe {
+  margin-top: auto;
+  padding: 6px 13px 13px;
+  min-width: 0;
+}
+
+.lj-it__pe .in-preco {
+  font-size: 14px;
+}
+
+.lj-it__pe .in-ganha {
+  display: grid;
+  gap: 4px;
+  font: 700 11.5px var(--font-sans);
+  color: #ff9a90;
+}
+
+.lj-it__pe .in-ganha small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.lj-it__pe .in-btn {
+  width: 100%;
+}
+
+.lj-it.is-meu .lj-it__palco::after {
+  content: '✓';
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--in-verde);
+  color: #0d2a12;
+  font: 900 12px var(--font-sans);
+}
+
+/* ------------------------------ o destaque da semana ------------------------------ */
+.lj-hero {
+  --rar: #a77bff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  margin-top: 30px;
+  padding: 30px 36px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--rar) 34%, var(--vidro-traco, var(--border)));
+  background:
+    radial-gradient(circle at 78% 50%, color-mix(in srgb, var(--rar) 30%, transparent), transparent 52%),
+    linear-gradient(135deg, #21164a, #120d22);
+}
+
+.lj-hero__txt {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lj-hero__selo {
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--rar) 26%, transparent);
+  color: color-mix(in srgb, var(--rar) 55%, #fff);
+  font: 800 11px var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lj-hero h2 {
+  margin: 8px 0 0;
+  font: 800 34px var(--font-sans);
+  line-height: 1.05;
+}
+
+.lj-hero__txt > small {
+  font: 700 13px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.lj-hero p {
+  margin: 6px 0 12px;
+  max-width: 460px;
+  font: 600 15px/1.45 var(--font-sans);
+  color: var(--text-secondary);
+}
+
+.lj-hero .lj-hero__troca {
+  margin-top: 6px;
+  font: 600 12px var(--font-sans);
+}
+
+.lj-hero__cartao {
+  width: 300px;
+  pointer-events: none;
+}
+
+.lj-hero__cartao .in-previa__cartao {
+  width: 300px;
+}
+
+/* ------------------------------ os tipos ------------------------------ */
+.lj-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.lj-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 99px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+  font: 700 13.5px var(--font-sans);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.lj-chip small {
+  font: 700 11.5px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.lj-chip:hover {
+  color: var(--text-primary);
+}
+
+.lj-chip.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.lj-chip.is-on small {
+  color: rgb(255 255 255 / 80%);
+}
+
+.lj-vazio {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.lj-vazio b {
+  font: 800 18px var(--font-sans);
+}
+
+.lj-vazio p {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+}
+
+/* ------------------------------ janela pequena e celular ------------------------------ */
+@media (max-width: 1100px) {
+  .lj-hero {
+    padding: 24px;
+  }
+
+  .lj-hero__cartao,
+  .lj-hero__cartao .in-previa__cartao {
+    width: 260px;
+  }
+
+  .lj-ev h2 {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 720px) {
+  .lj-topo h1 {
+    font-size: 22px;
+  }
+
+  /* No celular a cena vira uma faixa em cima e o texto vem embaixo (nada escondido atrás do véu). */
+  .lj-ev {
+    display: block;
+    min-height: 0;
+  }
+
+  .lj-ev .in-vila {
+    position: relative;
+    height: 150px;
+    --px: 1.5;
+  }
+
+  .lj-ev__veu {
+    display: none;
+  }
+
+  .lj-ev__txt {
+    padding: 16px 18px 18px;
+    gap: 10px;
+  }
+
+  .lj-ev .in-banner__botoes {
+    display: flex;
+  }
+
+  .lj-ev h2 {
+    font-size: 26px;
+  }
+
+  .lj-ev p {
+    font-size: 13.5px;
+  }
+
+  .lj-sec {
+    margin: 24px 0 10px;
+  }
+
+  .lj-sec h2 {
+    font-size: 17px;
+  }
+
+  .lj-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .lj-it__palco {
+    height: 108px;
+  }
+
+  .lj-hero {
+    grid-template-columns: 1fr;
+    padding: 20px 18px;
+    gap: 16px;
+  }
+
+  .lj-hero h2 {
+    font-size: 26px;
+  }
+
+  .lj-hero__cartao,
+  .lj-hero__cartao .in-previa__cartao {
+    width: 100%;
+  }
+
+  .lj-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -14px 14px;
+    padding: 0 14px;
+    scrollbar-width: none;
+  }
+}
+
+/* ------------------------------ Início (Patch 9) ------------------------------ */
+.in-linha-cheia {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.in-grade:has(> .in-linha-cheia) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.in-linha-cheia .in-online {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+}
+
+.in-vitrine {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lj-it--mini .lj-it__palco {
+  height: 92px;
+}
+
+.lj-it--mini .lj-it__amostra {
+  padding: 10px 8px 6px;
+}
+
+.lj-it--mini .lj-it__amostra .in-amostra-fundo {
+  height: 56px;
+}
+
+.lj-it--mini .lj-it__txt {
+  padding: 9px 10px 2px;
+}
+
+.lj-it--mini .lj-it__txt b {
+  font-size: 13px;
+}
+
+.lj-it--mini .lj-it__pe {
+  padding: 4px 10px 10px;
+}
+
+.in-novidades-linha {
+  width: 100%;
+}
+
+@media (max-width: 1280px) {
+  .in-vitrine {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .in-grade:has(> .in-linha-cheia) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .in-vitrine {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .in-vitrine {
+    display: flex;
+    overflow-x: auto;
+    margin: 0 -14px;
+    padding: 0 14px 4px;
+    scrollbar-width: none;
+  }
+
+  .in-vitrine .lj-it {
+    flex: 0 0 138px;
+  }
+}
+
+.lj-mais {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px dashed var(--vidro-traco, var(--border));
+  font: 700 14px var(--font-sans);
+  color: var(--in-roxo);
+}
+
+.lj-mais:hover {
+  border-style: solid;
+  color: var(--text-primary);
+}

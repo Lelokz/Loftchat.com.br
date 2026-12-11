@@ -2,18 +2,21 @@ import listaDeNovidades from '../../../novidades.json';
 import { avatarEl, el } from '../../lib/dom';
 import { comPresenca, aoMudarPresenca, presencaDe } from '../../lib/presenca';
 import { aoMudarJogando, jogandoDe } from '../../lib/jogando';
-import { aoMudarFoguinho, foguinhoCom } from '../../lib/foguinho';
-import { diasAte, textoDoAniversario } from '../../lib/aniversario';
+import { aoMudarFoguinho } from '../../lib/foguinho';
 import { chaveDaCaixa, comecoDe, diaDoEvento } from '../../lib/eventos';
 import type { Evento } from '../../lib/eventos';
 import { agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvento, pedirLembrete } from '../../lib/eventos-app';
 import { deJogoDe, diaDeHoje, diariasDe, feitoDe, ondeJoga, pega } from '../../lib/missoes';
 import { aoMudarMissoes, progressoDasMissoes } from '../../lib/missoes-app';
 import { showToast } from '../toast/toast';
-import { botao, card, cenaDoNatal, linhaDeMissao, linkDoCard } from './comum';
+import './loja.css';
+import { COSMETICOS } from '../../lib/cosmeticos';
+import type { Cosmetico } from '../../lib/cosmeticos';
+import { ORDEM_DAS_RARIDADES, RARIDADES } from '../../lib/insignias';
+import { amostra, botao, card, cenaDoNatal, linhaDeMissao, linkDoCard, moeda, NOME_DO_TIPO, numero } from './comum';
+import { abrirCaixinhaDoDia, peca } from './eventos';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { aoMudarPrivado, dadosDoPrivado, mudarLembrete, recordesDosAmigos, recordesJaLidos } from './dados';
-import { abrirCaixinhaDoDia } from './eventos';
 
 /**
  * 0.19.5 O INÍCIO — o Loft abre aqui (antes abria no primeiro grupo). O
@@ -146,7 +149,7 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
       .map((uid) => ({ uid, p: presencaDe(uid) }))
       .filter((x) => x.p.estado !== 'offline')
       .sort((a, b) => ordem[a.p.estado] - ordem[b.p.estado] || (jogandoDe(b.uid) === null ? 0 : 1) - (jogandoDe(a.uid) === null ? 0 : 1));
-    const linhas = quem.slice(0, 5).map(({ uid, p }) => {
+    const linhas = quem.slice(0, 8).map(({ uid, p }) => {
       const perfil = ctx.perfil(uid);
       const jogo = jogandoDe(uid);
       const sub = jogo !== null ? `🎮 Jogando ${jogo.nome}` : p.estado === 'naoPerturbe' ? 'Não perturbe' : p.estado === 'ocupado' ? 'Só importantes' : p.onde === 'celular' ? '📱 No celular' : '💻 No PC';
@@ -171,79 +174,48 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
     );
   }
 
-  function conversas(): HTMLElement {
-    const threads = ctx.conversas().slice(0, 3);
-    return card(
-      ['💬 Continuar conversa'],
-      [
-        threads.length === 0
-          ? el('p', { class: 'in-vazio' }, ['Suas conversas privadas aparecem aqui.'])
-          : el(
-              'div',
-              { class: 'in-lista' },
-              threads.map((t) => {
-                const outro = t.members.find((m) => m !== ctx.uid) ?? '';
-                const p = ctx.perfil(outro);
-                const linha = el('button', { class: 'in-lin', type: 'button' }, [
-                  comPresenca(avatarEl(p?.initials ?? '?', 'md', '', p?.photo, outro), outro),
-                  el('span', { class: 'in-lin__t' }, [el('b', {}, [p?.displayName ?? 'Amigo']), el('small', {}, [t.lastMessage.body === '' ? '—' : t.lastMessage.body])]),
-                  el('span', { class: 'in-lin__q' }, [haQuanto(t.lastMessageAt)]),
-                ]);
-                linha.addEventListener('click', () => ctx.abrirDm(outro));
-                return linha;
-              }),
-            ),
-      ],
-    );
-  }
-
   function missoes(): HTMLElement {
     const p = progressoDasMissoes();
     const lista = [...diariasDe(ctx.uid, diaDeHoje()).slice(0, 2), deJogoDe(ctx.uid, diaDeHoje())[0]!];
     return card(['🎯 Missões de hoje', linkDoCard('Ver todas', () => ctx.abrirTela('missoes'))], [el('div', { class: 'in-mis' }, lista.map((m) => linhaDeMissao(m, p, ondeJoga(m) !== null ? { nota: ondeJoga(m)! } : {})))]);
   }
 
-  function novidades(): HTMLElement {
-    const ultima = NOVIDADES[0];
-    if (ultima === undefined) return el('div');
-    const itens = ultima.curto ?? ultima.itens.slice(0, 3).map((t) => (t.length > 70 ? `${t.slice(0, 68)}…` : t));
-    return card(['✨ Novidades da ', ultima.versao, linkDoCard('Tudo o que mudou', () => ctx.abrirNovidades())], [
-      el('div', { class: 'in-novo' }, [el('span', { class: 'in-novo__num' }, [ultima.versao]), el('ul', {}, itens.map((t) => el('li', {}, [t])))]),
-    ]);
+  /* Patch 9: "Na Loja agora" — os itens do evento (ou os mais raros), levando pra Loja. */
+  function itensDaVitrine(n: number): Cosmetico[] {
+    const ev = eventoNoAr() ?? eventoChegando();
+    const peso = (c: Cosmetico): number => ORDEM_DAS_RARIDADES.indexOf(c.raridade);
+    const lista = ev !== null ? COSMETICOS.filter((c) => c.colecao === ev.id && c.como.tipo === 'flocos') : COSMETICOS.filter((c) => c.colecao === undefined && c.como.tipo === 'loja');
+    return [...lista].sort((a, b) => peso(b) - peso(a)).slice(0, n);
   }
 
-  function circulo(): HTMLElement {
-    const linhas: HTMLElement[] = [];
-    for (const uid of ctx.amigos()) {
-      const p = ctx.perfil(uid);
-      if (p?.aniversario !== undefined) {
-        const dias = diasAte(p.aniversario);
-        if (dias <= 7) {
-          linhas.push(
-            el('div', { class: 'in-lin' }, [
-              avatarEl(p.initials, 'md', '', p.photo, uid),
-              el('span', { class: 'in-lin__t' }, [
-                el('b', {}, [dias === 0 ? `🎂 Hoje é aniversário de ${p.displayName}!` : `Aniversário de ${p.displayName} ${dias === 1 ? 'amanhã' : `em ${dias} dias`}`]),
-                el('small', {}, [dias === 0 ? 'Mande os parabéns!' : `${textoDoAniversario(p.aniversario)} · mande os parabéns no dia`]),
-              ]),
-            ]),
-          );
-        }
-      }
-      const f = foguinhoCom(uid);
-      if (f.tipo === 'vivo' && f.apagaHoje && !(f.hojeEu && f.hojeEle)) {
-        const linha = el('button', { class: 'in-lin', type: 'button' }, [
-          avatarEl(p?.initials ?? '?', 'md', '', p?.photo, uid),
-          el('span', { class: 'in-lin__t' }, [
-            el('b', {}, [`🔥 ${f.dias} dias com ${p?.displayName ?? 'seu amigo'}`]),
-            el('small', {}, ['O foguinho apaga hoje às 23:59 se vocês não conversarem']),
-          ]),
-        ]);
-        linha.addEventListener('click', () => ctx.abrirDm(uid));
-        linhas.push(linha);
-      }
-    }
-    return card(['🎂 Do seu círculo'], [linhas.length === 0 ? el('p', { class: 'in-vazio' }, ['Nenhum aniversário nem foguinho apagando por agora.']) : el('div', { class: 'in-lista' }, linhas.slice(0, 4))]);
+  function miniItem(c: Cosmetico): HTMLElement {
+    const r = RARIDADES[c.raridade];
+    const preco =
+      c.como.tipo === 'flocos' ? el('span', { class: 'in-preco' }, [peca('floco', 15), numero(c.como.preco)]) : c.como.tipo === 'loja' ? el('span', { class: 'in-preco' }, [moeda(), numero(c.como.preco)]) : false;
+    const b = el('button', { class: 'lj-it lj-it--mini', type: 'button', style: `--rar:${r.b}`, 'aria-label': `${c.nome}, ${NOME_DO_TIPO[c.tipo]}` }, [
+      el('div', { class: 'lj-it__palco' }, [el('div', { class: 'lj-it__amostra' }, [amostra(c, ctx.eu(), 'md')])]),
+      el('div', { class: 'lj-it__txt' }, [el('b', {}, [c.nome]), el('small', {}, [NOME_DO_TIPO[c.tipo]])]),
+      el('div', { class: 'lj-it__pe' }, [preco]),
+    ]);
+    b.addEventListener('click', () => ctx.abrirTela('loja'));
+    return b;
+  }
+
+  function naLoja(): HTMLElement {
+    const ev = eventoNoAr() ?? eventoChegando();
+    return card(
+      [ev === null ? '🛍️ Na Loja agora' : `${ev.emoji} Na Loja: Natal ${ev.ano}`, linkDoCard('Abrir a Loja', () => ctx.abrirTela('loja'))],
+      [el('div', { class: 'in-vitrine' }, itensDaVitrine(4).map(miniItem))],
+      'in-card--loja',
+    );
+  }
+
+  function novidadesLinha(): HTMLElement | false {
+    const ultima = NOVIDADES[0];
+    if (ultima === undefined) return false;
+    const b = el('button', { class: 'in-cel-linha in-novidades-linha', type: 'button' }, [el('b', {}, [`✨ Novidades da ${ultima.versao}`]), el('span', { 'aria-hidden': 'true' }, ['›'])]);
+    b.addEventListener('click', () => ctx.abrirNovidades());
+    return b;
   }
 
   /* ------------------------------- o celular ------------------------------- */
@@ -331,12 +303,12 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
     const topo = rolar.scrollTop;
     // No celular, uma coluna só (a ordem da maquete: online, missões, conversas…).
     if (ctx.chips() !== null) {
-      const temCirculo = circulo();
       grade.replaceChildren(
-        el('div', { class: 'in-coluna in-coluna--celular' }, [onlineCelular(), banner, conversasCelular(), missoesCelular(), temCirculo.querySelector('.in-vazio') === null ? temCirculo : false, novidadesCelular()]),
+        el('div', { class: 'in-coluna in-coluna--celular' }, [onlineCelular(), banner, conversasCelular(), missoesCelular(), naLoja(), novidadesCelular()]),
       );
     }
-    else grade.replaceChildren(el('div', { class: 'in-coluna' }, [online(), conversas()]), el('div', { class: 'in-coluna' }, [missoes(), novidades(), circulo()]));
+    // Patch 9: no PC as conversas já estão na coluna da esquerda (sem repetir) e o "círculo" saiu.
+    else grade.replaceChildren(el('div', { class: 'in-linha-cheia' }, [online()]), el('div', { class: 'in-coluna' }, [missoes()]), el('div', { class: 'in-coluna' }, [naLoja()]), el('div', { class: 'in-linha-cheia' }, [novidadesLinha()]));
     // Conta nova, sem grupo: o convite de começar vem antes de tudo.
     const boasVindas = ctx.boasVindas();
     rolar.replaceChildren(
