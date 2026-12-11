@@ -579,3 +579,74 @@ button.lj-it:hover {
   border-style: solid;
   color: var(--text-primary);
 }
+
+/* ------------------------------ Missões (Patch 9) ------------------------------ */
+.mi-grade > .mi-natal,
+.mi-grade > .mi-jogo {
+  grid-column: 1 / -1;
+}
+
+.mi-natal .in-mis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mi-jogo .in-mis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 10px;
+}
+
+.mi-conta {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+  font: 800 11.5px var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-secondary);
+}
+
+.mi-conta.is-tudo {
+  background: color-mix(in srgb, var(--in-verde) 20%, transparent);
+  border-color: color-mix(in srgb, var(--in-verde) 45%, transparent);
+  color: var(--in-verde);
+}
+
+.mi-resumo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+  font: 600 13.5px var(--font-sans);
+  color: var(--text-secondary);
+}
+
+.mi-resumo b {
+  color: var(--text-primary);
+}
+
+.mi-resumo span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 1100px) {
+  .mi-jogo .in-mis,
+  .mi-natal .in-mis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .mi-resumo {
+    padding: 5px 10px;
+    font-size: 12.5px;
+  }
+}
