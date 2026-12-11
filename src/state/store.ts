@@ -534,14 +534,21 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
   const notify = (): void => {
     for (const listener of listeners) listener(state);
   };
-  const patch = (next: Partial<AppState>): void => {
-    const antes = state;
-    state = { ...state, ...next };
+  /** Guarda onde a pessoa está (o F5 volta para cá). */
+  const lembrarLugar = (antes: AppState): void => {
     if (antes.view !== state.view || antes.telaDoPrivado !== state.telaDoPrivado || antes.activeGroupId !== state.activeGroupId) {
       guardarOnde({ view: state.view, tela: state.telaDoPrivado, ...(state.activeGroupId === null ? {} : { grupo: state.activeGroupId }) });
     }
+  };
+  const patch = (next: Partial<AppState>): void => {
+    const antes = state;
+    state = { ...state, ...next };
+    lembrarLugar(antes);
     notify();
   };
+  // Patch 9: a lista de grupos pode chegar aos pedaços; o grupo do F5 espera até 10 s por ela.
+  const criadoEm = Date.now();
+  let grupoAutomatico: string | null = null;
 
   let stopChannels: Unsubscribe | null = null;
   let stopMembers: Unsubscribe | null = null;
@@ -1372,6 +1379,8 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
     //    olhando: sair para dar uma espiada em outro grupo não derruba ninguém
     //    da chamada. A coluna do meio volta para o chat, e a faixa no rodapé é o
     //    caminho de volta para a sala.
+    // Patch 9: trocar de grupo pelo clique também guarda o lugar (antes o F5 voltava pro grupo velho).
+    const antesDaTroca = state;
     state = {
       ...state,
       activeGroupId: groupId,
@@ -1390,6 +1399,7 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       pinnedMessages: [],
       pinnedMessagesLoaded: false,
     };
+    lembrarLugar(antesDaTroca);
     notify();
 
     if (groupId === null) return;
@@ -1491,9 +1501,17 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       const activeStillThere =
         state.activeGroupId !== null && available.some((g) => g.id === state.activeGroupId);
       // 0.19.5: depois de recarregar, o grupo em que estava (se ainda existe).
-      const estava = ondeEstava.grupo !== undefined && available.some((g) => g.id === ondeEstava.grupo) ? ondeEstava.grupo : undefined;
-      delete ondeEstava.grupo;
-      if (!activeStillThere) selectGroup(estava ?? available[0]?.id ?? null);
+      // Patch 9: a lista pode chegar aos pedaços: se o grupo ainda não veio, espera
+      // um pouco por ele e troca quando chegar (se a pessoa não foi para outro).
+      const queria = ondeEstava.grupo;
+      const estava = queria !== undefined && available.some((g) => g.id === queria) ? queria : undefined;
+      if (estava !== undefined || Date.now() - criadoEm > 10_000) delete ondeEstava.grupo;
+      if (!activeStillThere) {
+        grupoAutomatico = estava ?? available[0]?.id ?? null;
+        selectGroup(grupoAutomatico);
+      } else if (estava !== undefined && estava !== state.activeGroupId && state.activeGroupId === grupoAutomatico) {
+        selectGroup(estava);
+      }
     },
     onListenerError,
   );
