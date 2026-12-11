@@ -122,3 +122,14 @@
   font-size: var(--font-size-sm);
   color: var(--danger);
 }
+
+/* Patch 9: "Carregando…" só aparece se demorar mais de meio segundo (troca rápida não pisca). */
+.empty--carregando .empty__text {
+  animation: empty-aparece 0.2s 0.5s both;
+}
+
+@keyframes empty-aparece {
+  from {
+    opacity: 0;
+  }
+}

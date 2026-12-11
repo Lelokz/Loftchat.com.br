@@ -556,7 +556,9 @@ export function subscribeChannels(
       channels.sort(
         (a, b) => a.position - b.position || a.name.localeCompare(b.name, 'pt-BR'),
       );
-      onChange(channels, true);
+      // Patch 9: "vazio" vindo só do cache não é resposta do servidor — ainda carregando
+      // (senão a troca de grupo piscava "Nenhum canal ainda" / "não tem canais").
+      onChange(channels, !(snapshot.empty && snapshot.metadata.fromCache));
     },
     onError,
   );
@@ -705,6 +707,8 @@ export function subscribeMessages(
       limitToLast(limit),
     ),
     (snapshot) => {
+      // Patch 9: vazio só do cache ainda não é "canal sem mensagens" (piscava ao trocar de grupo).
+      if (snapshot.empty && snapshot.metadata.fromCache) return;
       /*
        * MENOS documentos do que o limite = chegamos ao começo do canal.
        *

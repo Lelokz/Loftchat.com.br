@@ -11,6 +11,8 @@ import type { Gravacao } from '../../lib/gravador';
 export interface ChatProps {
   /** Canal de TEXTO ativo; `null` quando o grupo não tem canais. */
   channel: Channel | null;
+  /** Patch 9: os canais do grupo ainda estão chegando (troca de grupo): nada de "sem canais". */
+  carregando?: boolean;
   onSend: (body: string) => Promise<void>;
   /** 0.5.0: imagem, GIF e vídeo (ver ComposerProps). */
   aoArquivos?: (arquivos: File[], legenda: string, vezes?: number) => void;
@@ -89,7 +91,7 @@ export function renderChat(props: ChatProps): ChatParts {
   const pin = pinButton(props.pinnedCount, props.onOpenPins);
   const titulo = el('h1', { class: 'chat__title' });
   const setTitle = (canal: Channel | null): void => {
-    titulo.textContent = canal === null ? 'Nenhum canal' : canal.emoji !== undefined ? `${canal.emoji} ${canal.name}` : canal.name;
+    titulo.textContent = canal === null ? (props.carregando === true ? '' : 'Nenhum canal') : canal.emoji !== undefined ? `${canal.emoji} ${canal.name}` : canal.name;
     // A dica da caixa de mensagem acompanha o nome novo.
     const caixa = titulo.closest('.chat')?.querySelector<HTMLTextAreaElement>('.composer__input');
     if (caixa !== null && caixa !== undefined && canal !== null) {
@@ -116,7 +118,9 @@ export function renderChat(props: ChatProps): ChatParts {
   // Sem canal de texto não há o que compor nem o que listar.
   if (channel === null) {
     return {
-      element: el('main', { class: 'chat' }, [header, welcomeSlot, renderNoChannel()]),
+      // Patch 9 (reporte do Léo): ao trocar de grupo os canais levam um instante;
+      // mostrar "Este grupo não tem canais" nesse meio-tempo piscava na tela.
+      element: el('main', { class: 'chat' }, [header, welcomeSlot, props.carregando === true ? el('div', { class: 'empty' }) : renderNoChannel()]),
       messagesSlot,
       callBarSlot,
       replySlot,
