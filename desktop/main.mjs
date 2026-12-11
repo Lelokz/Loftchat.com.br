@@ -143,15 +143,19 @@ function ligarAtualizacao() {
     return;
   }
   const { autoUpdater } = require('electron-updater');
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
+  // 10/12/2026: NADA baixa sem o clique em "Atualizar" (antes a barra
+  // crescia sozinha). Achou → o chat oferece; clicou → baixa e reinicia.
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
+  let instalarAoBaixar = false;
   const avisar = (canal, valor) => janela?.webContents.send(canal, valor);
-  // Achou uma versão nova: o chat já mostra "baixando" enquanto ela desce.
+  // Achou uma versão nova: o chat oferece "Atualizar".
   autoUpdater.on('update-available', (info) => avisar('loft:atualizacao-disponivel', String(info.version)));
   autoUpdater.on('download-progress', (p) => avisar('loft:atualizacao-progresso', Math.round(p.percent)));
   autoUpdater.on('update-downloaded', (info) => {
     atualizacaoPronta = String(info.version);
     avisar('loft:atualizacao-pronta', atualizacaoPronta);
+    if (instalarAoBaixar) autoUpdater.quitAndInstall(false, true);
   });
   // Sem internet, GitHub fora do ar etc.: tenta de novo na próxima rodada.
   autoUpdater.on('error', (erro) => console.warn('[atualização]', erro?.message ?? erro));
@@ -159,7 +163,7 @@ function ligarAtualizacao() {
   void procurar();
   setInterval(() => {
     // Já baixada e esperando reiniciar: não precisa ficar procurando.
-    if (atualizacaoPronta === null) void procurar();
+    if (atualizacaoPronta === null && !instalarAoBaixar) void procurar();
   }, CINCO_MINUTOS);
 
   ipcMain.handle('loft:atualizacao-estado', () => atualizacaoPronta);
@@ -171,10 +175,23 @@ function ligarAtualizacao() {
     const versao = achado?.updateInfo?.version;
     return achado?.isUpdateAvailable && versao ? String(versao) : null;
   });
-  ipcMain.handle('loft:atualizar-agora', (evento) => {
-    if (!doLoft(evento.senderFrame?.url) || atualizacaoPronta === null) return;
-    // Fecha a janela e reabre na versão nova.
-    autoUpdater.quitAndInstall(false, true);
+  ipcMain.handle('loft:atualizar-agora', async (evento) => {
+    if (!doLoft(evento.senderFrame?.url)) return false;
+    // Já baixada: fecha a janela e reabre na versão nova.
+    if (atualizacaoPronta !== null) {
+      autoUpdater.quitAndInstall(false, true);
+      return true;
+    }
+    // Baixa agora; ao terminar ('update-downloaded') reinicia nela.
+    instalarAoBaixar = true;
+    try {
+      await autoUpdater.downloadUpdate();
+      return true;
+    } catch (erro) {
+      instalarAoBaixar = false;
+      console.warn('[atualização]', erro?.message ?? erro);
+      return false;
+    }
   });
 }
 

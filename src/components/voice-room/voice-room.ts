@@ -252,6 +252,18 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
       ]),
     ]);
   }
+  /*
+   * Clicar na própria tela troca grande ↔ do tamanho das outras (pedido do
+   * Léo, 10/12). É só a visão de quem clicou. Botões dentro dela não contam.
+   */
+  if (stageInner !== null && focado === undefined) {
+    stageInner.classList.add('is-clicavel');
+    stageInner.title = emGrade ? 'Clique para deixar grande' : 'Clique para diminuir';
+    stageInner.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('button') !== null) return;
+      props.onToggleLayout();
+    });
+  }
   // Sem transmissão NÃO há palco: nada de caixa vazia "a tela aparece aqui" —
   // as pessoas ocupam a sala (etapa 8a).
 

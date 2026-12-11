@@ -6,6 +6,7 @@ import android.os.Build;
 import android.provider.Settings;
 
 import androidx.core.content.FileProvider;
+import androidx.lifecycle.Lifecycle;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -33,6 +34,16 @@ import java.net.URL;
  */
 @CapacitorPlugin(name = "Atualizador")
 public class PluginDoAtualizador extends Plugin {
+    /*
+     * TOCAR DUAS VEZES (Léo, 10/12/2026): se o app saía da frente enquanto
+     * baixava, o Android bloqueava a tela de instalar e era preciso tocar em
+     * Atualizar de novo (e baixava tudo de novo). Agora: baixado com o app
+     * fora da frente, a tela de instalar abre quando ele volta; e o APK já
+     * baixado daquele endereço não baixa outra vez.
+     */
+    private File esperandoInstalar = null;
+    private String baixadoDe = null;
+
 
     @PluginMethod
     public void instalar(PluginCall call) {
@@ -48,6 +59,12 @@ public class PluginDoAtualizador extends Plugin {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(liberar);
             call.reject("Libere a instalação para o Loftchat.", "PERMISSAO");
+            return;
+        }
+        File pronto = new File(new File(getContext().getCacheDir(), "atualizacao"), "Loftchat.apk");
+        if (endereco.equals(baixadoDe) && pronto.isFile()) {
+            abrirInstalador(pronto);
+            call.resolve();
             return;
         }
         new Thread(() -> baixarEInstalar(call, endereco), "loftchat-atualizacao").start();
@@ -122,15 +139,36 @@ public class PluginDoAtualizador extends Plugin {
             } finally {
                 conexao.disconnect();
             }
-            Uri arquivo = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", apk);
-            Intent instalar = new Intent(Intent.ACTION_VIEW)
-                .setDataAndType(arquivo, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(instalar);
+            baixadoDe = endereco;
+            getActivity().runOnUiThread(() -> {
+                if (naFrente()) abrirInstalador(apk);
+                else esperandoInstalar = apk;
+            });
             call.resolve();
         } catch (Exception erro) {
             call.reject("Não deu para baixar a atualização.", "BAIXAR", erro);
         }
+    }
+
+    private boolean naFrente() {
+        return getActivity() != null && getActivity().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED);
+    }
+
+    private void abrirInstalador(File apk) {
+        Uri arquivo = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", apk);
+        Intent instalar = new Intent(Intent.ACTION_VIEW)
+            .setDataAndType(arquivo, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        getActivity().startActivity(instalar);
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        if (esperandoInstalar == null) return;
+        File apk = esperandoInstalar;
+        esperandoInstalar = null;
+        if (apk.isFile()) abrirInstalador(apk);
     }
 
     /** O GitHub manda o APK por redirecionamentos (para o servidor de arquivos): segue até 5. */

@@ -2,14 +2,15 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 
 import { loftDesktop } from './desktop';
 import listaDeNovidades from '../../novidades.json';
+import type { Lancamento } from './versao';
 
 /**
  * ATUALIZAÇÃO DO LOFTCHAT (17/11/2026) — o mesmo jeito nos três:
  *
  *  - PROGRAMA (Windows e Linux): o atualizador do próprio programa
  *    (electron-updater, desktop/main.mjs) acha a versão nova nas Releases do
- *    GitHub e baixa sozinho; pronta, o chat oferece "Atualizar" (reinicia
- *    nela).
+ *    GitHub; o chat oferece "Atualizar" e SÓ ENTÃO ela baixa e o programa
+ *    reinicia nela (10/12/2026: antes baixava sozinho, sem o clique).
  *  - APP ANDROID: o chat pergunta às Releases qual é a última versão; se for
  *    mais nova, oferece "Atualizar" — o app baixa o APK e abre a tela de
  *    instalar do Android (`PluginDoAtualizador.java`). O toque em "Instalar"
@@ -36,8 +37,10 @@ export interface EstadoDaAtualizacao {
   onde: Onde;
   /** A versão que está rodando. */
   atual: string;
-  /** Uma versão mais nova que existe (null = esta é a última, ou ainda não sei). */
+  /** O número de máquina da mais nova que existe (null = esta é a última, ou ainda não sei). */
   nova: string | null;
+  /** O que ela é ("Patch 8" ou a versão 1.0.0): a faixa só aparece quando já se sabe. */
+  novaE: Lancamento | null;
   /** O que mudou na nova (das Releases do GitHub). */
   notas: string[] | null;
   /** Baixando a nova: 0–100. */
@@ -65,8 +68,9 @@ const atualizador = registerPlugin<Atualizador>('Atualizador');
 
 let estado: EstadoDaAtualizacao = {
   onde: Capacitor.isNativePlatform() ? 'android' : loftDesktop() !== null ? 'pc' : 'site',
-  atual: __VERSAO__,
+  atual: __MAQUINA__,
   nova: null,
+  novaE: null,
   notas: null,
   progresso: null,
   pronta: false,
@@ -105,21 +109,39 @@ export function maisNova(a: string, b: string): boolean {
 }
 
 /**
- * O que mudou numa versão: o `novidades.json` daquela etiqueta, direto do
- * GitHub (o raw não tem o limite de 60 por hora da API, e libera o CORS).
+ * O que é a versão nova e o que mudou nela, direto do GitHub, na etiqueta
+ * dela (o raw não tem o limite de 60 por hora da API, e libera o CORS):
+ * lancamento.json diz se é patch; as notas vêm do patches.json ou do
+ * novidades.json. Etiqueta velha (sem lancamento.json): a versão é o número.
  */
-async function notasDa(versao: string): Promise<string[] | null> {
-  const resposta = await fetch(`https://raw.githubusercontent.com/${REPOSITORIO}/v${versao}/novidades.json`, { cache: 'no-store' });
-  if (!resposta.ok) return null;
-  const lista = (await resposta.json()) as Array<{ versao?: unknown; itens?: unknown }>;
-  const desta = Array.isArray(lista) ? lista.find((n) => n.versao === versao) : undefined;
-  return Array.isArray(desta?.itens) ? desta.itens.filter((x): x is string => typeof x === 'string') : null;
+async function lerDaEtiqueta<T>(maquina: string, arquivo: string): Promise<T | null> {
+  const resposta = await fetch(`https://raw.githubusercontent.com/${REPOSITORIO}/v${maquina}/${arquivo}`, { cache: 'no-store' });
+  return resposta.ok ? ((await resposta.json()) as T) : null;
 }
 
-/** O que mudou na versão nova (para a faixa e a tela Sobre). */
-async function buscarNotas(versao: string): Promise<void> {
-  const notas = await notasDa(versao).catch(() => null);
-  if (notas !== null && estado.nova === versao) mudar({ notas });
+async function oQueE(maquina: string): Promise<{ e: Lancamento; notas: string[] | null }> {
+  const e = (await lerDaEtiqueta<Lancamento>(maquina, 'lancamento.json')) ?? { versao: maquina, patch: null };
+  const itens = (x: { itens?: unknown } | undefined): string[] | null =>
+    Array.isArray(x?.itens) ? x.itens.filter((i): i is string => typeof i === 'string') : null;
+  if (e.patch !== null) {
+    const lista = (await lerDaEtiqueta<Array<{ patch?: unknown; itens?: unknown }>>(maquina, 'patches.json')) ?? [];
+    return { e, notas: itens(lista.find((p) => p.patch === e.patch)) };
+  }
+  const lista = (await lerDaEtiqueta<Array<{ versao?: unknown; itens?: unknown }>>(maquina, 'novidades.json')) ?? [];
+  return { e, notas: itens(lista.find((n) => n.versao === e.versao)) };
+}
+
+/** Descobre o que é a nova (para a faixa e a tela Sobre); tenta de novo na próxima procura se falhar. */
+async function buscarNotas(maquina: string): Promise<void> {
+  if (estado.novaE !== null && estado.nova === maquina) return;
+  const achado = await oQueE(maquina).catch(() => null);
+  if (achado !== null && estado.nova === maquina) mudar({ novaE: achado.e, notas: achado.notas });
+}
+
+/** Achou uma mais nova: guarda o número e descobre o que ela é. */
+function novaAchada(maquina: string, resto: Partial<EstadoDaAtualizacao>): void {
+  mudar(estado.nova === maquina ? resto : { nova: maquina, novaE: null, notas: null, ...resto });
+  void buscarNotas(maquina);
 }
 
 /** Procura agora (abrir o app, a cada 5 minutos, ao voltar para o app e o botão "Procurar atualizações"). */
@@ -129,10 +151,7 @@ export async function procurarAtualizacao(): Promise<void> {
   try {
     if (estado.onde === 'pc') {
       const versao = (await loftDesktop()?.procurarAtualizacao?.()) ?? null;
-      if (versao !== null && maisNova(versao, estado.atual)) {
-        if (estado.nova !== versao) mudar({ nova: versao });
-        void buscarNotas(versao);
-      }
+      if (versao !== null && maisNova(versao, estado.atual)) novaAchada(versao, { pronta: true });
       mudar({ conferido: versao === null && estado.nova === null });
       return;
     }
@@ -141,8 +160,7 @@ export async function procurarAtualizacao(): Promise<void> {
     const ultima = await atualizador.procurar({ repositorio: REPOSITORIO, apk: NOME_DO_APK });
     if (maisNova(ultima.versao, estado.atual)) {
       apkDaNova = ultima.apk;
-      mudar({ nova: ultima.versao, pronta: true, conferido: false });
-      void buscarNotas(ultima.versao);
+      novaAchada(ultima.versao, { pronta: true, conferido: false });
     } else {
       mudar({ conferido: true });
     }
@@ -158,8 +176,10 @@ export async function instalarAtualizacao(): Promise<void> {
   if (!estado.pronta || estado.progresso !== null) return;
   mudar({ erro: null });
   if (estado.onde === 'pc') {
-    mudar({ progresso: 100 });
-    await loftDesktop()?.atualizarAgora?.();
+    // Só agora baixa (com a barra) e, baixada, o programa reinicia nela.
+    mudar({ progresso: 0 });
+    const deu = await loftDesktop()?.atualizarAgora?.();
+    if (deu === false) mudar({ progresso: null, erro: 'Não deu para baixar a atualização. Confira a internet e tente de novo.' });
     return;
   }
   if (estado.onde !== 'android' || apkDaNova === null) return;
@@ -191,21 +211,16 @@ export function ligarAtualizacao(): void {
   const desktop = loftDesktop();
   if (estado.onde === 'pc' && desktop !== null) {
     void desktop.versao?.().then((v) => mudar({ atual: v }));
-    desktop.aoAtualizacaoDisponivel?.((versao) => {
-      mudar({ nova: versao, progresso: 0, conferido: false });
-      void buscarNotas(versao);
-    });
+    // Achou: oferece "Atualizar" (não baixa nada antes do clique).
+    desktop.aoAtualizacaoDisponivel?.((versao) => novaAchada(versao, { pronta: true, conferido: false }));
     desktop.aoProgressoDaAtualizacao?.((pct) => {
-      if (!estado.pronta) mudar({ progresso: pct });
+      if (estado.progresso !== null) mudar({ progresso: Math.min(pct, 99) });
     });
-    const pronta = (versao: string): void => {
-      mudar({ nova: versao, pronta: true, progresso: null, conferido: false });
-      if (estado.notas === null) void buscarNotas(versao);
-    };
-    desktop.aoAtualizacaoPronta?.(pronta);
-    // Já baixada antes de a página carregar (ex.: recarregou).
+    // Baixou depois do clique: o programa já está reiniciando nela.
+    desktop.aoAtualizacaoPronta?.((versao) => novaAchada(versao, { pronta: true, progresso: 100 }));
+    // Já baixada antes de a página carregar (ex.: recarregou): oferece de novo.
     void desktop.atualizacaoPronta?.().then((versao) => {
-      if (versao) pronta(versao);
+      if (versao) novaAchada(versao, { pronta: true, conferido: false });
     });
     // O programa procura sozinho ao abrir e a cada 5 minutos (main.mjs).
     return;

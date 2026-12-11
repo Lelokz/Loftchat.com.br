@@ -1,3 +1,4 @@
+import { ondeFoiConsertado } from '../../lib/versao';
 import './reportar-bug.css';
 
 import { el } from '../../lib/dom';
@@ -626,7 +627,7 @@ export function renderReportarBug(uid: string): SecaoDeBug {
       const c = categoriaDe(r.categoria);
       const estado =
         r.estado === 'consertado'
-          ? el('span', { class: 'rbg-est rbg-est--consertado' }, [r.versaoConserto === '' ? 'Consertado' : `Consertado na ${r.versaoConserto}`])
+          ? el('span', { class: 'rbg-est rbg-est--consertado' }, [r.versaoConserto === '' ? 'Consertado' : `Consertado ${ondeFoiConsertado(r.versaoConserto)}`])
           : r.estado === 'visto'
             ? el('span', { class: 'rbg-est rbg-est--visto' }, ['Visto'])
             : el('span', { class: 'rbg-est rbg-est--enviado' }, ['Enviado']);
