@@ -40,3 +40,19 @@ test('trocar de grupo não pisca "Este grupo não tem canais"', async ({ page })
   }
   expect(await page.evaluate(() => (window as unknown as { __piscou: number }).__piscou)).toBe(0);
 });
+
+test('trocar de grupo e dar F5 volta para o grupo em que estava', async ({ page }) => {
+  test.setTimeout(120_000);
+  const eu = newAccount('F5');
+  contas.push(eu);
+  await page.goto('/');
+  await signUpThroughUi(page, eu);
+  for (const nome of ['Alfa', 'Bravo', 'Charlie']) await createGroupThroughUi(page, nome);
+  const aba = (nome: string) => page.locator('.group-bar__button[data-group-id]', { hasText: nome });
+  for (const nome of ['Alfa', 'Bravo']) {
+    await clicarGrupo(page, aba(nome));
+    await expect(page.locator('.channels__group-name')).toHaveText(nome, { timeout: 30_000 });
+    await page.reload();
+    await expect(page.locator('.channels__group-name')).toHaveText(nome, { timeout: 30_000 });
+  }
+});
