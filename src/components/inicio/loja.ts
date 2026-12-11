@@ -473,7 +473,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
         el('h1', {}, [aba === 'meus' ? 'Meus itens' : 'Loja']),
         el('div', { class: 'in-topo__dir' }, [
           el('span', { class: 'in-saldo', role: 'status', 'aria-label': `${saldo ?? 0} Loft Coins` }, [moeda(false), saldo === null ? '…' : cel ? numero(saldo) : `${numero(saldo)} Loft Coins`]),
-          evento !== null && aba === 'loja' ? el('span', { class: 'in-saldo lj-saldo-flocos', 'aria-label': `${saldoDeFlocos()} flocos` }, [floco(18), numero(saldoDeFlocos())]) : false,
+          evento !== null && aba === 'loja' ? el('span', { class: 'lj-saldo-flocos', 'aria-label': `${saldoDeFlocos()} flocos` }, [floco(18), numero(saldoDeFlocos())]) : false,
           aba === 'loja' ? botao([cel ? 'Meus' : 'Meus itens', el('small', { class: 'lj-n' }, [String(nMeus)])], 'in-btn--sec', () => trocarAba('meus')) : false,
           cel ? false : botao(['Como ganhar moedas'], 'in-btn--sec', comoGanhar),
         ].filter((x): x is HTMLElement => x !== false)),
