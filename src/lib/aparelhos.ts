@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core';
-import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, serverTimestamp } from 'firebase/firestore';
 
 import { loftDesktop } from './desktop';
+import { setDoc, updateDoc } from './escrita';
 import { db } from './firebase';
 
 export type Sistema = 'android' | 'ios' | 'windows' | 'macos' | 'linux' | 'chromeos' | 'outro';
