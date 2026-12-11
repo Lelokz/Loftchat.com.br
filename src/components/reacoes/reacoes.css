@@ -148,3 +148,12 @@
   height: 42px;
   font-size: 24px;
 }
+
+/* 1.0: dentro das Configurações a grade não pode crescer além da caixa. */
+.reacoes__seletor .painel__emojis {
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+.reacoes__seletor .painel__conteudo,
+.reacoes__seletor .painel__busca {
+  min-width: 0;
+}

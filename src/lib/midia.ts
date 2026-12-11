@@ -1,3 +1,4 @@
+import { prefAparelho } from './pref-aparelho';
 import { auth } from './firebase';
 import { CARTEIRO } from './avisos';
 import { conferirCarteiro } from './modo-teste';
@@ -121,7 +122,9 @@ export async function prepararArquivo(arquivo: File): Promise<Preparado> {
   const img = await carregarImagem(arquivo);
   const tela = encolher(img, img.naturalWidth, img.naturalHeight, LADO_MAXIMO);
   const webp = await paraBlob(tela, 'image/webp', 0.85);
-  const usarOriginal = webp.size >= arquivo.size && arquivo.size <= MAX_IMAGEM && /^image\/(jpeg|png|webp)$/.test(tipo);
+  // 1.0, Desempenho → Qualidade do que você manda: "Original" manda a foto como está (se couber).
+  const original = prefAparelho().qualidadeEnvio === 'original';
+  const usarOriginal = (original || webp.size >= arquivo.size) && arquivo.size <= MAX_IMAGEM && /^image\/(jpeg|png|webp)$/.test(tipo);
   const final = usarOriginal ? arquivo : webp;
   if (final.size > MAX_IMAGEM) throw new ArquivoRecusado('Essa imagem é grande demais, mesmo encolhida.');
   return {

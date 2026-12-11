@@ -763,7 +763,7 @@ test('Configurações → Notificações: desligar tira o PC da lista, ligar põ
   await expect.poll(lista, { timeout: 20_000 }).toContain('"pc"');
 });
 
-test('janela própria (0.7.0): botões, maximizar, puxar a borda e Configurações → Janela e bandeja', async () => {
+test('janela própria (0.7.0): botões, maximizar, puxar a borda e Configurações → Sistema e Desempenho (1.0)', async () => {
   test.setTimeout(150_000);
   // Antes de entrar: a faixa do topo com os 3 botões; janela sem a barra do sistema.
   await expect(janela.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible({ timeout: 30_000 });
@@ -802,11 +802,15 @@ test('janela própria (0.7.0): botões, maximizar, puxar a borda e Configuraçõ
   await barra.getByRole('button', { name: 'Restaurar' }).click();
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isMaximized())).toBe(false);
 
-  // Configurações → Janela e bandeja: muda na hora e guarda no arquivo do PC.
+  // Configurações → Sistema (1.0; era "Janela e bandeja"): muda na hora e guarda no arquivo do PC.
   await janela.locator('.coluna-pe').getByRole('button', { name: 'Configurações' }).click();
   const d = janela.getByRole('dialog', { name: 'Configurações' });
-  await d.getByRole('button', { name: 'Janela e bandeja' }).click();
-  await expect(d.getByRole('heading', { name: 'Janela e bandeja' })).toBeVisible();
+  await expect(d.getByRole('button', { name: 'Janela e bandeja' })).toHaveCount(0);
+  await d.getByRole('button', { name: 'Sistema', exact: true }).click();
+  await expect(d.getByRole('heading', { name: 'Sistema' })).toBeVisible();
+  await expect(d.getByRole('radio', { name: 'Abre minimizado' })).toHaveAttribute('aria-checked', 'true');
+  await d.getByRole('radio', { name: 'Maximizada' }).click();
+  await expect.poll(() => JSON.parse(readFileSync(join(dados, 'janela.json'), 'utf8')).janelaAbre).toBe('maximizada');
   await d.getByRole('radio', { name: 'Colorido' }).click();
   await expect(d.getByRole('radio', { name: 'Colorido' })).toHaveAttribute('aria-checked', 'true');
   await expect.poll(() => JSON.parse(readFileSync(join(dados, 'janela.json'), 'utf8')).bandeja).toBe('cor');
@@ -814,9 +818,17 @@ test('janela própria (0.7.0): botões, maximizar, puxar a borda e Configuraçõ
   await expect(d.getByRole('button', { name: 'Reiniciar agora' })).toBeHidden();
   await d.getByRole('radio', { name: 'Do sistema' }).click();
   await expect(d.getByRole('button', { name: 'Reiniciar agora' })).toBeVisible();
-  await d.getByRole('radio', { name: 'Do Loftchat (padrão)' }).click();
+  await d.getByRole('radio', { name: 'Do Loftchat' }).click();
   await expect(d.getByRole('button', { name: 'Reiniciar agora' })).toBeHidden();
   await janela.screenshot({ path: 'test-results/janela/configuracoes.png' });
+  // Desempenho → Aceleração de vídeo também pede reiniciar.
+  await d.getByRole('button', { name: 'Desempenho', exact: true }).click();
+  await d.getByRole('radio', { name: 'Desligada' }).click();
+  await expect.poll(() => JSON.parse(readFileSync(join(dados, 'janela.json'), 'utf8')).aceleracao).toBe('desligada');
+  await expect(d.getByRole('button', { name: 'Reiniciar agora' })).toBeVisible();
+  await d.getByRole('radio', { name: 'Automática' }).click();
+  await expect(d.getByRole('button', { name: 'Reiniciar agora' })).toBeHidden();
+  await janela.screenshot({ path: 'test-results/janela/desempenho.png' });
 });
 
 test('jogando agora (0.12.0): o PC grava o jogo aberto, e a chave de Configurações → Jogos apaga e volta', async () => {

@@ -298,3 +298,10 @@ export const lapisIcon = (size?: number): string => svg('<path d="M4 20l1-4L16.5
 export const etiquetaIcon = (size?: number): string => svg('<path d="M4 4.500h7.500l8.500 8.500-7 7L4.500 11.500z"/><path d="M8.300 8.500h.010"/>', size);
 export const pessoaMaisIcon = (size?: number): string =>
   svg('<circle cx="9.500" cy="8" r="3.500"/><path d="M3.500 19.500a6 6 0 0 1 12 0M18.500 8v6M15.500 11h6"/>', size);
+
+/** 1.0: ícones das abas novas das Configurações (Mensagens, Desempenho, Atalhos). */
+export const balaoIcon = (size?: number): string =>
+  svg('<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>', size);
+export const raioIcon = (size?: number): string => svg('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', size);
+export const tecladoIcon = (size?: number): string =>
+  svg('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17.5 10h.01M8 14h8"/>', size);

@@ -1138,3 +1138,157 @@ button.message__vistos:focus-visible {
   background: color-mix(in srgb, var(--accent) 32%, transparent);
   color: var(--accent-text);
 }
+
+/* 1.0: foto esperando o toque (Desempenho → Baixar fotos: "Ao tocar"/"Só no Wi-Fi"). */
+.midia--espera {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  background: var(--surface-sunken);
+}
+.midia__baixar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  font: 700 14px var(--font-sans);
+  cursor: pointer;
+}
+.midia__baixar:hover {
+  background: rgb(0 0 0 / 75%);
+}
+
+/* 1.0: vídeo tocando mudo sozinho/com o mouse: a caixa toda é o "assistir com som". */
+.midia--previa .midia__play {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: none;
+}
+.midia--previa .midia__play::after {
+  display: none;
+}
+
+/* 1.0: GIF parado (com o mouse em cima / ao clicar): o primeiro quadro por cima. */
+.midia__quadro {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+.midia--parada .midia__quadro {
+  display: block;
+}
+.midia--parada .midia__gif {
+  z-index: 1;
+}
+
+/* 1.0: formatação do texto (lib/formatacao.ts) e emoji sozinho grande. */
+.message__text--emoji {
+  font-size: 2.6em;
+  line-height: 1.2;
+}
+.fmt-codigo {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-sunken);
+  font: 0.9em ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+}
+.fmt-bloco {
+  margin: 6px 0 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #0b0816;
+  color: #d9d2f5;
+  font: 13px/1.5 ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fmt-spoiler {
+  border-radius: 4px;
+  padding: 0 3px;
+  background: var(--text-secondary);
+  color: transparent;
+  cursor: pointer;
+  user-select: none;
+}
+.fmt-spoiler * {
+  visibility: hidden;
+}
+.fmt-spoiler.is-visto {
+  background: var(--surface-sunken);
+  color: inherit;
+  cursor: auto;
+  user-select: text;
+}
+.fmt-spoiler.is-visto * {
+  visibility: visible;
+}
+
+/* 1.0: prévia de link (Mensagens → Links), grande ou pequena. */
+.link-previa {
+  display: block;
+  width: min(340px, 100%);
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: var(--surface-side);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.link-previa[hidden] {
+  display: none;
+}
+.link-previa:hover {
+  border-color: var(--border-strong);
+}
+.link-previa__img {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  background: var(--surface-sunken);
+}
+.link-previa__texto {
+  display: grid;
+  gap: 2px;
+  padding: 11px 14px;
+  min-width: 0;
+}
+.link-previa__texto small {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+.link-previa__texto b {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.link-previa__desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Pequena: a imagem do lado, uma linha de descrição. */
+.link-previa--pequena:not([hidden]),
+.youtube--pequena {
+  display: flex;
+  align-items: stretch;
+}
+.link-previa--pequena .link-previa__img,
+.youtube--pequena .youtube__thumb {
+  width: 96px;
+  max-height: none;
+  aspect-ratio: 1;
+  flex: none;
+}
+.link-previa--pequena .link-previa__desc {
+  -webkit-line-clamp: 1;
+}

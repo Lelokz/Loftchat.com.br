@@ -27,7 +27,9 @@ export const TRANSICAO_MS = 200;
 const CURVA = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
 export function movimentoReduzido(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 1.0: "Quanto se mexe" (Desempenho) também tira as transições.
+  const raiz = document.documentElement.classList;
+  return raiz.contains('mov-nada') || raiz.contains('mov-importante') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /* As regras de CSS da página, prontas para um shadow root. */

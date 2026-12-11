@@ -398,3 +398,49 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* 1.0: barra de formatação (Mensagens → Barra de formatação) e o botão Aa. */
+.fmt-barra {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: var(--space-5);
+  z-index: 31;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-side);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+.fmt-barra[hidden],
+.composer__aa[hidden] {
+  display: none;
+}
+.fmt-barra__b {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font: 700 15px var(--font-sans);
+  cursor: pointer;
+}
+.fmt-barra__b:hover {
+  background: var(--surface-sunken);
+}
+.fmt-barra__codigo span {
+  font: 700 12px ui-monospace, monospace;
+}
+.composer__aa {
+  font: 800 15px var(--font-sans);
+  color: var(--text-secondary);
+}
+.composer__aa[aria-pressed='true'] {
+  color: var(--accent-text, var(--accent));
+  border-color: var(--accent);
+}

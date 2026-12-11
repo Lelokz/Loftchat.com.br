@@ -1,3 +1,4 @@
+import { horaCurta } from './format';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { deleteField, doc, onSnapshot } from 'firebase/firestore';
 import { setDoc, updateDoc } from './escrita';
@@ -108,11 +109,18 @@ interface PluginAvisos {
   ligar(): Promise<{ token: string; permitido: boolean }>;
   conversa(opcoes: { id: string }): Promise<void>;
   limpar(): Promise<void>;
+  jeitoDoIcone(opcoes: { jeito: string }): Promise<void>;
   addListener(evento: 'abrir', ouvinte: (e: { abrir: string }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(evento: 'token', ouvinte: (e: { token: string }) => void): Promise<{ remove: () => Promise<void> }>;
 }
 
 const nativo = registerPlugin<PluginAvisos>('Avisos');
+
+/** 1.0 (Sistema → Aviso no ícone): o celular guarda o jeito para as notificações. */
+export function jeitoDoIconeNoCelular(jeito: 'numero' | 'bolinha' | 'nada'): void {
+  if (!Capacitor.isNativePlatform()) return;
+  void nativo.jeitoDoIcone({ jeito }).catch(() => {});
+}
 
 /* ------------------------------ a lista de aparelhos ------------------------------ */
 
@@ -156,7 +164,7 @@ function hora(iso: string | undefined): string {
   const data = new Date(iso ?? '');
   return Number.isNaN(data.getTime())
     ? ''
-    : data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    : horaCurta(data);
 }
 
 /**

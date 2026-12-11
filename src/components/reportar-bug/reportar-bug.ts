@@ -1,3 +1,4 @@
+import { horaCurta } from '../../lib/format';
 import { ondeFoiConsertado } from '../../lib/versao';
 import './reportar-bug.css';
 
@@ -62,7 +63,7 @@ function quando(iso: string): string {
   if (Number.isNaN(d.getTime())) return '';
   const hoje = new Date();
   const ontem = new Date(hoje.getTime() - 86_400_000);
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const hora = horaCurta(d);
   if (d.toDateString() === hoje.toDateString()) return `hoje, ${hora}`;
   if (d.toDateString() === ontem.toDateString()) return `ontem, ${hora}`;
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });

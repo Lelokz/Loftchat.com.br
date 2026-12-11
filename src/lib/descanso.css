@@ -4,3 +4,18 @@
 .loft-atras [class*='cos-']::after {
   animation-play-state: paused !important;
 }
+
+/* 1.0, Desempenho → Quanto se mexe. "Só o importante": os enfeites param
+   (como com o Loft atrás). "Nada": tudo parado, sem transição. */
+.mov-importante :is([class*='cos-'], .nome-brilho, .foguinho, .ins-aviso__raios, .pr__raios, .pr__caixa, .ab__raios, .in-no__bola, .in-peca, .in-raios, .in-fim__rec),
+.mov-importante [class*='cos-']::before,
+.mov-importante [class*='cos-']::after {
+  animation-play-state: paused !important;
+}
+.mov-nada *,
+.mov-nada *::before,
+.mov-nada *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

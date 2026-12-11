@@ -227,6 +227,8 @@ export interface VoiceEngine {
   /** Reconcilia as conexões com quem está na sala. */
   syncPeers(uids: string[]): void;
   setMuted(muted: boolean): void;
+  /** 1.0 (atalho "Parar de ouvir todo mundo"): cala o som da sala aqui. */
+  setSurdo(surdo: boolean): void;
   /** Tenta tocar de novo, depois de um gesto da pessoa. */
   retryAudio(): Promise<void>;
   diagnostics(): Promise<PeerDiagnostic[]>;
@@ -469,6 +471,7 @@ export async function startVoiceEngine(options: VoiceEngineOptions): Promise<Voi
   const peers = new Map<string, Peer>();
   const failed = new Set<string>();
   let muted = false;
+  let surdo = false;
   let blockedReported = false;
   let destroyed = false;
 
@@ -627,6 +630,7 @@ export async function startVoiceEngine(options: VoiceEngineOptions): Promise<Voi
     const audio = document.createElement('audio');
     audio.autoplay = true;
     audio.dataset['uid'] = peerUid;
+    audio.muted = surdo;
     audioHost.append(audio);
     aplicarSaida(audio);
 
@@ -1515,6 +1519,11 @@ export async function startVoiceEngine(options: VoiceEngineOptions): Promise<Voi
 
     localCamera: () => cameraStream,
     cameraElementOf: (uid) => peers.get(uid)?.camVideo ?? null,
+
+    setSurdo(value) {
+      surdo = value;
+      for (const a of audioHost.querySelectorAll('audio')) a.muted = value;
+    },
 
     setMuted(value) {
       muted = value;

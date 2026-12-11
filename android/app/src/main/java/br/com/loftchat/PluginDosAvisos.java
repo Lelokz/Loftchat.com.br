@@ -102,4 +102,14 @@ public class PluginDosAvisos extends Plugin {
         NotificationManagerCompat.from(getContext()).cancelAll();
         call.resolve();
     }
+
+    /** 1.0 (Sistema → Aviso no ícone): 'numero', 'bolinha' ou 'nada'; o serviço lê ao avisar. */
+    @PluginMethod
+    public void jeitoDoIcone(PluginCall call) {
+        String jeito = call.getString("jeito", "numero");
+        getContext().getSharedPreferences(ServicoDosAvisos.PREFS, android.content.Context.MODE_PRIVATE)
+            .edit().putString("avisoIcone", jeito).apply();
+        ServicoDosAvisos.criarCanal(getContext());
+        call.resolve();
+    }
 }

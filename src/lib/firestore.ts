@@ -22,6 +22,7 @@
  * serverTimestamp().
  */
 
+import { semSinais } from './formatacao';
 import { notarBrilho } from './brilho';
 import { agoraIso } from './relogio';
 import { collection, doc, getDoc, getDocs, limit, limitToLast, onSnapshot, orderBy, query, where } from 'firebase/firestore';
@@ -332,7 +333,7 @@ function toDmThread(id: string, data: DocumentData): DmThread {
       ? data['members'].filter((m): m is string => typeof m === 'string')
       : [],
     lastMessage: {
-      body: typeof lastMessage['body'] === 'string' ? lastMessage['body'] : '',
+      body: typeof lastMessage['body'] === 'string' ? semSinais(lastMessage['body']) : '',
       authorId: typeof lastMessage['authorId'] === 'string' ? lastMessage['authorId'] : '',
       sentAt: typeof lastMessage['sentAt'] === 'string' ? lastMessage['sentAt'] : '',
     },

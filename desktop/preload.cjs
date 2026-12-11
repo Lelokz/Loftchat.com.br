@@ -40,11 +40,22 @@ contextBridge.exposeInMainWorld('loftDesktop', {
   janelaEscolhas: () => ipcRenderer.invoke('loft:janela-escolhas'),
   janelaEscolher: (chave, valor) => ipcRenderer.invoke('loft:janela-escolher', String(chave), String(valor)),
   janelaReiniciar: () => ipcRenderer.invoke('loft:janela-reiniciar'),
+  // 1.0: Desempenho → Espaço.
+  espacoTamanho: () => ipcRenderer.invoke('loft:espaco-tamanho'),
+  espacoLimpar: () => ipcRenderer.invoke('loft:espaco-limpar'),
+  // 1.0: Atalhos (teclas que valem até com um jogo na frente).
+  atalhosVer: () => ipcRenderer.invoke('loft:atalhos-ver'),
+  atalhosMudar: (chave, valor) => ipcRenderer.invoke('loft:atalhos-mudar', String(chave), String(valor)),
+  atalhosCapturar: (acao) => ipcRenderer.invoke('loft:atalhos-capturar', String(acao)),
+  aoAtalho: (ouvinte) => {
+    ipcRenderer.on('loft:atalho', (_evento, acao, fase) => ouvinte(String(acao), String(fase)));
+  },
   janelaAcao: (acao) => ipcRenderer.send('loft:janela-acao', String(acao)),
   aoEstadoDaJanela: (ouvinte) => {
     ipcRenderer.on('loft:janela-estado', (_evento, estado) => ouvinte({ maximizada: Boolean(estado?.maximizada) }));
   },
   bandejaPonto: (tem) => ipcRenderer.send('loft:bandeja-ponto', Boolean(tem)),
+  iconeContador: (n, desenho) => ipcRenderer.send('loft:icone-contador', Number(n), String(desenho)),
   // 0.10.0: visualização única — some do print (Windows e Mac).
   protegerTela: (ligar) => ipcRenderer.send('loft:proteger-tela', Boolean(ligar)),
   janelaPuxar: (borda, x, y) => ipcRenderer.send('loft:janela-puxar', String(borda), Number(x), Number(y)),

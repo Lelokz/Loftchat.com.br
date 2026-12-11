@@ -1,3 +1,4 @@
+import { horaCurta } from './format';
 import { deleteField, doc, onSnapshot } from 'firebase/firestore';
 import { setDoc } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
@@ -92,7 +93,7 @@ export function estaSilenciado(alvo: Alvo): boolean {
 export function textoDoSilencio(ate: string): string {
   if (ate === 'sempre') return 'até você reativar';
   const d = new Date(ate);
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const hora = horaCurta(d);
   const hoje = new Date();
   if (d.toDateString() === hoje.toDateString()) return `até ${hora}`;
   const amanha = new Date(hoje.getTime() + 24 * 60 * 60_000);

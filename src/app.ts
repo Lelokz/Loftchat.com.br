@@ -167,6 +167,10 @@ import { isMobileLayout, onLayoutChange, trackViewportHeight } from './lib/layou
 import { installContextMenus } from './context-menus';
 import { createStore, screenShareSupported } from './state/store';
 import { capturarAudioDoPc, loftDesktop } from './lib/desktop';
+import { aoMudarPrefAparelho, ligarPrefAparelho, prefAparelho } from './lib/pref-aparelho';
+import { jeitoDoIconeNoCelular } from './lib/avisos';
+import { aoMudarPrefMensagens, ligarPrefMensagens } from './lib/pref-mensagens';
+import { aplicarGuardar } from './lib/espaco';
 import { openScreenPicker } from './components/screen-picker/screen-picker';
 import type { AppState, Store } from './state/store';
 import { channelSections } from './lib/channel-layout';
@@ -250,6 +254,16 @@ const categoriasFechadas = new Set<string>(
 /** 28/11: janela estreita no PC — o painel da direita abre por cima do chat (layout.css). */
 const janelaEstreita = matchMedia('(min-width: 721px) and (max-width: 960px)');
 
+/** Os atalhos chegam por UM ouvinte só; trocar de conta troca quem responde. */
+let respondeAtalho: ((acao: string, fase: string) => void) | null = null;
+let ouvindoAtalhos = false;
+function ouvirAtalhos(responder: (acao: string, fase: string) => void): void {
+  respondeAtalho = responder;
+  if (ouvindoAtalhos) return;
+  ouvindoAtalhos = true;
+  loftDesktop()?.aoAtalho?.((acao, fase) => respondeAtalho?.(acao, fase));
+}
+
 export function mountApp(
   user: User,
   username: string,
@@ -258,6 +272,11 @@ export function mountApp(
 ): AppHandle {
   const me = sessionMember(user, username);
   const store: Store = createStore(user, onFatalError);
+  // 1.0: as preferências deste aparelho e das mensagens (Configurações).
+  const pararPrefsDoAparelho = [ligarPrefAparelho(user.uid), ligarPrefMensagens(user.uid)];
+  aplicarGuardar();
+  jeitoDoIconeNoCelular(prefAparelho().avisoIcone);
+  pararPrefsDoAparelho.push(aoMudarPrefAparelho((p) => jeitoDoIconeNoCelular(p.avisoIcone)));
 
   /* 0.8.5: CARGOS — "posso fazer isto aqui?" segue a mesma regra do banco. */
   const ctxPerm = (state: AppState): ContextoDePermissao => ({
@@ -3054,6 +3073,15 @@ export function mountApp(
   let vistosChave = '';
   let pararVistos: (() => void) | null = null;
   let vistosVersao = 0;
+  /* 1.0: mudou hora, data, links, emoji... nas Configurações: as listas redesenham já. */
+  let versaoDasPrefs = 0;
+  let prefsDesenhadas = 0;
+  const redesenharPelasPrefs = (): void => {
+    vistosVersao += 1;
+    versaoDasPrefs += 1;
+    render(store.getState());
+  };
+  pararPrefsDoAparelho.push(aoMudarPrefAparelho(redesenharPelasPrefs), aoMudarPrefMensagens(redesenharPelasPrefs));
   let renderedVistosVersao = -1;
   function sincronizarVistos(state: AppState): void {
     let chave = '';
@@ -3950,9 +3978,12 @@ export function mountApp(
       painelDaSalaNovo = false;
       const editandoMudou = renderedRoomEditingId !== editingId;
       renderedRoomEditingId = editingId;
+      const prefsMudaram = prefsDesenhadas !== versaoDasPrefs;
+      prefsDesenhadas = versaoDasPrefs;
       if (
         novo ||
         editandoMudou ||
+        prefsMudaram ||
         prev === null ||
         prev.roomMessages !== state.roomMessages ||
         prev.roomMessagesLoaded !== state.roomMessagesLoaded ||
@@ -4148,6 +4179,47 @@ export function mountApp(
     }
     store.toggleMute();
   };
+
+  /*
+   * 1.0 ATALHOS (Configurações → Atalhos, só no PC): o programa escuta o
+   * teclado e avisa aqui. "Apertar para falar" abre o microfone fechado
+   * enquanto a tecla está apertada (o tempinho ao soltar vem do programa).
+   */
+  let abriuSegurando = false;
+  ouvirAtalhos((acao, fase) => {
+    const st = store.getState();
+    if (acao === 'falar') {
+      if (st.voice === null) return;
+      if (fase === 'aperta' && st.voiceMuted && possoNaChamada(st, 'falar')) {
+        abriuSegurando = true;
+        store.toggleMute();
+      } else if (fase === 'solta' && abriuSegurando) {
+        abriuSegurando = false;
+        if (!store.getState().voiceMuted) store.toggleMute();
+      }
+      return;
+    }
+    if (fase !== 'aperta') return;
+    if (acao === 'mic' && st.voice !== null) {
+      abriuSegurando = false;
+      alternarMicrofone();
+    } else if (acao === 'surdo' && st.voice !== null) {
+      showToast(store.toggleSurdo() ? 'Você parou de ouvir a sala. Aperte de novo para voltar.' : 'Você voltou a ouvir a sala.');
+    } else if (acao === 'sons' && st.voice !== null) {
+      store.openVoiceRoom();
+      requestAnimationFrame(() => {
+        const botao = document.querySelector<HTMLElement>('.room__btn--sons');
+        if (botao !== null) abrirMesaDeSons(botao);
+      });
+    } else if (acao === 'atender' && st.chamadaRecebida !== null) {
+      void store.atenderChamada(false).then((motivo) => {
+        if (motivo !== null) showToast(motivo);
+      });
+    } else if (acao === 'desligar') {
+      if (st.chamadaRecebida !== null) store.recusarChamada();
+      else if (st.voice !== null) store.disconnectVoice();
+    }
+  });
 
   const handleToggleScreenShare = (): void => {
     const st = store.getState();
@@ -4695,11 +4767,11 @@ export function mountApp(
   let naoLidasAntes = -1;
   const bolinhasMudaram = (): void => {
     versaoDasBolinhas += 1;
-    // Bolinha vermelha no ícone da bandeja (PC): tem alguma não lida?
+    // Aviso no ícone (bandeja/barra de tarefas no PC, ícone do app no celular).
     const st = store.getState();
-    avisarBandeja(naoLidas.privado() > 0 || st.groups.some((g) => naoLidas.grupo(g.id) > 0));
-    // 0.17.5: som de mensagem nova com o Loft aberto (se ligado).
     const total = naoLidas.privado() + st.groups.reduce((s, g) => s + naoLidas.grupo(g.id), 0);
+    avisarBandeja(total);
+    // 0.17.5: som de mensagem nova com o Loft aberto (se ligado).
     if (naoLidasAntes >= 0 && total > naoLidasAntes && document.hasFocus() && ajustesDosSons().mensagem) {
       // 0.19.5: o som da Loja que eu uso, se tiver.
       const som = somQueEuUso();
@@ -4951,6 +5023,7 @@ export function mountApp(
       fecharPerfilCompleto();
       pararJogando();
       store.dispose();
+      for (const parar of pararPrefsDoAparelho) parar();
     },
   };
 }

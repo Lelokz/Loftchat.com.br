@@ -23,8 +23,9 @@
 
 import { openMenu } from './components/context-menu/context-menu';
 import type { MenuExtras, MenuItem } from './components/context-menu/context-menu';
-import { RAPIDAS_CELULAR, abrirSeletorDeReacao, dadosDaMensagem, podeReagir, reagir } from './components/reacoes/reacoes';
+import { abrirSeletorDeReacao, dadosDaMensagem, podeReagir, reagir } from './components/reacoes/reacoes';
 import { addReactionIcon } from './lib/icons';
+import { prefMensagens } from './lib/pref-mensagens';
 import { estaFixada, fixar, MAX_FIXADAS } from './lib/fixadas';
 import { DURACOES, reativar, silenciadoAte, silenciar, textoDoSilencio } from './lib/silencios';
 import type { Alvo } from './lib/silencios';
@@ -740,7 +741,8 @@ export function installContextMenus(actions: ContextMenuActions): () => void {
         ...(podeReagir(d.tipo, d.canal)
           ? {
               emojis: {
-                lista: RAPIDAS_CELULAR,
+                // 1.0: as 5 que a pessoa escolheu (Configurações → Mensagens).
+                lista: prefMensagens().reacoes,
                 minhas: d.minhas,
                 iconeMais: addReactionIcon(20),
                 aoEscolher: (e: string) => reagir(d.tipo, d.id, actions.uid, d.minhas, e),

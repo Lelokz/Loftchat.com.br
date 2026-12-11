@@ -12,8 +12,11 @@ import type { User } from 'firebase/auth';
 
 import { auth, db } from '../../lib/firebase';
 import { avatarEl, el, iconEl } from '../../lib/dom';
-import { bugIcon, controllerIcon, medalIcon, sparkleIcon, arrowLeftIcon, bellIcon, closeIcon, faceIcon, logoIcon, logoutIcon, micIcon, paletteIcon, peopleIcon, shieldIcon, windowIcon } from '../../lib/icons';
-import { renderJanelaSection, temSecaoJanela } from './janela-section';
+import { bugIcon, controllerIcon, medalIcon, sparkleIcon, arrowLeftIcon, bellIcon, closeIcon, faceIcon, logoIcon, logoutIcon, micIcon, paletteIcon, peopleIcon, shieldIcon, balaoIcon, monitorIcon, raioIcon, tecladoIcon } from '../../lib/icons';
+import { renderSistemaSection } from './sistema-section';
+import { renderDesempenhoSection } from './desempenho-section';
+import { renderMensagensSection } from './mensagens-section';
+import { renderAtalhosSection, temAtalhos } from './atalhos-section';
 import { renderInsigniasSection } from './insignias-section';
 import type { SecaoDeInsignias } from './insignias-section';
 import { openConfirmDialog } from '../modal/dialogs';
@@ -110,7 +113,7 @@ export interface SettingsOptions {
   abrirLoja?: () => void;
 }
 
-export type Secao = 'criador' | 'perfil' | 'jogos' | 'insignias' | 'conta' | 'grupos' | 'aparencia' | 'voz' | 'notificacoes' | 'janela' | 'bug' | 'sobre';
+export type Secao = 'criador' | 'perfil' | 'jogos' | 'insignias' | 'conta' | 'grupos' | 'aparencia' | 'voz' | 'notificacoes' | 'mensagens' | 'atalhos' | 'desempenho' | 'sistema' | 'bug' | 'sobre';
 
 /** Os valores editáveis do Perfil — o "antes" e o "agora" da barra de salvar. */
 interface Rascunho {
@@ -325,8 +328,12 @@ export function openSettings(options: SettingsOptions): void {
     itemDoMenu('conta', 'Conta e segurança', shieldIcon(18)),
     itemDoMenu('notificacoes', 'Notificações', bellIcon(18)),
     itemDoMenu('voz', 'Voz e vídeo', micIcon(18)),
-    // Só no programa do PC (no celular não tem janela nem bandeja).
-    temSecaoJanela() && itemDoMenu('janela', 'Janela e bandeja', windowIcon(18)),
+    // 1.0 (fotos "Abas (2)"): "Janela e bandeja" virou parte de Sistema.
+    itemDoMenu('mensagens', 'Mensagens', balaoIcon(18)),
+    // Atalhos só no programa do PC.
+    temAtalhos() && itemDoMenu('atalhos', 'Atalhos', tecladoIcon(18)),
+    itemDoMenu('desempenho', 'Desempenho', raioIcon(18)),
+    itemDoMenu('sistema', 'Sistema', monitorIcon(18)),
     // 0.12.5: só na conta do criador (quem barra de verdade é o carteiro).
     options.criador === true && itemDoMenu('criador', 'Criador', sparkleIcon(18)),
     el('span', { class: 'settings__nav-label' }, ['Ajuda']),
@@ -1147,8 +1154,14 @@ export function openSettings(options: SettingsOptions): void {
       conteudo.replaceChildren(...secaoDeVoz.elementos);
     } else if (secao === 'notificacoes') {
       conteudo.replaceChildren(...renderNotificacoesSection());
-    } else if (secao === 'janela') {
-      conteudo.replaceChildren(...renderJanelaSection());
+    } else if (secao === 'mensagens') {
+      conteudo.replaceChildren(...renderMensagensSection());
+    } else if (secao === 'atalhos') {
+      conteudo.replaceChildren(...renderAtalhosSection());
+    } else if (secao === 'desempenho') {
+      conteudo.replaceChildren(...renderDesempenhoSection());
+    } else if (secao === 'sistema') {
+      conteudo.replaceChildren(...renderSistemaSection());
     } else if (secao === 'bug') {
       secaoBug = renderReportarBug(user.uid);
       conteudo.replaceChildren(...secaoBug.elementos);

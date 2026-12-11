@@ -17,6 +17,8 @@
  */
 
 import { rotaLoja } from './moedas';
+import { semSinais } from '../../src/lib/sinais';
+import { rotaPrevia } from './previa';
 import { avisarComecoDoEvento, rotaEventos } from './eventos';
 import { avisarFoguinhos, contarFoguinho, rotaFoguinho } from './foguinho';
 import { avisarAniversarios } from './aniversarios';
@@ -389,7 +391,8 @@ function textoDoAviso(msg: Dados): string {
   if (typeof msg['unica'] === 'object' && msg['unica'] !== null) {
     return msg['kind'] === 'video' ? '🎬 Vídeo de visualização única' : '📷 Foto de visualização única';
   }
-  const corpo = String(msg['body'] ?? '').trim();
+  // 1.0: sem os sinais de formatação (**negrito** vira negrito).
+  const corpo = semSinais(String(msg['body'] ?? '')).trim();
   // 0.18.5: enquete — a pergunta com o 📊.
   if (msg['kind'] === 'enquete') return cortar(`📊 Enquete: ${corpo}`);
   if (corpo !== '') return cortar(corpo);
@@ -722,6 +725,8 @@ export default {
     try {
       // 0.20: a hora do servidor (o app acerta o relógio por ela; ver src/lib/relogio.ts).
       if (req.method === 'GET' && url.pathname === '/hora') return json({ agora: Date.now() });
+      // 1.0: prévia de link (título, imagem e site).
+      if (req.method === 'GET' && url.pathname === '/previa') return await rotaPrevia(req, env);
       if (req.method === 'GET' && url.pathname.startsWith('/convite/')) return await rotaConvitePublico(req, env, decodeURIComponent(url.pathname.slice(9)));
       if (req.method === 'POST' && url.pathname === '/avisar') return await avisar(req, env, ctx);
       // 0.12.0: insígnias e amigos em comum (ver insignias.ts).
