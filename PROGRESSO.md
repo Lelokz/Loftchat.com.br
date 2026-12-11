@@ -4567,3 +4567,20 @@ Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
 - Bateria completa: 212 ok, 4 puladas, 1 falha só do teste (janela de enquete
   ainda fechando); passa sozinho.
 - Regras e plano geral: PLANEJAMENTO.md. Histórico novo aprovado: HISTORICO-PROPOSTA.md (vai na 1.0).
+
+## Patch 9 lançado (11/12/2026)
+
+- Loja numa página só (coleção do Natal em destaque, item no cartão da pessoa,
+  categorias sem vazio, "Ver todos"); Início reorganizado (online em cima,
+  missões e Loja lado a lado, novidades embaixo); Missões numa página só
+  (Natal, diárias, semanais, de jogo por último, no PC e no celular).
+- Consertos: trocar de grupo não pisca mais "Este grupo não tem canais"
+  (reporte do Léo); F5 depois de trocar de grupo volta pro grupo certo.
+- Novo por dentro: `aparelhos/{uid}_{id}` (sistema, app/programa/site, versão,
+  primeira e última vez), uma vez por dia; ninguém lê pelo app. A tela no
+  Criador e os convites pessoais (5 grátis; 1 = 1000, 3 = 2500, 5 = 3500
+  moedas; prêmio pra quem convida) ficam pra 1.0. Privacidade do site avisa.
+- Regras publicadas, release `v2026.1211.0` no ar (Windows, Linux, Android), site.
+- Testes: rodada focada (Loja, Início, Missões, Natal, celular, loft.spec) + os
+  novos (troca de grupo, aparelhos), tudo verde; a rolagem falhou uma vez sob
+  carga e passou sozinha.
