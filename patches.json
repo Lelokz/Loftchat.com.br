@@ -1,5 +1,18 @@
 [
   {
+    "patch": 9,
+    "versao": "0.20.0",
+    "maquina": "2026.1211.0",
+    "data": "2026-12-11",
+    "itens": [
+      "Loja nova, numa página só: a coleção de Natal em destaque, o item no seu cartão, as categorias sem nada vazio e \"Ver todos\" em cada uma.",
+      "Início reorganizado: quem está online em cima, as missões e o que tem na Loja lado a lado, e as novidades embaixo, sem repetir as conversas.",
+      "Missões numa página só: Natal, diárias, semanais e de jogo, com o resumo do dia, na mesma ordem no PC e no celular.",
+      "Corrigido: trocar de grupo piscava \"Este grupo não tem canais\" por um instante.",
+      "Corrigido: depois de trocar de grupo, apertar F5 voltava pro grupo de antes."
+    ]
+  },
+  {
     "patch": 8,
     "versao": "0.20.0",
     "maquina": "2026.1210.0",
