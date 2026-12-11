@@ -4606,3 +4606,29 @@ Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
 - Bateria completa: 212 ok, 4 puladas, 1 falha só do teste (janela de enquete
   ainda fechando); passa sozinho.
 - Regras e plano geral: PLANEJAMENTO.md. Histórico novo aprovado: HISTORICO-PROPOSTA.md (vai na 1.0).
+
+## 1.0: Configurações novas — Mensagens, Atalhos, Desempenho e Sistema (11/12/2026, sem publicar)
+
+- As 4 abas das fotos "Abas (2)", no lugar da antiga "Janela". Cada opção
+  escolhe o JEITO de usar, não liga/desliga.
+- Guardado em: `loft:pref-aparelho` (aparelho), `userPrivate/{uid}.mensagens`
+  + cópia em `loft:mensagens` (vai junto entre aparelhos), e no PC
+  `janela.json`/`atalhos.json` na pasta do app.
+- Mensagens: o texto guardado é sempre no jeito do Discord (`lib/sinais.ts`);
+  o jeito do WhatsApp converte ao enviar e "Sem sinais" protege o que foi
+  digitado (só os botões formatam). Barra B I U S </>, Enter, emoji grande,
+  reações rápidas (trocam de lugar), prévia de link (rota nova `/previa` do
+  carteiro) e vídeos/GIFs (clique, sozinhos, passar o mouse).
+- Atalhos (só PC): `desktop/atalhos.mjs` com uiohook-napi 1.5.5 (MIT). Padrão:
+  Ctrl+Shift+M microfone e Ctrl+Shift+D som; o resto começa sem tecla.
+  Backspace na captura tira a tecla. No Xvfb a tecla de verdade não chega
+  (bug do xserver), então o teste usa `LOFT_ATALHOS_TESTE=1`.
+- Desempenho: animações (`mov-*` no html), fotos e vídeos (Wi-Fi/ao tocar),
+  espaço usado + Guardar + Limpar (plugin Android novo "Espaco").
+- Sistema: abrir com o PC, como a janela abre, aceleração, começar em (última
+  conversa conserta também o `loft:onde` que não mudava ao trocar de grupo),
+  aviso no ícone (número/bolinha/nada, no Android pelo canal sem bolinha),
+  hora 24h/12h e data.
+- Testes: `tests/configuracoes-10.spec.ts` (2) e `tests/desktop.spec.ts`
+  (janela + atalhos). Android compila (`compileDebugJavaWithJavac`).
+- AO PUBLICAR: carteiro (rota `/previa` e aviso sem os sinais).
