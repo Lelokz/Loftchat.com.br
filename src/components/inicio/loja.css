@@ -14,7 +14,23 @@
 }
 
 .lj-saldo-flocos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 8px;
+  border-radius: 99px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+  font: 800 14px var(--font-sans);
   color: #dff3ff;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .lj-saldo-flocos {
+    padding: 5px 10px 5px 6px;
+    font-size: 12.5px;
+  }
 }
 
 .lj-voltar {
