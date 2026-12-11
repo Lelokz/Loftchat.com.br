@@ -110,7 +110,8 @@ export function renderNoChannel(): HTMLElement {
 
 /** Placeholder neutro enquanto os dados de uma coluna ainda não chegaram. */
 export function renderLoading(label = 'Carregando…'): HTMLElement {
-  return el('div', { class: 'empty' }, [el('p', { class: 'empty__text' }, [label])]);
+  // Patch 9: o texto só aparece se demorar (troca rápida de grupo não pisca "Carregando…").
+  return el('div', { class: 'empty empty--carregando' }, [el('p', { class: 'empty__text' }, [label])]);
 }
 
 /**

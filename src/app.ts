@@ -374,6 +374,8 @@ export function mountApp(
   let pagina: PaginaPartes | null = null;
   let paginaDe: string | null = null;
   let chatChannelId: string | null = null;
+  /** Patch 9: a casca do chat foi montada enquanto os canais ainda chegavam. */
+  let chatCarregando = false;
   let friends: FriendsScreenParts | null = null;
   /** Casca do PV — mesma ideia de `chat`/`chatChannelId`, uma por PESSOA. */
   let dmChat: DmChatParts | null = null;
@@ -3869,15 +3871,18 @@ export function mountApp(
       }
     } else {
       const channel = state.channels.find((c) => c.id === state.activeChannelId) ?? null;
+      const carregandoCanais = channel === null && !state.channelsLoaded;
       const channelChanged =
-        centerMode !== 'chat' || chat === null || chatChannelId !== state.activeChannelId;
+        centerMode !== 'chat' || chat === null || chatChannelId !== state.activeChannelId || (chatCarregando && !carregandoCanais);
 
       // `parts` recebe a casca desta passada, seja a recém-montada ou a que já
       // estava — assim o TypeScript prova que ela não é nula daqui para baixo.
       let parts: ChatParts;
       if (channelChanged) {
+        chatCarregando = carregandoCanais;
         parts = renderChat({
           channel,
+          carregando: carregandoCanais,
           onSend: handleSend,
           aoArquivos: handleArquivos,
           aoDocumentos: handleDocumentos,
