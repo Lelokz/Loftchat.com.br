@@ -4548,3 +4548,22 @@ Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
   site no ar. APK com versionCode 2001, mesma assinatura de sempre.
 - Bateria completa: 208 ok, 4 puladas, 1 falha que era só do teste (o painel do
   celular ainda deslizando deixava dois "Amigos" visíveis); corrigido e ok.
+
+## Patch 8 lançado (10/12/2026)
+
+- Primeiro patch com o jeito novo: o patch tem nome próprio ("Patch 8") e não
+  mexe na versão (continua 0.20.0). O número de máquina é a data do lançamento
+  (`v2026.1210.0`), só para o atualizador; nada do Loft mostra ele.
+  `lancamento.json` (versão + patch) e `patches.json` (as correções de cada patch).
+- Consertos: tela compartilhada grande/pequena ao clicar (só para quem clicou),
+  a própria transmissão grande, responder áudio/foto/figurinha mostra qual é,
+  quebra de linha nas mensagens, Reportar bug (colar foto, rascunho), capa do
+  Roblox, engrenagem da chamada, insígnia de bug, configurações por categoria.
+- Atualização: o PC só baixa depois do clique em Atualizar (até a 1.0, que
+  atualiza sozinho ao abrir); o celular abre o instalador ao voltar para o app
+  e não baixa de novo o que já baixou.
+- Carteiro (aceita "Patch 8" no conserto), site (versão pelo título da página)
+  e release `v2026.1210.0` no ar. Os 7 reportes viraram "Consertado no Patch 8".
+- Bateria completa: 212 ok, 4 puladas, 1 falha só do teste (janela de enquete
+  ainda fechando); passa sozinho.
+- Regras e plano geral: PLANEJAMENTO.md. Histórico novo aprovado: HISTORICO-PROPOSTA.md (vai na 1.0).
