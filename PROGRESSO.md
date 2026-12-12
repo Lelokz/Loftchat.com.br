@@ -4584,3 +4584,24 @@ Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
 - Testes: rodada focada (Loja, Início, Missões, Natal, celular, loft.spec) + os
   novos (troca de grupo, aparelhos), tudo verde; a rolagem falhou uma vez sob
   carga e passou sozinha.
+
+## Patch 10 lançado (12/12/2026)
+
+- Loja: toda compra passa pela prévia, com palco por tipo (tema = Loft em
+  miniatura com as cores do tema, som = aviso + tocar, moldura/aura = foto
+  grande, efeito = nome, fundo/adesivo = cartão). O que a pessoa já tem sai de
+  toda a Loja (catálogo, destaque, prêmios do Natal) e fica em Meus itens.
+- Missões 4/4/4 (`POR_SEMANA = 4`, 3ª de jogo com semente `|j3|`); carteiro
+  publicado junto (ele importa lib/missoes.ts).
+- Natal: Neve no nome 2026 refeita (`nevarNoNome`, 11 flocos que nascem e somem
+  invisíveis, loop sem pulo, só em volta do nome); caixinhas 20 e 25 = molduras
+  Gelo e Pinheiro (sem auras); sem "Novo" na Corrida e no Rumo à Vila.
+- Visual: "Loftchat" na faixa de cima (grupos de lado/embaixo), jogos lado a
+  lado no cartão pequeno, bolinha offline redonda (gradiente, sem ::before),
+  uma linha só no menu do Privado.
+- Gorrinho de Natal na casinha: feito e TIRADO a pedido do Léo (cortava com os
+  grupos de lado).
+- Painel do Criador em abas com números de verdade (carteiro /criador); aparelhos
+  respeitam a trava do modo de teste. Fora das notas, a pedido.
+- Release `v2026.1212.1` no ar; o rascunho `v2026.1212.0` foi apagado; site
+  publicado. Testes focados verdes (19 + 6).
