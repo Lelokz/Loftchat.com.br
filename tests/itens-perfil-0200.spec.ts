@@ -93,7 +93,7 @@ test('fundo do Natal com banner próprio: a cena entra no lugar do banner', asyn
     return c.toDataURL('image/jpeg', 0.8);
   });
   await comoDono(`profileArt/${conta.uid}`, { banner } as never);
-  await comoDono(`cosmeticos/${conta.uid}`, { tem: { 'fundo-praia-2026': new Date().toISOString(), 'fundo-nebulosa': new Date().toISOString() } } as never);
+  // 12/12/2026: o que já é da pessoa sai da Loja; a prévia é a mesma pra quem ainda não tem.
 
   await page.getByRole('button', { name: 'Configurações', exact: true }).click();
   await page.getByRole('button', { name: 'Ver mais na Loja →' }).click();

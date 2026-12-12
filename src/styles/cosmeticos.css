@@ -234,25 +234,51 @@
 .cos-efeito {
   position: relative;
   display: inline-block;
+  /* Só do tamanho do nome: o efeito não se espalha pela largura do cartão. */
+  width: fit-content;
+  max-width: 100%;
 }
 .cos-efeito--efeito-neve-2026 {
   text-shadow: 0 0 8px rgb(185 197 238 / 85%);
 }
-.cos-efeito--efeito-neve-2026::after {
-  content: '';
+/*
+ * 12/12/2026: a neve no nome. Flocos de verdade (cosmeticos-ui.ts), cada um com
+ * tamanho, tempo e balanço próprios. Nascem e somem transparentes: o loop
+ * não dá pulo.
+ */
+.cos-floco {
   position: absolute;
-  inset: -10px -6px -4px;
-  background-image:
-    radial-gradient(circle, #fff 0 1.2px, transparent 1.8px),
-    radial-gradient(circle, rgb(255 255 255 / 80%) 0 1px, transparent 1.6px);
-  background-size: 22px 22px, 15px 15px;
-  background-position: 0 0, 7px 4px;
-  animation: cos-neve 3.2s linear infinite;
+  top: -0.6em;
+  left: var(--x);
+  width: var(--t);
+  height: var(--t);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px rgb(214 226 255 / 90%);
+  opacity: 0;
+  animation: cos-floco var(--d) linear var(--a) infinite;
   pointer-events: none;
 }
-@keyframes cos-neve {
-  to {
-    background-position: 6px 22px, 3px 19px;
+@keyframes cos-floco {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  18% {
+    opacity: var(--o);
+  }
+  40% {
+    transform: translate(var(--s), 0.7em);
+  }
+  70% {
+    transform: translate(calc(var(--s) * -0.5), 1.25em);
+  }
+  82% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--s) * 0.3), 1.9em);
   }
 }
 .cos-efeito--efeito-brilho::before,
@@ -290,6 +316,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cos-efeito::after,
   .cos-efeito::before,
+  .cos-floco,
   .cos-fundo {
     animation: none !important;
   }

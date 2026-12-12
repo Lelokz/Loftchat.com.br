@@ -761,3 +761,29 @@ body.is-drag-sorting * {
   color: var(--text-muted);
   font-size: var(--font-size-sm);
 }
+
+/* 12/12/2026: o gorrinho de Natal em cima da casinha (só com o evento no ar). Escala com o botão. */
+.group-bar__enfeite {
+  position: absolute;
+  z-index: 2;
+  top: -42%;
+  left: -26%;
+  width: 82%;
+  height: auto;
+  transform: rotate(-18deg);
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Com o enfeite, a casinha desce um pouco: o gorro não é cortado pela borda da coluna. */
+:root:is([data-grupos='esquerda'], [data-grupos='direita']) .group-bar__home:has(.group-bar__enfeite) {
+  margin-top: 12px;
+}
+
+/* Barra em cima: o gorro cabe inteiro dentro da barra (sem passar da borda da janela). */
+:root:not([data-grupos='esquerda'], [data-grupos='direita'], [data-grupos='baixo']) .group-bar__enfeite {
+  top: -30%;
+  left: -20%;
+  width: 70%;
+}

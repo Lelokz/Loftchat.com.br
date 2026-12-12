@@ -153,9 +153,10 @@ export const JOGO_POR_ID = new Map<string, JogoDasMissoes>(CATALOGO_DE_JOGOS.map
 
 /** Quantas de cada por vez. */
 export const POR_DIA = 4;
-export const POR_SEMANA = 3;
-/** De jogo: 2 do dia e 1 da semana. */
-export const DE_JOGO_POR_DIA = 2;
+/** 12/12/2026: 4 de cada (diárias, semanais e de jogo), pra ficarem na mesma linha. */
+export const POR_SEMANA = 4;
+/** De jogo: 3 do dia e 1 da semana. */
+export const DE_JOGO_POR_DIA = 3;
 
 /* --------------------------------- os dias --------------------------------- */
 
@@ -209,7 +210,7 @@ export function semanaisDe(uid: string, domingo: string): Missao[] {
 }
 
 /**
- * As de jogo: 2 do dia e 1 da semana, sorteadas do catálogo inteiro (como no
+ * As de jogo: 3 do dia e 1 da semana, sorteadas do catálogo inteiro (como no
  * Discord: não olha se a pessoa tem o jogo). Uma das do dia sempre é de um
  * jogo específico; a outra pode ser geral, de gênero ou de outro jogo.
  */
@@ -222,8 +223,14 @@ export function deJogoDe(uid: string, dia: string): Missao[] {
     1,
     `${uid}|j2|${dia}`,
   );
+  // 12/12/2026: a terceira do dia (outra conta que as duas de cima; semente nova, as outras não mudam).
+  const terceira = sortear(
+    CATALOGO.jogoDia.filter((m) => m.conta !== primeira[0]?.conta && m.conta !== segunda[0]?.conta),
+    1,
+    `${uid}|j3|${dia}`,
+  );
   const daSemana = sortear(CATALOGO.jogoSemana, 1, `${uid}|js|${domingo}`);
-  return [...primeira, ...segunda, ...daSemana];
+  return [...primeira, ...segunda, ...terceira, ...daSemana];
 }
 
 /* ------------------------------ o jogo aberto ------------------------------ */

@@ -84,7 +84,17 @@ export function blocosDosJogos(jogos: JogosDoPerfil | undefined, completo: boole
     blocos.push(
       el('div', { class: `jg-sec${completo ? ' jg-sec--grande' : ''}` }, [
         el('h4', { class: 'jg-sec__titulo' }, [todos.length === 1 ? 'Jogo favorito' : 'Jogos favoritos']),
-        ...todos.map((f, i) =>
+        // 12/12/2026: no cartão pequeno, só as capas lado a lado (o nome e a nota ficam no perfil completo).
+        ...(completo
+          ? []
+          : [
+              el(
+                'div',
+                { class: 'jg-fila jg-fila--fav' },
+                todos.map((f) => capaDoJogo(f, 50, 70)),
+              ),
+            ]),
+        ...(!completo ? [] : todos).map((f, i) =>
           el('div', { class: `jg-fav${i > 0 ? ' jg-fav--mais' : ''}` }, [
             capaDoJogo(f, completo ? (celular ? 76 : 96) : i === 0 ? 58 : 42, completo ? (celular ? 102 : 130) : i === 0 ? 78 : 56),
             el('div', {}, [el('b', {}, [f.nome]), f.nota !== '' && el('q', {}, [f.nota])]),

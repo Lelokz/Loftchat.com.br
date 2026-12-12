@@ -44,8 +44,8 @@ test.describe('catálogo das missões', () => {
       const s = semanaisDe(uid, domingoDe(dia));
       const j = deJogoDe(uid, dia);
       expect(d).toHaveLength(4);
-      expect(s).toHaveLength(3);
-      expect(j).toHaveLength(3);
+      expect(s).toHaveLength(4);
+      expect(j).toHaveLength(4);
       expect(new Set(d.map((m) => m.conta)).size).toBe(d.length);
       expect(new Set(j.map((m) => m.conta)).size).toBe(j.length);
       // Mesma pessoa, mesmo dia: sempre igual (o PC, o celular e o carteiro concordam).

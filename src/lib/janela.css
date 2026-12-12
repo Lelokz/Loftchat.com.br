@@ -226,3 +226,33 @@ html.janela-maximizada .janela-bordas {
 html.janela-propria :is([role='dialog'], [role='menu'], [role='alertdialog'], [aria-modal='true'], .pc-veu, .pfc, .person-popover, .toast, .context-menu, .ins-aviso, .espera-faixa) {
   -webkit-app-region: no-drag;
 }
+
+/* 12/12/2026: o nome do Loft no canto esquerdo da faixa (os botões vão pro outro canto). */
+.janela-faixa__nome {
+  display: none;
+  margin-right: auto;
+  padding-left: 12px;
+  font: 800 15px var(--font-sans);
+  letter-spacing: -0.01em;
+  color: var(--text);
+  pointer-events: none;
+  user-select: none;
+}
+
+.janela-faixa__nome b {
+  color: var(--accent-text);
+  font-weight: 800;
+}
+
+/* Só quando a faixa existe (grupos de lado/embaixo, ou janela estreita); com a barra de cima o nome já está lá. */
+@media (min-width: 721px) and (min-height: 501px), (min-width: 721px) and (pointer: fine) {
+  html.janela-propria:is([data-grupos='esquerda'], [data-grupos='direita'], [data-grupos='baixo']) .janela-faixa__nome {
+    display: block;
+  }
+}
+
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  html.janela-propria .janela-faixa__nome {
+    display: block;
+  }
+}

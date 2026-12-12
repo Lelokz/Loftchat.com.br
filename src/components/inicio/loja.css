@@ -666,3 +666,235 @@ button.lj-it:hover {
     font-size: 12.5px;
   }
 }
+
+/* ---------------- 12/12/2026: a prévia de cada tipo de item ---------------- */
+.lj-pv-palco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 16px;
+  width: min(380px, 100%);
+  min-height: 270px;
+  padding: 28px 20px;
+  border: 1px solid var(--vidro-traco);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rar) 26%, transparent), transparent 62%),
+    var(--surface-raised);
+  overflow: hidden;
+}
+
+.lj-pv-foto .avatar--xl {
+  width: 132px;
+  height: 132px;
+  font-size: 44px;
+}
+
+.lj-pv-foto__nome,
+.lj-pv-efeito__nome {
+  font: 800 22px var(--font-sans);
+  color: var(--text);
+}
+
+.lj-pv-efeito__nome {
+  font-size: 34px;
+  letter-spacing: 0.02em;
+}
+
+/* O Loft pequenininho, nas cores do tema. */
+.lj-pv-app {
+  display: grid;
+  grid-template-columns: 44px 120px 1fr;
+  width: min(460px, 100%);
+  height: 290px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-chat);
+  color: var(--text);
+  font-family: var(--font-sans);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.45);
+}
+
+.lj-pv-app__trilho {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  background: var(--surface-rail);
+}
+
+.lj-pv-app__logo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.lj-pv-app__grupo {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+.lj-pv-app__coluna {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 12px 10px;
+  background: var(--surface-side);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.lj-pv-app__coluna b {
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.lj-pv-app__coluna small {
+  margin-top: 4px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.lj-pv-app__coluna span {
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.lj-pv-app__coluna .is-ativo {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--text);
+}
+
+.lj-pv-app__chat {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+}
+
+.lj-pv-app__topo {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.lj-pv-app__msgs {
+  display: grid;
+  align-content: end;
+  gap: 12px;
+  padding: 12px;
+}
+
+.lj-pv-app__msg {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.lj-pv-app__msg > div {
+  display: grid;
+  gap: 4px;
+}
+
+.lj-pv-app__msg b {
+  font-size: 10.5px;
+}
+
+.lj-pv-app__av {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.lj-pv-app__linha {
+  display: block;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--surface-bubble);
+}
+
+.lj-pv-app__caixa {
+  margin: 0 10px 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--surface-sunken);
+  font-size: 10.5px;
+  color: var(--text-muted, var(--text-secondary));
+}
+
+/* O som: a mensagem chegando e o botão de ouvir. */
+.lj-pv-som__aviso {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 10px;
+  align-items: center;
+  width: min(270px, 100%);
+  padding: 10px 14px;
+  border: 1px solid var(--vidro-traco);
+  border-radius: 14px;
+  background: var(--surface-bubble);
+  font-family: var(--font-sans);
+}
+
+.lj-pv-som__aviso .lj-pv-app__av {
+  width: 36px;
+  height: 36px;
+}
+
+.lj-pv-som__aviso > div {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.lj-pv-som__aviso b {
+  color: var(--text);
+}
+
+.lj-pv-som__aviso.is-chegando {
+  animation: lj-pv-chega 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+@keyframes lj-pv-chega {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+  }
+}
+
+.lj-pv-som__tocar {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  padding-left: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: transform 0.15s;
+}
+
+.lj-pv-som__tocar:hover {
+  transform: scale(1.06);
+}
+
+.lj-pv-som small {
+  font: 700 12px var(--font-sans);
+  color: var(--text-secondary);
+}
