@@ -1,5 +1,34 @@
 [
   {
+    "patch": 10,
+    "versao": "0.20.0",
+    "maquina": "2026.1212.1",
+    "data": "2026-12-12",
+    "itens": [
+      "Loja: todo item abre uma prévia antes de comprar, do jeito certo pra cada tipo: o tema mostra o Loft inteiro, o som dá pra ouvir, a moldura e a aura aparecem na sua foto, o efeito no seu nome, e o fundo e o adesivo no seu cartão.",
+      "Loja: o que já é seu sai da Loja e fica só em Meus itens.",
+      "Missões: agora são 4 semanais e 4 de jogo, como as diárias.",
+      "Natal: as caixinhas dos dias 20 e 25 agora dão as molduras Gelo (épica) e Pinheiro (lendária), no lugar das auras. Elas saíram da Loja de flocos e só vêm das caixinhas.",
+      "Natal: a Neve no nome 2026 foi refeita, com flocos de verdade caindo em volta do nome.",
+      "No PC, com os grupos de lado ou embaixo, o nome do Loftchat aparece no canto da barra de cima.",
+      "No cartão pequeno do perfil, os jogos favoritos ficam lado a lado (os nomes estão no perfil completo).",
+      "Corrigido: a bolinha de offline saindo com formato de ovo, a linha dupla no menu do Privado e a etiqueta \"Novo\" em jogos do Natal que já não são novos."
+    ]
+  },
+  {
+    "patch": 9,
+    "versao": "0.20.0",
+    "maquina": "2026.1211.0",
+    "data": "2026-12-11",
+    "itens": [
+      "Loja nova, numa página só: a coleção de Natal em destaque, o item no seu cartão, as categorias sem nada vazio e \"Ver todos\" em cada uma.",
+      "Início reorganizado: quem está online em cima, as missões e o que tem na Loja lado a lado, e as novidades embaixo, sem repetir as conversas.",
+      "Missões numa página só: Natal, diárias, semanais e de jogo, com o resumo do dia, na mesma ordem no PC e no celular.",
+      "Corrigido: trocar de grupo piscava \"Este grupo não tem canais\" por um instante.",
+      "Corrigido: depois de trocar de grupo, apertar F5 voltava pro grupo de antes."
+    ]
+  },
+  {
     "patch": 8,
     "versao": "0.20.0",
     "maquina": "2026.1210.0",
