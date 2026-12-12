@@ -74,6 +74,7 @@ export function abrirPerfilCompleto(opcoes: PerfilCompletoOptions): void {
   const veu = el('div', { class: 'pc-veu' });
   const caixa = el('div', { class: `pfc${celular ? ' pfc--celular' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': `Perfil de ${opcoes.fallback.displayName}`, tabindex: -1 });
   const banner = el('div', { class: 'pfc__banner' });
+  const colunaEsquerda = el('div', { class: 'pfc__esquerda' });
   const esquerda = el('div', { class: 'pfc__quem' });
   const abas = el('div', { class: 'pfc__abas', role: 'tablist' });
   const corpo = el('div', { class: 'pfc__corpo', role: 'tabpanel' });
@@ -275,7 +276,7 @@ export function abrirPerfilCompleto(opcoes: PerfilCompletoOptions): void {
   desenharCorpo();
   caixa.append(
     voltar,
-    el('div', { class: 'pfc__esquerda' }, [banner, esquerda]),
+    (colunaEsquerda.append(banner, esquerda), colunaEsquerda),
     el('div', { class: 'pfc__direita' }, [abas, corpo]),
   );
   if (!celular) document.body.append(veu);
@@ -290,8 +291,8 @@ export function abrirPerfilCompleto(opcoes: PerfilCompletoOptions): void {
     if ('banner' in art && art.banner) banner.style.backgroundImage = `url("${art.banner}")`;
     // 0.15.0: os adesivos na capa.
     banner.replaceChildren(...adesivosNaCapa(p?.visual));
-    // 0.19.5: o fundo do cartão também na capa do perfil completo.
-    if (p?.visual?.fundo !== undefined) aplicarFundoEEfeito(banner, null, { fundo: p.visual.fundo });
+    // 1.0: o fundo do cartão na coluna inteira do perfil completo, como no cartão pequeno (antes ia só na capa).
+    if (p?.visual?.fundo !== undefined) aplicarFundoEEfeito(colunaEsquerda, null, { fundo: p.visual.fundo });
     desenharQuem();
     desenharCorpo();
   });
