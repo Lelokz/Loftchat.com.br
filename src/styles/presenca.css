@@ -106,10 +106,17 @@
   transform: translateY(-50%);
 }
 
-/* offline (ou invisível para os outros): vazada. */
+/*
+ * offline (ou invisível para os outros): vazada. 12/12/2026: o furo é um
+ * gradiente redondo na própria bolinha (o ::before com inset caía em meio
+ * pixel e virava um "ovo" em algumas fotos).
+ */
+.presenca--offline {
+  background: radial-gradient(circle closest-side, var(--presenca-fundo, var(--surface-side)) 0 48%, var(--presenca-offline) calc(48% + 0.6px));
+}
+
 .presenca--offline::before {
-  inset: 26%;
-  border-radius: 50%;
+  display: none;
 }
 
 /* O seletor de status (Meu perfil). */

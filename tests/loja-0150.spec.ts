@@ -76,6 +76,8 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
 
   // Comprar a moldura Neon roxo (60): a janela de confirmação, e já fica em uso.
   await tela.locator('.lj-it[data-item="aro-neon"]').click();
+  // 12/12/2026: todo item abre a prévia primeiro; o Comprar fica nela.
+  await page.locator('.in-previa').getByRole('button', { name: /Comprar/ }).click();
   const compra = page.getByRole('dialog', { name: 'Comprar Neon roxo' });
   await expect(compra).toContainText('vai ficar com');
   await compra.getByRole('button', { name: /Comprar/ }).click();
@@ -84,6 +86,8 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
 
   // Caro demais: Galáxia (1500) — a janela avisa e o botão fica travado.
   await tela.locator('.lj-it[data-item="aro-galaxia"]').click();
+  // 12/12/2026: todo item abre a prévia primeiro; o Comprar fica nela.
+  await page.locator('.in-previa').getByRole('button', { name: /Comprar/ }).click();
   const cara = page.getByRole('dialog', { name: 'Comprar Galáxia' });
   await expect(cara).toContainText('Faltam 1.060 Loft Coins');
   await expect(cara.getByRole('button', { name: /Comprar/ })).toBeDisabled();
@@ -92,6 +96,8 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   // Adesivo Coroa (160).
   await tipo('Adesivos');
   await tela.locator('.lj-it[data-item="ad-coroa"]').click();
+  // 12/12/2026: todo item abre a prévia primeiro; o Comprar fica nela.
+  await page.locator('.in-previa').getByRole('button', { name: /Comprar/ }).click();
   await page.getByRole('dialog', { name: 'Comprar Coroa' }).getByRole('button', { name: /Comprar/ }).click();
   await expect(tela.locator('.in-saldo')).toContainText('280 Loft Coins');
   await expect.poll(async () => JSON.stringify(await lerComoDono(`users/${ana.uid}`))).toContain('ad-coroa');
@@ -110,7 +116,8 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   await expect(page.getByRole('button', { name: /^Pegar/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await comoDono(`insignias/${ana.uid}`, { tem: { bug1: agora }, n: { historico: 1, bugs: 1 } });
-  await expect(tela.locator('.lj-it[data-item="ad-joaninha"]')).toContainText('É seu', { timeout: 20_000 });
+  // 12/12/2026: ganhou = sai da Loja (fica só em Meus itens).
+  await expect(tela.locator('.lj-it[data-item="ad-joaninha"]')).toHaveCount(0, { timeout: 20_000 });
   await expect(tela.locator('.in-saldo')).toContainText('280 Loft Coins');
 
   // O cartão (Meu perfil) mostra a moldura e o adesivo.

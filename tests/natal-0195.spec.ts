@@ -299,6 +299,7 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   // Patch 9: o Natal fica no topo da Loja (a lista de flocos abre no "Ver todos").
   if (await page.locator('.lj-it[data-item="ad-gorro-2026"]').count() === 0) await page.locator('.lj-mais').first().click();
   await page.locator('.lj-it[data-item="ad-gorro-2026"]').click();
+  await page.locator('.in-previa').getByRole('button', { name: /Comprar/ }).click();
   await page.getByRole('dialog', { name: 'Comprar Gorro de Noel' }).getByRole('button', { name: /Comprar/ }).click();
   // 0.20: paga com flocos (60); as Loft Coins e o total da trilha não mudam.
   await expect.poll(async () => numero(await lerComoDono(doc), 'gastos')).toBe(60);

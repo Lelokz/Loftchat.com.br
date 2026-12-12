@@ -345,7 +345,7 @@ export function renderEventos(ctx: ContextoDoPrivado): TelaMontada {
               return b;
             })();
       return el('div', { class: 'in-jogo', 'data-jogo': id }, [
-        el('div', { class: 'in-jogo__img' }, [foto, ...(id !== 'pega' ? [el('span', { class: 'in-selo', style: 'position:absolute;left:12px;top:12px' }, ['Novo'])] : [])]),
+        el('div', { class: 'in-jogo__img' }, [foto]),
         el('div', { class: 'in-jogo__info' }, [el('div', { class: 'in-jogo__topo' }, [el('h4', { class: 'in__px' }, [titulo]), acao]), el('p', {}, [j.desc]), noAr !== null ? placar(ctx, id, meu.recordes[id], 3, meu.recordes.presentes[id] ?? 0, false) : false]),
       ]);
     };

@@ -176,8 +176,9 @@ test('jogando agora, jogos do perfil, cartão, perfil completo e Configurações
   await linha.click();
   const pop = page.locator('.person-popover');
   await expect(pop.locator('.jg-agora')).toContainText('Lethal Company');
-  await expect(pop.locator('.jg-fav')).toContainText('o melhor jogo de construir que existe');
-  await expect(pop.locator('.jg-fila .jg-capa')).toHaveCount(3);
+  // 12/12/2026: no cartão pequeno os favoritos são só capas lado a lado (a nota fica no perfil completo).
+  await expect(pop.locator('.jg-fila--fav [title="Terraria"]')).toHaveCount(1);
+  await expect(pop.locator('.jg-fila:not(.jg-fila--fav) .jg-capa')).toHaveCount(3);
   await page.screenshot({ path: `${PASTA}/2-cartao.png` });
 
   // --- o perfil completo ----------------------------------------------------------------
@@ -224,7 +225,7 @@ test('jogando agora, jogos do perfil, cartão, perfil completo e Configurações
   await expect(hollow.getByRole('button', { name: 'Zerando' })).toHaveAttribute('aria-pressed', 'true');
   await expect(cfg.locator('.jg-cfg__titulo', { hasText: 'Jogando ultimamente' })).toContainText('2 de 5');
   // A prévia do cartão ao lado mostra o favorito.
-  await expect(page.locator('.settings__preview .jg-fav')).toContainText('Terraria');
+  await expect(page.locator('.settings__preview .jg-fila--fav [title="Terraria"]')).toHaveCount(1);
 
   await expect
     .poll(async () => JSON.stringify(await lerComoDono(`users/${ana.uid}`)), { timeout: 10_000 })

@@ -1,4 +1,5 @@
 import './inicio.css';
+import { enfeiteDoEvento } from '../group-bar/enfeite';
 
 import { el, iconEl } from '../../lib/dom';
 import { logoIcon } from '../../lib/icons';
@@ -56,13 +57,12 @@ export function menuDoPrivado(atual: TelaDoPrivado | null, b: Bolinhas, aoAbrir:
         return botao;
       }),
     ),
-    el('div', { class: 'in-nav__sep', 'aria-hidden': 'true' }),
   ]);
 }
 
 /** A fileira de botões no alto (celular). O primeiro, a casinha do Loft (a mesma da coluna dos grupos), abre as conversas e os grupos. */
 export function chipsDoPrivado(atual: TelaDoPrivado, b: Bolinhas, aoAbrir: (t: TelaDoPrivado) => void, aoConversas: () => void): HTMLElement {
-  const conversas = el('button', { class: 'in-chip in-chip--casinha', type: 'button', 'aria-label': 'Conversas' }, [iconEl(logoIcon(28))]);
+  const conversas = el('button', { class: 'in-chip in-chip--casinha', type: 'button', 'aria-label': 'Conversas' }, [iconEl(logoIcon(28)), enfeiteDoEvento()]);
   conversas.addEventListener('click', aoConversas);
   const fileira = el('div', { class: 'in-chips', role: 'navigation', 'aria-label': 'Telas do Privado' }, [
     conversas,

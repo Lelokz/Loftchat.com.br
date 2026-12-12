@@ -7,7 +7,7 @@ import './natal-tela.css';
 import { avatarEl, el } from '../../lib/dom';
 import { COSMETICO_POR_ID } from '../../lib/cosmeticos';
 import type { Cosmetico } from '../../lib/cosmeticos';
-import { adesivoSolto, comVisual } from '../../lib/cosmeticos-ui';
+import { adesivoSolto, aplicarFundoEEfeito, comVisual } from '../../lib/cosmeticos-ui';
 import { RARIDADES } from '../../lib/insignias';
 import type { Missao, ProgressoDasMissoes } from '../../lib/missoes';
 import { feitoDe, pega, textoDoProgresso } from '../../lib/missoes';
@@ -152,8 +152,11 @@ export function amostra(c: Cosmetico, eu: Eu, tamanho: 'md' | 'lg' | 'xl' = 'lg'
       return el('span', { class: 'in-amostra-tema' });
     case 'som':
       return el('span', { class: 'in-amostra-som', 'aria-hidden': 'true' }, [c.id === 'som-sinos-2026' ? '🔔' : c.id === 'som-moeda' ? '🪙' : '🫧']);
-    case 'efeito':
-      return el('span', { class: `in-amostra-efeito cos-efeito cos-efeito--${c.id}` }, [eu.displayName.slice(0, 10)]);
+    case 'efeito': {
+      const nome = el('span', { class: 'in-amostra-efeito' }, [eu.displayName.slice(0, 10)]);
+      aplicarFundoEEfeito(null, nome, { efeito: c.id });
+      return nome;
+    }
   }
 }
 

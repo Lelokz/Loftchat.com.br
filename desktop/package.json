@@ -1,7 +1,7 @@
 {
   "name": "loft-desktop",
   "productName": "Loftchat",
-  "version": "2026.1212.0",
+  "version": "2026.1212.1",
   "private": true,
   "description": "Loftchat — chat, voz e tela com som, para Linux e Windows",
   "type": "module",

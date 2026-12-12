@@ -164,11 +164,14 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   // Patch 9: a Loja é uma página só (tipos em botões; o Natal na mesma página).
   await page.locator('.lj-chip', { hasText: 'Molduras' }).click();
   await page.locator('.lj-it[data-item="aro-neon"]').click();
-  await page.getByRole('button', { name: /Comprar$/ }).last().click();
-  await expect(page.locator('.lj-it[data-item="aro-neon"]')).toContainText('É seu');
+  // 12/12/2026: a prévia abre primeiro (Comprar nela) e depois a janela de compra.
+  await page.locator('.in-previa').getByRole('button', { name: /Comprar/ }).click();
+  await page.getByRole('dialog', { name: 'Comprar Neon roxo' }).getByRole('button', { name: /Comprar/ }).click();
+  // Já é seu = sai da Loja (fica em Meus itens).
+  await expect(page.locator('.lj-it[data-item="aro-neon"]')).toHaveCount(0);
   await page.locator('.lj-it[data-item="ad-arvore-2026"]').click();
   await page.getByRole('button', { name: 'Experimentar no teste' }).click();
-  await expect(page.locator('.lj-it[data-item="ad-arvore-2026"]')).toContainText('É seu');
+  await expect(page.locator('.lj-it[data-item="ad-arvore-2026"]')).toHaveCount(0);
 
   // ---------------------------------------- missões pelo painel
   await page.locator('.mt-faixa').getByRole('button', { name: 'Painel de teste' }).click();

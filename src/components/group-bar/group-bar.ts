@@ -1,4 +1,5 @@
 import './group-bar.css';
+import { enfeiteDoEvento } from './enfeite';
 
 import { avatarEl, el, iconEl } from '../../lib/dom';
 import { bellOffIcon, logoIcon, plusIcon, searchIcon } from '../../lib/icons';
@@ -78,7 +79,12 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
       'aria-label': 'Início',
       'aria-current': homeActive ? 'true' : undefined,
     },
-    [iconEl(logoIcon(28)), !homeActive && bolinha(props.naoLidas?.privado() ?? 0, 'aba')],
+    [
+      iconEl(logoIcon(28)),
+      // 12/12/2026: o enfeite do evento em cima da casinha (Natal = gorrinho), só com o evento no ar.
+      enfeiteDoEvento(),
+      !homeActive && bolinha(props.naoLidas?.privado() ?? 0, 'aba'),
+    ],
   );
   casinha.addEventListener('click', onOpenHome);
   const brand = el('span', { class: 'group-bar__brand' }, [
@@ -222,7 +228,13 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
     // 0.20: com a barra de cima, a faixa some (display: contents) e os botões
     // ficam no fim da barra, como antes. Com os grupos de lado ou embaixo, ela
     // vira a faixa fina do topo da janela (arrastar + botões), como no Discord.
-    props.botoesDaJanela ? el('div', { class: 'janela-faixa' }, [props.botoesDaJanela]) : null,
+    props.botoesDaJanela
+      ? el('div', { class: 'janela-faixa' }, [
+          // 12/12/2026: o nome no outro canto (sem ícone: a casinha logo embaixo já é o gatinho).
+          el('span', { class: 'janela-faixa__nome', 'aria-hidden': 'true' }, ['Loft', el('b', {}, ['chat'])]),
+          props.botoesDaJanela,
+        ])
+      : null,
   ]);
 }
 

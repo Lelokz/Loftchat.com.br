@@ -2,10 +2,18 @@
   {
     "patch": 10,
     "versao": "0.20.0",
-    "maquina": "2026.1212.0",
+    "maquina": "2026.1212.1",
     "data": "2026-12-12",
     "itens": [
-      "Natal: as caixinhas dos dias 20 e 25 agora dão as molduras Gelo (épica) e Pinheiro (lendária), no lugar das auras. Elas saíram da Loja de flocos e só vêm das caixinhas."
+      "Loja: todo item abre uma prévia antes de comprar, do jeito certo pra cada tipo: o tema mostra o Loft inteiro, o som dá pra ouvir, a moldura e a aura aparecem na sua foto, o efeito no seu nome, e o fundo e o adesivo no seu cartão.",
+      "Loja: o que já é seu sai da Loja e fica só em Meus itens.",
+      "Missões: agora são 4 semanais e 4 de jogo, como as diárias.",
+      "Natal: as caixinhas dos dias 20 e 25 agora dão as molduras Gelo (épica) e Pinheiro (lendária), no lugar das auras. Elas saíram da Loja de flocos e só vêm das caixinhas.",
+      "Natal: a Neve no nome 2026 foi refeita, com flocos de verdade caindo em volta do nome.",
+      "Natal: a casinha do Loft ganha um gorrinho enquanto o evento estiver no ar.",
+      "No PC, com os grupos de lado ou embaixo, o nome do Loftchat aparece no canto da barra de cima.",
+      "No cartão pequeno do perfil, os jogos favoritos ficam lado a lado (os nomes estão no perfil completo).",
+      "Corrigido: a bolinha de offline saindo com formato de ovo, a linha dupla no menu do Privado e a etiqueta \"Novo\" em jogos do Natal que já não são novos."
     ]
   },
   {

@@ -1,4 +1,9 @@
-import { el } from '../../lib/dom';
+import { avatarEl, el, iconEl } from '../../lib/dom';
+import { aplicarFundoEEfeito, comVisual } from '../../lib/cosmeticos-ui';
+import { TEMAS_DE_EVENTO } from '../../lib/appearance';
+import type { ThemeId } from '../../lib/appearance';
+import { tocarSomDaLoja } from '../../lib/sons-do-loft';
+import { logoIcon, playIcon } from '../../lib/icons';
 import { aVenda, COSMETICOS } from '../../lib/cosmeticos';
 import type { Cosmetico, TipoDeCosmetico, Visual } from '../../lib/cosmeticos';
 import { comprar } from '../../lib/loja';
@@ -65,6 +70,56 @@ function quadroDaInsignia(id: string): HTMLElement | false {
   ]);
 }
 
+/** O Loft inteiro, pequenininho, nas cores do tema (as mesmas regras de tokens.css). */
+function appEmMiniatura(c: Cosmetico): HTMLElement {
+  const tema = (Object.keys(TEMAS_DE_EVENTO) as ThemeId[]).find((k) => TEMAS_DE_EVENTO[k] === c.id) ?? 'noite';
+  const linha = (larg: number): HTMLElement => el('i', { class: 'lj-pv-app__linha', style: `width:${larg}%` });
+  const msg = (cor: string, nome: string, largs: number[]): HTMLElement =>
+    el('div', { class: 'lj-pv-app__msg' }, [
+      el('i', { class: 'lj-pv-app__av', style: `background:${cor}` }),
+      el('div', {}, [el('b', {}, [nome]), ...largs.map(linha)]),
+    ]);
+  return el('div', { class: 'lj-pv-app tema-amostra', 'data-tema': tema, 'aria-hidden': 'true' }, [
+    el('div', { class: 'lj-pv-app__trilho' }, [
+      el('span', { class: 'lj-pv-app__logo' }, [iconEl(logoIcon(18))]),
+      ...['#5b8cff', '#2bb3a3', '#3fa36b'].map((cor) => el('i', { class: 'lj-pv-app__grupo', style: `background:${cor}` })),
+    ]),
+    el('div', { class: 'lj-pv-app__coluna' }, [
+      el('b', {}, ['Os de sempre']),
+      el('small', {}, ['TEXTO']),
+      el('span', { class: 'is-ativo' }, ['# geral']),
+      el('span', {}, ['# anúncios']),
+      el('small', {}, ['VOZ']),
+      el('span', {}, ['Sala Principal']),
+    ]),
+    el('div', { class: 'lj-pv-app__chat' }, [
+      el('div', { class: 'lj-pv-app__topo' }, ['# geral']),
+      el('div', { class: 'lj-pv-app__msgs' }, [
+        msg('#e0679a', 'Lucas', [70, 45]),
+        msg('#8b5cf6', 'Você', [55]),
+        msg('#2bb3a3', 'Pedro', [80, 60, 30]),
+      ]),
+      el('div', { class: 'lj-pv-app__caixa' }, ['Mensagem para #geral']),
+    ]),
+  ]);
+}
+
+/** O som: uma mensagem chegando e o botão de ouvir de novo. */
+function palcoDoSom(c: Cosmetico): HTMLElement {
+  const ouvir = el('button', { class: 'lj-pv-som__tocar', type: 'button', 'aria-label': `Ouvir ${c.nome}` }, [iconEl(playIcon(26))]);
+  const aviso = el('div', { class: 'lj-pv-som__aviso' }, [
+    el('i', { class: 'lj-pv-app__av', style: 'background:#e0679a' }),
+    el('div', {}, [el('b', {}, ['Lucas']), el('span', {}, ['bora jogar hoje?'])]),
+  ]);
+  ouvir.addEventListener('click', () => {
+    tocarSomDaLoja(c.id);
+    aviso.classList.remove('is-chegando');
+    void aviso.offsetWidth;
+    aviso.classList.add('is-chegando');
+  });
+  return el('div', { class: 'lj-pv-palco lj-pv-som' }, [aviso, ouvir, el('small', {}, ['Toque pra ouvir'])]);
+}
+
 export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   const rolar = el('div', { class: 'in__rolar' });
   const element = el('section', { class: 'in in--loja', 'aria-label': 'Loja' }, [rolar]);
@@ -123,24 +178,31 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     fechar = abrirJanela(conteudo, { rotulo: `Comprar ${c.nome}` });
   }
 
-  /** A prévia: o meu cartão com o item, antes de comprar. */
+  /**
+   * A prévia, antes de comprar: cada tipo mostra onde o item aparece de verdade
+   * (12/12/2026). Tema = o Loft inteiro; som = tocar; moldura/aura = a foto
+   * grande; efeito = o nome; fundo e adesivo = o cartão.
+   */
   function previa(c: Cosmetico): void {
     const eu = ctx.eu();
     const perfil = dadosDoPrivado.perfil();
     const visual: Visual = { ...dadosDoPrivado.visual() };
     if (c.tipo === 'adesivo') visual.adesivos = [...(visual.adesivos ?? []).filter((x) => x !== c.id).slice(0, 2), c.id];
-    else if (c.tipo !== 'tema') visual[c.tipo] = c.id;
+    else if (c.tipo !== 'tema' && c.tipo !== 'som') visual[c.tipo] = c.id;
+    const nomeTxt = perfil?.displayName ?? eu.displayName;
+    const iniciais = perfil?.initials ?? eu.initials;
+    const foto = perfil?.photo ?? eu.photo;
     const cartao = el('div', { class: 'in-previa__cartao' });
     const desenhar = (arte: { banner?: string; cardBg?: string }): void => {
       cartao.replaceChildren(
         renderPersonCard({
-          displayName: perfil?.displayName ?? eu.displayName,
-          initials: perfil?.initials ?? eu.initials,
+          displayName: nomeTxt,
+          initials: iniciais,
           username: perfil?.username,
           accentId: perfil?.accentId,
           fontId: perfil?.fontId,
           brilho: perfil?.brilho,
-          photo: perfil?.photo ?? eu.photo,
+          photo: foto,
           bio: perfil?.bio,
           customStatus: perfil?.customStatus,
           banner: arte.banner,
@@ -149,18 +211,60 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
         }),
       );
     };
-    desenhar({});
-    void loadProfileArt(ctx.uid)
-      .then((a) => desenhar(a as { banner?: string; cardBg?: string }))
-      .catch(() => undefined);
+    const comCartao = c.tipo === 'adesivo' || c.tipo === 'fundo';
+    if (comCartao) {
+      desenhar({});
+      void loadProfileArt(ctx.uid)
+        .then((a) => desenhar(a as { banner?: string; cardBg?: string }))
+        .catch(() => undefined);
+    }
+    const palco = ((): HTMLElement => {
+      switch (c.tipo) {
+        case 'tema':
+          return appEmMiniatura(c);
+        case 'som':
+          return palcoDoSom(c);
+        case 'moldura':
+        case 'aura':
+          return el('div', { class: 'lj-pv-palco lj-pv-foto' }, [
+            comVisual(avatarEl(iniciais, 'xl', 'lj-pv-foto__av', foto, ctx.uid), c.tipo === 'moldura' ? { moldura: c.id } : { aura: c.id }),
+            el('b', { class: 'lj-pv-foto__nome' }, [nomeTxt]),
+          ]);
+        case 'efeito': {
+          const nome = el('b', { class: 'lj-pv-efeito__nome' }, [nomeTxt]);
+          aplicarFundoEEfeito(null, nome, { efeito: c.id });
+          return el('div', { class: 'lj-pv-palco lj-pv-efeito' }, [comVisual(avatarEl(iniciais, 'lg', '', foto, ctx.uid), visual), nome]);
+        }
+        default:
+          return cartao;
+      }
+    })();
+    const TITULO: Record<TipoDeCosmetico, string> = {
+      tema: `${c.nome} no Loft inteiro`,
+      som: `Som ${c.nome} nas suas mensagens`,
+      moldura: `Moldura ${c.nome} na sua foto`,
+      aura: `Aura ${c.nome} na sua foto`,
+      efeito: c.nome.toLowerCase().includes('nome') ? c.nome : `Efeito ${c.nome} no seu nome`,
+      adesivo: `Adesivo ${c.nome} na capa do seu cartão`,
+      fundo: `Fundo ${c.nome} no seu cartão`,
+    };
+    const TEXTO: Record<TipoDeCosmetico, string> = {
+      tema: 'Assim o Loft fica pra você: as conversas, as barras e as cores. Só você vê o tema.',
+      som: 'Esse é o som que você vai ouvir quando chegar mensagem (só você ouve).',
+      moldura: 'Fica em volta da sua foto, no cartão e no perfil. Seus amigos veem.',
+      aura: 'Uma luz atrás da sua foto, no cartão e no perfil. Seus amigos veem.',
+      efeito: 'Fica no seu nome, no cartão e no perfil. Seus amigos veem.',
+      adesivo: 'Fica colado na capa do seu cartão (cabem até 3). Seus amigos veem.',
+      fundo: 'Fica atrás do seu cartão e na capa do seu perfil. Seus amigos veem.',
+    };
     let fechar = (): void => undefined;
     const tenho = dadosDoPrivado.tem(c.id);
-    const conteudo = el('div', { class: 'in-previa' }, [
-      cartao,
+    const conteudo = el('div', { class: `in-previa in-previa--${c.tipo}`, style: `--rar:${RARIDADES[c.raridade].b}` }, [
+      palco,
       el('div', { class: 'in-previa__txt' }, [
         el('span', { class: 'in-rar', style: `--rar:${RARIDADES[c.raridade].b};width:fit-content` }, [tenho ? 'Prévia · já é sua' : 'Prévia · ainda não é sua']),
-        el('h2', {}, [`${NOME_DO_TIPO[c.tipo]} ${c.nome} no seu perfil`]),
-        el('p', {}, [c.tipo === 'som' ? 'Esse é o som que você vai ouvir quando chegar mensagem (só você ouve).' : 'Assim os seus amigos vão ver você no cartão e no perfil.']),
+        el('h2', {}, [TITULO[c.tipo]]),
+        el('p', {}, [TEXTO[c.tipo]]),
         c.como.tipo === 'insignia' && !tenho ? quadroDaInsignia(c.como.insignia) : false,
         el('div', { class: 'in-caixa__acoes', style: 'justify-content:flex-start' }, [
           ...((c.como.tipo === 'loja' || c.como.tipo === 'flocos') && !tenho && compravel(c)
@@ -260,11 +364,8 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
       el('div', { class: 'lj-it__txt' }, [el('b', {}, [c.nome]), el('small', {}, [NOME_DO_TIPO[c.tipo]])]),
       el('div', { class: 'lj-it__pe' }, [preco(c)]),
     ]);
-    // Dá pra comprar: a janela de compra direto (sem clique a mais); o resto, a prévia no cartão.
-    b.addEventListener('click', () => {
-      if (!dadosDoPrivado.tem(c.id) && compravel(c)) janelaDeCompra(c);
-      else previa(c);
-    });
+    // 12/12/2026: todo item abre a prévia primeiro (o Comprar fica nela).
+    b.addEventListener('click', () => previa(c));
     return b;
   }
 
@@ -301,6 +402,9 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     const noAr = eventoNoAr() !== null;
     const da = COSMETICOS.filter((c) => c.colecao === ev.id).sort((a, b) => peso(b) - peso(a));
     const daMissao = new Set(ev.missoes.map((m) => m.premio.cosmetico));
+    const paraComprar = da.filter((c) => c.como.tipo === 'flocos' && !dadosDoPrivado.tem(c.id));
+    const dasMissoes = da.filter((c) => c.como.tipo === 'evento' && daMissao.has(c.id) && !dadosDoPrivado.tem(c.id));
+    const daTrilha = da.filter((c) => c.como.tipo === 'evento' && !daMissao.has(c.id) && !dadosDoPrivado.tem(c.id));
     const faltam = diasAte(noAr ? ev.fim : ev.inicio);
     const quando = noAr
       ? faltam <= 0 ? 'Último dia!' : `Sai da Loja em ${faltam} ${faltam === 1 ? 'dia' : 'dias'} · ${dm(ev.fim)}`
@@ -321,12 +425,13 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
           el('div', { class: 'in-banner__botoes' }, [botao([noAr ? 'Ganhar flocos' : 'Ver o evento'], 'in-btn--natal', () => ctx.abrirTela('eventos'))]),
         ]),
       ]),
-      secao('Comprar com flocos', noAr ? 'gastar não atrasa a trilha de prêmios' : `à venda a partir de ${dm(ev.inicio)}`),
-      ...gradeCurta('flocos', da.filter((c) => c.como.tipo === 'flocos')),
-      secao('Prêmios das missões', 'complete a missão do evento e o item é seu'),
-      grade(da.filter((c) => c.como.tipo === 'evento' && daMissao.has(c.id))),
-      secao('Trilha e caixinhas', 'os prêmios da tela do evento', { texto: 'Abrir o evento', fazer: () => ctx.abrirTela('eventos') }),
-      grade(da.filter((c) => c.como.tipo === 'evento' && !daMissao.has(c.id))),
+      ...(paraComprar.length === 0
+        ? []
+        : [secao('Comprar com flocos', noAr ? 'gastar não atrasa a trilha de prêmios' : `à venda a partir de ${dm(ev.inicio)}`), ...gradeCurta('flocos', paraComprar)]),
+      ...(dasMissoes.length === 0 ? [] : [secao('Prêmios das missões', 'complete a missão do evento e o item é seu'), grade(dasMissoes)]),
+      ...(daTrilha.length === 0
+        ? []
+        : [secao('Trilha e caixinhas', 'os prêmios da tela do evento', { texto: 'Abrir o evento', fazer: () => ctx.abrirTela('eventos') }), grade(daTrilha)]),
     ];
   }
 
@@ -365,7 +470,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
 
   /* ------------------------- 2. o destaque da semana ------------------------- */
   function destaque(): HTMLElement[] {
-    const lista = vendaveis().filter((c) => c.colecao === undefined && c.como.tipo === 'loja');
+    const lista = vendaveis().filter((c) => c.colecao === undefined && c.como.tipo === 'loja' && !dadosDoPrivado.tem(c.id));
     // Fundo, moldura e aura aparecem bem no cartão; adesivo e som não seguram um destaque.
     const bons = lista.filter((c) => (c.tipo === 'fundo' || c.tipo === 'moldura' || c.tipo === 'aura' || c.tipo === 'efeito') && peso(c) >= ORDEM_DAS_RARIDADES.indexOf('rara'));
     const d = bons[semana() % Math.max(1, bons.length)] ?? lista[0];
@@ -392,7 +497,8 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
 
   /* --------------------------- 3. a Loja do Loft --------------------------- */
   function catalogo(): HTMLElement[] {
-    const daLoja = COSMETICOS.filter((c) => c.colecao === undefined && ((c.como.tipo === 'loja' && aVenda(c, hoje(), testeDeEvento())) || c.como.tipo === 'insignia' || (dadosDoPrivado.tem(c.id) && c.como.tipo !== 'evento' && c.como.tipo !== 'flocos')));
+    // 12/12/2026: o que a pessoa já tem sai da Loja (fica só em Meus itens).
+    const daLoja = COSMETICOS.filter((c) => c.colecao === undefined && !dadosDoPrivado.tem(c.id) && ((c.como.tipo === 'loja' && aVenda(c, hoje(), testeDeEvento())) || c.como.tipo === 'insignia'));
     // Só os tipos que têm item (nada de categoria vazia).
     const tipos = TIPOS.filter((t) => daLoja.some((c) => c.tipo === t.id));
     const filtro = tipoLoja === 'tudo' || tipos.some((t) => t.id === tipoLoja) ? tipoLoja : 'tudo';
