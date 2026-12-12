@@ -126,3 +126,9 @@
   gap: 8px;
   max-width: 320px;
 }
+
+/* 1.0: a moeda de novelo no lugar do emoji, alinhada com o texto. */
+.pv-faixa__botao .in-moeda {
+  margin: 0 1px;
+  vertical-align: -3px;
+}

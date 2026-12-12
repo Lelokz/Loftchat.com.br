@@ -152,7 +152,7 @@ export function amostra(c: Cosmetico, eu: Eu, tamanho: 'md' | 'lg' | 'xl' = 'lg'
     case 'tema':
       return el('span', { class: 'in-amostra-tema' });
     case 'som':
-      return el('span', { class: 'in-amostra-som', 'aria-hidden': 'true' }, [c.id === 'som-sinos-2026' ? '🔔' : c.id === 'som-moeda' ? '🪙' : '🫧']);
+      return el('span', { class: 'in-amostra-som', 'aria-hidden': 'true' }, [c.id === 'som-sinos-2026' ? '🔔' : c.id === 'som-moeda' ? moedaGrande(44) : '🫧']);
     case 'efeito': {
       const nome = el('span', { class: 'in-amostra-efeito' }, [eu.displayName.slice(0, 10)]);
       aplicarFundoEEfeito(null, nome, { efeito: c.id });

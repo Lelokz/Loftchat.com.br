@@ -996,6 +996,11 @@
   color: #ffd76a;
 }
 
+/* 1.0: a moeda de novelo no lugar do emoji. */
+.ins-aviso__moedas .in-moeda {
+  vertical-align: -3px;
+}
+
 /* 0.15.0 Mítica: o aviso em rubi. */
 .ins-aviso--mitica .ins-aviso__fundo {
   background: radial-gradient(120% 140% at 0% 0%, rgb(255 80 120 / 35%), transparent 60%), var(--surface-raised);

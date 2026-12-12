@@ -36,6 +36,7 @@ import { chaveDaCaixa } from './lib/eventos';
 import { menuDoPrivado, chipsDoPrivado } from './components/inicio/menu';
 import type { Bolinhas } from './components/inicio/menu';
 import { renderInicio } from './components/inicio/inicio';
+import { moeda } from './components/inicio/comum';
 import { renderLoja } from './components/inicio/loja';
 import { renderMissoes } from './components/inicio/missoes';
 import { renderEventos } from './components/inicio/eventos';
@@ -2836,7 +2837,7 @@ export function mountApp(
       faixas.push(el('div', { class: 'pv-faixa pv-faixa--fogo' }, [`🔥 O foguinho de ${fogo.dias} dias apaga hoje! Mande uma mensagem.`]));
     }
     if (fogo.tipo === 'apagou') {
-      const reacenderBtn = el('button', { class: 'pv-faixa__botao', type: 'button' }, [`Reacender · 🪙 ${PRECO_REACENDER}`]);
+      const reacenderBtn = el('button', { class: 'pv-faixa__botao', type: 'button' }, ['Reacender · ', moeda(), ` ${PRECO_REACENDER}`]);
       reacenderBtn.addEventListener('click', () => {
         reacenderBtn.setAttribute('disabled', '');
         void reacender(friendUid)
