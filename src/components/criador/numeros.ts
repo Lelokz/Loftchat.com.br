@@ -15,10 +15,9 @@ const SISTEMAS: Array<{ id: Sistema; nome: string; cor: string }> = [
   { id: 'outro', nome: 'Outro', cor: '#8a7fb0' },
 ];
 
-const JEITOS: Array<{ id: Jeito; nome: string; dica: string; cor: string }> = [
+const JEITOS: Array<{ id: Exclude<Jeito, 'site'>; nome: string; dica: string; cor: string }> = [
   { id: 'programa', nome: 'Programa do PC', dica: 'Windows e Linux', cor: '#a24dff' },
   { id: 'app', nome: 'App do celular', dica: 'Android', cor: '#5fd38a' },
-  { id: 'site', nome: 'Site', dica: 'pelo navegador', cor: '#4aa3ff' },
 ];
 
 const num = (n: number): string => n.toLocaleString('pt-BR');

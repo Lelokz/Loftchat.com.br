@@ -131,6 +131,7 @@ test('especiais: só o criador dá, o presente chega no privado e o nome brilha 
   await page.getByRole('button', { name: 'Configurações' }).first().click();
   const cfg = page.locator('dialog.settings[open]');
   await cfg.getByRole('button', { name: 'Criador' }).click();
+  await cfg.locator('.cri-aba', { hasText: 'Insígnias especiais' }).click();
   await expect(cfg.locator('[data-especial="criador"]')).toContainText('Criador do Loftchat');
   await expect(cfg.locator('[data-especial="criador"]')).toContainText('Não dá para dar para ninguém');
   const conf = cfg.locator('[data-especial="confidente"]');

@@ -72,6 +72,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   // ---------------------------------------- Configurações → Criador → Entrar
   await page.getByRole('button', { name: 'Configurações' }).first().click();
   await page.locator('dialog.settings .settings__nav-item', { hasText: 'Criador' }).click();
+  await page.locator('.cri-aba', { hasText: 'Eventos e testes' }).click();
   const cartaoEvento = page.locator('[data-ferramenta="evento"]');
   await expect(cartaoEvento).toContainText('começa em 15/12');
   await page.locator('[data-ferramenta="modo-teste"]').getByRole('button', { name: 'Entrar no modo de teste' }).click();
@@ -238,6 +239,7 @@ test('evento: começa sozinho na data; só o criador adianta, e dá para tirar d
   await page.reload();
   await page.getByRole('button', { name: 'Configurações' }).first().click();
   await page.locator('dialog.settings .settings__nav-item', { hasText: 'Criador' }).click();
+  await page.locator('.cri-aba', { hasText: 'Eventos e testes' }).click();
   const cartao = page.locator('[data-ferramenta="evento"]');
   await cartao.getByRole('button', { name: /Começar agora|Voltar pro ar/ }).click();
   await expect(cartao).toContainText('para todo mundo?');

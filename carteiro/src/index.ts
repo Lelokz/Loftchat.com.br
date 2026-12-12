@@ -29,6 +29,7 @@ import { transcrever } from './transcricao';
 import { buscarJogos } from './jogos';
 import { contarLigacao, contarMensagem, rotaAmigosEmComum, rotaConquistas } from './insignias';
 import { rotaEspeciais } from './especiais';
+import { rotaCriador } from './criador';
 import { rotaReportes } from './reportes';
 import { rotaConvitePublico } from './convite-publico';
 import type { EnvJogos } from './jogos';
@@ -699,6 +700,7 @@ export default {
       if (req.method === 'POST' && url.pathname === '/amigos-em-comum') return await rotaAmigosEmComum(req, env);
       // 0.12.5: as especiais que só o criador dá (ver especiais.ts).
       if (req.method === 'POST' && url.pathname === '/especiais') return await rotaEspeciais(req, env);
+      if (req.method === 'POST' && url.pathname === '/criador') return await rotaCriador(req, env);
       // 0.13.0: reportar bug (ver reportes.ts).
       if (url.pathname === '/reportes' || url.pathname.startsWith('/reportes/')) return await rotaReportes(req, env, url.pathname);
       // 0.12.0: catálogo de jogos (ver jogos.ts).
