@@ -291,8 +291,8 @@ export function abrirPerfilCompleto(opcoes: PerfilCompletoOptions): void {
     if ('banner' in art && art.banner) banner.style.backgroundImage = `url("${art.banner}")`;
     // 0.15.0: os adesivos na capa.
     banner.replaceChildren(...adesivosNaCapa(p?.visual));
-    // 1.0: o fundo do cartão na coluna inteira do perfil completo, como no cartão pequeno (antes ia só na capa).
-    if (p?.visual?.fundo !== undefined) aplicarFundoEEfeito(colunaEsquerda, null, { fundo: p.visual.fundo });
+    // 1.0: o fundo do cartão na coluna inteira do perfil completo (no celular, a tela toda), como no cartão pequeno (antes ia só na capa).
+    if (p?.visual?.fundo !== undefined) aplicarFundoEEfeito(celular ? caixa : colunaEsquerda, null, { fundo: p.visual.fundo });
     desenharQuem();
     desenharCorpo();
   });
