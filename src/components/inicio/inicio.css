@@ -111,11 +111,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* 12/12/2026: com o gorrinho na casinha, a fileira ganha espaço em cima (senão a rolagem corta o gorro). */
-.in-chips:has(.group-bar__enfeite) {
-  padding-top: 20px;
-}
-
 .in-chips::-webkit-scrollbar {
   display: none;
 }
@@ -140,8 +135,6 @@
 }
 
 .in-chip--casinha {
-  position: relative;
-  overflow: visible;
   justify-content: center;
   width: 38px;
   padding: 0;

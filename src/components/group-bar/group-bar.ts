@@ -1,5 +1,4 @@
 import './group-bar.css';
-import { enfeiteDoEvento } from './enfeite';
 
 import { avatarEl, el, iconEl } from '../../lib/dom';
 import { bellOffIcon, logoIcon, plusIcon, searchIcon } from '../../lib/icons';
@@ -81,8 +80,6 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
     },
     [
       iconEl(logoIcon(28)),
-      // 12/12/2026: o enfeite do evento em cima da casinha (Natal = gorrinho), só com o evento no ar.
-      enfeiteDoEvento(),
       !homeActive && bolinha(props.naoLidas?.privado() ?? 0, 'aba'),
     ],
   );
