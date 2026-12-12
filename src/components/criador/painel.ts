@@ -11,6 +11,9 @@ import { eventoDasDatas, lancamentoDe, lancarEvento } from '../../lib/eventos-ap
 import { aoMudarTeste, emTeste, sairDoTeste } from '../../lib/modo-teste';
 import { entrarNoModoTeste } from '../modo-teste/controle';
 import { cartaoDoEvento, cartaoDoModoTeste } from '../modo-teste/ui';
+import { buscarPainel } from '../../lib/painel-criador';
+import type { PainelDoCriador } from '../../lib/painel-criador';
+import { abaEconomia, abaResumo } from './numeros';
 
 /**
  * O PAINEL DO CRIADOR (0.12.5) — Configurações → Criador, só na conta do
@@ -240,7 +243,6 @@ export function renderPainelDoCriador(): HTMLElement[] {
         }),
       );
     }
-    filhos.push(el('h3', { class: 'cri-ferramentas__titulo' }, ['Insígnias especiais']));
     ferramentas.replaceChildren(...filhos);
   }
   desenharFerramentas();
@@ -257,14 +259,78 @@ export function renderPainelDoCriador(): HTMLElement[] {
   const pararTeste = aoMudarTeste(redesenhar);
 
   void carregar();
+
+  /* Patch 10: o painel em abas — Resumo e Economia (os números, somados pelo carteiro), Eventos e testes, Insígnias especiais. */
+  type Aba = 'resumo' | 'economia' | 'eventos' | 'especiais';
+  const ABAS: Array<[Aba, string]> = [
+    ['resumo', 'Resumo'],
+    ['economia', 'Economia'],
+    ['eventos', 'Eventos e testes'],
+    ['especiais', 'Insígnias especiais'],
+  ];
+  const guardada = sessionStorage.getItem('loft:criador-aba') as Aba | null;
+  let aba: Aba = ABAS.some(([id]) => id === guardada) ? guardada! : 'resumo';
+  let numeros: PainelDoCriador | null = null;
+  let erro: string | null = null;
+  let buscando = false;
+  const area = el('div', { class: 'cri-area', role: 'tabpanel' });
+  const barra = el('div', { class: 'cri-abas', role: 'tablist', 'aria-label': 'Partes do painel' });
+
+  const buscarNumeros = (): void => {
+    if (buscando) return;
+    buscando = true;
+    erro = null;
+    void buscarPainel()
+      .then((d) => {
+        numeros = d;
+      })
+      .catch((e: unknown) => {
+        erro = e instanceof Error ? e.message : 'Não deu para buscar os números agora.';
+      })
+      .finally(() => {
+        buscando = false;
+        mostrar();
+      });
+  };
+
+  function mostrar(): void {
+    barra.querySelectorAll<HTMLButtonElement>('.cri-aba').forEach((b) => {
+      const on = b.dataset['aba'] === aba;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    if (aba === 'eventos') return area.replaceChildren(ferramentas);
+    if (aba === 'especiais') return area.replaceChildren(corpo);
+    if (numeros !== null) return area.replaceChildren(aba === 'resumo' ? abaResumo(numeros) : abaEconomia(numeros));
+    if (erro !== null) {
+      const tentar = el('button', { class: 'mt-btn', type: 'button' }, ['Tentar de novo']);
+      tentar.addEventListener('click', () => {
+        buscarNumeros();
+        mostrar();
+      });
+      return area.replaceChildren(el('div', { class: 'cri-aviso' }, [el('p', { class: 'settings__error' }, [erro]), tentar]));
+    }
+    area.replaceChildren(el('p', { class: 'settings__help' }, ['Somando os números do Loft…']));
+    buscarNumeros();
+  }
+
+  for (const [id, nome] of ABAS) {
+    const b = el('button', { class: 'cri-aba', type: 'button', role: 'tab', 'data-aba': id }, [nome]);
+    b.addEventListener('click', () => {
+      aba = id;
+      sessionStorage.setItem('loft:criador-aba', id);
+      mostrar();
+    });
+    barra.append(b);
+  }
+  mostrar();
+
   return [
     el('header', { class: 'settings__header' }, [
       el('h2', { class: 'settings__title cri__titulo' }, ['Painel do Criador', el('span', { class: 'cri__tag cri__tag--criador' }, ['só você vê'])]),
-      el('p', { class: 'settings__subtitle' }, [
-        'O modo de teste, o lançamento dos eventos e as insígnias especiais (quem você escolher recebe como presente no privado, e o nome passa a brilhar em todo lugar).',
-      ]),
+      el('p', { class: 'settings__subtitle' }, ['Os números do Loft, o modo de teste, os eventos e as insígnias especiais.']),
     ]),
-    ferramentas,
-    corpo,
+    barra,
+    area,
   ];
 }
