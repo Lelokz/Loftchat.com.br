@@ -1,6 +1,7 @@
 import cenaNeve from '../natal/cenas/neve.png';
 import cenaTreno from '../natal/cenas/treno.png';
 import cenaVila from '../natal/cenas/vila.png';
+import moedaNovelo from './moeda-novelo.svg';
 import './inicio.css';
 import './natal-tela.css';
 
@@ -17,12 +18,12 @@ import { feitoDe, pega, textoDoProgresso } from '../../lib/missoes';
  */
 
 export function moeda(pequena = true): HTMLElement {
-  return el('span', { class: `in-moeda${pequena ? ' in-moeda--p' : ''}`, 'aria-hidden': 'true' }, ['L']);
+  return el('img', { class: `in-moeda${pequena ? ' in-moeda--p' : ''}`, src: moedaNovelo, alt: '', 'aria-hidden': 'true', draggable: 'false' });
 }
 
-/** A mesma Loft Coin, grande (prêmios): uma moeda só no Loft inteiro. */
+/** A mesma moeda, grande (prêmios): uma moeda só no Loft inteiro. */
 export function moedaGrande(px: number): HTMLElement {
-  return el('span', { class: 'in-moeda', 'aria-hidden': 'true', style: `width:${px}px;height:${px}px;font-size:${Math.round(px / 2)}px;box-shadow:inset 0 -${Math.max(2, Math.round(px / 14))}px 0 #9b6513` }, ['L']);
+  return el('img', { class: 'in-moeda', src: moedaNovelo, alt: '', 'aria-hidden': 'true', draggable: 'false', style: `width:${px}px;height:${px}px` });
 }
 
 /** "1.240" */
