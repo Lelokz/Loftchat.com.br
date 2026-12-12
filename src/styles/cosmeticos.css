@@ -187,7 +187,8 @@
   background: var(--cos-cena) center / cover no-repeat !important;
 }
 .cos-fundo--fundo-lareira-2026.person-card,
-.cos-fundo--fundo-lareira-2026.pfc__esquerda {
+.cos-fundo--fundo-lareira-2026.pfc__esquerda,
+.cos-fundo--fundo-lareira-2026.pfc--celular {
   animation: cos-lareira 1.6s ease-in-out infinite alternate;
 }
 @keyframes cos-lareira {
@@ -197,11 +198,21 @@
 }
 
 .person-card.cos-fundo,
-.pfc__esquerda.cos-fundo {
+.pfc__esquerda.cos-fundo,
+.pfc--celular.cos-fundo {
   background: linear-gradient(180deg, rgb(0 0 0 / 0%), rgb(0 0 0 / 38%)), var(--cos-fundo);
 }
 .person-card.cos-fundo .person-card__banner:not([style*='background-image']),
-.pfc__esquerda.cos-fundo .pfc__banner:not([style*='background-image']) {
+.pfc--celular.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) {
+  isolation: isolate;
+}
+/* Com fundo, a foto não leva o anel da cor da coluna (ficava um círculo escuro em cima do fundo). */
+.pfc__esquerda.cos-fundo .pfc__foto,
+.pfc--celular.cos-fundo .pfc__foto {
+  border-color: transparent;
+}
+.pfc__esquerda.cos-fundo .pfc__banner:not([style*='background-image']),
+.pfc--celular.cos-fundo .pfc__banner:not([style*='background-image']) {
   background: transparent;
 }
 /*
@@ -215,7 +226,8 @@
   isolation: isolate;
 }
 .person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026)::before,
-.pfc__esquerda.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026)::before {
+.pfc__esquerda.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026)::before,
+.pfc--celular.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026)::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -227,7 +239,8 @@
   pointer-events: none;
 }
 .person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) .person-card__banner,
-.pfc__esquerda.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) .pfc__banner {
+.pfc__esquerda.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) .pfc__banner,
+.pfc--celular.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) .pfc__banner {
   background: transparent !important;
 }
 
