@@ -1,5 +1,14 @@
 [
   {
+    "patch": 10,
+    "versao": "0.20.0",
+    "maquina": "2026.1212.0",
+    "data": "2026-12-12",
+    "itens": [
+      "Natal: as caixinhas dos dias 20 e 25 agora dão as molduras Gelo (épica) e Pinheiro (lendária), no lugar das auras. Elas saíram da Loja de flocos e só vêm das caixinhas."
+    ]
+  },
+  {
     "patch": 9,
     "versao": "0.20.0",
     "maquina": "2026.1211.0",
