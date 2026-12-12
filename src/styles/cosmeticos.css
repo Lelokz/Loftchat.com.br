@@ -183,12 +183,11 @@
 :is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) > * {
   image-rendering: auto;
 }
-.in-amostra-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026),
-.pfc__banner.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) {
+.in-amostra-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) {
   background: var(--cos-cena) center / cover no-repeat !important;
 }
 .cos-fundo--fundo-lareira-2026.person-card,
-.cos-fundo--fundo-lareira-2026.pfc__banner {
+.cos-fundo--fundo-lareira-2026.pfc__esquerda {
   animation: cos-lareira 1.6s ease-in-out infinite alternate;
 }
 @keyframes cos-lareira {
@@ -197,10 +196,12 @@
   }
 }
 
-.person-card.cos-fundo {
+.person-card.cos-fundo,
+.pfc__esquerda.cos-fundo {
   background: linear-gradient(180deg, rgb(0 0 0 / 0%), rgb(0 0 0 / 38%)), var(--cos-fundo);
 }
-.person-card.cos-fundo .person-card__banner:not([style*='background-image']) {
+.person-card.cos-fundo .person-card__banner:not([style*='background-image']),
+.pfc__esquerda.cos-fundo .pfc__banner:not([style*='background-image']) {
   background: transparent;
 }
 /*
@@ -208,11 +209,13 @@
  * era no perfil completo) e some aos poucos, na medida da própria cena. Antes o
  * banner cobria metade e o resto da cena vazava embaixo.
  */
-.person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) {
+.person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026),
+.pfc__esquerda.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) {
   position: relative;
   isolation: isolate;
 }
-.person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026)::before {
+.person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026)::before,
+.pfc__esquerda.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026)::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -223,11 +226,9 @@
   mask: linear-gradient(#000 45%, transparent 90%);
   pointer-events: none;
 }
-.person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) .person-card__banner {
+.person-card.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) .person-card__banner,
+.pfc__esquerda.cos-fundo:is(.cos-fundo--fundo-noite-2026, .cos-fundo--fundo-lareira-2026, .cos-fundo--fundo-praia-2026, .cos-fundo--fundo-floresta-2026) .pfc__banner {
   background: transparent !important;
-}
-.pfc__banner.cos-fundo {
-  background: var(--cos-fundo) !important;
 }
 
 /* --- 0.19.5 EFEITOS no nome -------------------------------------------------- */
