@@ -506,6 +506,25 @@
   margin-top: var(--space-4);
 }
 
+/* Patch 11 (reporte do Léo): na lista, a citação vai só até o fim do texto
+   citado (não até a outra ponta da tela)… */
+:root[data-mensagens='lista'] .quote {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: min(100%, 640px);
+}
+
+/* …e o áudio ganha o próprio cartão (sem o balão ele ficava transparente,
+   em cima do fundo do chat). */
+:root[data-mensagens='lista'] .message__bubble .voz {
+  width: min(320px, 100%);
+  padding: 6px 14px 6px 6px;
+  border: 1px solid var(--vidro-traco);
+  border-radius: 999px;
+  background-color: var(--surface-bubble);
+  box-shadow: var(--shadow-bubble);
+}
+
 :root[data-mensagens='lista'] .message__author {
   font-size: var(--font-size-md);
 }
