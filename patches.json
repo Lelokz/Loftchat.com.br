@@ -1,5 +1,16 @@
 [
   {
+    "patch": 11,
+    "versao": "0.20.0",
+    "maquina": "2026.1224.0",
+    "data": "2026-12-24",
+    "itens": [
+      "Mensagens em lista (o jeito do Discord): o áudio agora tem o próprio cartão, em vez de ficar transparente em cima do fundo do chat.",
+      "Mensagens em lista: a caixinha da resposta vai só até o fim da mensagem respondida, e não até a outra ponta da tela.",
+      "Perfil completo: o fundo do cartão cobre a coluna inteira (no celular, a tela toda), igual ao cartão pequeno, e com fundo a foto fica sem o anel escuro."
+    ]
+  },
+  {
     "patch": 10,
     "versao": "0.20.0",
     "maquina": "2026.1212.1",
