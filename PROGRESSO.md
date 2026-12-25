@@ -4632,3 +4632,52 @@ Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
 - Testes: `tests/configuracoes-10.spec.ts` (2) e `tests/desktop.spec.ts`
   (janela + atalhos). Android compila (`compileDebugJavaWithJavac`).
 - AO PUBLICAR: carteiro (rota `/previa` e aviso sem os sinais).
+- Loja numa página só (coleção do Natal em destaque, item no cartão da pessoa,
+  categorias sem vazio, "Ver todos"); Início reorganizado (online em cima,
+  missões e Loja lado a lado, novidades embaixo); Missões numa página só
+  (Natal, diárias, semanais, de jogo por último, no PC e no celular).
+- Consertos: trocar de grupo não pisca mais "Este grupo não tem canais"
+  (reporte do Léo); F5 depois de trocar de grupo volta pro grupo certo.
+- Novo por dentro: `aparelhos/{uid}_{id}` (sistema, app/programa/site, versão,
+  primeira e última vez), uma vez por dia; ninguém lê pelo app. A tela no
+  Criador e os convites pessoais (5 grátis; 1 = 1000, 3 = 2500, 5 = 3500
+  moedas; prêmio pra quem convida) ficam pra 1.0. Privacidade do site avisa.
+- Regras publicadas, release `v2026.1211.0` no ar (Windows, Linux, Android), site.
+- Testes: rodada focada (Loja, Início, Missões, Natal, celular, loft.spec) + os
+  novos (troca de grupo, aparelhos), tudo verde; a rolagem falhou uma vez sob
+  carga e passou sozinha.
+
+## Patch 10 lançado (12/12/2026)
+
+- Loja: toda compra passa pela prévia, com palco por tipo (tema = Loft em
+  miniatura com as cores do tema, som = aviso + tocar, moldura/aura = foto
+  grande, efeito = nome, fundo/adesivo = cartão). O que a pessoa já tem sai de
+  toda a Loja (catálogo, destaque, prêmios do Natal) e fica em Meus itens.
+- Missões 4/4/4 (`POR_SEMANA = 4`, 3ª de jogo com semente `|j3|`); carteiro
+  publicado junto (ele importa lib/missoes.ts).
+- Natal: Neve no nome 2026 refeita (`nevarNoNome`, 11 flocos que nascem e somem
+  invisíveis, loop sem pulo, só em volta do nome); caixinhas 20 e 25 = molduras
+  Gelo e Pinheiro (sem auras); sem "Novo" na Corrida e no Rumo à Vila.
+- Visual: "Loftchat" na faixa de cima (grupos de lado/embaixo), jogos lado a
+  lado no cartão pequeno, bolinha offline redonda (gradiente, sem ::before),
+  uma linha só no menu do Privado.
+- Gorrinho de Natal na casinha: feito e TIRADO a pedido do Léo (cortava com os
+  grupos de lado).
+- Painel do Criador em abas com números de verdade (carteiro /criador); aparelhos
+  respeitam a trava do modo de teste. Fora das notas, a pedido.
+- Release `v2026.1212.1` no ar; o rascunho `v2026.1212.0` foi apagado; site
+  publicado. Testes focados verdes (19 + 6).
+
+## Patch 11 lançado (25/12/2026)
+
+- Reportes do Léo (14/12): na lista (jeito Discord) o áudio ganhou o próprio
+  cartão e a citação vai só até o fim do texto citado (message-list.css,
+  `:root[data-mensagens='lista']`).
+- Perfil completo: o fundo do cartão cobre a coluna inteira (no celular, a tela
+  toda) e a foto fica sem o anel escuro quando tem fundo.
+- Release `v2026.1224.0` (Loftchat 0.20.0 · Patch 11) montada em 24/12 e
+  publicada em 25/12 depois do teste do Léo ("ficou tudo muito bom"). Site não
+  mudou (pega a versão da última release). Carteiro e regras sem mudança.
+- Testes focados (sem bateria completa, o PC travou em 24/12): 12 ok. O
+  `natal-0195` simula o dia 1 do Natal e não passa com o Natal real no ar:
+  pula de 15/12 a 30/12.
