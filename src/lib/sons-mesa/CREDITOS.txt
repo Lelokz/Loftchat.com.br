@@ -1,0 +1,15 @@
+Mesa de sons do Loft — gravações do Freesound, todas CC0 1.0 (domínio público).
+Escolhidas em 25/12/2026; agudos suavizados (-3 dB acima de 6 kHz), volume igualado.
+
+aplausos   https://freesound.org/s/139973/  jessepash — "Crowd.Yay.Applause.25ppl.Long.wav" (CC0 1.0)
+badumtss   https://freesound.org/s/713649/  Vein_Adams — "Musical, Percussion, Drums, Ba-Dum-Tss" (CC0 1.0)
+boing      https://freesound.org/s/540790/  magnuswaker — "Boing 2" (CC0 1.0)
+buzina     https://freesound.org/s/581334/  zar.265 — "Air Horn Hype.wav" (CC0 1.0)
+errou      https://freesound.org/s/648462/  -Andreas — "Wrong Answer" (CC0 1.0)
+grilos     https://freesound.org/s/146033/  thedogryan420 — "Crickets" (CC0 1.0)
+laser      https://freesound.org/s/466867/  MikeE63 — "blaster shot single 5.wav" (CC0 1.0)
+plim       https://freesound.org/s/611113/  5ro4 — "bell ding 1.wav" (CC0 1.0)
+suspense   https://freesound.org/s/57893/  guitarguy1985 — "dun.wav" (CC0 1.0)
+tambor     https://freesound.org/s/191718/  adriann — "drumroll.wav" (CC0 1.0)
+triste     https://freesound.org/s/175409/  kirbydx — "wah wah sad trombone.wav" (CC0 1.0)
+vitoria    https://freesound.org/s/456966/  FunWithSound — "Success Fanfare Trumpets.mp3" (CC0 1.0)
