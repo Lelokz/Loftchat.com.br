@@ -1,6 +1,9 @@
 import './cargos.css';
 
-import { avatarEl, corDoCargo, el, iconeDoCargo } from '../../lib/dom';
+import { avatarEl, corDoCargo, el, iconEl, iconeDoCargo } from '../../lib/dom';
+import { alertIcon, chevronDownIcon, lapisIcon, logoutIcon, shieldIcon } from '../../lib/icons';
+import { openModal } from '../modal/modal';
+import type { ModalController } from '../modal/modal';
 import { enableDragSort } from '../../lib/drag-sort';
 import { encolher } from '../../lib/midia';
 import { subscribeGroupMembers } from '../../lib/firestore';
@@ -57,7 +60,11 @@ export interface SecaoCargosOpcoes {
   mudou: () => void;
   /** Pisca a barra (tentou sair com coisa não salva). */
   piscar: () => void;
+  /** 1.0: moderar pelo painel da pessoa (só no servidor aberto). */
+  aoModerar?: (memberId: string, acao: AcaoDoMembro) => void;
 }
+
+export type AcaoDoMembro = 'apelido' | 'castigo' | 'tirar-castigo' | 'expulsar' | 'banir';
 
 export interface SecaoCargos {
   cargos(): HTMLElement[];
@@ -129,6 +136,8 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
   let buscaCargo = '';
   let buscaPermissao = '';
   let buscaMembro = '';
+  /** 1.0: filtro da seção Membros ('' = todos). */
+  let filtroCargo = '';
   let pontaAtiva: 'a' | 'b' = 'a';
   let apagando: string | null = null;
 
@@ -804,37 +813,131 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
       nova?.focus();
       nova?.setSelectionRange(nova.value.length, nova.value.length);
     });
+    // O cargo do filtro foi apagado: volta para "Todos".
+    if (filtroCargo !== '' && cargoDe(filtroCargo) === undefined) filtroCargo = '';
+    const filtro = (valor: string, nome: string, cargo?: Cargo): HTMLElement => {
+      const b = el('button', { class: 'cg-filtro', type: 'button', 'aria-pressed': String(filtroCargo === valor) }, [cargo === undefined ? null : bolinhaDoCargo(cargo), el('span', {}, [nome])]);
+      b.addEventListener('click', () => {
+        filtroCargo = valor;
+        op.redesenhar();
+        document.querySelector<HTMLElement>(`.cg-filtros [data-valor="${valor}"]`)?.focus();
+      });
+      b.dataset['valor'] = valor;
+      return b;
+    };
     const q = buscaMembro.trim().toLowerCase();
     const lista = membros()
       .filter((m) => m.displayName.toLowerCase().includes(q))
+      .filter((m) => filtroCargo === '' || m.cargos?.includes(filtroCargo) === true)
       .sort((a, b) => (a.insignia?.blocoPosicao ?? 99999) - (b.insignia?.blocoPosicao ?? 99999) || a.displayName.localeCompare(b.displayName, 'pt-BR'));
     return [
       el('header', { class: 'settings__header' }, [
         el('h2', { class: 'settings__title' }, ['Membros']),
-        el('p', { class: 'settings__subtitle' }, [`${membrosCrus.length} ${membrosCrus.length === 1 ? 'pessoa' : 'pessoas'} no servidor. Dê e tire cargos pelas etiquetas.`]),
+        el('p', { class: 'settings__subtitle' }, [`${membrosCrus.length} ${membrosCrus.length === 1 ? 'pessoa' : 'pessoas'} no servidor. Escolha uma pessoa para mudar os cargos, o apelido ou moderar.`]),
       ]),
       busca,
-      el('ul', { class: 'cg-mlista', 'aria-label': 'Membros' }, lista.map((m) =>
-        el('li', { class: 'cg-mlinha' }, [
-          avatarEl(m.initials, 'md', '', m.photo, m.id),
-          el('span', { class: 'cg-mlinha__quem' }, [
-            el('span', { class: 'cg-mlinha__nome' }, [corDoCargo(el('span', {}, [m.displayName]), m), iconeDoCargo(m)]),
-            el('small', {}, [m.id === op.ownerId ? 'Dono do servidor' : m.entrouEm !== undefined ? `Entrou em ${dataCurta(m.entrouEm)}` : '']),
-          ]),
-          chipsDeCargos({
-            membro: m,
-            cargos: normais(),
-            podeEditar: podeDar() && !pessoaAcima(m),
-            travado: acima,
-            aoDar: (cargoId, dar) => darCargo(op.groupId, m.id, cargoId, dar).catch((e) => {
-              falhou(e, 'Não deu para mudar o cargo.');
-              throw e;
-            }),
-          }),
-          ondeDaPessoa(m),
-        ]),
-      )),
+      el('div', { class: 'cg-filtros', role: 'group', 'aria-label': 'Filtrar por cargo' }, [
+        filtro('', 'Todos'),
+        ...normais().map((c) => filtro(c.id, c.nome, c)),
+      ]),
+      lista.length === 0
+        ? el('p', { class: 'settings__help' }, ['Ninguém com isso.'])
+        : el('ul', { class: 'cg-mlista', 'aria-label': 'Membros' }, lista.map((m) => {
+            const abrir = el('button', { class: 'cg-mlinha__abrir', type: 'button', 'aria-label': `Abrir ${m.displayName}` }, [
+              avatarEl(m.initials, 'md', '', m.photo, m.id),
+              el('span', { class: 'cg-mlinha__quem' }, [
+                el('span', { class: 'cg-mlinha__nome' }, [corDoCargo(el('span', {}, [m.displayName]), m), iconeDoCargo(m)]),
+                el('small', {}, [subDaPessoa(m)]),
+              ]),
+              chipsDeCargos({ membro: m, cargos: normais(), podeEditar: false, aoDar: async () => undefined }),
+              iconEl(chevronDownIcon(16), 'cg-mlinha__seta'),
+            ]);
+            abrir.addEventListener('click', () => abrirPessoa(m.id));
+            return el('li', { class: 'cg-mlinha' }, [abrir]);
+          })),
     ];
+  }
+
+  function emCastigo(m: Member): boolean {
+    return m.castigoAte !== undefined && Date.parse(m.castigoAte) > Date.now();
+  }
+
+  function subDaPessoa(m: Member): string {
+    if (m.id === op.ownerId) return 'Dono do servidor';
+    if (emCastigo(m)) return `De castigo até ${hora(m.castigoAte ?? '')}`;
+    return m.entrouEm !== undefined ? `Entrou em ${dataCurta(m.entrouEm)}` : '';
+  }
+
+  /**
+   * 1.0: o PAINEL DA PESSOA (clicar na lista de Membros): cargos, onde
+   * aparece e, embaixo, o que eu posso fazer com ela. Só aparece o que a
+   * minha permissão deixa; o carteiro confere de novo ao gravar.
+   */
+  function abrirPessoa(id: string): void {
+    const m = membros().find((x) => x.id === id);
+    if (m === undefined) return;
+    const c = ctx();
+    const souEla = m.id === op.eu;
+    const abaixo = m.id !== op.ownerId && (souDono || (m.topo ?? 99999) > topo());
+    let controle: ModalController | null = null;
+    const linha = (icone: string, titulo: string, texto: string, rotulo: string, acao: AcaoDoMembro, perigo = false): HTMLElement => {
+      const b = el('button', { class: `cg-pacao__botao${perigo ? ' cg-pacao__botao--perigo' : ''}`, type: 'button' }, [rotulo]);
+      b.addEventListener('click', () => {
+        controle?.close();
+        op.aoModerar?.(m.id, acao);
+      });
+      return el('div', { class: 'cg-pacao' }, [
+        iconEl(icone, 'cg-pacao__icone'),
+        el('span', { class: 'cg-pacao__txt' }, [el('b', {}, [titulo]), el('small', {}, [texto])]),
+        b,
+      ]);
+    };
+    const comuns: HTMLElement[] = [];
+    const perigosas: HTMLElement[] = [];
+    if (op.aoModerar !== undefined) {
+      if (souEla ? pode(c, op.eu, 'apelido-proprio') : abaixo && pode(c, op.eu, 'apelido-outros')) {
+        comuns.push(linha(lapisIcon(18), 'Apelido', m.apelido !== undefined && m.apelido !== '' ? `Agora: ${m.apelido}` : 'Sem apelido neste servidor.', 'Mudar', 'apelido'));
+      }
+      if (!souEla && abaixo && emCastigo(m) && pode(c, op.eu, 'tirar-castigo')) {
+        comuns.push(linha(alertIcon(18), 'De castigo', `Até ${hora(m.castigoAte ?? '')}.`, 'Tirar castigo', 'tirar-castigo'));
+      }
+      if (!souEla && abaixo && !emCastigo(m) && pode(c, op.eu, 'castigo')) {
+        comuns.push(linha(alertIcon(18), 'Castigo', 'Fica sem escrever e sem falar por um tempo.', 'Pôr de castigo', 'castigo'));
+      }
+      if (!souEla && abaixo && pode(c, op.eu, 'expulsar')) {
+        perigosas.push(linha(logoutIcon(18), 'Expulsar', 'Sai do servidor e pode voltar com um convite.', 'Expulsar', 'expulsar', true));
+      }
+      if (!souEla && abaixo && pode(c, op.eu, 'banir')) {
+        perigosas.push(linha(shieldIcon(18), 'Banir', 'Sai e não volta pelo convite até ser desbanida.', 'Banir', 'banir', true));
+      }
+    }
+    const mexeNosCargos = podeDar() && !pessoaAcima(m);
+    const corpo = el('div', { class: 'cg-pessoa' }, [
+      el('div', { class: 'cg-pessoa__topo' }, [
+        avatarEl(m.initials, 'lg', '', m.photo, m.id),
+        el('span', { class: 'cg-pessoa__quem' }, [
+          el('span', { class: 'cg-pessoa__nome' }, [corDoCargo(el('span', {}, [m.displayName]), m), iconeDoCargo(m)]),
+          el('small', {}, [subDaPessoa(m)]),
+        ]),
+      ]),
+      el('h3', { class: 'cg-rotulo' }, ['Cargos']),
+      chipsDeCargos({
+        membro: m,
+        cargos: normais(),
+        podeEditar: mexeNosCargos,
+        travado: acima,
+        aoDar: (cargoId, dar) => darCargo(op.groupId, m.id, cargoId, dar).catch((e) => {
+          falhou(e, 'Não deu para mudar o cargo.');
+          throw e;
+        }),
+      }),
+      podeDar() && !mexeNosCargos ? el('p', { class: 'settings__help' }, ['Ela está no seu nível ou acima: só dá para ver.']) : null,
+      ondeDaPessoa(m),
+      comuns.length > 0 ? el('h3', { class: 'cg-rotulo' }, ['Moderação']) : null,
+      comuns.length > 0 ? el('div', { class: 'cg-pacoes' }, comuns) : null,
+      perigosas.length > 0 ? el('div', { class: 'cg-pacoes cg-pacoes--perigo' }, perigosas) : null,
+    ].filter((x): x is HTMLElement => x !== null));
+    controle = openModal({ title: 'Membro', body: corpo, confirmLabel: 'Fechar' });
   }
 
   /* --- REGISTRO e BANIDOS (etapa 4) — a escuta liga na primeira vez que abre --- */
@@ -1118,6 +1221,13 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
 function dataHora(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+function hora(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const hoje = new Date().toDateString() === d.toDateString();
+  return d.toLocaleString('pt-BR', hoje ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
 function dataCurta(iso: string): string {

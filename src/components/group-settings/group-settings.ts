@@ -7,6 +7,7 @@ import './group-settings.css';
 import { el, iconEl } from '../../lib/dom';
 import { arrowLeftIcon, casaIcon, chevronDownIcon, closeIcon, hashIcon, peopleIcon, shieldIcon } from '../../lib/icons';
 import { criarSecaoCargos } from '../cargos/cargos-section';
+import type { AcaoDoMembro } from '../cargos/cargos-section';
 import { fecharEscolhaDeCargos } from '../cargos/chips';
 import { MAX_WELCOME, welcomeProblem } from '../../lib/welcome';
 import { CARD_COLOR_IDS, CARD_COLORS, cardColorId } from '../../lib/person-theme';
@@ -46,6 +47,8 @@ export interface GroupSettingsOptions {
   acoesDosCanais?: AcoesDosCanais;
   /** 1.0: os canais e categorias ao vivo (só no servidor aberto). Devolve o "parar". */
   ouvirCanais?: (aoMudar: (canais: Channel[], categorias: ChannelCategory[]) => void) => () => void;
+  /** 1.0: apelido, castigo, expulsar e banir pelo painel da pessoa (só no servidor aberto). */
+  aoModerar?: (memberId: string, acao: AcaoDoMembro) => void;
 }
 
 type Secao = 'visao' | 'canais' | 'cargos' | 'membros' | 'boas' | 'registro' | 'banidos' | 'comandos' | 'insignias';
@@ -231,6 +234,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
     },
     mudou: () => atualizarBarra(),
     piscar: () => piscarBarra(),
+    ...(options.aoModerar === undefined ? {} : { aoModerar: options.aoModerar }),
   });
 
   /* --- conteúdo ------------------------------------------------------------ */

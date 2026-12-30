@@ -774,6 +774,8 @@ export function mountApp(
                   criarCategoria: handleCriarCategoria,
                   editarCategoria: handleEditarCategoria,
                 },
+                aoModerar: (memberId: string, acao: 'apelido' | 'castigo' | 'tirar-castigo' | 'expulsar' | 'banir') =>
+                  acao === 'expulsar' ? handleRemoveMember(memberId) : moderar(memberId, acao),
                 ouvirCanais: (aoMudar: (canais: Channel[], categorias: ChannelCategory[]) => void) =>
                   store.subscribe((st) => {
                     const g = activeGroup(st);
