@@ -88,7 +88,7 @@ img { display: block; max-width: 100%; height: auto; }
 .titulo-secao { text-align: center; margin-bottom: 32px; }
 .titulo-secao h2 { font-size: clamp(32px, 4vw, 52px); font-weight: 1000; letter-spacing: -0.02em; }
 .titulo-secao p { color: var(--medio); font-size: 18px; margin-top: 8px; }
-.novidades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.novidades { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
 .novidade { border-radius: 28px; overflow: hidden; background: var(--fundo-2); border: 1px solid rgba(255,255,255,.08); }
 .novidade .capa { height: 180px; background-size: cover; background-position: center top; }
 .novidade div.txt { padding: 22px; }

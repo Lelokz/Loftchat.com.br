@@ -167,7 +167,7 @@ export function cartaoDoEvento(c: CartaoDoEvento): HTMLElement {
   if (c.confirmando !== null) {
     acoes = [
       el('div', { class: 'mt-confirma', role: 'alert', style: 'margin-top:0' }, [
-        el('span', {}, [c.confirmando === 'lancar' ? `Começar ${c.nome} agora, para todo mundo?` : `Tirar ${c.nome} do ar? Os jogos, caixinhas e missões param para todo mundo.`]),
+        el('span', {}, [c.confirmando === 'lancar' ? `Começar ${c.nome} agora, para todo mundo?` : `Tirar ${c.nome} do ar de vez? O evento acaba para todo mundo: some do Início, da Loja, de Eventos e de Missões, e não volta.`]),
         botao([c.confirmando === 'lancar' ? 'Começar' : 'Tirar do ar'], c.confirmando === 'lancar' ? 'mt-btn--cheio' : 'mt-btn--perigo mt-btn--cheio', () => c.aoConfirmar(true)),
         botao(['Não'], '', () => c.aoConfirmar(false)),
       ]),

@@ -231,6 +231,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
 
 test('evento: começa sozinho na data; só o criador adianta, e dá para tirar do ar', async ({ browser }) => {
   test.setTimeout(150_000);
+  test.skip(new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10) > '2026-12-30', 'O Natal de 2026 já acabou.');
   const leo = newAccount('Lelokz');
   const outro = newAccount('Outro');
   contas.push(leo, outro);
@@ -245,14 +246,28 @@ test('evento: começa sozinho na data; só o criador adianta, e dá para tirar d
   await page.locator('dialog.settings .settings__nav-item', { hasText: 'Criador' }).click();
   await page.locator('.cri-aba', { hasText: 'Eventos e testes' }).click();
   const cartao = page.locator('[data-ferramenta="evento"]');
-  await cartao.getByRole('button', { name: /Começar agora|Voltar pro ar/ }).click();
-  await expect(cartao).toContainText('para todo mundo?');
-  await cartao.getByRole('button', { name: 'Começar', exact: true }).click();
-  await expect(cartao).toContainText('no ar', { timeout: 20_000 });
-  await expect.poll(async () => JSON.stringify(await lerComoDono('config/eventos'))).toMatch(/natal2026.*lancadoEm.*stringValue":"20/);
+  await expect(cartao).toBeVisible({ timeout: 20_000 });
+  // Nas datas o evento já liga sozinho (sem "Começar agora"); antes delas, o criador adianta.
+  if (!(await cartao.getByRole('button', { name: 'Tirar do ar' }).isVisible())) {
+    await cartao.getByRole('button', { name: /Começar agora|Voltar pro ar/ }).click();
+    await expect(cartao).toContainText('para todo mundo?');
+    await cartao.getByRole('button', { name: 'Começar', exact: true }).click();
+    await expect(cartao).toContainText('no ar', { timeout: 20_000 });
+    await expect.poll(async () => JSON.stringify(await lerComoDono('config/eventos'))).toMatch(/natal2026.*lancadoEm.*stringValue":"20/);
+  }
   await cartao.getByRole('button', { name: 'Tirar do ar' }).click();
   await cartao.getByRole('button', { name: 'Tirar do ar' }).last().click();
-  await expect(cartao).toContainText(/começa em|fora do ar/, { timeout: 20_000 });
+  const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+  if (hoje >= '2026-12-15') {
+    // 1.0 (Léo, 30/12): tirado no meio das datas = acabou de vez. Some o cartão e some o Natal do Início.
+    await expect(cartao).toHaveCount(0, { timeout: 20_000 });
+    await page.keyboard.press('Escape');
+    await page.locator('.in-nav__item[data-tela="inicio"]').first().click();
+    await expect(page.getByText(/natal no loft|começa em 15\/12|começa em breve/i)).toHaveCount(0);
+  } else {
+    // Antes das datas, tirar só desfaz o adiantamento: volta a esperar o dia.
+    await expect(cartao).toContainText('começa em', { timeout: 20_000 });
+  }
 
   // Quem não é o criador não lança.
   await page.context().close();

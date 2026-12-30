@@ -3,7 +3,7 @@ import type { Unsubscribe } from 'firebase/firestore';
 
 import { CARTEIRO, pedirAoCarteiro } from './avisos';
 import { auth, db, USING_EMULATOR } from './firebase';
-import { diaDeBrasilia, diaNoEvento, eventoLigado, EVENTOS, missaoLiberada, recordesVazios } from './eventos';
+import { diaDeBrasilia, diaNoEvento, eventoLigado, EVENTOS, missaoLiberada, recordesVazios, tiradoDoAr } from './eventos';
 import type { Evento, JogoBase, JogoDoEvento, LancamentoDoEvento, MissaoDoEvento, Premio, Recordes } from './eventos';
 export type { Recordes } from './eventos';
 import { aoMudarTeste, emTeste } from './modo-teste';
@@ -93,10 +93,14 @@ export function lancamentoDe(id: string): LancamentoDoEvento | undefined {
   return lancados.get(id);
 }
 
-/** O evento das datas (lançado ou não): o que está nos dias, senão o próximo. */
+/**
+ * O evento das datas (lançado ou não): o que está nos dias, senão o próximo.
+ * 1.0 (Léo, 30/12): tirado do ar no meio das datas = ACABOU de vez. Some de tudo
+ * (Início, Loja, Eventos, Missões e o cartão do Criador) e não volta a "começar em".
+ */
 export function eventoDasDatas(ms = Date.now()): Evento | null {
   const hoje = diaDeBrasilia(ms);
-  return EVENTOS.filter((e) => hoje <= e.fim).sort((a, b) => a.inicio.localeCompare(b.inicio))[0] ?? null;
+  return EVENTOS.filter((e) => hoje <= e.fim && !tiradoDoAr(e, lancados.get(e.id))).sort((a, b) => a.inicio.localeCompare(b.inicio))[0] ?? null;
 }
 
 /** "Agora" para o evento (no teste, o dia escolhido no painel). */
