@@ -227,7 +227,12 @@ export async function abrirPainelCelular(page: Page): Promise<void> {
  * o estado vazio ("Criar meu primeiro grupo"); com grupos, é o "+" da barra da
  * esquerda ("Criar grupo").
  */
-export async function openCreateGroupDialog(page: Page) {
+/**
+ * Abre "Criar servidor". 1.0: são dois passos — o tipo e depois foto e nome.
+ * Por padrão escolhe "Do zero" (os três canais de sempre) e devolve a janela
+ * já no passo do nome; `null` deixa no passo do tipo.
+ */
+export async function openCreateGroupDialog(page: Page, modelo: string | null = "Do zero") {
   const fromEmptyState = page.getByRole("button", {
     name: "Criar meu primeiro servidor",
   });
@@ -248,6 +253,10 @@ export async function openCreateGroupDialog(page: Page) {
 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible({ timeout: 15_000 });
+  if (modelo !== null) {
+    await dialog.locator(".cs-tipo", { hasText: modelo }).click();
+    await expect(dialog.getByLabel("Nome do servidor")).toBeVisible();
+  }
   return dialog;
 }
 

@@ -305,3 +305,7 @@ export const balaoIcon = (size?: number): string =>
 export const raioIcon = (size?: number): string => svg('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', size);
 export const tecladoIcon = (size?: number): string =>
   svg('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17.5 10h.01M8 14h8"/>', size);
+
+/** Livro aberto (1.0): o modelo "Escola" de criar servidor. */
+export const livroIcon = (size?: number): string =>
+  svg('<path d="M12 6.5C10.5 5.2 8.3 4.5 5.5 4.5H3v13h2.5c2.8 0 5 .7 6.5 2 1.5-1.3 3.7-2 6.5-2H21v-13h-2.5c-2.8 0-5 .7-6.5 2z"/><path d="M12 6.5v13"/>', size);

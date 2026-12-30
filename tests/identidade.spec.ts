@@ -117,7 +117,7 @@ test('modal entra esmaecendo; ao fechar sai do DOM na hora e quem esmaece é um 
   await page.goto('/');
   await signUpThroughUi(page, conta);
 
-  const dialog = await openCreateGroupDialog(page);
+  const dialog = await openCreateGroupDialog(page, null);
   await expect(dialog).toHaveCSS('opacity', '1');
   expect(await dialog.evaluate((n) => getComputedStyle(n).transitionProperty)).toContain('opacity');
 

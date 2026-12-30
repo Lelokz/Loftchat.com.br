@@ -24,37 +24,6 @@ function surface(controller: ModalController, error: unknown, action: string): v
 
 /* -------------------------------------------------------------------------- */
 
-export function openCreateGroupDialog(onCreate: (name: string) => Promise<void>): void {
-  const { field, input } = modalField('group-name', 'Nome do servidor', {
-    placeholder: 'Ex.: Amigos da Casa',
-    maxlength: '60',
-  });
-
-  openModal({
-    title: 'Criar servidor',
-    description: 'Ele já nasce com os canais #anúncios, #geral e a Sala Principal.',
-    body: field,
-    confirmLabel: 'Criar servidor',
-    busyLabel: 'Criando…',
-    initialFocus: input,
-    async onConfirm(controller) {
-      const name = input.value.trim();
-      if (name === '') {
-        controller.setError('Dê um nome ao servidor.');
-        return;
-      }
-      try {
-        await onCreate(name);
-        controller.close();
-      } catch (error) {
-        surface(controller, error, 'Não foi possível criar o servidor.');
-      }
-    },
-  });
-}
-
-/* -------------------------------------------------------------------------- */
-
 /**
  * CONVIDAR PESSOAS (16/11/2026): o CÓDIGO DO GRUPO em destaque — 6 letras e
  * números, fixo, que o dono passa adiante; a pessoa digita em "+" → "Entrar

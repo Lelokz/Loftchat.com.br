@@ -43,7 +43,9 @@ import { pairId } from './friends';
 import { initials } from './format';
 import { safeImage } from './images';
 import { parseStatus } from './profile-extras';
-import { parseCategories } from './channel-layout';
+import { newCategoryId, parseCategories } from './channel-layout';
+import { modeloPorId } from './modelos-de-servidor';
+import type { IdDoModelo } from './modelos-de-servidor';
 import { generateInviteCode } from './invite-code';
 import { lerRegras } from './permissoes';
 import type {
@@ -979,10 +981,17 @@ export interface CreatedGroup {
  * Cria grupo + minha membership de dono + três canais numa operação em lote.
  * Ou tudo isso existe, ou nada existe — nunca um grupo órfão sem canais.
  */
-export async function createGroup(uid: MemberId, rawName: string): Promise<CreatedGroup> {
+export async function createGroup(
+  uid: MemberId,
+  rawName: string,
+  /** 1.0: o tipo (canais e categorias já arrumados) e a foto já recortada. */
+  opcoes: { modelo?: IdDoModelo; photo?: string } = {},
+): Promise<CreatedGroup> {
   const name = rawName.trim();
   const createdAt = nowIso();
   const batch = writeBatch(db);
+  const modelo = modeloPorId(opcoes.modelo ?? 'zero');
+  const categorias = modelo.categorias.map((nome) => ({ id: newCategoryId(), name: nome }));
 
   const groupRef = doc(collection(db, 'groups'));
   batch.set(groupRef, {
@@ -990,6 +999,8 @@ export async function createGroup(uid: MemberId, rawName: string): Promise<Creat
     initials: initials(name),
     ownerId: uid,
     createdAt,
+    ...(categorias.length > 0 ? { categories: categorias } : {}),
+    ...(opcoes.photo !== undefined && opcoes.photo !== '' ? { photo: opcoes.photo } : {}),
   });
 
   batch.set(doc(db, 'memberships', membershipId(groupRef.id, uid)), {
@@ -999,41 +1010,36 @@ export async function createGroup(uid: MemberId, rawName: string): Promise<Creat
     joinedAt: createdAt,
   });
 
-  const announcements = doc(collection(db, 'channels'));
-  const general = doc(collection(db, 'channels'));
-  const voice = doc(collection(db, 'channels'));
-
-  // `geral` é position 0 de propósito, e isso NÃO é só ordem visual: quem cria o
-  // grupo cai em `geral` por causa do generalChannelId devolvido aqui, enquanto
-  // qualquer outra aba cai no primeiro canal de texto por posição. Se as duas
-  // regras discordarem, o mesmo grupo abre em canais diferentes dependendo de
-  // como você chegou nele. Mexer nestas posições exige rever pickDefaultChannel.
-  batch.set(general, {
-    groupId: groupRef.id,
-    name: 'geral',
-    kind: 'text',
-    position: 0,
-    createdAt,
-  });
-  batch.set(announcements, {
-    groupId: groupRef.id,
-    name: 'anúncios',
-    kind: 'text',
-    position: 1,
-    createdAt,
-  });
-  batch.set(voice, {
-    groupId: groupRef.id,
-    name: 'Sala Principal',
-    kind: 'voice',
-    position: 0,
-    createdAt,
-  });
+  // `geral` é o PRIMEIRO canal de texto na ordem da tela em todo modelo, e
+  // isso NÃO é só ordem visual: quem cria o grupo cai em `geral` por causa do
+  // generalChannelId devolvido aqui, enquanto qualquer outra aba cai no
+  // primeiro canal de texto (pickDefaultChannel). Se as duas regras
+  // discordarem, o mesmo grupo abre em canais diferentes dependendo de como
+  // você chegou nele. Mexer nesta ordem exige rever pickDefaultChannel.
+  let general = '';
+  const posicoes = new Map<string, number>();
+  for (const canal of modelo.canais) {
+    const ref = doc(collection(db, 'channels'));
+    const categoryId = canal.categoria === undefined ? undefined : categorias[canal.categoria]?.id;
+    const lista = `${categoryId ?? ''}/${canal.kind}`;
+    const position = posicoes.get(lista) ?? 0;
+    posicoes.set(lista, position + 1);
+    batch.set(ref, {
+      groupId: groupRef.id,
+      name: canal.name,
+      kind: canal.kind,
+      position,
+      createdAt,
+      ...(categoryId === undefined ? {} : { categoryId }),
+      ...(canal.emoji === undefined ? {} : { emoji: canal.emoji }),
+    });
+    if (general === '' && canal.kind === 'text') general = ref.id;
+  }
 
   await withTimeout(batch.commit());
   // 0.12.0: grupo novo vale a insígnia "Anfitrião".
   contarConquista({ evento: 'conferir' });
-  return { groupId: groupRef.id, generalChannelId: general.id };
+  return { groupId: groupRef.id, generalChannelId: general };
 }
 
 /**

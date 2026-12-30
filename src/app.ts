@@ -79,6 +79,8 @@ import type { Secao as SettingsSection } from './components/settings/settings';
 import { openGroupSettings } from './components/group-settings/group-settings';
 import { apagarCategoria, criarCategoria, renomearCategoria, watchGroupBanner } from './lib/group-profile';
 import { abrirCriarCanal, abrirEditarCanal, abrirNomeDaCategoria, regrasDePrivado } from './components/canais/canais';
+import { abrirCriarServidor } from './components/criar-servidor/criar-servidor';
+import { modeloPorId } from './lib/modelos-de-servidor';
 import { markWelcomeSeen } from './lib/welcome';
 import { saveAppearance, saveTabPrefs, sortGroups, watchPrivatePrefs } from './lib/private-prefs';
 import { accountAppearance, setAccountAppearance } from './lib/appearance';
@@ -115,14 +117,13 @@ import type { AbaDoPainel } from './components/group-panel/group-panel';
 import { abaMidia } from './components/galeria/galeria';
 import { chipsDeCargos } from './components/cargos/chips';
 import { abrirPermissoesDoCanal } from './components/cargos/permissoes-canal';
-import { banir, pedirAoCarteiro, cargoNaLista, cargosLivres, escolherMeusCargos, darCargo, expulsar, limparMensagens, mudarApelido, passarDono, porDeCastigo, quemConvidou, recalcularDepois, tirarCastigo } from './lib/cargos';
+import { banir, criarCargo, salvarCargo, pedirAoCarteiro, cargoNaLista, cargosLivres, escolherMeusCargos, darCargo, expulsar, limparMensagens, mudarApelido, passarDono, porDeCastigo, quemConvidou, recalcularDepois, tirarCastigo } from './lib/cargos';
 import { COMANDOS_PRONTOS, lerPessoa, lerTempo, separar, sortearNumero } from './lib/comandos';
 import { abrirApelido, abrirBanir, abrirCastigo, abrirPassarDono } from './components/cargos/moderacao';
 import { closeGroupMenu, openGroupMenu } from './components/group-menu/group-menu';
 import type { GroupMenuItem } from './components/group-menu/group-menu';
 import {
   openConfirmDialog,
-  openCreateGroupDialog,
   openDeleteGroupDialog,
   openInviteDialog,
   openJoinGroupDialog,
@@ -520,8 +521,9 @@ export function mountApp(
     store.getState().groups.find((candidate) => candidate.id === groupId);
 
   const handleCreateGroup = (): void => {
-    openCreateGroupDialog(async (name) => {
-      const created = await createGroup(user.uid, name);
+    // 1.0: dois passos — o tipo (Amigos, Jogos, Escola, Do zero), depois foto e nome.
+    abrirCriarServidor({ aoCriar: async ({ nome: name, modelo, foto }) => {
+      const created = await createGroup(user.uid, name, { modelo, photo: foto });
       // Criar pelo "+" da barra de cima estando no Privado tem que ABRIR o
       // grupo novo — antes ele era criado e a tela continuava no Privado.
       store.setView('group');
@@ -531,7 +533,17 @@ export function mountApp(
       // O código do grupo já nasce com ele (16/11/2026). Falhou? A janela
       // "Convidar pessoas" cria na hora.
       void groupInviteCode(created.groupId, name.trim(), user.uid).catch(() => {});
-    });
+      // Os cargos do tipo (ex.: Moderador) só o carteiro cria: vão logo depois, sem segurar a tela.
+      const cargos = modeloPorId(modelo).cargos;
+      if (cargos.length > 0) {
+        void (async () => {
+          for (const c of cargos) {
+            const id = await criarCargo(created.groupId);
+            await salvarCargo(created.groupId, id, { nome: c.nome, cor: c.cor, icone: c.icone, imagem: '', separado: c.separado, mencionavel: true, permissoes: c.permissoes });
+          }
+        })().catch(() => showToast('O servidor foi criado, mas não deu para criar os cargos dele. Dá para criar em Configurações → Pessoas → Cargos.'));
+      }
+    } });
   };
 
   /** O "+" ao lado dos grupos: criar um ou entrar num com o código. */
