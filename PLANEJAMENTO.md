@@ -97,15 +97,17 @@ A **1.0** é quando o Loft sai da beta. Daí em diante existem só dois tipos de
 |---|---|
 | Eventos do servidor | Construído (falta lançar) |
 | Cargos e menções (@) | Construído (falta lançar) |
-| Configurações novas (Mensagens, Desempenho, Sistema, Atalhos) | Fotos aprovadas, falta construir |
+| Configurações novas (Mensagens, Desempenho, Sistema, Atalhos) | Construído (falta lançar) |
 | Cosméticos: 100 no mínimo, com arte de verdade | Falta pesquisa e fotos |
 | Início e Loja novos | Junto dos cosméticos; falta pesquisa e fotos |
 | Configurações inteiras revisadas: tudo que já existe nelas atualizado ou melhorado, junto das abas novas | Falta olhar aba por aba e mandar fotos |
 | Tela "Sobre o Loft" melhor (onde aparecem as novidades e as informações) | Falta foto |
 | Insígnias com arte de verdade (estilo patentes) | Depois dos cosméticos |
-| Servidores reformulados | Plano próprio |
+| Servidores reformulados (capa e categorias, página do servidor, configurações em 4 partes, entrada escolhendo cargos) | Construído em 07/12 (falta o Léo testar e lançar; precisa do carteiro novo) |
 | Site novo só do Loft | Plano próprio |
 | Eventinho de Ano Novo | Junto da 1.0 |
+| Sons de verdade: mesa de sons | Construído em 25/12 (gravações CC0) |
+| Sons de verdade: notificações (4 pacotes) e Loja | Notificações mandadas em áudio 25/12, esperando OK; Loja depois |
 | PC atualiza sozinho ao abrir: tela "Atualizando", reinicia sozinho, tela "O Loft atualizou" (novidades ou correções, com imagens, botão de fechar bem claro e opção de não mostrar nas Configurações) | Falta foto das 2 telas |
 
 ---
