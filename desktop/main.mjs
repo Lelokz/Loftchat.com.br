@@ -77,6 +77,13 @@ const CODIGO = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}(?:[23456789ABCDEFGHJKLMNP
 
 function conviteDosArgumentos(argv) {
   for (const arg of argv) {
+    // 1.0: convite de AMIGO (loftchat://convite/amigo/CÓDIGO) — passa "amigo/CÓDIGO".
+    const amigo = /^loftchat:\/\/convite\/amigo\/([^/?#]+)/i.exec(String(arg));
+    if (amigo !== null) {
+      const codigo = decodeURIComponent(amigo[1]).trim().toUpperCase();
+      if (/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/.test(codigo)) return `amigo/${codigo}`;
+      continue;
+    }
     const achado = /^loftchat:\/\/convite\/([^/?#]+)/i.exec(String(arg));
     if (achado === null) continue;
     const codigo = decodeURIComponent(achado[1]).trim().toUpperCase();

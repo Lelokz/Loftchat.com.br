@@ -97,6 +97,16 @@ export const CAMERA_RELAY_BITRATE = 500_000;
 /** Câmeras ligadas ao mesmo tempo numa sala (malha: cada uma vai para cada pessoa). */
 export const MAX_CAMERAS = 8;
 
+/**
+ * 1.0 (pedido do Léo, 29/12/2026): quantas telas podem ser transmitidas ao
+ * mesmo tempo numa chamada, pelo tamanho dela. Até 3 pessoas, 1; com 4 ou 5,
+ * 2; com 6 ou mais, 3. Na malha cada tela vai de quem transmite para cada um,
+ * então mais que 3 pesaria a internet de quem assiste.
+ */
+export function limiteDeTelas(pessoas: number): number {
+  return pessoas <= 3 ? 1 : pessoas <= 5 ? 2 : 3;
+}
+
 /** Bits/s e redução de resolução da câmera para um par, pelo tamanho da sala. */
 export function qualidadeDaCamera(pares: number, viaRelay: boolean): { bitrate: number; reduzir: number } {
   const n = Math.max(1, pares);

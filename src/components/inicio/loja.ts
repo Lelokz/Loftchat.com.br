@@ -7,6 +7,7 @@ import { logoIcon, playIcon } from '../../lib/icons';
 import { aVenda, COSMETICOS } from '../../lib/cosmeticos';
 import type { Cosmetico, TipoDeCosmetico, Visual } from '../../lib/cosmeticos';
 import { comprar } from '../../lib/loja';
+import { comprarConvites, PACOTES_DE_CONVITE } from '../../lib/convites';
 import { diaDeHoje } from '../../lib/missoes';
 import { eventoChegando, eventoNoAr, testeDeEvento } from '../../lib/eventos-app';
 import { caixasDo, contadorDoEvento, EVENTO_POR_ID } from '../../lib/eventos';
@@ -520,6 +521,58 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     ];
   }
 
+  /* ------------------------ 4. convites (1.0) ------------------------ */
+  /** Mais convites pessoais pro Loft (5 vêm de graça; estes são a mais). */
+  function convites(): HTMLElement[] {
+    const saldo = dadosDoPrivado.moedas() ?? 0;
+    const janela = (n: number, preco: number): void => {
+      let fechar = (): void => undefined;
+      const comprarBtn = botao([moeda(), ` ${numero(preco)}  Comprar`], '', () => {
+        comprarBtn.disabled = true;
+        void comprarConvites(n)
+          .then(() => {
+            fechar();
+            showToast(n === 1 ? 'Mais 1 convite! Está em Amigos → Convidar.' : `Mais ${n} convites! Estão em Amigos → Convidar.`);
+          })
+          .catch((e: unknown) => showToast(e instanceof Error ? e.message : 'Não deu para comprar agora.'))
+          .finally(() => {
+            comprarBtn.disabled = false;
+          });
+      });
+      comprarBtn.disabled = saldo < preco;
+      fechar = abrirJanela(
+        el('div', { class: 'in-caixa' }, [
+          el('div', { class: 'in-caixa__amostra lj-cv__amostra' }, [el('b', {}, [`+${n}`]), el('small', {}, [n === 1 ? 'convite' : 'convites'])]),
+          el('h2', {}, [n === 1 ? 'Comprar 1 convite?' : `Comprar ${n} convites?`]),
+          el(
+            'p',
+            {},
+            saldo >= preco
+              ? ['Cada convite é uma pessoa a mais que pode entrar pelo seu link. Você tem ', moeda(), ` ${numero(saldo)} e vai ficar com `, moeda(), ` ${numero(saldo - preco)}.`]
+              : [`Faltam ${numero(preco - saldo)} Loft Coins. Faça missões pra juntar mais!`],
+          ),
+          el('div', { class: 'in-caixa__acoes' }, [comprarBtn, botao(['Cancelar'], 'in-btn--sec', () => fechar())]),
+        ]),
+        { rotulo: n === 1 ? 'Comprar 1 convite' : `Comprar ${n} convites` },
+      );
+    };
+    return [
+      secao('Convites', 'chame mais amigos pro Loft'),
+      el(
+        'div',
+        { class: 'lj-cv' },
+        PACOTES_DE_CONVITE.map((p) =>
+          el('div', { class: 'lj-cv__pacote', 'data-pacote': String(p.n) }, [
+            el('b', { class: 'lj-cv__n' }, [`+${p.n}`]),
+            el('span', {}, [p.n === 1 ? 'convite' : 'convites']),
+            p.n === 5 ? el('small', { class: 'lj-cv__selo' }, ['Mais barato']) : false,
+            botao([moeda(false), ` ${numero(p.preco)}`], 'in-btn--peq', () => janela(p.n, p.preco)),
+          ]),
+        ),
+      ),
+    ];
+  }
+
   /** Meus itens: só o que é da pessoa, por tipo (só os tipos que ela tem). */
   function meus(): HTMLElement[] {
     const todos = COSMETICOS.filter((c) => dadosDoPrivado.tem(c.id));
@@ -584,7 +637,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
           cel ? false : botao(['Como ganhar moedas'], 'in-btn--sec', comoGanhar),
         ].filter((x): x is HTMLElement => x !== false)),
       ]),
-      ...(aba === 'meus' ? meus() : [...doEvento(), ...destaque(), ...catalogo()]),
+      ...(aba === 'meus' ? meus() : [...doEvento(), ...destaque(), ...catalogo(), ...convites()]),
     );
     rolar.scrollTop = topo;
   }

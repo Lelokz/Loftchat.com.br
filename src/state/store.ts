@@ -40,7 +40,7 @@ import {
 } from '../lib/voice-presence';
 import type { PresenceSession } from '../lib/voice-presence';
 import { clearMySignals, clearPairSignals } from '../lib/voice-signaling';
-import { MAX_CAMERAS, startVoiceEngine } from '../lib/voice-engine';
+import { MAX_CAMERAS, limiteDeTelas, startVoiceEngine } from '../lib/voice-engine';
 import { loadCameraSettings } from '../lib/camera-settings';
 import { avisarCarteiro } from '../lib/avisos';
 import {
@@ -361,8 +361,8 @@ export interface Store {
     audioDoPc: () => Promise<ScreenAudioExtra | null>;
   }): Promise<string | null>;
   setScreenMaximized(maximized: boolean): void;
-  /** O elemento de vídeo de quem está transmitindo — ou null. */
-  screenVideoElement(): HTMLVideoElement | null;
+  /** 1.0: o elemento de vídeo da tela de quem está transmitindo (uid) — ou null. */
+  screenVideoElementOf(uid: string): HTMLVideoElement | null;
   /** Meu próprio vídeo, para a miniatura de conferência. */
   localScreenStream(): MediaStream | null;
   /**
@@ -605,6 +605,8 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
   let membrosCrus: Member[] = [];
   let stopMessages: Unsubscribe | null = null;
   let stopVoiceRoster: Unsubscribe | null = null;
+  /** 1.0: quando EU comecei a transmitir (ms) — a corrida do limite de telas só vale logo depois. */
+  let comecouATransmitir = 0;
   let stopDmMessages: Unsubscribe | null = null;
   let stopPinnedMessages: Unsubscribe | null = null;
   let stopPinnedDmMessages: Unsubscribe | null = null;
@@ -961,11 +963,16 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
    */
   function resolveSharingCollision(): void {
     if (!state.screenSharing || state.voice === null) return;
-    const sharers = state.voiceParticipants.filter(
-      (p) => p.channelId === state.voice?.channelId && p.sharingScreen,
-    );
-    if (sharers.length < 2) return;
-    if (sharers.every((p) => p.uid >= user.uid)) return;
+    // 1.0: vale só logo depois de EU começar (a corrida do clique). Se alguém
+    // sai da chamada e o limite cai, quem já estava transmitindo continua.
+    if (Date.now() - comecouATransmitir > 15_000) return;
+    const naSala = state.voiceParticipants.filter((p) => p.channelId === state.voice?.channelId);
+    const sharers = naSala.filter((p) => p.sharingScreen).sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
+    const limite = limiteDeTelas(naSala.length);
+    if (sharers.length <= limite) return;
+    // Passou do limite: os de uid MAIOR param (a mesma regra em todo aparelho).
+    const minhaVez = sharers.findIndex((p) => p.uid === user.uid);
+    if (minhaVez === -1 || minhaVez < limite) return;
 
     void engine?.stopScreenShare();
     patch({ screenSharing: false, screenLabel: null, screenMaximized: false });
@@ -1840,11 +1847,14 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
         return 'Este navegador não permite compartilhar tela. Use o Loftchat no computador.';
       }
 
-      const other = state.voiceParticipants.find(
-        (p) => p.channelId === state.voice?.channelId && p.sharingScreen && p.uid !== user.uid,
-      );
-      if (other !== undefined) {
-        return 'Alguém já está transmitindo neste canal.';
+      // 1.0: até 3 pessoas, 1 tela; 4–5, 2; 6 ou mais, 3 (limiteDeTelas).
+      const naSala = state.voiceParticipants.filter((p) => p.channelId === state.voice?.channelId);
+      const outras = naSala.filter((p) => p.sharingScreen && p.uid !== user.uid).length;
+      const limite = limiteDeTelas(Math.max(naSala.length, 1));
+      if (outras >= limite) {
+        return limite === 1
+          ? 'Alguém já está transmitindo neste canal.'
+          : `Já tem ${outras} telas sendo transmitidas. Com ${naSala.length} pessoas na chamada, o limite é ${limite}.`;
       }
 
       if (janela !== undefined && !(await janela.escolherFonte())) return null;
@@ -1862,6 +1872,7 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       // Fechar o seletor é desistência, não falha: nada de erro na tela.
       if (capture === null) return null;
 
+      comecouATransmitir = Date.now();
       patch({
         screenSharing: true,
         screenLabel: describeSurface(capture.surface, capture.label),
@@ -1886,9 +1897,9 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
      * A faixa pode chegar depois do documento; quem cobre esse intervalo é
      * `voiceVideoPeers`, que re-renderiza a sala quando ela chega.
      */
-    screenVideoElement() {
+    screenVideoElementOf(uid) {
       const sharer = state.voiceParticipants.find(
-        (p) => p.channelId === state.voice?.channelId && p.sharingScreen && p.uid !== user.uid,
+        (p) => p.channelId === state.voice?.channelId && p.sharingScreen && p.uid === uid && p.uid !== user.uid,
       );
       if (sharer === undefined || engine === null) return null;
       return engine.videoElementOf(sharer.uid);

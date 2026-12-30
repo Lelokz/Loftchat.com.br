@@ -30,6 +30,7 @@ import { abrirUnica } from './unica';
 import { transcrever } from './transcricao';
 import { buscarJogos } from './jogos';
 import { contarLigacao, contarMensagem, rotaAmigosEmComum, rotaConquistas } from './insignias';
+import { rotaConviteDeAmigo, rotaConvites } from './convites';
 import { rotaEspeciais } from './especiais';
 import { rotaCriador } from './criador';
 import { rotaReportes } from './reportes';
@@ -728,6 +729,9 @@ export default {
       if (req.method === 'GET' && url.pathname === '/hora') return json({ agora: Date.now() });
       // 1.0: prévia de link (título, imagem e site).
       if (req.method === 'GET' && url.pathname === '/previa') return await rotaPrevia(req, env);
+      // 1.0: convites pessoais ("Fulano te chamou pro Loft").
+      if (req.method === 'GET' && url.pathname.startsWith('/convite-amigo/')) return await rotaConviteDeAmigo(env, decodeURIComponent(url.pathname.slice(15)));
+      if (req.method === 'POST' && url.pathname === '/convites') return await rotaConvites(req, env);
       if (req.method === 'GET' && url.pathname.startsWith('/convite/')) return await rotaConvitePublico(req, env, decodeURIComponent(url.pathname.slice(9)));
       if (req.method === 'POST' && url.pathname === '/avisar') return await avisar(req, env, ctx);
       // 0.12.0: insígnias e amigos em comum (ver insignias.ts).

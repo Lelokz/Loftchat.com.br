@@ -1,3 +1,4 @@
+import { codigoDeConviteValido, conviteDeAmigoGuardado, guardarConviteDeAmigo } from '../../lib/convites';
 import './auth-screen.css';
 
 import { el, iconEl } from '../../lib/dom';
@@ -159,6 +160,30 @@ export function renderAuthScreen({
   ]);
   confirmField.hidden = true;
 
+  /*
+   * 1.0 CONVITE DE AMIGO (opcional): veio pelo link "Fulano te chamou pro
+   * Loft", o código já aparece aqui. Baixou o Loft antes, dá para digitar.
+   */
+  const guardado = conviteDeAmigoGuardado();
+  const conviteInput = el('input', {
+    class: 'auth__input auth__input--codigo',
+    id: 'auth-convite',
+    name: 'convite',
+    type: 'text',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    autocapitalize: 'characters',
+    maxlength: '8',
+    placeholder: 'Ex.: K7M2P9XQ',
+    value: guardado ?? '',
+  }) as HTMLInputElement;
+  const conviteField = el('div', { class: 'auth__field' }, [
+    el('label', { class: 'auth__label', for: 'auth-convite' }, ['Código de convite (opcional)']),
+    conviteInput,
+    el('p', { class: 'auth__note' }, ['Um amigo te mandou o link do Loft? O código dele vai aqui.']),
+  ]);
+  conviteField.hidden = true;
+
   /* Aviso enquanto digita: regra do nome primeiro, depois se está livre. */
   let checagem = 0;
   let timerChecagem = 0;
@@ -264,6 +289,7 @@ export function renderAuthScreen({
     ]),
     el('div', { class: 'auth__field' }, [passwordLabel, comOlhinho(passwordInput as HTMLInputElement)]),
     confirmField,
+    conviteField,
     errorBox,
     submitButton,
   ]);
@@ -289,6 +315,7 @@ export function renderAuthScreen({
     emailInput.disabled = value;
     passwordInput.disabled = value;
     confirmInput.disabled = value;
+    conviteInput.disabled = value;
     submitButton.textContent = value ? LABELS[mode].busy : LABELS[mode].submit;
   }
 
@@ -300,6 +327,7 @@ export function renderAuthScreen({
     usernameField.hidden = next === 'signIn';
     resetRow.hidden = next === 'signUp';
     confirmField.hidden = next === 'signIn';
+    conviteField.hidden = next === 'signIn';
 
     // O campo de senha é o mesmo elemento nos dois modos, então id, name e
     // autocomplete precisam acompanhar — senão o gerenciador de senhas oferece
@@ -357,6 +385,16 @@ export function renderAuthScreen({
       confirmInput.focus();
       return;
     }
+    if (mode === 'signUp' && conviteInput.value.trim() !== '') {
+      const codigo = codigoDeConviteValido(conviteInput.value);
+      if (codigo === null) {
+        setError('Esse código de convite não parece certo (são 8 letras e números).');
+        conviteInput.focus();
+        return;
+      }
+      // Fica guardado até a conta estar pronta (e-mail confirmado e @): aí o carteiro confere.
+      guardarConviteDeAmigo(codigo);
+    }
 
     setBusy(true);
     try {
@@ -390,7 +428,9 @@ export function renderAuthScreen({
   // O elemento ainda não está no documento aqui; o microtask roda depois da
   // montagem síncrona feita pelo main.ts.
   queueMicrotask(() => {
-    if (emailInput.isConnected) emailInput.focus();
+    // Veio pelo link de um amigo: já abre no "Criar conta", com o código.
+    if (guardado !== null) setMode('signUp');
+    else if (emailInput.isConnected) emailInput.focus();
   });
 
   return card;

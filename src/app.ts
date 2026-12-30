@@ -106,7 +106,7 @@ import { acompanharChamadaNoAndroid, emAppAndroid, telaCheiaNoAndroid } from './
 import { loadCameraSettings, onCameraSettings, saveCameraSettings } from './lib/camera-settings';
 import { abrirPreviaDaCamera } from './components/camera/previa';
 import { pararChamada, renderChamadaRecebida, tocarChamada } from './components/camera/chamada';
-import { MAX_CAMERAS } from './lib/voice-engine';
+import { MAX_CAMERAS, limiteDeTelas } from './lib/voice-engine';
 import type { AbaDaSala, RoomPanelParts } from './components/room-panel/room-panel';
 import { memberListContent } from './components/member-list/member-list';
 import { renderPinnedList } from './components/pinned/pinned-list';
@@ -1983,6 +1983,7 @@ export function mountApp(
       onOpenChannels: () => setDrawer('left'),
       onOpenDm: (uid) => store.openDm(uid),
       onVerPerfil: (uid) => abrirPerfilDe(uid, 'amigo', state.friendProfiles.get(uid)),
+      onAbrirLoja: () => store.abrirTela('loja'),
     };
   }
 
@@ -2099,14 +2100,28 @@ export function mountApp(
    * sala (o relógio do cabeçalho). Trocar de sala zera o relógio.
    */
   let jeitoDaSala: RoomLayout = 'palco';
+  /** 1.0: com mais de uma tela na chamada, a que fica grande (uid, ou 'eu'). */
+  let telaEmFoco: string | null = null;
+
+  function focarTela(id: string): void {
+    telaEmFoco = id;
+    // Na grade quem redesenha é o alternarJeitoDaSala (o clique vira palco).
+    if (jeitoDaSala === 'palco') redesenharSala();
+  }
   let entradaNaSala: { canal: string; em: number } | null = null;
 
   function alternarJeitoDaSala(): void {
     jeitoDaSala = jeitoDaSala === 'palco' ? 'grade' : 'palco';
     // A tela "voa" do lugar velho pro novo (FLIP): mede antes, troca, anima.
-    const antes = centerEl?.querySelector('.room__screen')?.getBoundingClientRect();
+    // 1.0: com várias telas, a que vai (ou estava) no palco.
+    const qual = (): HTMLElement | null => {
+      const emFoco = telaEmFoco === null ? null : centerEl?.querySelector<HTMLElement>(`.room__screen[data-tela="${telaEmFoco}"]`);
+      return emFoco ?? centerEl?.querySelector<HTMLElement>('.room__stage .room__screen') ?? centerEl?.querySelector<HTMLElement>('.room__screen') ?? null;
+    };
+    const id = qual()?.dataset['tela'];
+    const antes = qual()?.getBoundingClientRect();
     redesenharSala();
-    const tela = centerEl?.querySelector<HTMLElement>('.room__screen');
+    const tela = id === undefined ? null : (centerEl?.querySelector<HTMLElement>(`.room__screen[data-tela="${id}"]`) ?? null);
     if (antes === undefined || tela == null || movimentoReduzido()) return;
     const depois = tela.getBoundingClientRect();
     if (depois.width === 0 || depois.height === 0) return;
@@ -2302,7 +2317,7 @@ export function mountApp(
      * Esperar o round-trip do Firestore deixaria o meu próprio botão parecendo
      * travado por um instante depois de eu clicar.
      */
-    const otherSharer = here.find((p) => p.sharingScreen && p.uid !== user.uid);
+    const outrasTelas = here.filter((p) => p.sharingScreen && p.uid !== user.uid);
     const sharerIsMe = state.screenSharing;
 
     const parts = renderVoiceRoom({
@@ -2321,12 +2336,11 @@ export function mountApp(
       screen: {
         // Vem do roster VIVO: quem fecha o navegador some daqui em até 45s e o
         // palco volta ao placeholder sozinho, sem transmissão fantasma.
-        sharerName: sharerIsMe
-          ? me.displayName
-          : otherSharer === undefined
-            ? null
-            : presenceView(state, otherSharer).displayName,
+        outras: outrasTelas.map((p) => ({ uid: p.uid, nome: presenceView(state, p).displayName })),
         isMine: sharerIsMe,
+        // 1.0: até 3 pessoas, 1 tela; 4–5, 2; 6 ou mais, 3.
+        limite: limiteDeTelas(Math.max(here.length, 1)),
+        emFoco: telaEmFoco,
         label: state.screenLabel,
         audioMissing: state.screenAudioMissing,
         maximized: state.screenMaximized,
@@ -2345,6 +2359,7 @@ export function mountApp(
       onOpenChannels: () => setDrawer('left'),
       onOpenMembers: () => setDrawer('right'),
       onToggleScreenShare: handleToggleScreenShare,
+      onFocarTela: focarTela,
       onToggleMaximize: () => setMaximized(!state.screenMaximized),
       onLeave: () => store.disconnectVoice(),
       camera: {
@@ -2370,10 +2385,10 @@ export function mountApp(
      * componentes. Mover preserva a reprodução; recriar reiniciaria a imagem a
      * cada mudança de estado da sala.
      */
-    if (parts.stageSlot !== null) {
-      const video = store.screenVideoElement();
+    for (const [uid, slot] of parts.stageSlots) {
+      const video = store.screenVideoElementOf(uid);
       if (video !== null) {
-        parts.stageSlot.append(video);
+        slot.append(video);
         // Mover um elemento no DOM pode pausá-lo em alguns navegadores.
         void video.play().catch(() => {});
       }

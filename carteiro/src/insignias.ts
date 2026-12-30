@@ -20,6 +20,7 @@ import type { Env } from './index';
 import { lancamentoDoJogo } from './jogos';
 import { retroDaMensagem, retroDaReacao, retroDaVoz, retroDoJogo } from './retrospectiva';
 import { moedasDasInsignias, moedasIniciais } from './moedas';
+import { diaDoConvidado } from './convites';
 import { contarNoEvento, somaDaMensagem, somaDaReacao } from './eventos';
 import { contarMissoes } from './missoes';
 import { anotarSessaoDoPc, sessoesDoCelular } from './jogos-celular';
@@ -695,6 +696,8 @@ export async function rotaConquistas(req: Request, env: Env): Promise<Response> 
               : evento === 'conferir'
                 ? await conferir(env, uid)
                 : null;
+  // 1.0: abrir o Loft conta o dia do convidado (3 dias = prêmio para quem convidou).
+  if (evento === 'conferir') await diaDoConvidado(env, uid).catch((e: unknown) => console.warn('[convites]', e));
   if (novas === null) return json({ erro: 'evento não existe' }, 400);
   return json({ novas });
 }

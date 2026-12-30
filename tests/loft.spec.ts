@@ -2,7 +2,7 @@ import { chromium, expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
 import { MEDIA_ARGS } from "../playwright.config";
-import { ligarCarteiroLocal } from "./carteiro-local";
+import { canaisDoGrupo, comoDono, ligarCarteiroLocal } from "./carteiro-local";
 
 import { irParaOChat,
   activeGroupId,
@@ -1693,6 +1693,69 @@ test.describe("compartilhar tela — chegada da faixa de vídeo", () => {
       await expect(
         scene.guestPage.getByRole("button", { name: "Compartilhar tela" }),
       ).toBeEnabled({ timeout: 30_000 });
+
+      await scene.ownerContext.close();
+      await scene.guestContext.close();
+    } finally {
+      await browser.close();
+    }
+  });
+
+  /*
+   * 1.0 (pedido do Léo, 29/12/2026): mais telas por chamada pelo tamanho dela
+   * — até 3 pessoas, 1; com 4 ou 5, 2; com 6 ou mais, 3. Duas pessoas de
+   * verdade + duas "de mentira" no roster (sem abrir 4 navegadores).
+   */
+  test("1.0: com 4 pessoas na chamada, duas transmitem ao mesmo tempo", async () => {
+    const browser = await freshBrowser();
+    try {
+      test.setTimeout(150_000);
+      const scene = await groupWithMember(browser, "telas");
+      await bothInVoice(scene);
+      const canal = (await canaisDoGrupo(scene.groupId)).find((c) => /principal/i.test(c.nome))!.id;
+      const daqui10min = new Date(Date.now() + 10 * 60_000).toISOString();
+      for (const uid of ["fantasmaTelaA", "fantasmaTelaB"]) {
+        await comoDono(`voiceParticipants/${canal}_${uid}`, {
+          channelId: canal, groupId: scene.groupId, uid, sessionId: "teste",
+          joinedAt: new Date().toISOString(), muted: true, sharingScreen: false, lastSeen: daqui10min,
+        });
+      }
+      await expect(scene.ownerPage.locator(".room__person")).toHaveCount(4, { timeout: 30_000 });
+      await expect(scene.guestPage.locator(".room__person")).toHaveCount(4, { timeout: 30_000 });
+
+      await scene.ownerPage.bringToFront();
+      await scene.ownerPage.getByRole("button", { name: "Compartilhar tela" }).click();
+      await expect(scene.ownerPage.locator(".room__screen--mine")).toBeVisible({ timeout: 30_000 });
+      await expect(scene.guestPage.locator(".room__screen--live")).toContainText(scene.owner.displayName, { timeout: 30_000 });
+
+      // Com 4 pessoas o limite é 2: o botão do outro continua livre.
+      await scene.guestPage.bringToFront();
+      await scene.guestPage.getByRole("button", { name: "Compartilhar tela" }).click();
+      await expect(scene.guestPage.locator(".room__screen--mine")).toBeVisible({ timeout: 30_000 });
+      for (const page of [scene.ownerPage, scene.guestPage]) {
+        await expect(page.locator(".room__screen")).toHaveCount(2, { timeout: 30_000 });
+      }
+      await expect(scene.ownerPage.locator(".room__screen--live")).toContainText(scene.guest.displayName, { timeout: 30_000 });
+      await expect
+        .poll(() => scene.ownerPage.evaluate(() => document.querySelector<HTMLVideoElement>(".room__screen--live .room__video-slot video")?.videoWidth ?? 0), { timeout: 60_000 })
+        .toBeGreaterThan(0);
+
+      // A tela do outro fica grande no palco; clicar na pequena (a minha) troca.
+      await expect(scene.guestPage.locator(".room__stage .room__screen--live")).toHaveCount(1);
+      await scene.guestPage.locator(".room__people .room__screen--mine").click({ position: { x: 12, y: 12 }, timeout: 15_000 });
+      await expect(scene.guestPage.locator(".room__stage .room__screen--mine")).toHaveCount(1);
+      await scene.guestPage.screenshot({ path: "test-results/telas-por-chamada.png" });
+
+      // Uma terceira tela passaria do limite: um fantasma "transmite" e o botão
+      // de quem parou fica travado com o motivo.
+      await scene.ownerPage.getByRole("button", { name: "Parar de transmitir" }).click();
+      await comoDono(`voiceParticipants/${canal}_fantasmaTelaA`, {
+        channelId: canal, groupId: scene.groupId, uid: "fantasmaTelaA", sessionId: "teste",
+        joinedAt: new Date().toISOString(), muted: true, sharingScreen: true, lastSeen: daqui10min,
+      });
+      await expect(
+        scene.ownerPage.getByRole("button", { name: /Já tem 2 telas transmitindo/ }),
+      ).toBeDisabled({ timeout: 30_000 });
 
       await scene.ownerContext.close();
       await scene.guestContext.close();

@@ -43,6 +43,8 @@ import { emSite } from './lib/router';
 import { ligarAndroid } from './lib/android';
 import { ligarFaixaDeAtualizacao } from './components/update-bar/update-bar';
 import { ligarTelaAtualizando } from './components/atualizando/atualizando';
+import { codigoDeConviteValido, guardarConviteDeAmigo, usarConviteGuardado } from './lib/convites';
+import { showToast } from './components/toast/toast';
 import { oQueMudouAoAbrir } from './components/o-que-mudou/o-que-mudou';
 import { ligarAtualizacao } from './lib/atualizacao';
 import { ligarDescansoDosEnfeites } from './lib/descanso';
@@ -478,6 +480,7 @@ async function showInvite(user: User, code: string): Promise<void> {
 let pendingGroupFocus: string | null = null;
 /** 1.0: entrou agora (cai na página do servidor) ou já era membro (cai no chat). */
 let entrouAgora = false;
+let conviteDeAmigoConferido = false;
 
 /* -------------------------------------------------------------------------- */
 /* Decisão de tela                                                             */
@@ -485,6 +488,15 @@ let entrouAgora = false;
 
 function decide(): void {
   if (signingUp) return;
+
+  // 1.0: link de convite de AMIGO — guarda o código (o cadastro e o carteiro
+  // usam depois) e segue para o Loft normal.
+  if (route.name === 'conviteAmigo') {
+    const codigo = codigoDeConviteValido(route.codigo);
+    if (codigo !== null) guardarConviteDeAmigo(codigo);
+    window.history.replaceState({}, '', '/');
+    route = currentRoute();
+  }
 
   if (currentUser === undefined) {
     showScreen(renderSplash());
@@ -526,6 +538,15 @@ function decide(): void {
   }
 
   showApp(currentUser);
+
+  // 1.0: a conta está pronta: se veio pelo convite de um amigo, avisa o carteiro (uma vez).
+  if (!conviteDeAmigoConferido) {
+    conviteDeAmigoConferido = true;
+    void usarConviteGuardado().then((r) => {
+      if (r === null) return;
+      showToast('quem' in r ? `Você entrou pelo convite de ${r.quem || 'um amigo'}.` : r.erro);
+    });
+  }
 
   if (pendingGroupFocus !== null && app !== null) {
     // O store ainda vai receber a membership nova pelo listener; focar aqui

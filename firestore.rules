@@ -1149,6 +1149,12 @@ service cloud.firestore {
       allow read: if signedIn() && userId == uid();
       allow write: if false;
     }
+    // 1.0 convites pessoais: o carteiro escreve tudo; a pessoa só lê os dela.
+    // codigosDeConvite e convidados ninguém lê pelo app (cai no "nega tudo").
+    match /convites/{userId} {
+      allow read: if signedIn() && userId == uid();
+      allow write: if false;
+    }
     match /cosmeticos/{userId} {
       allow read: if signedIn();
       allow write: if false;

@@ -1,3 +1,4 @@
+import { renderConvidar } from './convidar';
 import { comPresenca } from '../../lib/presenca';
 import { diasAte, seloDeAniversario, textoDoAniversario } from '../../lib/aniversario';
 import { seloDoFoguinho } from '../../lib/foguinho';
@@ -12,7 +13,7 @@ import { jogandoDe } from '../../lib/jogando';
 import { linhaJogando } from '../jogos/jogos-ui';
 import { openMenu } from '../context-menu/context-menu';
 
-export type FriendsTab = 'amigos' | 'pendentes' | 'adicionar' | 'bloqueados';
+export type FriendsTab = 'amigos' | 'pendentes' | 'adicionar' | 'convidar' | 'bloqueados';
 
 export interface FriendsScreenProps {
   me: MemberId;
@@ -41,6 +42,8 @@ export interface FriendsScreenProps {
 
   /** Gaveta do mobile, como nas outras colunas do meio. */
   onOpenChannels: () => void;
+  /** 1.0: "Mais convites na Loja" (aba Convidar). */
+  onAbrirLoja: () => void;
 }
 
 const TAB_LABEL: Record<FriendsTab, string> = {
@@ -48,6 +51,8 @@ const TAB_LABEL: Record<FriendsTab, string> = {
   amigos: 'Todos',
   pendentes: 'Pendentes',
   adicionar: 'Adicionar',
+  // 1.0: o convite pessoal pro Loft.
+  convidar: 'Convidar',
   bloqueados: 'Bloqueados',
 };
 
@@ -221,6 +226,8 @@ export function renderFriendsScreen(props: FriendsScreenProps): FriendsScreenPar
     // Continua na aba "adicionar" e já era ela que estava montada: o dado
     // mudou, mas o formulário fica. É esta linha que resolve o bug.
     if (p.tab === 'adicionar' && abaMontada === 'adicionar') return;
+    // 1.0: a aba Convidar busca no carteiro uma vez ao abrir (não a cada dado novo).
+    if (p.tab === 'convidar' && abaMontada === 'convidar') return;
 
     const aceitos = p.friendships.filter((f) => f.status === 'accepted');
     const enviados = p.friendships.filter((f) => f.status === 'pending' && f.from === p.me);
@@ -246,6 +253,7 @@ function corpo(
   const { me, profiles } = props;
 
   if (props.tab === 'adicionar') return addForm(props);
+  if (props.tab === 'convidar') return renderConvidar(props.onAbrirLoja);
 
   if (props.tab === 'bloqueados') {
     if (props.blockedUids.length === 0) {
