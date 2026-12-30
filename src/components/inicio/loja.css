@@ -904,6 +904,7 @@ button.lj-it:hover {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: var(--space-3);
+  padding-top: var(--space-2);
   margin-bottom: var(--space-5);
 }
 
@@ -934,8 +935,11 @@ button.lj-it:hover {
 
 .lj-cv__selo {
   position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
+  /* Em cima da borda, no meio: assim nunca cobre o número. */
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
   padding: 1px var(--space-2);
   border-radius: 999px;
   background-color: #ffc46b;

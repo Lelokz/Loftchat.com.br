@@ -1742,6 +1742,12 @@ test.describe("compartilhar tela — chegada da faixa de vídeo", () => {
 
       // A tela do outro fica grande no palco; clicar na pequena (a minha) troca.
       await expect(scene.guestPage.locator(".room__stage .room__screen--live")).toHaveCount(1);
+      // O palco é o grande; a tela pequena fica do tamanho das pessoas.
+      const palco = await scene.guestPage.locator(".room__stage").boundingBox();
+      const pequena = await scene.guestPage.locator(".room__people .room__tile-tela").boundingBox();
+      expect(palco!.height).toBeGreaterThan(pequena!.height * 2);
+      expect(pequena!.width).toBeLessThan(200);
+      await scene.guestPage.screenshot({ path: "test-results/telas-por-chamada-antes.png" });
       await scene.guestPage.locator(".room__people .room__screen--mine").click({ position: { x: 12, y: 12 }, timeout: 15_000 });
       await expect(scene.guestPage.locator(".room__stage .room__screen--mine")).toHaveCount(1);
       await scene.guestPage.screenshot({ path: "test-results/telas-por-chamada.png" });
