@@ -1,0 +1,490 @@
+/* 1.0 — canais do jeito novo: Criar canal, categoria e Editar canal. */
+
+/* --- peças comuns ---------------------------------------------------------- */
+
+.cn-criar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A janela de criar canal é um pouco mais larga que a padrão (os cartões Texto/Voz). */
+.modal:has(.cn-tipos) {
+  width: min(480px, calc(100vw - var(--space-6)));
+}
+
+.cn-rotulo {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cn-nota {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.cn-campo,
+.cn-select,
+.cn-nome {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14.5px;
+}
+
+.cn-campo:focus,
+.cn-select:focus,
+.cn-nome:focus-within {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.cn-campo[aria-invalid] {
+  border-color: var(--danger);
+}
+
+.cn-select {
+  cursor: pointer;
+}
+
+.cn-nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cn-nome__prefixo {
+  display: grid;
+  color: var(--text-muted);
+}
+
+.cn-nome__campo {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+/* Os dois cartões: Texto e Voz. */
+.cn-tipos {
+  display: grid;
+  gap: 8px;
+}
+
+.cn-tipo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms, background-color 120ms;
+}
+
+.cn-tipo:hover {
+  border-color: var(--border-strong);
+}
+
+.cn-tipo[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.cn-tipo__icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+}
+
+.cn-tipo[aria-checked='true'] .cn-tipo__icone {
+  background: var(--accent);
+  color: var(--accent-on, #fff);
+}
+
+.cn-tipo__txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cn-tipo__txt b {
+  font-size: 15px;
+}
+
+.cn-tipo__txt small {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.cn-tipo__marca {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+}
+
+.cn-tipo[aria-checked='true'] .cn-tipo__marca {
+  border: 5px solid var(--accent);
+  background: #fff;
+}
+
+/* Uma linha com texto e chave (privado, sala de espera). */
+.cn-linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-sunken);
+}
+
+.cn-linha__icone {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.cn-linha__txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cn-linha__txt b {
+  font-size: 14.5px;
+}
+
+.cn-linha__txt small {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.cn-quemve {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+
+.cn-quemve[hidden] {
+  display: none;
+}
+
+.cn-cargos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cn-cargo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.cn-cargo[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.cn-cargo[aria-pressed='true']::after {
+  content: '✓';
+  color: var(--accent-text);
+  font-weight: 900;
+}
+
+/* --- Editar canal ---------------------------------------------------------- */
+
+.ec .galeria__caixa {
+  flex-direction: column;
+}
+
+.ec-grade {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.ec-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 26px 14px;
+  border-right: 1px solid var(--border);
+  background: var(--surface-rail);
+}
+
+.ec-nav__nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  font-weight: 800;
+  font-size: 15px;
+  overflow: hidden;
+}
+
+.ec-nav__nome span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ec-nav__tipo {
+  padding: 0 10px 14px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.ec-nav__item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+  text-align: left;
+}
+
+.ec-nav__item:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.ec-nav__item.is-on {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.ec-rolagem {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 26px 40px 110px;
+}
+
+.ec-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 660px;
+}
+
+.ec-topo h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.ec-topo p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+
+.ec-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ec-emojis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ec-emoji {
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  font-size: 18px;
+}
+
+.ec-emoji--nenhum {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.ec-emoji[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ec-sinc {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.ec-avancado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.ec-avancado:hover {
+  border-color: var(--border-strong);
+}
+
+.ec-avancado__seta {
+  color: var(--text-muted);
+  font-size: 22px;
+}
+
+.ec-perigo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+
+.ec-apagar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--danger);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.ec-apagar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ec-barra {
+  left: 280px;
+}
+
+@media (min-width: 721px) {
+  .ec.galeria {
+    width: min(980px, calc(100vw - 96px));
+    height: min(720px, calc(100vh - 80px));
+  }
+}
+
+@media (max-width: 720px) {
+  .ec-grade {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .ec-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 16px 56px 10px 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ec-nav__nome,
+  .ec-nav__tipo {
+    width: 100%;
+  }
+
+  .ec-nav__tipo {
+    padding-bottom: 6px;
+  }
+
+  .ec-rolagem {
+    padding: 18px 16px 110px;
+  }
+
+  .ec-barra {
+    left: 12px;
+  }
+}
+
+/* --- Editar categoria: botões das outras ações ---------------------------- */
+
+.cn-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.cn-acao {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cn-acao:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.cn-acao--perigo {
+  color: var(--danger);
+}

@@ -1,7 +1,7 @@
 import './channel-list.css';
 
 import { avatarEl, corDoCargo, el, iconEl, iconeDoCargo } from '../../lib/dom';
-import { bellOffIcon, casaIcon, chevronDownIcon, micIcon, speakerIcon } from '../../lib/icons';
+import { bellOffIcon, casaIcon, chevronDownIcon, lockIcon, micIcon, plusIcon, speakerIcon } from '../../lib/icons';
 import { renderCallBar } from '../call-bar/call-bar';
 import type { CallBarProps } from '../call-bar/call-bar';
 import { renderLoading } from '../empty-state/empty-state';
@@ -43,6 +43,11 @@ export interface ChannelListProps {
   naoLidas?: (channelId: ChannelId) => number;
   /** 0.11.0: o canal está silenciado (apagado, sino riscado, bolinha cinza). */
   silenciado?: (channelId: ChannelId) => boolean;
+  /**
+   * 1.0 (servidores): o "+" ao lado de cada categoria cria um canal DENTRO
+   * dela. Só vem para quem pode criar canais. `categoria` '' = sem categoria.
+   */
+  onCriarCanal?: (categoria: string, tipo: 'text' | 'voice' | undefined) => void;
 }
 
 /** Uma pessoa na lista indentada sob um canal de voz. */
@@ -72,6 +77,7 @@ function channelButton(
   roster?: VoicePresenceView[],
   naoLidas = 0,
   silenciado = false,
+  privado = false,
 ): HTMLElement {
   const isVoice = channel.kind === 'voice';
   const stateClass = `${state === 'active' ? ' is-active' : state === 'connected' ? ' is-connected' : ''}${naoLidas > 0 && !silenciado ? ' tem-nao-lidas' : ''}${silenciado ? ' is-silenciado' : ''}`;
@@ -98,6 +104,8 @@ function channelButton(
         : el('span', { class: 'channel__hash', 'aria-hidden': 'true' }, ['#']),
       channel.emoji !== undefined && el('span', { class: 'channel__emoji', 'aria-hidden': 'true' }, [channel.emoji]),
       el('span', { class: 'channel__name' }, [channel.name]),
+      // 1.0: canal privado ganha um cadeado (só quem foi escolhido vê).
+      privado && el('span', { class: 'channel__cadeado', title: isVoice ? 'Sala privada' : 'Canal privado' }, [iconEl(lockIcon(12))]),
       roster?.some((person) => person.sharingScreen) === true &&
         el('span', { class: 'channel__on-air' }, ['AO VIVO']),
       state === 'connected' && el('span', { class: 'channel__live' }, ['conectado']),
@@ -163,6 +171,12 @@ export function renderChannelList(props: ChannelListProps): HTMLElement {
 
   // Blocos (etapa 3b): sem categoria em cima ("texto"/"voz", como sempre);
   // depois cada categoria do grupo, com texto primeiro e voz depois.
+  /** 1.0: privado = o "todos" não vê (regras do canal, ou da categoria se o canal não tem as dele). */
+  const privado = (c: Channel): boolean => {
+    const proprias = c.permissoes !== undefined && Object.keys(c.permissoes).length > 0;
+    const regras = proprias ? c.permissoes : c.categoryId === undefined ? undefined : group?.permsCategorias?.[c.categoryId];
+    return regras?.['todos']?.nega.includes(c.kind === 'voice' ? 'ver-sala' : 'ver-canal') === true;
+  };
   const lista = (canais: Channel[]): HTMLElement =>
     el(
       'ul',
@@ -175,6 +189,9 @@ export function renderChannelList(props: ChannelListProps): HTMLElement {
               channel.id === activeVoiceChannelId ? 'connected' : 'idle',
               onEnterVoice,
               props.voiceRosters.get(channel.id) ?? [],
+              0,
+              false,
+              privado(channel),
             )
           : channelButton(
               channel,
@@ -183,6 +200,7 @@ export function renderChannelList(props: ChannelListProps): HTMLElement {
               undefined,
               props.naoLidas?.(channel.id) ?? 0,
               props.silenciado?.(channel.id) ?? false,
+              privado(channel),
             ),
       ),
     );
@@ -193,14 +211,21 @@ export function renderChannelList(props: ChannelListProps): HTMLElement {
     const novas = fechada
       ? canais.reduce((n, c) => n + (c.kind === 'voice' || props.silenciado?.(c.id) === true ? 0 : (props.naoLidas?.(c.id) ?? 0)), 0)
       : 0;
-    const titulo = el('button', { class: 'channels__categoria', type: 'button', 'aria-expanded': String(!fechada), 'data-categoria': id }, [
+    const titulo = el('button', { class: 'channels__categoria', type: 'button', 'aria-expanded': String(!fechada), 'data-categoria': id, ...('data-category-id' in extra ? { 'data-context': 'category' } : {}) }, [
       iconEl(chevronDownIcon(13)),
       el('span', { class: 'channels__categoria-nome' }, [nome]),
       bolinha(novas, 'fim', false),
     ]);
     titulo.addEventListener('click', () => props.onFechar(id));
+    let mais: HTMLButtonElement | false = false;
+    if (props.onCriarCanal !== undefined) {
+      const criar = props.onCriarCanal;
+      const daCategoria = 'data-category-id' in extra;
+      mais = el('button', { class: 'channels__mais', type: 'button', title: daCategoria ? `Criar canal em ${nome}` : id === 'voz' ? 'Criar canal de voz' : 'Criar canal de texto', 'aria-label': daCategoria ? `Criar canal em ${nome}` : id === 'voz' ? 'Criar canal de voz' : 'Criar canal de texto' }, [iconEl(plusIcon(15))]);
+      mais.addEventListener('click', () => criar(daCategoria ? id : '', daCategoria ? undefined : id === 'voz' ? 'voice' : 'text'));
+    }
     return el('section', { class: `channels__section${'data-category-id' in extra ? ' channels__section--category' : ''}${fechada ? ' is-fechada' : ''}`, ...extra }, [
-      el('h2', { class: 'section-title' }, [titulo]),
+      el('h2', { class: 'section-title channels__titulo' }, [titulo, mais]),
       !fechada && lista(canais),
     ]);
   };
@@ -214,8 +239,9 @@ export function renderChannelList(props: ChannelListProps): HTMLElement {
           secao('voz', 'voz', bloco.voice),
       ];
     }
-    // Categoria vazia não aparece na coluna (só nas Configurações do grupo).
-    if (bloco.text.length + bloco.voice.length === 0) return [];
+    // Categoria vazia não aparece na coluna — menos para quem pode criar
+    // canais (1.0): ela aparece com o "+" para pôr o primeiro canal.
+    if (bloco.text.length + bloco.voice.length === 0 && props.onCriarCanal === undefined) return [];
     return [
       secao(bloco.category.id, bloco.category.name, [...bloco.text, ...bloco.voice], { 'data-category-id': bloco.category.id }),
     ];

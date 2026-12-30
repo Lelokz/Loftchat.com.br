@@ -12,16 +12,16 @@ import { MAX_WELCOME, welcomeProblem } from '../../lib/welcome';
 import { CARD_COLOR_IDS, CARD_COLORS, cardColorId } from '../../lib/person-theme';
 import type { CardColorId } from '../../lib/person-theme';
 import {
-  categoryNameProblem,
-  channelNameProblem,
   groupDescriptionProblem,
   groupNameProblem,
   loadGroupBanner,
   saveChannelLayout,
   saveGroupProfile,
 } from '../../lib/group-profile';
-import { draftsEqual, normalizeDraft, renderChannelsEditor } from './channels-editor';
-import type { ChannelsDraft } from './channels-editor';
+import { normalizeDraft, renderChannelsEditor } from './channels-editor';
+import type { AcoesDosCanais, ChannelsDraft } from './channels-editor';
+import { lerPrivado } from '../canais/canais';
+import type { ChannelCategory } from '../../lib/channel-layout';
 import type { ImageKind } from '../../lib/images';
 import { initials } from '../../lib/format';
 import { MAX_GROUP_DESCRIPTION, MAX_GROUP_NAME } from '../../types/models';
@@ -42,6 +42,10 @@ export interface GroupSettingsOptions {
   aoVerComo: (cargoId: string) => void;
   /** 0.8.5 etapa 3: abre as permissões de um canal ou categoria (só no grupo aberto). */
   aoPermissoes?: (alvo: { canal: string } | { categoria: string; nome: string }) => void;
+  /** 1.0: criar/editar canal e categoria (só no servidor aberto). */
+  acoesDosCanais?: AcoesDosCanais;
+  /** 1.0: os canais e categorias ao vivo (só no servidor aberto). Devolve o "parar". */
+  ouvirCanais?: (aoMudar: (canais: Channel[], categorias: ChannelCategory[]) => void) => () => void;
 }
 
 type Secao = 'visao' | 'canais' | 'cargos' | 'membros' | 'boas' | 'registro' | 'banidos' | 'comandos' | 'insignias';
@@ -73,10 +77,6 @@ function iguais(a: Rascunho, b: Rascunho): boolean {
   );
 }
 
-function copiaCanais(d: ChannelsDraft): ChannelsDraft {
-  return { categories: d.categories.map((c) => ({ ...c })), channels: d.channels.map((c) => ({ ...c })) };
-}
-
 let aberta: HTMLDialogElement | null = null;
 
 /**
@@ -92,15 +92,14 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
   const { group, memberCount } = options;
   let secao: Secao = 'visao';
 
-  /* --- rascunho da seção Canais (etapa 3b) --- */
-  let salvoCanais: ChannelsDraft = normalizeDraft({
+  /*
+   * 1.0: a seção Canais não tem mais rascunho: arrastar grava na hora, e
+   * criar/editar abre as janelas próprias. A lista acompanha o banco ao vivo.
+   */
+  let canaisAgora: ChannelsDraft = normalizeDraft({
     categories: group.categories ?? [],
     channels: options.channels.map((c) => ({ ...c })),
   });
-  let atualCanais: ChannelsDraft = copiaCanais(salvoCanais);
-  /** Como cada canal está NO BANCO — para gravar só o que mudou de verdade. */
-  const noBanco = new Map(options.channels.map((c) => [c.id, { ...c }]));
-  let categoriasNoBanco = (group.categories ?? []).map((c) => ({ ...c }));
 
   const dialog = el('dialog', {
     class: 'settings settings--com-previa settings--secao-aberta group-settings',
@@ -208,7 +207,6 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
   barra.hidden = true;
   desfazer.addEventListener('click', () => {
     atual = { ...salvo };
-    atualCanais = copiaCanais(salvoCanais);
     cargosSecao.desfazer();
     desenhar();
   });
@@ -240,7 +238,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
   let erroGeral: HTMLElement | null = null;
 
   function atualizarBarra(): void {
-    barra.hidden = !(carregado && (!iguais(atual, salvo) || !draftsEqual(atualCanais, salvoCanais) || cargosSecao.sujo()));
+    barra.hidden = !(carregado && (!iguais(atual, salvo) || cargosSecao.sujo()));
     salvar.disabled = salvando;
     desfazer.disabled = salvando;
     salvar.textContent = salvando ? 'Salvando…' : 'Salvar';
@@ -417,7 +415,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
     ];
   }
 
-  function desenhar(refocus?: string): void {
+  function desenhar(): void {
     erroGeral = null;
     partes.forEach((parte, i) => {
       const aberta_ = parte.secoes.some(([id]) => id === secao);
@@ -477,30 +475,31 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
         novo?.setSelectionRange(cursor, cursor);
       }
     } else {
-      erroGeral = el('p', { class: 'settings__error', role: 'alert' });
-      erroGeral.hidden = true;
+      const regrasDaCategoria = group.permsCategorias ?? {};
+      // A lista redesenha quando o banco muda: quem estava na alça (teclado) continua nela.
+      const focoAntes = conteudo.contains(document.activeElement) ? (document.activeElement as HTMLElement).id : '';
       conteudo.replaceChildren(
+        ...abas(),
         ...renderChannelsEditor({
-          pode: { nomes: p('editar-canais'), ordem: p('ordenar-canais') || p('editar-canais'), categorias: p('gerenciar-categorias') },
-          ...(options.aoPermissoes !== undefined && p('permissoes-canais') ? { aoPermissoes: options.aoPermissoes } : {}),
-          draft: atualCanais,
-          onChange: (draft, foco) => {
-            atualCanais = draft;
-            desenhar(foco);
+          draft: canaisAgora,
+          pode: {
+            criar: p('criar-canais'),
+            editar: p('editar-canais'),
+            ordem: p('ordenar-canais') || p('editar-canais'),
+            categorias: p('gerenciar-categorias'),
+            permissoes: p('permissoes-canais'),
           },
-          onTextChange: () => atualizarBarra(),
+          ...(options.acoesDosCanais === undefined ? {} : { acoes: options.acoesDosCanais }),
+          privado: (c) => {
+            const voz = c.kind === 'voice';
+            const proprias = Object.keys(c.permissoes ?? {}).length > 0;
+            return lerPrivado(proprias ? c.permissoes : c.categoryId === undefined ? undefined : regrasDaCategoria[c.categoryId], voz).privado;
+          },
+          aoReordenar: (novo) => void reordenarCanais(novo),
         }),
-        erroGeral,
       );
       conteudo.scrollTop = rolagem;
-      if (refocus === 'cat-nova') {
-        const nomes = conteudo.querySelectorAll<HTMLInputElement>('.gc-cat-name');
-        const ultimo = nomes[nomes.length - 1];
-        ultimo?.focus();
-        ultimo?.select();
-      } else if (refocus !== undefined) {
-        document.getElementById(refocus)?.focus();
-      }
+      if (focoAntes !== '') document.getElementById(focoAntes)?.focus();
     }
     desenharPrevia();
     atualizarBarra();
@@ -518,8 +517,6 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       groupNameProblem(atual.name) ??
       groupDescriptionProblem(atual.description) ??
       welcomeProblem(atual.welcome) ??
-      atualCanais.categories.map((c) => categoryNameProblem(c.name)).find((p) => p !== null) ??
-      atualCanais.channels.map((c) => channelNameProblem(c.name)).find((p) => p !== null) ??
       null;
     if (problema !== null) {
       mostrarErro(problema);
@@ -531,35 +528,6 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
     try {
       if (cargosSecao.sujo()) await cargosSecao.salvar();
       if (!iguais(atual, salvo)) await saveGroupProfile(group.id, atual, atual.banner !== salvo.banner);
-      if (!draftsEqual(atualCanais, salvoCanais)) {
-        const categoriasMudaram =
-          JSON.stringify(atualCanais.categories.map((c) => [c.id, c.name.trim()])) !==
-          JSON.stringify(categoriasNoBanco.map((c) => [c.id, c.name]));
-        const mudados = atualCanais.channels
-          .filter((c) => {
-            const antes = noBanco.get(c.id);
-            return (
-              antes === undefined ||
-              antes.name !== c.name.trim() ||
-              (antes.emoji ?? '') !== (c.emoji ?? '') ||
-              (antes.categoryId ?? '') !== (c.categoryId ?? '') ||
-              antes.position !== c.position
-            );
-          })
-          .map((c) => ({
-            id: c.id,
-            name: c.name,
-            emoji: c.emoji ?? '',
-            categoryId: c.categoryId ?? '',
-            position: c.position,
-          }));
-        await saveChannelLayout(group.id, atualCanais.categories, categoriasMudaram, mudados);
-        recalcularDepois(group.id);
-        for (const c of atualCanais.channels) noBanco.set(c.id, { ...c, name: c.name.trim() });
-        categoriasNoBanco = atualCanais.categories.map((c) => ({ id: c.id, name: c.name.trim() }));
-        salvoCanais = normalizeDraft({ categories: categoriasNoBanco, channels: [...noBanco.values()] });
-        atualCanais = copiaCanais(salvoCanais);
-      }
       salvo = { ...atual, name: atual.name.trim(), description: atual.description.trim(), welcome: atual.welcome.trim() };
       atual = { ...salvo };
       nomeNoMenu.textContent = salvo.name;
@@ -572,6 +540,42 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       atualizarBarra();
     }
   }
+
+  /** 1.0: arrastou um canal (ou mudou a ordem das categorias): grava na hora. */
+  async function reordenarCanais(novo: ChannelsDraft): Promise<void> {
+    const antes = canaisAgora;
+    const porId = new Map(antes.channels.map((c) => [c.id, c]));
+    const categoriasMudaram = JSON.stringify(novo.categories.map((c) => c.id)) !== JSON.stringify(antes.categories.map((c) => c.id));
+    const mudados = novo.channels
+      .filter((c) => {
+        const velho = porId.get(c.id);
+        return velho === undefined || (velho.categoryId ?? '') !== (c.categoryId ?? '') || velho.position !== c.position;
+      })
+      .map((c) => ({ id: c.id, name: c.name, emoji: c.emoji ?? '', categoryId: c.categoryId ?? '', position: c.position }));
+    if (!categoriasMudaram && mudados.length === 0) {
+      desenhar();
+      return;
+    }
+    canaisAgora = novo;
+    desenhar();
+    try {
+      await saveChannelLayout(group.id, novo.categories, categoriasMudaram, mudados);
+      recalcularDepois(group.id);
+    } catch (error) {
+      canaisAgora = antes;
+      if (secao === 'canais') desenhar();
+      showToast(textoDoErro(error, 'Não deu para mudar a ordem.'));
+    }
+  }
+
+  // Os canais ao vivo (criou, editou ou apagou pela janela própria, ou outra pessoa mexeu).
+  const pararCanais = options.ouvirCanais?.((canais, categorias) => {
+    const novo = normalizeDraft({ categories: categorias, channels: canais.map((c) => ({ ...c })) });
+    if (JSON.stringify(novo) === JSON.stringify(canaisAgora)) return;
+    canaisAgora = novo;
+    // Arrastando agora: não redesenha embaixo do dedo (o "soltar" já lê a ordem).
+    if (secao === 'canais' && aberta === dialog && conteudo.querySelector('.gcl[data-arrastando]') === null) desenhar();
+  });
 
   /* --- abrir e fechar (igual às Configurações pessoais) --------------------- */
 
@@ -605,6 +609,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
   };
   document.addEventListener('keydown', onKey);
   dialog.addEventListener('close', () => {
+    pararCanais?.();
     cargosSecao.parar();
     secaoInsignias?.parar();
     fecharEscolhaDeCargos();

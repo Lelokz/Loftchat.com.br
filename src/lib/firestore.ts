@@ -827,11 +827,6 @@ export function ligarMencoes(achar: typeof mencoesDoTexto): void {
   mencoesDoTexto = achar;
 }
 
-/** 0.17.0: liga/desliga a sala de espera de um canal de voz (permissão "Editar canais"). */
-export async function mudarSalaDeEspera(channelId: string, ligar: boolean): Promise<void> {
-  await withTimeout(updateDoc(doc(db, 'channels', channelId), { espera: ligar }));
-}
-
 /** Liga/desliga o modo lento de um canal (permissão "Editar canais"). */
 export async function mudarModoLento(channelId: string, segundos: number): Promise<void> {
   await withTimeout(updateDoc(doc(db, 'channels', channelId), { lento: Math.max(0, Math.min(21600, Math.round(segundos))) }));
@@ -1050,20 +1045,48 @@ export async function createChannel(
   rawName: string,
   kind: ChannelKind,
   existing: Channel[],
-): Promise<void> {
-  const sameKind = existing.filter((channel) => channel.kind === kind);
+  /** 1.0: o canal já nasce dentro da categoria (o "+" dela) e com emoji. */
+  extra: { categoryId?: string; emoji?: string } = {},
+): Promise<string> {
+  // A posição é a próxima da lista do MESMO tipo no MESMO bloco (categoria).
+  const sameKind = existing.filter((channel) => channel.kind === kind && (channel.categoryId ?? '') === (extra.categoryId ?? ''));
   const position =
     sameKind.length === 0 ? 0 : Math.max(...sameKind.map((channel) => channel.position)) + 1;
 
+  const ref = doc(collection(db, 'channels'));
   await withTimeout(
-    setDoc(doc(collection(db, 'channels')), {
+    setDoc(ref, {
       groupId,
       name: rawName.trim(),
       kind,
       position,
       createdAt: nowIso(),
+      ...(extra.categoryId !== undefined && extra.categoryId !== '' ? { categoryId: extra.categoryId } : {}),
+      ...(extra.emoji !== undefined && extra.emoji !== '' ? { emoji: extra.emoji } : {}),
     }),
   );
+  return ref.id;
+}
+
+/** 1.0 "Editar canal": nome, emoji, categoria, modo lento e sala de espera de uma vez (só o que mudou). */
+export async function editarCanal(
+  canal: Channel,
+  novo: { name: string; emoji: string; categoryId: string; lento: number; espera: boolean },
+  todos: Channel[],
+): Promise<void> {
+  const patch: Record<string, unknown> = {};
+  if (novo.name.trim() !== canal.name) patch['name'] = novo.name.trim();
+  if (novo.emoji !== (canal.emoji ?? '')) patch['emoji'] = novo.emoji === '' ? deleteField() : novo.emoji;
+  if (novo.categoryId !== (canal.categoryId ?? '')) {
+    patch['categoryId'] = novo.categoryId === '' ? deleteField() : novo.categoryId;
+    // Mudou de categoria: vai para o fim da lista do tipo dele lá.
+    const la = todos.filter((c) => c.id !== canal.id && c.kind === canal.kind && (c.categoryId ?? '') === novo.categoryId);
+    patch['position'] = la.length === 0 ? 0 : Math.min(999, Math.max(...la.map((c) => c.position)) + 1);
+  }
+  if (canal.kind === 'text' && novo.lento !== (canal.lento ?? 0)) patch['lento'] = Math.max(0, Math.min(21600, Math.round(novo.lento)));
+  if (canal.kind === 'voice' && novo.espera !== (canal.espera === true)) patch['espera'] = novo.espera;
+  if (Object.keys(patch).length === 0) return;
+  await withTimeout(updateDoc(doc(db, 'channels', canal.id), patch));
 }
 
 /**

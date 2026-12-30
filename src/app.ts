@@ -77,7 +77,8 @@ import { renderGroupBar } from './components/group-bar/group-bar';
 import { openSettings } from './components/settings/settings';
 import type { Secao as SettingsSection } from './components/settings/settings';
 import { openGroupSettings } from './components/group-settings/group-settings';
-import { watchGroupBanner } from './lib/group-profile';
+import { apagarCategoria, criarCategoria, renomearCategoria, watchGroupBanner } from './lib/group-profile';
+import { abrirCriarCanal, abrirEditarCanal, abrirNomeDaCategoria, regrasDePrivado } from './components/canais/canais';
 import { markWelcomeSeen } from './lib/welcome';
 import { saveAppearance, saveTabPrefs, sortGroups, watchPrivatePrefs } from './lib/private-prefs';
 import { accountAppearance, setAccountAppearance } from './lib/appearance';
@@ -114,14 +115,13 @@ import type { AbaDoPainel } from './components/group-panel/group-panel';
 import { abaMidia } from './components/galeria/galeria';
 import { chipsDeCargos } from './components/cargos/chips';
 import { abrirPermissoesDoCanal } from './components/cargos/permissoes-canal';
-import { banir, cargoNaLista, cargosLivres, escolherMeusCargos, darCargo, expulsar, limparMensagens, mudarApelido, passarDono, porDeCastigo, quemConvidou, recalcularDepois, tirarCastigo } from './lib/cargos';
+import { banir, pedirAoCarteiro, cargoNaLista, cargosLivres, escolherMeusCargos, darCargo, expulsar, limparMensagens, mudarApelido, passarDono, porDeCastigo, quemConvidou, recalcularDepois, tirarCastigo } from './lib/cargos';
 import { COMANDOS_PRONTOS, lerPessoa, lerTempo, separar, sortearNumero } from './lib/comandos';
-import { abrirApelido, abrirBanir, abrirCastigo, abrirModoLento, abrirPassarDono } from './components/cargos/moderacao';
+import { abrirApelido, abrirBanir, abrirCastigo, abrirPassarDono } from './components/cargos/moderacao';
 import { closeGroupMenu, openGroupMenu } from './components/group-menu/group-menu';
 import type { GroupMenuItem } from './components/group-menu/group-menu';
 import {
   openConfirmDialog,
-  openCreateChannelDialog,
   openCreateGroupDialog,
   openDeleteGroupDialog,
   openInviteDialog,
@@ -159,7 +159,7 @@ import { aoMudarVerComo, canLeaveGroup, isOwner, meuCastigo, meuTopo, OWNER_CANN
 import { limitarComposer } from './components/chat/composer/composer';
 import { acharMencoes, mencionaveis } from './lib/mencoes';
 import type { Mencionavel } from './lib/mencoes';
-import { ligarMencoes, ligarModoLento, mudarModoLento, mudarSalaDeEspera } from './lib/firestore';
+import { editarCanal, ligarMencoes, ligarModoLento, mudarModoLento } from './lib/firestore';
 import type { LimitesDoComposer } from './components/chat/composer/composer';
 import type { ContextoDePermissao } from './lib/permissions';
 import { PERMS_DAS_CONFIGURACOES } from './lib/permissoes';
@@ -180,7 +180,8 @@ import { MAX_PINNED_MESSAGES } from './types/models';
 import { animarChegada, movimentoReduzido, trocarComTransicao } from './lib/transition';
 import type { MessageBase, PinnedMessage, ReplyTo } from './types/models';
 import type { User } from 'firebase/auth';
-import type { Group, Member, MemberId, VoiceParticipant } from './types/models';
+import type { Channel, ChannelKind, Group, Member, MemberId, VoiceParticipant } from './types/models';
+import type { ChannelCategory } from './lib/channel-layout';
 import { textoDoErro } from './lib/firestore-errors';
 import { ligarAvisos } from './lib/avisos';
 import { acompanharJogando, aoMudarJogando, jogandoDe, ligarMeuJogo, pararJogando } from './lib/jogando';
@@ -541,13 +542,102 @@ export function mountApp(
     ]);
   };
 
-  const handleCreateChannel = (): void => {
+  /**
+   * 1.0: criar canal do jeito novo — tipo, nome, categoria e "privado" na
+   * mesma janela. Pelo "+" de uma categoria ela já vem escolhida.
+   */
+  const handleCreateChannel = (categoria?: string, tipo?: ChannelKind): void => {
     const state = store.getState();
-    const groupId = state.activeGroupId;
-    if (groupId === null) return;
-    openCreateChannelDialog(async (name, kind) => {
-      await createChannel(groupId, name, kind, state.channels);
-      recalcularDepois(groupId);
+    const group = activeGroup(state);
+    if (group === undefined) return;
+    const groupId = group.id;
+    abrirCriarCanal({
+      categorias: group.categories ?? [],
+      ...(categoria === undefined ? {} : { categoria }),
+      ...(tipo === undefined ? {} : { tipo }),
+      cargos: state.cargos,
+      podePrivado: posso(state, 'permissoes-canais'),
+      aoCriar: async ({ nome, tipo: t, categoria: cat, privado, quemVe }) => {
+        const id = await createChannel(groupId, nome, t, store.getState().channels, cat === '' ? {} : { categoryId: cat });
+        if (privado) {
+          await pedirAoCarteiro(groupId, 'regras', { canal: id, regras: regrasDePrivado({}, t === 'voice', true, quemVe) }).catch(() => {
+            showToast('O canal foi criado, mas não deu para deixar privado. Tente em Editar canal → Permissões.');
+          });
+        }
+        recalcularDepois(groupId);
+      },
+    });
+  };
+
+  /** 1.0: a janela "Editar canal" — tudo do canal num lugar só. */
+  const handleEditarCanal = (channelId: string, aba?: 'geral' | 'permissoes'): void => {
+    const state = store.getState();
+    const group = activeGroup(state);
+    const canal = state.channels.find((c) => c.id === channelId);
+    if (group === undefined || canal === undefined) return;
+    abrirEditarCanal({
+      canal,
+      categorias: group.categories ?? [],
+      cargos: state.cargos,
+      pode: {
+        editar: posso(state, 'editar-canais', channelId),
+        permissoes: posso(state, 'permissoes-canais', channelId),
+        apagar: posso(state, 'apagar-canais', channelId),
+      },
+      ...(aba === undefined ? {} : { aba }),
+      ultimoDeTexto: canal.kind === 'text' && state.channels.filter((c) => c.kind === 'text').length === 1,
+      aoSalvar: (novo) => editarCanal(canal, novo, store.getState().channels),
+      aoSalvarRegras: async (regras) => {
+        await pedirAoCarteiro(group.id, 'regras', { canal: channelId, regras });
+      },
+      aoAvancado: () => abrirPermissoes({ canal: channelId }),
+      aoApagar: () => handleDeleteChannel(channelId),
+    });
+  };
+
+  /** 1.0: categorias pelo botão direito (e pelo "Criar categoria"). */
+  const handleCriarCategoria = (): void => {
+    const group = activeGroup(store.getState());
+    if (group === undefined) return;
+    abrirNomeDaCategoria({
+      titulo: 'Criar categoria',
+      botao: 'Criar categoria',
+      aoSalvar: async (nome) => {
+        await criarCategoria(group.id, group.categories ?? [], nome);
+      },
+    });
+  };
+
+  const handleRenomearCategoria = (categoryId: string): void => {
+    const group = activeGroup(store.getState());
+    const cat = group?.categories?.find((c) => c.id === categoryId);
+    if (group === undefined || cat === undefined) return;
+    abrirNomeDaCategoria({
+      titulo: 'Renomear categoria',
+      botao: 'Salvar',
+      atual: cat.name,
+      aoSalvar: (nome) => renomearCategoria(group.id, group.categories ?? [], categoryId, nome),
+    });
+  };
+
+  const handleApagarCategoria = (categoryId: string): void => {
+    const state = store.getState();
+    const group = activeGroup(state);
+    const cat = group?.categories?.find((c) => c.id === categoryId);
+    if (group === undefined || cat === undefined) return;
+    const dela = state.channels.filter((c) => c.categoryId === categoryId).map((c) => c.id);
+    openConfirmDialog({
+      title: 'Apagar categoria',
+      description: dela.length === 0
+        ? `A categoria ${cat.name} está vazia e vai sumir.`
+        : `A categoria ${cat.name} some, mas os ${dela.length === 1 ? 'canal dela fica' : `${dela.length} canais dela ficam`} no servidor, sem categoria.`,
+      confirmLabel: 'Apagar categoria',
+      busyLabel: 'Apagando…',
+      failureMessage: 'Não deu para apagar a categoria.',
+      async onConfirm(controller) {
+        await apagarCategoria(group.id, group.categories ?? [], categoryId, dela);
+        controller.close();
+      },
     });
   };
 
@@ -631,7 +721,30 @@ export function mountApp(
           channels,
           eu: user.uid,
           pode: podeAqui,
-          ...(aberto ? { aoPermissoes: abrirPermissoes } : {}),
+          ...(aberto
+            ? {
+                aoPermissoes: abrirPermissoes,
+                acoesDosCanais: {
+                  editarCanal: (id: string) => handleEditarCanal(id),
+                  criarCanal: (categoria?: string) => handleCreateChannel(categoria),
+                  criarCategoria: handleCriarCategoria,
+                  renomearCategoria: async (id: string, nome: string) => {
+                    const g = activeGroup(store.getState());
+                    if (g !== undefined) await renomearCategoria(g.id, g.categories ?? [], id, nome);
+                  },
+                  permissoesDaCategoria: (id: string) => {
+                    const cat = activeGroup(store.getState())?.categories?.find((c) => c.id === id);
+                    if (cat !== undefined) abrirPermissoes({ categoria: cat.id, nome: cat.name });
+                  },
+                  apagarCategoria: handleApagarCategoria,
+                },
+                ouvirCanais: (aoMudar: (canais: Channel[], categorias: ChannelCategory[]) => void) =>
+                  store.subscribe((st) => {
+                    const g = activeGroup(st);
+                    if (g?.id === group.id) aoMudar(st.channels, g.categories ?? []);
+                  }),
+              }
+            : {}),
           aoVerComo: (cargoId) => {
             verComo(group.id, cargoId);
             showToast('Vendo o servidor como este cargo. Use "Voltar ao normal" no topo para sair.');
@@ -863,7 +976,8 @@ export function mountApp(
     if (PERMS_DAS_CONFIGURACOES.some((p) => posso(state, p))) {
       items.push({ label: 'Configurações do servidor', onSelect: () => handleGroupSettings() });
     }
-    if (posso(state, 'criar-canais')) items.push({ label: 'Criar canal', onSelect: handleCreateChannel });
+    if (posso(state, 'criar-canais')) items.push({ label: 'Criar canal', onSelect: () => handleCreateChannel() });
+    if (posso(state, 'gerenciar-categorias')) items.push({ label: 'Criar categoria', onSelect: handleCriarCategoria });
     if (posso(state, 'criar-convites')) items.push({ label: 'Convidar pessoas', onSelect: handleInvite });
 
     // Etapa 3d: qualquer membro (dono também) dá apelido ou tira o nome da aba.
@@ -1997,6 +2111,7 @@ export function mountApp(
     const coluna = renderChannelList({
       naoLidas: (id) => naoLidas.canal(id),
       silenciado: (id) => estaSilenciado(`c_${id}`) || (state.activeGroupId !== null && estaSilenciado(`g_${state.activeGroupId}`)),
+      ...(posso(state, 'criar-canais') ? { onCriarCanal: (categoria: string, tipo: ChannelKind | undefined) => handleCreateChannel(categoria, tipo) } : {}),
       group: activeGroup(state) ?? null,
       // 0.8.5: canal que eu não vejo não aparece (o conteúdo o banco já fecha).
       channels: state.channels.filter((c) => posso(state, c.kind === 'voice' ? 'ver-sala' : 'ver-canal', c.id)),
@@ -4377,21 +4492,14 @@ export function mountApp(
     groupSettings: handleGroupSettings,
     groupNickname: () => handleOpenSettings('grupos'),
     channelBackground: handleChannelBackground,
-    channelPermissions: (channelId) => abrirPermissoes({ canal: channelId }),
-    channelWaitingRoom: (channelId, ligar) => {
-      void mudarSalaDeEspera(channelId, ligar).then(
-        () => showToast(ligar ? 'Sala de espera ligada: quem chegar espera alguém de dentro deixar entrar.' : 'Sala de espera desligada.'),
-        () => showToast('Não deu para mudar a sala de espera.'),
-      );
+    editChannel: (channelId) => handleEditarCanal(channelId),
+    createChannelIn: (categoryId) => handleCreateChannel(categoryId),
+    renameCategory: handleRenomearCategoria,
+    categoryPermissions: (categoryId) => {
+      const cat = activeGroup(store.getState())?.categories?.find((c) => c.id === categoryId);
+      if (cat !== undefined) abrirPermissoes({ categoria: cat.id, nome: cat.name });
     },
-    channelSlowMode: (channelId) => {
-      const canal = store.getState().channels.find((c) => c.id === channelId);
-      if (canal === undefined) return;
-      abrirModoLento(canal.name, canal.lento ?? 0, async (segundos) => {
-        await mudarModoLento(channelId, segundos);
-        showToast(segundos === 0 ? 'Modo lento desligado.' : 'Modo lento ligado.');
-      });
-    },
+    deleteCategory: handleApagarCategoria,
     memberNickname: (memberId) => moderar(memberId, 'apelido'),
     memberTimeout: (memberId) => moderar(memberId, 'castigo'),
     memberEndTimeout: (memberId) => moderar(memberId, 'tirar-castigo'),

@@ -14,7 +14,8 @@ import type { TestAccount } from './helpers';
 
 /**
  * Proposta A, etapa 3b — Configurações do grupo → Canais: emoji, nome,
- * ordem (arrastando ou pelas setas) e categorias.
+ * ordem (arrastando ou pelas setas) e categorias. 1.0: a lista nova (clicar
+ * edita, arrastar grava na hora, categoria criada pelo botão).
  */
 
 const accounts: TestAccount[] = [];
@@ -59,43 +60,63 @@ test('emoji, renomear, ordem pelo teclado e arrastando, categoria nova; o membro
   await abrirSecao(tela, 'Canais');
   await expect(tela.getByRole('heading', { name: 'Canais' })).toBeVisible();
 
+  // 1.0: a lista nova. Clicar num canal abre "Editar canal" (por cima das Configurações).
+  const editar = pDono.locator('dialog.ec[open]');
+  const salvarEditar = async (): Promise<void> => {
+    const barraEc = editar.getByRole('region', { name: 'Alterações não salvas' });
+    await barraEc.getByRole('button', { name: 'Salvar' }).click();
+    await expect(barraEc).toBeHidden({ timeout: 15_000 });
+    await editar.getByRole('button', { name: 'Fechar' }).click();
+    await expect(editar).toBeHidden();
+  };
+  const semCategoriaTexto = tela.locator('.gc-list[data-kind="text"][data-cat=""]');
+  const nomes = () => semCategoriaTexto.locator('.gcl-canal__nome').allTextContents();
+
   // Emoji em "anúncios".
-  await tela.getByRole('button', { name: 'Escolher emoji de anúncios' }).click();
-  await tela.getByRole('group', { name: 'Emojis para anúncios' }).getByRole('button', { name: '📢' }).click();
+  await tela.getByRole('button', { name: 'Editar canal anúncios' }).click();
+  await editar.locator('.ec-emoji', { hasText: '📢' }).click();
+  await salvarEditar();
 
   // Renomear "geral".
-  await tela.getByLabel('Nome do canal geral').fill('papo');
+  await tela.getByRole('button', { name: 'Editar canal geral' }).click();
+  await editar.locator('#ec-nome').fill('papo');
+  await salvarEditar();
+  await expect.poll(nomes, { timeout: 15_000 }).toEqual(['papo', 'anúncios']);
 
-  // Teclado: seta para baixo na alça de "papo" troca com "anúncios".
-  const semCategoriaTexto = tela.locator('.gc-list[data-kind="text"][data-cat=""]');
-  const valores = () => semCategoriaTexto.locator('.gc-name').evaluateAll((ns) => ns.map((n) => (n as HTMLInputElement).value));
-  await expect.poll(valores).toEqual(['papo', 'anúncios']);
-  await tela.getByRole('button', { name: 'Mover geral' }).focus();
+  // Teclado: seta para baixo na alça de "papo" troca com "anúncios" (grava na hora).
+  await tela.getByRole('button', { name: 'Mover papo' }).focus();
   await pDono.keyboard.press('ArrowDown');
-  await expect.poll(valores).toEqual(['anúncios', 'papo']);
+  await expect.poll(nomes, { timeout: 15_000 }).toEqual(['anúncios', 'papo']);
   await expect(tela.getByRole('button', { name: 'Mover papo' })).toBeFocused();
 
-  // Categoria nova; "anúncios" vai para ela pelo seletor.
-  await tela.getByRole('button', { name: 'Nova categoria' }).click();
-  const nomeCategoria = tela.getByLabel('Nome da categoria');
-  await expect(nomeCategoria).toBeFocused();
-  await nomeCategoria.fill('Jogos');
-  await tela.getByLabel('Categoria de anúncios').selectOption({ label: 'Jogos' });
+  // Categoria nova pelo botão; "anúncios" vai para ela pelo Editar canal.
+  await tela.getByRole('button', { name: 'Criar categoria' }).click();
+  const criarCat = pDono.getByRole('dialog', { name: 'Criar categoria' });
+  await criarCat.getByLabel('Nome da categoria').fill('Jogos');
+  await criarCat.getByRole('button', { name: 'Criar categoria' }).click();
+  await expect(criarCat).toBeHidden({ timeout: 15_000 });
+  const blocoJogos = tela.locator('.gcl-bloco', { has: pDono.locator('.gcl-cat__nome', { hasText: 'Jogos' }) });
+  await expect(blocoJogos).toBeVisible({ timeout: 15_000 });
+  await tela.getByRole('button', { name: 'Editar canal anúncios' }).click();
+  await editar.locator('#ec-categoria').selectOption({ label: 'Jogos' });
+  await salvarEditar();
+  await expect(blocoJogos.locator('.gcl-canal__nome')).toHaveText(['anúncios'], { timeout: 15_000 });
 
-  // Arrastar com o mouse: "Sala Principal" para a voz da categoria Jogos.
+  // Arrastar com o mouse: "Sala Principal" para a voz da categoria Jogos (o lugar de soltar aparece ao arrastar).
   const alca = tela.getByRole('button', { name: 'Mover Sala Principal' });
-  const destino = tela.locator('.gc-block', { has: pDono.getByLabel('Nome da categoria') }).locator('.gc-list[data-kind="voice"] .gc-empty');
   const de = (await alca.boundingBox())!;
-  const para = (await destino.boundingBox())!;
   await pDono.mouse.move(de.x + de.width / 2, de.y + de.height / 2);
   await pDono.mouse.down();
+  await pDono.mouse.move(de.x + de.width / 2, de.y + 20, { steps: 4 });
+  const destino = blocoJogos.locator('.gc-list[data-kind="voice"] .gc-empty');
+  await expect(destino).toBeVisible();
+  const para = (await destino.boundingBox())!;
   await pDono.mouse.move(para.x + para.width / 2, para.y + para.height / 2, { steps: 12 });
   await pDono.mouse.up();
-  await expect(tela.getByLabel('Categoria de Sala Principal')).toHaveValue(/.+/);
+  await expect(blocoJogos.locator('.gcl-canal__nome')).toHaveText(['anúncios', 'Sala Principal'], { timeout: 15_000 });
 
-  const barra = tela.getByRole('region', { name: 'Alterações não salvas' });
-  await barra.getByRole('button', { name: 'Salvar' }).click();
-  await expect(barra).toBeHidden({ timeout: 15_000 });
+  // Nada fica "por salvar": tudo já foi gravado.
+  await expect(tela.getByRole('region', { name: 'Alterações não salvas' })).toBeHidden();
   await pDono.keyboard.press('Escape');
   await expect(tela).toBeHidden();
 
@@ -170,7 +191,7 @@ test('no celular: a seção Canais abre pela lista e o arrastar com o dedo muda 
   await abrirSecao(tela, 'Canais');
 
   const lista = tela.locator('.gc-list[data-kind="text"][data-cat=""]');
-  const nomes = () => lista.locator('.gc-name').evaluateAll((ns) => ns.map((n) => (n as HTMLInputElement).value));
+  const nomes = () => lista.locator('.gcl-canal__nome').allTextContents();
   await expect.poll(nomes).toEqual(['geral', 'anúncios']);
 
   // Dedo: segura a alça de "anúncios" e sobe até em cima de "geral".
@@ -185,7 +206,11 @@ test('no celular: a seção Canais abre pela lista e o arrastar com o dedo muda 
   }
   await page.evaluate((p) => document.dispatchEvent(new PointerEvent('pointerup', p)), ponto(de.x + 10, para.y + 2));
   await expect.poll(nomes).toEqual(['anúncios', 'geral']);
-  await expect(tela.getByRole('region', { name: 'Alterações não salvas' })).toBeVisible();
+  // 1.0: grava na hora (nada de "Salvar"); a coluna de canais já mostra a ordem nova.
+  await expect(tela.getByRole('region', { name: 'Alterações não salvas' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(tela).toBeHidden();
+  await expect(page.locator('.channels__body .channel__name').first()).toHaveText('anúncios', { timeout: 15_000 });
 
   await contexto.close();
 });

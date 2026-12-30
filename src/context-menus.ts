@@ -52,9 +52,13 @@ export interface ContextMenuActions {
   groupNickname(groupId: string): void;
   /** Etapa 5c: abre Configurações → Aparência apontando para o fundo deste canal. */
   channelBackground(channelId: string): void;
-  /** 0.8.5: permissões do canal e modo lento. */
-  channelPermissions(channelId: string): void;
-  channelSlowMode(channelId: string): void;
+  /** 1.0: a janela "Editar canal" (nome, emoji, categoria, modo lento/sala de espera, permissões). */
+  editChannel(channelId: string): void;
+  /** 1.0: menu da categoria (botão direito no título dela). */
+  createChannelIn?(categoryId: string): void;
+  renameCategory?(categoryId: string): void;
+  categoryPermissions?(categoryId: string): void;
+  deleteCategory?(categoryId: string): void;
   /** 0.8.5 moderação: apelido, castigo, banir, passar o grupo. */
   memberNickname(memberId: MemberId): void;
   memberTimeout(memberId: MemberId): void;
@@ -84,8 +88,6 @@ export interface ContextMenuActions {
   markRead?(conversa: string): void;
   /** 0.11.0: "Ver perfil" no menu da conversa do privado. */
   openProfile?(uid: string, anchor: HTMLElement): void;
-  /** 0.17.0: liga/desliga a sala de espera de um canal de voz. */
-  channelWaitingRoom?(channelId: string, ligar: boolean): void;
   /** 0.14.5: bloquear/desbloquear pelo grupo (as mensagens dela ficam escondidas). */
   bloquear?(uid: string): void;
   desbloquear?(uid: string): void;
@@ -494,15 +496,10 @@ function channelItems(
   if (channel.kind === 'text') {
     items.push({ label: 'Fundo deste canal', onSelect: () => actions.channelBackground(channelId) });
   }
-  if (pode(ctxDoMenu(state, group), actions.uid, 'permissoes-canais', channelId)) {
-    items.push({ label: 'Permissões do canal', onSelect: () => actions.channelPermissions(channelId) });
-  }
-  if (channel.kind === 'text' && pode(ctxDoMenu(state, group), actions.uid, 'editar-canais', channelId)) {
-    items.push({ label: channel.lento ? `Modo lento (${channel.lento} s)…` : 'Modo lento…', onSelect: () => actions.channelSlowMode(channelId) });
-  }
-  // 0.17.0: sala de espera (canal de voz).
-  if (channel.kind === 'voice' && actions.channelWaitingRoom !== undefined && pode(ctxDoMenu(state, group), actions.uid, 'editar-canais', channelId)) {
-    items.push({ label: channel.espera === true ? 'Desligar sala de espera' : 'Ligar sala de espera', onSelect: () => actions.channelWaitingRoom!(channelId, channel.espera !== true) });
+  // 1.0: tudo do canal numa janela só (antes: permissões, modo lento e sala
+  // de espera eram três itens soltos aqui).
+  if (['editar-canais', 'permissoes-canais'].some((p) => pode(ctxDoMenu(state, group), actions.uid, p, channelId))) {
+    items.push({ label: channel.kind === 'voice' ? 'Editar sala' : 'Editar canal', separatorBefore: true, onSelect: () => actions.editChannel(channelId) });
   }
 
   if (owner) {
@@ -522,6 +519,28 @@ function channelItems(
     });
   }
 
+  return items;
+}
+
+/** 1.0: botão direito no título de uma categoria da coluna de canais. */
+function categoryItems(target: HTMLElement, actions: ContextMenuActions, state: AppState): MenuItem[] {
+  const categoryId = target.dataset['categoria'] ?? '';
+  const group = state.groups.find((g) => g.id === state.activeGroupId) ?? null;
+  if (group === null || group.categories?.some((c) => c.id === categoryId) !== true) return [];
+  const ctx = ctxDoMenu(state, group);
+  const items: MenuItem[] = [];
+  if (actions.createChannelIn !== undefined && pode(ctx, actions.uid, 'criar-canais')) {
+    items.push({ label: 'Criar canal aqui', onSelect: () => actions.createChannelIn!(categoryId) });
+  }
+  if (actions.renameCategory !== undefined && pode(ctx, actions.uid, 'gerenciar-categorias')) {
+    items.push({ label: 'Renomear categoria', onSelect: () => actions.renameCategory!(categoryId) });
+  }
+  if (actions.categoryPermissions !== undefined && pode(ctx, actions.uid, 'permissoes-canais')) {
+    items.push({ label: 'Permissões da categoria', onSelect: () => actions.categoryPermissions!(categoryId) });
+  }
+  if (actions.deleteCategory !== undefined && pode(ctx, actions.uid, 'gerenciar-categorias')) {
+    items.push({ label: 'Apagar categoria', danger: true, separatorBefore: items.length > 0, onSelect: () => actions.deleteCategory!(categoryId) });
+  }
   return items;
 }
 
@@ -779,6 +798,10 @@ export function installContextMenus(actions: ContextMenuActions): () => void {
         break;
       case 'member':
         items = memberItems(target, actions, state);
+        break;
+      case 'category':
+        items = categoryItems(target, actions, state);
+        extras = { toque: porToque };
         break;
       default:
         items = [];

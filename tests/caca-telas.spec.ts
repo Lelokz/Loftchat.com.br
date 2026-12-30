@@ -271,7 +271,8 @@ test('caça de telas cortadas', async ({ browser }) => {
     await fecharTudo(page);
     await tentar(page, 'permissoes-canal', async () => {
       await page.locator('.channels__body').getByRole('button', { name: 'geral' }).click({ button: 'right' });
-      await page.getByRole('menuitem', { name: 'Permissões do canal' }).click();
+      await page.getByRole('menuitem', { name: 'Editar canal' }).click();
+      await page.locator('dialog.ec[open] .ec-nav__item', { hasText: 'Permissões' }).click();
     });
     await fecharTudo(page);
     await tentar(page, 'galeria', async () => {

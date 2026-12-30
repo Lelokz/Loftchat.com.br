@@ -12,7 +12,6 @@
 import { el } from '../../lib/dom';
 import { firestoreErrorMessage, textoDoErro } from '../../lib/firestore-errors';
 import type { DeleteProgress, DeleteStep } from '../../lib/firestore';
-import type { ChannelKind } from '../../types/models';
 import { modalField, openModal } from './modal';
 import type { ModalController } from './modal';
 
@@ -49,51 +48,6 @@ export function openCreateGroupDialog(onCreate: (name: string) => Promise<void>)
         controller.close();
       } catch (error) {
         surface(controller, error, 'Não foi possível criar o servidor.');
-      }
-    },
-  });
-}
-
-/* -------------------------------------------------------------------------- */
-
-export function openCreateChannelDialog(
-  onCreate: (name: string, kind: ChannelKind) => Promise<void>,
-): void {
-  const { field, input } = modalField('channel-name', 'Nome do canal', {
-    placeholder: 'Ex.: assuntos-gerais',
-    maxlength: '60',
-  });
-
-  const textRadio = el('input', { type: 'radio', name: 'channel-kind', value: 'text' });
-  textRadio.checked = true;
-  const voiceRadio = el('input', { type: 'radio', name: 'channel-kind', value: 'voice' });
-
-  const choices = el('div', { class: 'modal__field' }, [
-    el('span', { class: 'modal__label' }, ['Tipo']),
-    el('div', { class: 'modal__choices' }, [
-      el('label', { class: 'modal__choice' }, [textRadio, 'Texto']),
-      el('label', { class: 'modal__choice' }, [voiceRadio, 'Voz']),
-    ]),
-  ]);
-
-  openModal({
-    title: 'Criar canal',
-    body: el('div', { class: 'modal__field' }, [field, choices]),
-    confirmLabel: 'Criar canal',
-    busyLabel: 'Criando…',
-    initialFocus: input,
-    async onConfirm(controller) {
-      const name = input.value.trim();
-      if (name === '') {
-        controller.setError('Dê um nome ao canal.');
-        return;
-      }
-      const kind: ChannelKind = voiceRadio.checked ? 'voice' : 'text';
-      try {
-        await onCreate(name, kind);
-        controller.close();
-      } catch (error) {
-        surface(controller, error, 'Não foi possível criar o canal.');
       }
     },
   });
