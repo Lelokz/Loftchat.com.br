@@ -39,7 +39,9 @@ export function baixandoO(l: Lancamento): string {
 
 /** "0.20.0 (beta) · Patch 8": a versão que a pessoa tem, como aparece no Loft. */
 export function versaoNoLoft(l: Lancamento): string {
-  return l.patch === null ? `${l.versao} (beta)` : `${l.versao} (beta) · Patch ${l.patch}`;
+  // A partir da 1.0 o Loft sai da beta: o "(beta)" só vale para as 0.x.
+  const beta = l.versao.startsWith('0.') ? ' (beta)' : '';
+  return l.patch === null ? `${l.versao}${beta}` : `${l.versao}${beta} · Patch ${l.patch}`;
 }
 
 /** "0.20.0 · Patch 8" ou "1.0.0" (onde aparece a versão que a pessoa tem). */
