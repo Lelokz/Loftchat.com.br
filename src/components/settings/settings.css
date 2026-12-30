@@ -1602,9 +1602,10 @@
   }
 }
 
+/* Só o leve crescer, sem partir do transparente: se a animação travar
+   (aconteceu numa chamada, 30/12), a janela continua visível. */
 @keyframes settings-entra {
   from {
-    opacity: 0;
     transform: scale(0.98);
   }
 }
