@@ -29,6 +29,11 @@ contextBridge.exposeInMainWorld('loftDesktop', {
     ipcRenderer.on('loft:atualizacao-progresso', (_evento, pct) => ouvinte(Number(pct)));
   },
   procurarAtualizacao: () => ipcRenderer.invoke('loft:procurar-atualizacao'),
+  // 1.0: versão nova achada AO ABRIR, baixando sozinha (null = não está / falhou).
+  atualizandoAoAbrir: () => ipcRenderer.invoke('loft:atualizando-ao-abrir'),
+  aoAtualizandoAoAbrir: (ouvinte) => {
+    ipcRenderer.on('loft:atualizando-ao-abrir', (_evento, versao) => ouvinte(versao === null ? null : String(versao)));
+  },
   // Link de convite com o programa já aberto (etapa 9b): só o código chega.
   aoAbrirConvite: (ouvinte) => {
     ipcRenderer.on('loft:convite', (_evento, codigo) => ouvinte(String(codigo)));

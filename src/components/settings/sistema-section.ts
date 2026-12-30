@@ -125,6 +125,10 @@ export function renderSistemaSection(): HTMLElement[] {
             { id: 'maximizada', nome: 'Maximizada' },
             { id: 'padrao', nome: 'Tamanho padrão' },
           ]),
+          escolhaDoAparelho('depoisDeAtualizar', 'Depois de atualizar', 'O Loft atualiza sozinho ao abrir. Depois, como ele conta o que mudou.', [
+            { id: 'tela', nome: 'Mostra o que mudou' },
+            { id: 'aviso', nome: 'Só um aviso no canto' },
+          ]),
         ),
       );
       janela.replaceWith(

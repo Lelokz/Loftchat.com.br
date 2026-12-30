@@ -1471,6 +1471,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .sobre__versao {
@@ -1502,6 +1503,75 @@
   padding-left: var(--space-4);
   list-style: disc;
   color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* 1.0 (29/12/2026): abas Atualizações × Patches, o selo da 1.0 e a beta. */
+.sobre__abas {
+  align-self: flex-start;
+}
+
+.sobre__versao--marco {
+  position: relative;
+  border-color: var(--accent);
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+}
+
+.sobre__selo {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background-image: var(--accent-gradient);
+  color: var(--accent-on);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sobre__ritmo {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.sobre__beta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sobre__beta::before,
+.sobre__beta::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: var(--border);
+}
+
+.sobre__versao--beta {
+  opacity: 0.72;
+}
+
+.sobre__versao--beta .sobre__versao-titulo {
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-1);
+}
+
+.sobre__vazio {
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
   font-size: var(--font-size-sm);
 }
 

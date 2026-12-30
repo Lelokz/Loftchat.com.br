@@ -1,0 +1,271 @@
+{
+ "atualizacoes": [
+  {
+   "versao": "0.20.0",
+   "data": "2026-12-08",
+   "itens": [
+    "Logo nova, grupos em coluna, Visto, arrastar pra responder, compacto, tela de carregamento"
+   ]
+  },
+  {
+   "versao": "0.19.5",
+   "data": "2026-12-05",
+   "itens": [
+    "Início, Loja com tela própria, Missões e o Natal com 3 mini-jogos"
+   ]
+  },
+  {
+   "versao": "0.19.0",
+   "data": "2026-12-01",
+   "itens": [
+    "Criador de figurinhas novo (imagem, vídeo, com áudio)"
+   ]
+  },
+  {
+   "versao": "0.18.5",
+   "data": "2026-11-28",
+   "itens": [
+    "Enquetes"
+   ]
+  },
+  {
+   "versao": "0.17.5",
+   "data": "2026-11-25",
+   "itens": [
+    "Editar mensagem novo, procurar grupo, 3 jogos favoritos, Roblox, tema livre, sons do Loft, eventos de grupo"
+   ]
+  },
+  {
+   "versao": "0.17.0",
+   "data": "2026-11-21",
+   "itens": [
+    "Mesa de sons, sala de espera e filtros na câmera"
+   ]
+  },
+  {
+   "versao": "0.16.5",
+   "data": "2026-11-18",
+   "itens": [
+    "Aviso de promoção/lançamento do \"Quero jogar\" e compartilhar do Android pro Loft"
+   ]
+  },
+  {
+   "versao": "0.16.0",
+   "data": "2026-11-14",
+   "itens": [
+    "Foguinho de amizade e aniversários"
+   ]
+  },
+  {
+   "versao": "0.15.5",
+   "data": "2026-11-11",
+   "itens": [
+    "Anúncio do primeiro evento: Natal no Loft 2026"
+   ]
+  },
+  {
+   "versao": "0.15.0",
+   "data": "2026-11-08",
+   "itens": [
+    "Loft Coins, Loja, nomes nas insígnias em série, raridade Mítica"
+   ]
+  },
+  {
+   "versao": "0.14.5",
+   "data": "2026-11-04",
+   "itens": [
+    "Bolinhas de status, bloquear no grupo, modo daltônico"
+   ]
+  },
+  {
+   "versao": "0.14.0",
+   "data": "2026-11-01",
+   "itens": [
+    "Fixar conversas, insígnias nas Configurações, ver a senha, busca de jogos melhor"
+   ]
+  },
+  {
+   "versao": "0.13.0",
+   "data": "2026-10-29",
+   "itens": [
+    "Reportar bug e Meus reportes",
+    "Caçador de bugs em série"
+   ]
+  },
+  {
+   "versao": "0.12.5",
+   "data": "2026-10-25",
+   "itens": [
+    "Insígnias do servidor e insígnias especiais"
+   ]
+  },
+  {
+   "versao": "0.12.0",
+   "data": "2026-10-22",
+   "itens": [
+    "Jogando agora, jogos no perfil, perfil completo e 100 insígnias"
+   ]
+  },
+  {
+   "versao": "0.11.0",
+   "data": "2026-10-19",
+   "itens": [
+    "Reações, encaminhar, mandar arquivos e silenciar"
+   ]
+  },
+  {
+   "versao": "0.10.5",
+   "data": "2026-10-15",
+   "itens": [
+    "Transcrição das mensagens de voz"
+   ]
+  },
+  {
+   "versao": "0.10.0",
+   "data": "2026-10-12",
+   "itens": [
+    "Visualização única"
+   ]
+  },
+  {
+   "versao": "0.9.5",
+   "data": "2026-10-09",
+   "itens": [
+    "Câmera nas salas de voz e ligação no privado"
+   ]
+  },
+  {
+   "versao": "0.8.5",
+   "data": "2026-10-05",
+   "itens": [
+    "Cargos com 60+ permissões, moderação, comandos com /"
+   ]
+  },
+  {
+   "versao": "0.8.0",
+   "data": "2026-10-02",
+   "itens": [
+    "Galeria do grupo (aba Mídia)"
+   ]
+  },
+  {
+   "versao": "0.7.5",
+   "data": "2026-09-29",
+   "itens": [
+    "Visual novo: vidro, brilho na cor do tema, cor por pessoa, balões novos"
+   ]
+  },
+  {
+   "versao": "0.7.0",
+   "data": "2026-09-25",
+   "itens": [
+    "Barra de cima própria, cartão embaixo à esquerda, cantos arredondados, ícone da bandeja, aba Janela e bandeja"
+   ]
+  },
+  {
+   "versao": "0.5.5",
+   "data": "2026-09-22",
+   "itens": [
+    "Mensagem de voz, com ondas e velocidade 1x/1,5x/2x"
+   ]
+  },
+  {
+   "versao": "0.5.0",
+   "data": "2026-09-18",
+   "itens": [
+    "Fotos, GIFs, vídeos, figurinhas, todos os emojis e capa de link do YouTube"
+   ]
+  },
+  {
+   "versao": "0.4.5",
+   "data": "2026-09-15",
+   "itens": [
+    "Mensagens não lidas: bolinha com número no grupo, canal e privado"
+   ]
+  },
+  {
+   "versao": "0.4.0",
+   "data": "2026-09-12",
+   "itens": [
+    "Notificações de mensagem (PC e celular)",
+    "O PC fica na bandeja ao fechar"
+   ]
+  },
+  {
+   "versao": "0.2.0",
+   "data": "2026-09-08",
+   "itens": [
+    "Atualiza sozinho",
+    "Tela Sobre com novidades",
+    "Transmitir a tela do celular com som",
+    "Convite por código"
+   ]
+  },
+  {
+   "versao": "0.1.0",
+   "data": "2026-09-05",
+   "itens": [
+    "Primeira versão: programa do PC (Windows/Linux) e app Android",
+    "Grupos, canais, salas de voz e transmissão de tela"
+   ]
+  }
+ ],
+ "patches": [
+  {
+   "patch": 7,
+   "data": "2026-12-07",
+   "itens": [
+    "Ligação que não tocava, ordem das mensagens, não lidas, Android"
+   ]
+  },
+  {
+   "patch": 6,
+   "data": "2026-11-26",
+   "itens": [
+    "Nome Loft Coins",
+    "Chamada no privado sem permissão, janela em qualquer tamanho, jogos que não salvavam, edição que sumia"
+   ]
+  },
+  {
+   "patch": 5,
+   "data": "2026-10-31",
+   "itens": [
+    "Correções reportadas: chamada de vídeo no celular, nomes sumindo, \"Quero jogar\", Jogando agora confundindo programas",
+    "Perfil pelo canto, X das insígnias, + de cargos"
+   ]
+  },
+  {
+   "patch": 4,
+   "data": "2026-10-20",
+   "itens": [
+    "Reações só pelo botão direito (a barrinha no mouse incomodava)"
+   ]
+  },
+  {
+   "patch": 3,
+   "data": "2026-10-07",
+   "itens": [
+    "Fotos da galeria do celular voltando a ir (Android 13+)"
+   ]
+  },
+  {
+   "patch": 2,
+   "data": "2026-09-23",
+   "itens": [
+    "Aviso de atualização que não aparecia no celular (4G)",
+    "Mensagem do grupo caindo no Privado",
+    "Configurações do PC numa janela no meio da tela"
+   ]
+  },
+  {
+   "patch": 1,
+   "data": "2026-09-10",
+   "itens": [
+    "Instaladores saem juntos numa página só",
+    "Primeiro teste do aviso de atualização",
+    "Confirmação antes de desfazer amizade/bloquear, links clicáveis, sem botões repetidos, erros em português",
+    "Celular pequeno e letra grande arrumados, Xiaomi sem escurecer, botão \"Mandar informações da tela\""
+   ]
+  }
+ ]
+}

@@ -42,6 +42,8 @@ import { loftDesktop } from './lib/desktop';
 import { emSite } from './lib/router';
 import { ligarAndroid } from './lib/android';
 import { ligarFaixaDeAtualizacao } from './components/update-bar/update-bar';
+import { ligarTelaAtualizando } from './components/atualizando/atualizando';
+import { oQueMudouAoAbrir } from './components/o-que-mudou/o-que-mudou';
 import { ligarAtualizacao } from './lib/atualizacao';
 import { ligarDescansoDosEnfeites } from './lib/descanso';
 import { ligarJanela } from './lib/janela';
@@ -634,11 +636,20 @@ void ligarJanela();
 ligarDescansoDosEnfeites();
 ligarRolagemLateral();
 ligarFaixaDeAtualizacao();
+// 1.0: no PC, versão nova achada ao abrir baixa e instala sozinha com esta tela.
+ligarTelaAtualizando();
 
 // 0.20: o relógio do Loft (a ordem das mensagens não depende do relógio do aparelho).
 ligarRelogio();
 
+// 1.0: "O Loft atualizou" — decide uma vez, na primeira resposta do login.
+let oQueMudouDecidido = false;
+
 onAuthStateChanged(auth, (user) => {
+  if (!oQueMudouDecidido) {
+    oQueMudouDecidido = true;
+    oQueMudouAoAbrir(user !== null);
+  }
   if (signingUp) return;
   currentUser = user;
 

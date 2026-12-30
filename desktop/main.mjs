@@ -142,6 +142,7 @@ function ligarAtualizacao() {
   if (!app.isPackaged) {
     ipcMain.handle('loft:atualizacao-estado', () => null);
     ipcMain.handle('loft:procurar-atualizacao', () => null);
+    ipcMain.handle('loft:atualizando-ao-abrir', () => null);
     return;
   }
   const { autoUpdater } = require('electron-updater');
@@ -162,7 +163,29 @@ function ligarAtualizacao() {
   // Sem internet, GitHub fora do ar etc.: tenta de novo na próxima rodada.
   autoUpdater.on('error', (erro) => console.warn('[atualização]', erro?.message ?? erro));
   const procurar = () => autoUpdater.checkForUpdates().catch(() => null);
-  void procurar();
+  /*
+   * 1.0 (29/12/2026): AO ABRIR o programa, se já existe versão nova, ela baixa
+   * e instala sozinha, com a tela "Atualizando o Loft" (o chat mostra). Só na
+   * primeira procura e só se a resposta vier logo (até 20 s): depois disso a
+   * pessoa já está usando, e vale o jeito de sempre (faixa + clique).
+   */
+  let atualizandoAoAbrir = null; // a versão que está baixando ao abrir, ou null
+  const abriuEm = Date.now();
+  void procurar().then((achado) => {
+    const versao = achado?.updateInfo?.version;
+    if (!achado?.isUpdateAvailable || !versao || Date.now() - abriuEm > 20_000) return;
+    atualizandoAoAbrir = String(versao);
+    instalarAoBaixar = true;
+    avisar('loft:atualizando-ao-abrir', atualizandoAoAbrir);
+    autoUpdater.downloadUpdate().catch((erro) => {
+      // Não deu (internet caiu no meio): o Loft abre normal e oferece a faixa.
+      instalarAoBaixar = false;
+      atualizandoAoAbrir = null;
+      avisar('loft:atualizando-ao-abrir', null);
+      console.warn('[atualização]', erro?.message ?? erro);
+    });
+  });
+  ipcMain.handle('loft:atualizando-ao-abrir', () => atualizandoAoAbrir);
   setInterval(() => {
     // Já baixada e esperando reiniciar: não precisa ficar procurando.
     if (atualizacaoPronta === null && !instalarAoBaixar) void procurar();

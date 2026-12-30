@@ -20,7 +20,8 @@ export function ligarFaixaDeAtualizacao(): void {
   let dispensada: string | null = null;
 
   const desenhar = (e: EstadoDaAtualizacao): void => {
-    const mostrar = e.nova !== null && e.novaE !== null && (e.pronta || e.progresso !== null) && e.nova !== dispensada;
+    // 1.0: atualizando ao abrir, a tela "Atualizando o Loft" já mostra tudo.
+    const mostrar = !e.aoAbrir && e.nova !== null && e.novaE !== null && (e.pronta || e.progresso !== null) && e.nova !== dispensada;
     if (!mostrar) {
       faixa?.remove();
       faixa = null;

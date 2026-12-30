@@ -19,6 +19,8 @@ export interface PrefAparelho {
   avisoIcone: 'numero' | 'bolinha' | 'nada';
   hora: '24' | '12';
   data: 'numerica' | 'curta' | 'semana';
+  /** 1.0 (só no PC): depois que o Loft atualiza, a janela do que mudou ou só um aviso no canto. */
+  depoisDeAtualizar: 'tela' | 'aviso';
 }
 
 const CHAVE = 'loft:pref-aparelho';
@@ -37,6 +39,7 @@ function padrao(): PrefAparelho {
     avisoIcone: 'numero',
     hora: '24',
     data: 'numerica',
+    depoisDeAtualizar: 'tela',
   };
 }
 
@@ -51,6 +54,7 @@ const VALORES: { [K in keyof PrefAparelho]: readonly PrefAparelho[K][] } = {
   avisoIcone: ['numero', 'bolinha', 'nada'],
   hora: ['24', '12'],
   data: ['numerica', 'curta', 'semana'],
+  depoisDeAtualizar: ['tela', 'aviso'],
 };
 
 function ler(): PrefAparelho {

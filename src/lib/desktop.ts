@@ -68,6 +68,9 @@ export interface LoftDesktop {
   aoProgressoDaAtualizacao?(ouvinte: (pct: number) => void): void;
   /** Procura agora: a versão nova achada, ou null se esta é a última. */
   procurarAtualizacao?(): Promise<string | null>;
+  /** 1.0: a versão que está baixando sozinha AO ABRIR (null = nenhuma). */
+  atualizandoAoAbrir?(): Promise<string | null>;
+  aoAtualizandoAoAbrir?(ouvinte: (versao: string | null) => void): void;
   /** Etapa 9b: um link `loftchat://convite/…` chegou com o programa aberto. */
   aoAbrirConvite?(ouvinte: (codigo: string) => void): void;
   /** 0.4.0: mostra a notificação do sistema de uma mensagem nova. */
