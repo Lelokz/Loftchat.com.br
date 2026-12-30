@@ -56,8 +56,7 @@ export interface ContextMenuActions {
   editChannel(channelId: string): void;
   /** 1.0: menu da categoria (botão direito no título dela). */
   createChannelIn?(categoryId: string): void;
-  renameCategory?(categoryId: string): void;
-  categoryPermissions?(categoryId: string): void;
+  editCategory?(categoryId: string): void;
   deleteCategory?(categoryId: string): void;
   /** 0.8.5 moderação: apelido, castigo, banir, passar o grupo. */
   memberNickname(memberId: MemberId): void;
@@ -532,11 +531,8 @@ function categoryItems(target: HTMLElement, actions: ContextMenuActions, state: 
   if (actions.createChannelIn !== undefined && pode(ctx, actions.uid, 'criar-canais')) {
     items.push({ label: 'Criar canal aqui', onSelect: () => actions.createChannelIn!(categoryId) });
   }
-  if (actions.renameCategory !== undefined && pode(ctx, actions.uid, 'gerenciar-categorias')) {
-    items.push({ label: 'Renomear categoria', onSelect: () => actions.renameCategory!(categoryId) });
-  }
-  if (actions.categoryPermissions !== undefined && pode(ctx, actions.uid, 'permissoes-canais')) {
-    items.push({ label: 'Permissões da categoria', onSelect: () => actions.categoryPermissions!(categoryId) });
+  if (actions.editCategory !== undefined && ['gerenciar-categorias', 'permissoes-canais', 'ordenar-canais'].some((p) => pode(ctx, actions.uid, p))) {
+    items.push({ label: 'Editar categoria', onSelect: () => actions.editCategory!(categoryId) });
   }
   if (actions.deleteCategory !== undefined && pode(ctx, actions.uid, 'gerenciar-categorias')) {
     items.push({ label: 'Apagar categoria', danger: true, separatorBefore: items.length > 0, onSelect: () => actions.deleteCategory!(categoryId) });

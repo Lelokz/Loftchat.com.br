@@ -456,35 +456,55 @@
   }
 }
 
-/* --- Editar categoria: botões das outras ações ---------------------------- */
+/* --- Criar categoria: o que é uma categoria -------------------------------- */
 
-.cn-acoes {
+.cn-explica {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-sunken);
 }
 
-.cn-acao {
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
+.cn-explica__icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-on, #fff);
+}
+
+/* --- Editar categoria: Subir / Descer ------------------------------------- */
+
+.ec-mover__grupo {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.ec-mover {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  background: var(--surface-sunken);
+  background: none;
   color: var(--text-primary);
   font: inherit;
-  font-weight: 600;
-  text-align: left;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.cn-acao:hover {
-  border-color: var(--border-strong);
+.ec-mover:hover:not(:disabled) {
   background: var(--surface-hover);
 }
 
-.cn-acao--perigo {
-  color: var(--danger);
+.ec-mover:disabled {
+  opacity: 0.45;
+  cursor: default;
 }

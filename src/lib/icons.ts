@@ -309,3 +309,7 @@ export const tecladoIcon = (size?: number): string =>
 /** Livro aberto (1.0): o modelo "Escola" de criar servidor. */
 export const livroIcon = (size?: number): string =>
   svg('<path d="M12 6.5C10.5 5.2 8.3 4.5 5.5 4.5H3v13h2.5c2.8 0 5 .7 6.5 2 1.5-1.3 3.7-2 6.5-2H21v-13h-2.5c-2.8 0-5 .7-6.5 2z"/><path d="M12 6.5v13"/>', size);
+
+/** Pasta (1.0): categoria de canais. */
+export const pastaIcon = (size?: number): string =>
+  svg('<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.4l2 2h8.6A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>', size);

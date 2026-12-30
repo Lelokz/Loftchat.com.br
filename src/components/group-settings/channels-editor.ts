@@ -2,7 +2,6 @@ import { el, iconEl } from '../../lib/dom';
 import { chevronDownIcon, gearIcon, hashIcon, lockIcon, plusIcon, speakerIcon } from '../../lib/icons';
 import { channelSections, MAX_CATEGORIES } from '../../lib/channel-layout';
 import type { ChannelCategory } from '../../lib/channel-layout';
-import { abrirEditarCategoria } from '../canais/canais';
 import type { Channel } from '../../types/models';
 
 /** Categorias na ordem e cada canal como fica. */
@@ -39,9 +38,7 @@ export interface AcoesDosCanais {
   editarCanal: (id: string) => void;
   criarCanal: (categoria?: string) => void;
   criarCategoria: () => void;
-  renomearCategoria: (id: string, nome: string) => Promise<void>;
-  permissoesDaCategoria: (id: string) => void;
-  apagarCategoria: (id: string) => void;
+  editarCategoria: (id: string) => void;
 }
 
 export interface ChannelsEditorOptions {
@@ -175,7 +172,7 @@ export function renderChannelsEditor(options: ChannelsEditorOptions): HTMLElemen
   /* --- os blocos ----------------------------------------------------------- */
 
   const secoes = channelSections(draft.channels, draft.categories);
-  const blocos = secoes.map((bloco, indice) => {
+  const blocos = secoes.map((bloco) => {
     const cat = bloco.category;
     const listas = (['text', 'voice'] as const).map((kind) => {
       const canais = kind === 'text' ? bloco.text : bloco.voice;
@@ -190,7 +187,6 @@ export function renderChannelsEditor(options: ChannelsEditorOptions): HTMLElemen
       return el('section', { class: `gcl-bloco gcl-bloco--sem${vazio ? ' is-vazio' : ''}`, 'aria-label': 'Sem categoria' }, listas);
     }
 
-    const pos = indice - 1;
     const cabeca: Array<HTMLElement | false> = [
       el('h3', { class: 'gcl-cat__nome' }, [iconEl(chevronDownIcon(12)), el('span', {}, [cat.name])]),
     ];
@@ -201,26 +197,7 @@ export function renderChannelsEditor(options: ChannelsEditorOptions): HTMLElemen
     }
     if (acoes !== undefined && (pode.categorias || pode.permissoes || pode.ordem)) {
       const editar = el('button', { class: 'gcl-cat__botao', type: 'button', title: `Editar categoria ${cat.name}`, 'aria-label': `Editar categoria ${cat.name}` }, [iconEl(gearIcon(15))]);
-      editar.addEventListener('click', () => {
-        const trocar = (para: number): void =>
-          reordenar((d) => {
-            const [item] = d.categories.splice(pos, 1);
-            d.categories.splice(para, 0, item!);
-          });
-        // Uma janela (e não um menu): dentro das Configurações, que já são uma
-        // janela, um menu solto ficaria por baixo dela.
-        abrirEditarCategoria({
-          nome: cat.name,
-          pode: { renomear: pode.categorias, permissoes: pode.permissoes, ordem: pode.ordem, apagar: pode.categorias },
-          podeSubir: pos > 0,
-          podeDescer: pos < draft.categories.length - 1,
-          aoRenomear: (nome) => acoes.renomearCategoria(cat.id, nome),
-          aoPermissoes: () => acoes.permissoesDaCategoria(cat.id),
-          aoSubir: () => trocar(pos - 1),
-          aoDescer: () => trocar(pos + 1),
-          aoApagar: () => acoes.apagarCategoria(cat.id),
-        });
-      });
+      editar.addEventListener('click', () => acoes.editarCategoria(cat.id));
       cabeca.push(editar);
     }
     return el('section', { class: `gcl-bloco${vazio ? ' is-vazio' : ''}`, 'aria-label': `Categoria ${cat.name}`, 'data-category-id': cat.id }, [

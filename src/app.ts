@@ -77,8 +77,8 @@ import { renderGroupBar } from './components/group-bar/group-bar';
 import { openSettings } from './components/settings/settings';
 import type { Secao as SettingsSection } from './components/settings/settings';
 import { openGroupSettings } from './components/group-settings/group-settings';
-import { apagarCategoria, criarCategoria, renomearCategoria, watchGroupBanner } from './lib/group-profile';
-import { abrirCriarCanal, abrirEditarCanal, abrirNomeDaCategoria, regrasDePrivado } from './components/canais/canais';
+import { apagarCategoria, criarCategoria, renomearCategoria, saveChannelLayout, watchGroupBanner } from './lib/group-profile';
+import { abrirCriarCanal, abrirCriarCategoria, abrirEditarCanal, abrirEditarCategoria, regrasDeCategoriaPrivada, regrasDePrivado } from './components/canais/canais';
 import { abrirCriarServidor } from './components/criar-servidor/criar-servidor';
 import { modeloPorId } from './lib/modelos-de-servidor';
 import { markWelcomeSeen } from './lib/welcome';
@@ -607,28 +607,60 @@ export function mountApp(
     });
   };
 
-  /** 1.0: categorias pelo botão direito (e pelo "Criar categoria"). */
+  /** 1.0: categorias — criar (com privada) e a janela "Editar categoria". */
   const handleCriarCategoria = (): void => {
-    const group = activeGroup(store.getState());
+    const st = store.getState();
+    const group = activeGroup(st);
     if (group === undefined) return;
-    abrirNomeDaCategoria({
-      titulo: 'Criar categoria',
-      botao: 'Criar categoria',
-      aoSalvar: async (nome) => {
-        await criarCategoria(group.id, group.categories ?? [], nome);
+    abrirCriarCategoria({
+      cargos: st.cargos,
+      podePrivado: posso(st, 'permissoes-canais'),
+      aoCriar: async ({ nome, privado, quemVe }) => {
+        const atual = activeGroup(store.getState()) ?? group;
+        const id = await criarCategoria(group.id, atual.categories ?? [], nome);
+        if (privado) {
+          await pedirAoCarteiro(group.id, 'regras', { categoria: id, regras: regrasDeCategoriaPrivada({}, true, quemVe) }).catch(() => {
+            showToast('A categoria foi criada, mas não deu para deixar privada. Tente em Editar categoria → Permissões.');
+          });
+        }
       },
     });
   };
 
-  const handleRenomearCategoria = (categoryId: string): void => {
-    const group = activeGroup(store.getState());
-    const cat = group?.categories?.find((c) => c.id === categoryId);
+  const handleEditarCategoria = (categoryId: string): void => {
+    const st = store.getState();
+    const group = activeGroup(st);
+    const cats = group?.categories ?? [];
+    const cat = cats.find((c) => c.id === categoryId);
     if (group === undefined || cat === undefined) return;
-    abrirNomeDaCategoria({
-      titulo: 'Renomear categoria',
-      botao: 'Salvar',
-      atual: cat.name,
-      aoSalvar: (nome) => renomearCategoria(group.id, group.categories ?? [], categoryId, nome),
+    const daqui = (): ChannelCategory[] => activeGroup(store.getState())?.categories ?? [];
+    abrirEditarCategoria({
+      nome: cat.name,
+      quantos: st.channels.filter((c) => c.categoryId === categoryId).length,
+      regras: group.permsCategorias?.[categoryId] ?? {},
+      cargos: st.cargos,
+      pode: {
+        renomear: posso(st, 'gerenciar-categorias'),
+        permissoes: posso(st, 'permissoes-canais'),
+        ordem: posso(st, 'ordenar-canais') || posso(st, 'gerenciar-categorias'),
+        apagar: posso(st, 'gerenciar-categorias'),
+      },
+      posicao: cats.indexOf(cat),
+      total: cats.length,
+      aoRenomear: (nome) => renomearCategoria(group.id, daqui(), categoryId, nome),
+      aoSalvarRegras: async (regras) => {
+        await pedirAoCarteiro(group.id, 'regras', { categoria: categoryId, regras });
+      },
+      aoMover: async (direcao) => {
+        const lista = [...daqui()];
+        const i = lista.findIndex((c) => c.id === categoryId);
+        const j = i + direcao;
+        if (i < 0 || j < 0 || j >= lista.length) return;
+        [lista[i], lista[j]] = [lista[j]!, lista[i]!];
+        await saveChannelLayout(group.id, lista, true, []);
+      },
+      aoAvancado: () => abrirPermissoes({ categoria: categoryId, nome: daqui().find((c) => c.id === categoryId)?.name ?? cat.name }),
+      aoApagar: () => handleApagarCategoria(categoryId),
     });
   };
 
@@ -740,15 +772,7 @@ export function mountApp(
                   editarCanal: (id: string) => handleEditarCanal(id),
                   criarCanal: (categoria?: string) => handleCreateChannel(categoria),
                   criarCategoria: handleCriarCategoria,
-                  renomearCategoria: async (id: string, nome: string) => {
-                    const g = activeGroup(store.getState());
-                    if (g !== undefined) await renomearCategoria(g.id, g.categories ?? [], id, nome);
-                  },
-                  permissoesDaCategoria: (id: string) => {
-                    const cat = activeGroup(store.getState())?.categories?.find((c) => c.id === id);
-                    if (cat !== undefined) abrirPermissoes({ categoria: cat.id, nome: cat.name });
-                  },
-                  apagarCategoria: handleApagarCategoria,
+                  editarCategoria: handleEditarCategoria,
                 },
                 ouvirCanais: (aoMudar: (canais: Channel[], categorias: ChannelCategory[]) => void) =>
                   store.subscribe((st) => {
@@ -4506,11 +4530,7 @@ export function mountApp(
     channelBackground: handleChannelBackground,
     editChannel: (channelId) => handleEditarCanal(channelId),
     createChannelIn: (categoryId) => handleCreateChannel(categoryId),
-    renameCategory: handleRenomearCategoria,
-    categoryPermissions: (categoryId) => {
-      const cat = activeGroup(store.getState())?.categories?.find((c) => c.id === categoryId);
-      if (cat !== undefined) abrirPermissoes({ categoria: cat.id, nome: cat.name });
-    },
+    editCategory: handleEditarCategoria,
     deleteCategory: handleApagarCategoria,
     memberNickname: (memberId) => moderar(memberId, 'apelido'),
     memberTimeout: (memberId) => moderar(memberId, 'castigo'),
