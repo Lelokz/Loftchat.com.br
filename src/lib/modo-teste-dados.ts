@@ -1,6 +1,6 @@
 import { COSMETICO_POR_ID } from './cosmeticos';
 import type { Visual } from './cosmeticos';
-import { baseDoJogo, bateuRecorde, caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, contaDoJogo, diaDeBrasilia, EVENTOS, ganhosDaPartida, JOGOS_EM_METROS, maximoPossivel, missaoLiberada, PARA_ZERAR, ehSemFim, presentesPossiveis, recordesVazios } from './eventos';
+import { baseDoJogo, bateuRecorde, caixasDo, chaveDaCaixa, comecoDe, contadorDoEvento, contaDoJogo, diaDeBrasilia, EVENTO_POR_ID, EVENTOS, ganhosDaPartida, JOGOS_EM_METROS, maximoPossivel, missaoLiberada, PARA_ZERAR, ehSemFim, presentesPossiveis, recordesVazios } from './eventos';
 import type { Evento, JogoDoEvento, Premio } from './eventos';
 import type { MeuEvento, ResultadoDaPartida } from './eventos-app';
 import { INSIGNIAS } from './insignias';
@@ -25,8 +25,14 @@ interface Partida {
   em: number;
 }
 
+/** 1.0: as moedas do teste — infinitas (comprar tudo) ou zeradas (ver o "faltam moedas"). */
+export type MoedasDoTeste = 'infinitas' | 'zero';
+
 interface Estado {
   dia: DiaDoTeste;
+  /** 1.0: o evento escolhido no painel (null = o das datas, senão o próximo). */
+  eventoId: string | null;
+  moedas: MoedasDoTeste;
   tem: Set<string>;
   visual: Visual;
   evento: MeuEvento & { partida: Partida | null; flocosHoje: number };
@@ -38,10 +44,22 @@ interface Estado {
 let base: { tem: Set<string>; visual: Visual } = { tem: new Set(), visual: {} };
 let estado: Estado | null = null;
 
-/** O evento que o teste mostra: o que está nas datas, senão o próximo. */
-export function eventoDoTeste(ms = Date.now()): Evento | null {
+/** O evento das datas, senão o próximo (null = nenhum marcado). */
+function eventoDasDatas(ms = Date.now()): Evento | null {
   const hoje = diaDeBrasilia(ms);
   return EVENTOS.find((e) => hoje <= e.fim) ?? null;
+}
+
+/** O evento que o teste mostra: o escolhido no painel (até um que já acabou), senão o das datas. */
+export function eventoDoTeste(ms = Date.now()): Evento | null {
+  const escolhido = estado?.eventoId ?? null;
+  if (escolhido !== null) return EVENTO_POR_ID.get(escolhido) ?? null;
+  return eventoDasDatas(ms);
+}
+
+/** 1.0: todos os eventos que já existiram ou estão marcados, para escolher no painel. */
+export function eventosParaTestar(): Evento[] {
+  return [...EVENTOS].sort((a, b) => b.inicio.localeCompare(a.inicio));
 }
 
 function diaInicial(): DiaDoTeste {
@@ -51,9 +69,11 @@ function diaInicial(): DiaDoTeste {
   return hoje >= e.inicio && hoje <= e.fim ? hoje : e.inicio;
 }
 
-function novo(dia: DiaDoTeste): Estado {
+function novo(dia: DiaDoTeste, eventoId: string | null = null, moedas: MoedasDoTeste = 'infinitas'): Estado {
   return {
     dia,
+    eventoId,
+    moedas,
     tem: new Set(base.tem),
     visual: { ...base.visual, ...(base.visual.adesivos === undefined ? {} : { adesivos: [...base.visual.adesivos] }) },
     evento: { flocos: 0, gastos: 0, caixas: new Set(), missoes: {}, recordes: recordesVazios(), pegas: new Set(), trilha: new Set(), bonusHoje: { pega: 0, corrida: 0, salto: 0 }, partida: null, flocosHoje: 0 },
@@ -75,9 +95,28 @@ function e(): Estado {
 }
 
 export function resetarTeste(): void {
-  estado = novo(e().dia);
+  estado = novo(e().dia, e().eventoId, e().moedas);
   avisarTeste();
 }
+
+/** 1.0: testar outro evento (começa do zero nele, no primeiro dia). */
+export function escolherEventoNoTeste(id: string): void {
+  const ev = EVENTO_POR_ID.get(id);
+  if (ev === undefined) return;
+  const atual = e();
+  estado = { ...novo(ev.inicio, id, atual.moedas), tem: atual.tem, visual: atual.visual, missoes: atual.missoes };
+  avisarTeste();
+}
+
+export const moedasDoTeste = (): MoedasDoTeste => e().moedas;
+
+export function escolherMoedasNoTeste(m: MoedasDoTeste): void {
+  e().moedas = m;
+  avisarTeste();
+}
+
+/** O saldo que as telas mostram no teste. */
+export const saldoDoTeste = (): number => (e().moedas === 'zero' ? 0 : Number.POSITIVE_INFINITY);
 
 /* -------------------------------- o dia do evento -------------------------------- */
 

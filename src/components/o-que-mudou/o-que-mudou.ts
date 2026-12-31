@@ -139,6 +139,23 @@ function conteudoAgora(visto: string | null): Conteudo | null {
   return p === undefined ? null : { tipo: 'patch', patch: p.patch, itens: p.itens };
 }
 
+/** 1.0: o painel de teste mostra as duas formas do aviso, sem precisar de atualização de verdade. */
+export function verOQueMudouNoTeste(forma: 'janela' | 'aviso', qual: 'versao' | 'patch'): void {
+  const c: Conteudo | null =
+    qual === 'versao'
+      ? (() => {
+          const v = NOVIDADES.find((x) => x.versao === ESTE.versao) ?? NOVIDADES[0];
+          return v === undefined ? null : { tipo: 'versao', v };
+        })()
+      : (() => {
+          const p = LISTA_DE_PATCHES[0];
+          return p === undefined ? null : { tipo: 'patch', patch: p.patch, itens: p.itens };
+        })();
+  if (c === null) return;
+  if (forma === 'aviso') avisoNoCanto(c);
+  else abrirJanela(c);
+}
+
 /**
  * Chamada uma vez, quando o login se resolve ao abrir. `jaEstavaLogado` = a
  * conta já estava aberta (não precisou entrar agora).

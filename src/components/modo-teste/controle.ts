@@ -1,4 +1,4 @@
-import { contadorDoEvento } from '../../lib/eventos';
+import { contadorDoEvento, diaDeBrasilia } from '../../lib/eventos';
 import type { Evento } from '../../lib/eventos';
 import { deJogoDe, diaDeHoje, diariasDe, domingoDe, feitoDe, pega, semanaisDe, textoDoProgresso } from '../../lib/missoes';
 import type { Missao } from '../../lib/missoes';
@@ -9,7 +9,11 @@ import {
   completarMissaoNoTeste,
   diaDoTeste,
   escolherDia,
+  escolherEventoNoTeste,
+  escolherMoedasNoTeste,
   eventoDoTeste,
+  eventosParaTestar,
+  moedasDoTeste,
   flocosNoTeste,
   meuEventoNoTeste,
   missoesNoTeste,
@@ -19,8 +23,10 @@ import {
 import type { UserProfile } from '../../types/models';
 import { comecarTesteComOQueTenho } from '../inicio/dados';
 import { mostrarAvisoDeInsignia } from '../insignias/insignias-ui';
+import { verAtualizandoNoTeste } from '../atualizando/atualizando';
+import { verOQueMudouNoTeste } from '../o-que-mudou/o-que-mudou';
 import { faixaDoModoTeste, painelDeTeste } from './ui';
-import type { DiaDoTeste, MissaoDoTeste } from './ui';
+import type { DiaDoTeste, EventoParaTestar, MissaoDoTeste, TelaDeTeste } from './ui';
 
 /**
  * 0.19.5 O MODO DE TESTE NA TELA: a faixa no alto e o painel de teste.
@@ -40,6 +46,24 @@ function dias(e: Evento): DiaDoTeste[] {
   for (const dia of Object.keys(e.caixas).sort()) lista.push({ id: dia, nome: String(Number(dia.slice(8))) });
   lista.push({ id: 'fim', nome: 'Acabou', largo: true });
   return lista;
+}
+
+const dm = (dia: string): string => `${dia.slice(8)}/${dia.slice(5, 7)}`;
+
+/** Os eventos para escolher, com as datas e se já acabou. */
+function eventos(): EventoParaTestar[] {
+  const hoje = diaDeBrasilia();
+  return eventosParaTestar().map((e) => ({
+    id: e.id,
+    nome: `${e.nome} ${e.ano}`,
+    quando: `${dm(e.inicio)} a ${dm(e.fim)} · ${hoje > e.fim ? 'acabou' : hoje >= e.inicio ? 'no ar' : 'marcado'}`,
+  }));
+}
+
+function verTela(t: TelaDeTeste): void {
+  if (t === 'atualizando') verAtualizandoNoTeste();
+  else if (t === 'consertado') verOQueMudouNoTeste('janela', 'patch');
+  else verOQueMudouNoTeste(t === 'atualizou-aviso' ? 'aviso' : 'janela', 'versao');
 }
 
 /** As missões do painel: as do evento, depois as do Loft (diárias, de jogo, semanais). */
@@ -99,13 +123,23 @@ function desenhar(): void {
   const lista = missoes(e);
   const rolagem = painel?.querySelector('.mt-painel__rolar')?.scrollTop ?? 0;
   const novo = painelDeTeste({
-    evento: e === null ? null : `${e.nome} ${e.ano}`,
+    moedas: moedasDoTeste(),
+    eventos: eventos(),
+    evento: e === null ? null : e.id,
     dias: e === null ? [] : dias(e),
     dia: diaDoTeste(),
     flocos: meuEventoNoTeste().flocos,
     missoes: lista,
     confirmandoReset,
+    aoMoedas: (m) => escolherMoedasNoTeste(m),
+    aoEvento: (id) => escolherEventoNoTeste(id),
     aoDia: (d) => escolherDia(d),
+    aoTela: (t) => {
+      // A tela aparece por cima de tudo: o painel fecha para ela ficar à vista.
+      painelAberto = false;
+      desenhar();
+      verTela(t);
+    },
     aoFlocos: (n) => {
       if (e !== null) flocosNoTeste(n);
     },

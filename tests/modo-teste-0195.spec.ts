@@ -75,7 +75,8 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await page.locator('dialog.settings .settings__nav-item', { hasText: 'Criador' }).click();
   await page.locator('.cri-aba', { hasText: 'Eventos e testes' }).click();
   const cartaoEvento = page.locator('[data-ferramenta="evento"]');
-  await expect(cartaoEvento).toContainText('começa em 15/12');
+  // Antes de 15/12 diz quando começa; depois, que está no ar (o teste roda em qualquer dia).
+  await expect(cartaoEvento).toContainText(/começa em 15\/12|no ar|acabou/);
   await page.locator('[data-ferramenta="modo-teste"]').getByRole('button', { name: 'Entrar no modo de teste' }).click();
   await expect(page.locator('dialog.settings[open]')).toHaveCount(0);
   await expect(page.locator('.mt-faixa')).toBeVisible();
@@ -85,9 +86,9 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await expect(page.locator('.in-nav__item[data-tela="loja"] .in-nav__moedas')).toContainText('∞');
 
   // ---------------------------------------- o Natal no dia 15 (hoje é antes da data, de verdade)
-  await painel.locator('.mt-dia[data-dia="antes"]').click();
+  await painel.locator('.mt-dias .mt-op[data-op="antes"]').click();
   await expect(page.locator('.in-cont')).toBeVisible();
-  await painel.locator('.mt-dia[data-dia="2026-12-15"]').click();
+  await painel.locator('.mt-dias .mt-op[data-op="2026-12-15"]').click();
   await expect(page.locator('.in-banner--durante')).toContainText('Dia 1 de 16');
   await page.locator('.in-nav__item[data-tela="eventos"]').click();
   await page.locator('.in-cx--hoje').click();
@@ -96,7 +97,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   // 30 da caixinha + 10 da missão "Abra uma caixinha" (paga sozinha).
   await expect(painel.locator('.mt-flocos')).toContainText('40');
   // A caixinha do dia 16 ainda não chegou; no dia 16, chega.
-  await painel.locator('.mt-dia[data-dia="2026-12-16"]').click();
+  await painel.locator('.mt-dias .mt-op[data-op="2026-12-16"]').click();
   await expect(page.locator('.in-cx--hoje')).toBeVisible();
   // +50 flocos: libera a Insígnia Natal I na trilha — ela só vem no clique em Resgatar (o aviso aparece, só no teste).
   await painel.getByRole('button', { name: '+50', exact: true }).click();
@@ -112,7 +113,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await page.locator('.mt-faixa').getByRole('button', { name: 'Painel de teste' }).click();
   // A missão "Resgate um prêmio da trilha" só libera no dia 17: nada ainda.
   await expect(painel.locator('.mt-flocos')).toContainText('90');
-  await painel.locator('.mt-dia[data-dia="2026-12-17"]').click();
+  await painel.locator('.mt-dias .mt-op[data-op="2026-12-17"]').click();
   // No dia 17 ela libera e paga sozinha (+10).
   await expect(painel.locator('.mt-flocos')).toContainText('100');
 
@@ -162,14 +163,15 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
 
   // ---------------------------------------- Loja: comprar, pegar o do evento, usar
   await page.locator('.in-nav__item[data-tela="loja"]').click();
-  // Patch 9: a Loja é uma página só (tipos em botões; o Natal na mesma página).
-  await page.locator('.lj-chip', { hasText: 'Molduras' }).click();
+  // 1.0: prateleiras; "Ver todos" abre as molduras inteiras.
+  await page.locator('[data-prateleira="moldura"] .lj-sec__acao').click();
   await page.locator('.lj-it[data-item="aro-neon"]').click();
   // 12/12/2026: a prévia abre primeiro (Comprar nela) e depois a janela de compra.
   await page.locator('.in-previa').getByRole('button', { name: /Comprar/ }).click();
   await page.getByRole('dialog', { name: 'Comprar Neon roxo' }).getByRole('button', { name: /Comprar/ }).click();
   // Já é seu = sai da Loja (fica em Meus itens).
   await expect(page.locator('.lj-it[data-item="aro-neon"]')).toHaveCount(0);
+  await page.locator('.lj-voltar').click();
   await page.locator('.lj-it[data-item="ad-arvore-2026"]').click();
   await page.getByRole('button', { name: 'Experimentar no teste' }).click();
   await expect(page.locator('.lj-it[data-item="ad-arvore-2026"]')).toHaveCount(0);
@@ -177,7 +179,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   // ---------------------------------------- missões pelo painel
   await page.locator('.mt-faixa').getByRole('button', { name: 'Painel de teste' }).click();
   await painel.getByRole('button', { name: 'Completar todas' }).click();
-  await expect(painel.locator('.mt-sec').nth(3)).toContainText('todas feitas');
+  await expect(painel.locator('.mt-sec').nth(2)).toContainText(/(\d+) de \1 feitas/);
   await page.locator('.in-nav__item[data-tela="missoes"]').click();
   await expect(page.locator('.in-m').first()).toContainText('✓ Pego');
 
@@ -212,7 +214,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
 
   // ---------------------------------------- resetar e sair
   await page.locator('.group-bar__home').click();
-  await painel.getByRole('button', { name: '↺ Resetar tudo' }).click();
+  await painel.getByRole('button', { name: 'Começar de novo' }).click();
   await painel.getByRole('button', { name: 'Zerar tudo' }).click();
   await expect(painel.locator('.mt-flocos')).toContainText('0');
   await page.locator('.mt-faixa').getByRole('button', { name: 'Sair do modo de teste' }).click();

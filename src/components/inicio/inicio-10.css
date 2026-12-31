@@ -1,0 +1,426 @@
+/* 1.0 O INÍCIO NOVO (30/12/2026): no PC, uma saudação, a coluna larga
+   (amigos online, servidores, novidades) e a coluna do lado (missões,
+   vitrine de hoje, convites). Responde à largura da tela, não da janela. */
+
+.in--inicio .in__rolar {
+  container: inicio / inline-size;
+}
+
+.in-ola {
+  margin: 4px 0 18px;
+}
+
+.in-ola h1 {
+  margin: 0;
+  font: 900 26px/1.15 var(--font-sans);
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.in-ola p {
+  margin: 6px 0 0;
+  font: 600 14px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.in-grade.in-painel {
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  margin-top: 0;
+}
+
+.in-painel__main,
+.in-painel__lado {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+
+@container inicio (max-width: 900px) {
+  .in-grade.in-painel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .in-painel__lado {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}
+
+/* O título dos cartões: ícone + nome, sem caixa alta gritando. */
+.in-painel .in-card h3 {
+  margin-bottom: 14px;
+  font: 800 15px var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-primary);
+}
+
+.in-card__ic {
+  display: inline-grid;
+  color: var(--in-roxo, var(--accent));
+}
+
+.in-card__n {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--vidro-claro, var(--surface-hover));
+  color: var(--text-secondary);
+  font: 800 12px var(--font-sans);
+}
+
+/* ------------------------------ amigos online ------------------------------ */
+.in-amigos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.in-amigo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+}
+
+.in-amigo__txt {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.in-amigo__txt b {
+  overflow: hidden;
+  font: 800 14.5px var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.in-amigo__txt small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  font: 600 12.5px var(--font-sans);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.in-amigo__txt small .icon {
+  display: inline-grid;
+  flex: none;
+}
+
+.in-amigo__txt small.is-jogando {
+  color: #7be38a;
+}
+
+.in-amigo__acoes {
+  display: flex;
+  gap: 6px;
+}
+
+.in-amigo__b {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 6%);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.in-amigo__b:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .in-amigo__b:hover:not(:disabled) {
+    background: var(--accent);
+    color: #fff;
+  }
+}
+
+.in-vazio--online {
+  display: grid;
+  gap: 4px;
+  padding: 18px;
+  border: 1px dashed var(--vidro-traco, var(--border));
+  border-radius: 14px;
+  text-align: center;
+}
+
+.in-vazio--online b {
+  color: var(--text-secondary);
+}
+
+/* ------------------------------ servidores ------------------------------ */
+.in-srvs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.in-srv {
+  position: relative;
+  display: grid;
+  grid-template-rows: 78px auto;
+  overflow: hidden;
+  padding: 0 0 12px;
+  border-radius: 14px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.in-srv__capa {
+  background-position: center;
+  background-size: cover;
+}
+
+.in-srv__foto {
+  position: absolute;
+  top: 52px;
+  left: 12px;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--surface-raised, #1b1530);
+  border-radius: 14px;
+  font-size: 16px;
+}
+
+.in-srv__nome {
+  overflow: hidden;
+  padding: 26px 12px 0;
+  font: 800 14.5px var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .in-srv:hover {
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+}
+
+/* ------------------------------ novidades ------------------------------ */
+.in-nov {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.in-nov__item {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--vidro-claro, var(--surface-hover));
+  border: 1px solid var(--vidro-traco, var(--border));
+}
+
+.in-nov__item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.in-nov__item figcaption {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+}
+
+.in-nov__item b {
+  font: 800 14px var(--font-sans);
+}
+
+.in-nov__item span {
+  font: 600 12.5px/1.45 var(--font-sans);
+  color: var(--text-muted);
+}
+
+@container inicio (max-width: 700px) {
+  .in-nov {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.in-nov__lista {
+  margin: 0;
+  padding-left: 18px;
+  font: 600 13.5px/1.6 var(--font-sans);
+  color: var(--text-secondary);
+}
+
+/* ------------------------------ missões (lado) ------------------------------ */
+.in-mis-resumo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.in-mis-resumo p {
+  margin: 0;
+  font: 600 13px/1.45 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.in-anel {
+  --p: 0;
+
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  place-content: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--in-roxo, var(--accent)) calc(var(--p) * 1%), rgb(255 255 255 / 8%) 0);
+  text-align: center;
+}
+
+.in-anel::before {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--surface-raised, #1b1530);
+  content: '';
+}
+
+.in-anel b,
+.in-anel small {
+  position: relative;
+}
+
+.in-anel b {
+  font: 900 20px/1 var(--font-sans);
+}
+
+.in-anel small {
+  font: 700 11px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.in-card--missoes .in-mis {
+  gap: 8px;
+}
+
+/* ------------------------------ vitrine (lado) ------------------------------ */
+.in-vit__troca {
+  display: block;
+  margin: -8px 0 12px;
+  font: 700 12.5px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.in-painel__lado .in-vitrine {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ------------------------------ convites (lado) ------------------------------ */
+.in-cv {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.in-cv__n {
+  font: 900 44px/1 var(--font-sans);
+  color: var(--in-roxo, var(--accent));
+}
+
+.in-cv p {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font: 700 13.5px/1.4 var(--font-sans);
+  color: var(--text-secondary);
+}
+
+.in-cv small {
+  font: 600 12px/1.4 var(--font-sans);
+  color: var(--text-muted);
+}
+
+.in-btn--largo {
+  width: 100%;
+}
+
+.in-btn .icon {
+  display: inline-grid;
+}
+
+/* ------------------------------ celular ------------------------------ */
+.in-srvs--cel {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 0 16px 4px;
+  scrollbar-width: none;
+}
+
+.in-srvs--cel .in-srv {
+  flex: none;
+  width: 168px;
+}
+
+.in-cel-linha--cv {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.in-cel-linha--cv .icon {
+  display: inline-grid;
+  color: var(--in-roxo, var(--accent));
+}
+
+.in-cel-linha--cv b {
+  flex: 1;
+  text-align: left;
+}
+
+.in-cel-linha--cv small {
+  font: 700 13px var(--font-sans);
+  color: var(--in-roxo, var(--accent));
+}
+
+.in-coluna--celular .in-card--loja .in-vit__troca {
+  margin-top: -6px;
+}
+
+/* A coluna do celular nunca passa da tela (as fileiras que rolam de lado não esticam). */
+.in-coluna--celular {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.in-coluna--celular > * {
+  min-width: 0;
+}
+
+.in-coluna--celular .in-card h3 {
+  font: 800 15px var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-primary);
+}

@@ -66,13 +66,12 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   await page.locator('.in-nav__item[data-tela="loja"]').click();
   const tela = page.locator('.in--loja');
   await expect(tela.locator('.in-saldo')).toContainText('500 Loft Coins');
-  // Patch 9: a Loja é uma página só; os tipos são botões (e listas longas abrem no "Ver todos").
-  const tipo = async (nome: string): Promise<void> => {
-    await tela.locator('.lj-chip', { hasText: nome }).first().click();
-    const mais = tela.locator('.lj-mais');
-    if (await mais.count() > 0) await mais.last().click();
+  // 1.0: a Loja abre em prateleiras (uma por tipo); "Ver todos" abre o tipo inteiro.
+  const tipo = async (id: string): Promise<void> => {
+    if (await tela.locator('.lj-voltar').count() > 0) await tela.locator('.lj-voltar').click();
+    await tela.locator(`[data-prateleira="${id}"] .lj-sec__acao`).click();
   };
-  await tipo('Molduras');
+  await tipo('moldura');
 
   // Comprar a moldura Neon roxo (60): a janela de confirmação, e já fica em uso.
   await tela.locator('.lj-it[data-item="aro-neon"]').click();
@@ -94,7 +93,7 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   await page.keyboard.press('Escape');
 
   // Adesivo Coroa (160).
-  await tipo('Adesivos');
+  await tipo('adesivo');
   await tela.locator('.lj-it[data-item="ad-coroa"]').click();
   // 12/12/2026: todo item abre a prévia primeiro; o Comprar fica nela.
   await page.locator('.in-previa').getByRole('button', { name: /Comprar/ }).click();
@@ -110,7 +109,8 @@ test('0.15.0: lojinha, usar cosmético e moedas das insígnias', async ({ browse
   // De insígnia (Navegar → Adesivos): não tem botão de pegar (29/11) — a janela mostra
   // a insígnia e o progresso; quando a pessoa ganha a insígnia, o item chega sozinho.
   await tela.locator('.lj-voltar').click();
-  await tipo('Adesivos');
+  // 1.0: os de insígnia têm a prateleira própria ("Ganhe com insígnias").
+  await tipo('insignia');
   await tela.locator('.lj-it[data-item="ad-joaninha"]').click();
   await expect(page.locator('.in-vem-com')).toContainText('Vem com a insígnia');
   await expect(page.getByRole('button', { name: /^Pegar/ })).toHaveCount(0);

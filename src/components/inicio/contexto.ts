@@ -19,6 +19,12 @@ export interface ContextoDoPrivado {
   chips(): HTMLElement | null;
   /** Conta sem grupo nenhum: o convite "Criar meu primeiro grupo" (senão null). */
   boasVindas(): HTMLElement | null;
+  /** 1.0: os servidores da pessoa (o Início mostra com a capa). */
+  servidores(): Array<{ id: string; name: string; photo?: string | undefined; accentId?: string | undefined }>;
+  /** 1.0: abre a página do servidor. */
+  abrirServidor(id: string): void;
+  /** 1.0: Amigos → Convidar. */
+  abrirConvidar(): void;
 }
 
 /** Uma tela montada: o app troca e avisa quando os dados dele mudam. */

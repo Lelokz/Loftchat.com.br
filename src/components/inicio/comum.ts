@@ -6,7 +6,7 @@ import './inicio.css';
 import './natal-tela.css';
 
 import { avatarEl, el } from '../../lib/dom';
-import { COSMETICO_POR_ID } from '../../lib/cosmeticos';
+import { aVenda, COSMETICO_POR_ID, COSMETICOS } from '../../lib/cosmeticos';
 import type { Cosmetico } from '../../lib/cosmeticos';
 import { adesivoSolto, aplicarFundoEEfeito, comVisual } from '../../lib/cosmeticos-ui';
 import { RARIDADES } from '../../lib/insignias';
@@ -159,6 +159,44 @@ export function amostra(c: Cosmetico, eu: Eu, tamanho: 'md' | 'lg' | 'xl' = 'lg'
       return nome;
     }
   }
+}
+
+/**
+ * 1.0 A VITRINE DE HOJE (Início e Loja): itens da Loja sorteados pelo dia —
+ * troca à meia-noite (Brasília), um de cada tipo primeiro. O que a pessoa já
+ * tem não entra (o que ela tem sai da Loja).
+ */
+export function vitrineDeHoje(hoje: string, tem: (id: string) => boolean, n = 4): Cosmetico[] {
+  const lista = COSMETICOS.filter((c) => c.colecao === undefined && c.como.tipo === 'loja' && aVenda(c, hoje) && !tem(c.id));
+  let semente = 0;
+  for (const ch of hoje) semente = (semente * 31 + ch.charCodeAt(0)) >>> 0;
+  const sorteio = (): number => {
+    semente = (semente * 1_664_525 + 1_013_904_223) >>> 0;
+    return semente / 2 ** 32;
+  };
+  const ordem = [...lista].sort((a, b) => a.id.localeCompare(b.id));
+  for (let i = ordem.length - 1; i > 0; i--) {
+    const j = Math.floor(sorteio() * (i + 1));
+    [ordem[i], ordem[j]] = [ordem[j]!, ordem[i]!];
+  }
+  const escolhidos: Cosmetico[] = [];
+  const tipos = new Set<string>();
+  for (const c of ordem) {
+    if (escolhidos.length < n && !tipos.has(c.tipo)) {
+      escolhidos.push(c);
+      tipos.add(c.tipo);
+    }
+  }
+  for (const c of ordem) if (escolhidos.length < n && !escolhidos.includes(c)) escolhidos.push(c);
+  return escolhidos;
+}
+
+/** Quanto falta para a vitrine trocar (meia-noite de Brasília): "05:12:09". */
+export function faltaPraVirar(agora = Date.now()): string {
+  const brasilia = agora - 3 * 3_600_000;
+  const falta = 86_400_000 - (((brasilia % 86_400_000) + 86_400_000) % 86_400_000);
+  const s = Math.floor(falta / 1000);
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
 export function cosmetico(id: string): Cosmetico | undefined {

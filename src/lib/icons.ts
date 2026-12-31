@@ -313,3 +313,15 @@ export const livroIcon = (size?: number): string =>
 /** Pasta (1.0): categoria de canais. */
 export const pastaIcon = (size?: number): string =>
   svg('<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.4l2 2h8.6A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>', size);
+
+/** Tubo de ensaio (1.0): o modo de teste do criador. */
+export const tuboIcon = (size?: number): string =>
+  svg('<path d="M9 3.5h6M10 3.5v6.2L5.2 17.6A2 2 0 0 0 6.9 20.5h10.2a2 2 0 0 0 1.7-2.9L14 9.7V3.5"/><path d="M7.4 14.5h9.2"/>', size);
+
+/** Moeda (1.0): Loft Coins no painel de teste. */
+export const moedaIcon = (size?: number): string =>
+  svg('<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.2c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2 0 2.8 5.4 1.5 5.4 4.3 0 1.2-1.2 2.1-2.8 2.1-1.2 0-2.2-.5-2.7-1.4M12 6.3v1.5M12 16.7v1.2"/>', size);
+
+/** Alvo (1.0): missões. */
+export const alvoIcon = (size?: number): string =>
+  svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', size);

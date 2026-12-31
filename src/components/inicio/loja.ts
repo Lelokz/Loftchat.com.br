@@ -18,7 +18,8 @@ import { showToast } from '../toast/toast';
 import { medalha, ouvirInsignias } from '../insignias/insignias-ui';
 import type { DadosDeInsignias } from '../insignias/insignias-ui';
 import './loja.css';
-import { cenaDoNatal, abrirJanela, amostra, barra, botao, moeda, NOME_DO_TIPO, numero, raridade } from './comum';
+import './loja-10.css';
+import { cenaDoNatal, abrirJanela, amostra, barra, botao, faltaPraVirar, moeda, NOME_DO_TIPO, numero, raridade, vitrineDeHoje } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { peca } from './eventos';
 import { emTeste } from '../../lib/modo-teste';
@@ -125,8 +126,9 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   const rolar = el('div', { class: 'in__rolar' });
   const element = el('section', { class: 'in in--loja', 'aria-label': 'Loja' }, [rolar]);
   let aba: Aba = 'loja';
-  let tipoLoja: TipoDeCosmetico | 'tudo' = 'tudo';
   let tipoMeus: TipoDeCosmetico = 'moldura';
+  // 1.0: a Loja abre em prateleiras (uma fileira por tipo); "Ver todas" abre o tipo inteiro.
+  let verTipo: TipoDeCosmetico | 'insignia' | null = null;
   // Patch 9: as listas longas mostram 2 fileiras e abrem no "Ver todos".
   const abertas = new Set<string>();
   const comprando = new Set<string>();
@@ -470,11 +472,15 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   }
 
   /* ------------------------- 2. o destaque da semana ------------------------- */
-  function destaque(): HTMLElement[] {
+  function destaqueDaSemana(): Cosmetico | undefined {
     const lista = vendaveis().filter((c) => c.colecao === undefined && c.como.tipo === 'loja' && !dadosDoPrivado.tem(c.id));
     // Fundo, moldura e aura aparecem bem no cartão; adesivo e som não seguram um destaque.
     const bons = lista.filter((c) => (c.tipo === 'fundo' || c.tipo === 'moldura' || c.tipo === 'aura' || c.tipo === 'efeito') && peso(c) >= ORDEM_DAS_RARIDADES.indexOf('rara'));
-    const d = bons[semana() % Math.max(1, bons.length)] ?? lista[0];
+    return bons[semana() % Math.max(1, bons.length)] ?? lista[0];
+  }
+
+  function destaque(): HTMLElement[] {
+    const d = destaqueDaSemana();
     if (d === undefined) return [];
     const r = RARIDADES[d.raridade];
     const tenho = dadosDoPrivado.tem(d.id);
@@ -496,28 +502,78 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     ];
   }
 
-  /* --------------------------- 3. a Loja do Loft --------------------------- */
-  function catalogo(): HTMLElement[] {
-    // 12/12/2026: o que a pessoa já tem sai da Loja (fica só em Meus itens).
-    const daLoja = COSMETICOS.filter((c) => c.colecao === undefined && !dadosDoPrivado.tem(c.id) && ((c.como.tipo === 'loja' && aVenda(c, hoje(), testeDeEvento())) || c.como.tipo === 'insignia'));
-    // Só os tipos que têm item (nada de categoria vazia).
-    const tipos = TIPOS.filter((t) => daLoja.some((c) => c.tipo === t.id));
-    const filtro = tipoLoja === 'tudo' || tipos.some((t) => t.id === tipoLoja) ? tipoLoja : 'tudo';
-    const lista = daLoja
-      .filter((c) => filtro === 'tudo' || c.tipo === filtro)
-      .sort((a, b) => peso(b) - peso(a) || (b.como.tipo === 'loja' ? b.como.preco : 0) - (a.como.tipo === 'loja' ? a.como.preco : 0));
-    const chip = (id: TipoDeCosmetico | 'tudo', nome: string, n: number): HTMLElement => {
-      const b = el('button', { class: `lj-chip${filtro === id ? ' is-on' : ''}`, type: 'button', 'aria-pressed': String(filtro === id) }, [nome, el('small', {}, [String(n)])]);
+  /* --------------------- 3. a vitrine de hoje (1.0, ao lado do destaque) --------------------- */
+  const contador = el('span', { class: 'lj-vit__troca' });
+  function vitrine(): HTMLElement | false {
+    // O destaque da semana já está do lado: não repete na vitrine.
+    const doDestaque = destaqueDaSemana()?.id;
+    const itens = vitrineDeHoje(hoje(), (id) => id === doDestaque || dadosDoPrivado.tem(id), 4);
+    if (itens.length === 0) return false;
+    contador.textContent = `troca em ${faltaPraVirar()}`;
+    return el('section', { class: 'lj-vit', 'aria-label': 'Vitrine de hoje' }, [
+      el('div', { class: 'lj-vit__topo' }, [el('h2', {}, ['Vitrine de hoje']), contador]),
+      el('div', { class: 'lj-vit__grade' }, itens.map((c) => item(c))),
+    ]);
+  }
+
+  /* --------------------------- 4. as prateleiras (1.0) --------------------------- */
+  /** O que está à venda na Loja do Loft (fora de evento) e a pessoa ainda não tem. */
+  const daLoja = (): Cosmetico[] =>
+    COSMETICOS.filter((c) => c.colecao === undefined && !dadosDoPrivado.tem(c.id) && c.como.tipo === 'loja' && aVenda(c, hoje(), testeDeEvento())).sort(
+      (a, b) => peso(b) - peso(a) || (b.como.tipo === 'loja' ? b.como.preco : 0) - (a.como.tipo === 'loja' ? a.como.preco : 0),
+    );
+  const dasInsignias = (): Cosmetico[] => COSMETICOS.filter((c) => c.como.tipo === 'insignia' && !dadosDoPrivado.tem(c.id)).sort((a, b) => peso(b) - peso(a));
+
+  const NOME_CHEIO: Record<TipoDeCosmetico | 'insignia', { nome: string; sub: string }> = {
+    moldura: { nome: 'Molduras', sub: 'o aro em volta da sua foto' },
+    aura: { nome: 'Auras', sub: 'a luz atrás da sua foto' },
+    fundo: { nome: 'Fundos do cartão', sub: 'o fundo do seu perfil' },
+    efeito: { nome: 'Efeitos no nome', sub: 'seu nome com brilho' },
+    adesivo: { nome: 'Adesivos', sub: 'até 3 colados no seu cartão' },
+    tema: { nome: 'Temas', sub: 'as cores do Loft inteiro' },
+    som: { nome: 'Sons de mensagem', sub: 'o som que você ouve ao chegar mensagem' },
+    insignia: { nome: 'Ganhe com insígnias', sub: 'não se compra: vem com a insígnia' },
+  };
+
+  function prateleira(id: TipoDeCosmetico | 'insignia', lista: Cosmetico[]): HTMLElement[] {
+    if (lista.length === 0) return [];
+    const todas = el('button', { type: 'button', class: 'lj-sec__acao' }, [`Ver ${lista.length === 1 ? 'o item' : `todos os ${lista.length}`} ›`]);
+    todas.addEventListener('click', () => {
+      verTipo = id;
+      rolar.scrollTop = 0;
+      desenhar();
+    });
+    return [
+      el('div', { class: 'lj-sec lj-sec--prat', 'data-prateleira': id }, [el('div', {}, [el('h2', {}, [NOME_CHEIO[id].nome]), el('span', {}, [NOME_CHEIO[id].sub])]), todas]),
+      el('div', { class: 'lj-grade lj-fila' }, lista.map((c) => item(c))),
+    ];
+  }
+
+  function prateleiras(): HTMLElement[] {
+    const lista = daLoja();
+    return [
+      ...TIPOS.flatMap((t) => prateleira(t.id, lista.filter((c) => c.tipo === t.id))),
+      ...prateleira('insignia', dasInsignias()),
+    ];
+  }
+
+  /** "Ver todos": o tipo inteiro, com os outros tipos ao lado para trocar. */
+  function tipoInteiro(id: TipoDeCosmetico | 'insignia'): HTMLElement[] {
+    const lista = daLoja();
+    const deCada = (t: TipoDeCosmetico | 'insignia'): Cosmetico[] => (t === 'insignia' ? dasInsignias() : lista.filter((c) => c.tipo === t));
+    const tipos = [...TIPOS.map((t) => t.id), 'insignia' as const].filter((t) => deCada(t).length > 0);
+    const chip = (t: TipoDeCosmetico | 'insignia'): HTMLElement => {
+      const b = el('button', { class: `lj-chip${t === id ? ' is-on' : ''}`, type: 'button', 'aria-pressed': String(t === id) }, [t === 'insignia' ? 'Insígnias' : (TIPOS.find((x) => x.id === t)?.nome ?? ''), el('small', {}, [String(deCada(t).length)])]);
       b.addEventListener('click', () => {
-        tipoLoja = id;
+        verTipo = t;
         desenhar();
       });
       return b;
     };
     return [
-      secao('Loja do Loft', 'com Loft Coins, pra sempre'),
-      el('div', { class: 'lj-chips', role: 'group', 'aria-label': 'Tipos' }, [chip('tudo', 'Tudo', daLoja.length), ...tipos.map((t) => chip(t.id, t.nome, daLoja.filter((c) => c.tipo === t.id).length))]),
-      ...gradeCurta(`loja-${filtro}`, lista),
+      el('p', { class: 'lj-sub' }, [NOME_CHEIO[id].sub]),
+      el('div', { class: 'lj-chips', role: 'group', 'aria-label': 'Tipos' }, tipos.map(chip)),
+      deCada(id).length === 0 ? el('div', { class: 'lj-vazio' }, [el('b', {}, ['Você já tem todos daqui']), el('p', {}, ['Eles estão em Meus itens.'])]) : grade(deCada(id)),
     ];
   }
 
@@ -613,6 +669,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
 
   function trocarAba(a: Aba): void {
     aba = a;
+    verTipo = null;
     rolar.scrollTop = 0;
     desenhar();
   }
@@ -624,12 +681,13 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     const chips = ctx.chips();
     const cel = chips !== null;
     const nMeus = COSMETICOS.filter((c) => dadosDoPrivado.tem(c.id)).length;
-    const voltar: HTMLElement | false = aba === 'meus' ? botao(['‹ Loja'], 'in-btn--sec lj-voltar', () => trocarAba('loja')) : false;
+    const voltar: HTMLElement | false = aba === 'meus' || verTipo !== null ? botao(['‹ Loja'], 'in-btn--sec lj-voltar', () => trocarAba('loja')) : false;
+    const tituloDaTela = aba === 'meus' ? 'Meus itens' : verTipo !== null ? NOME_CHEIO[verTipo].nome : 'Loja';
     rolar.replaceChildren(
       ...(chips === null ? [] : [chips]),
       el('div', { class: 'in-topo lj-topo' }, [
         voltar,
-        el('h1', {}, [aba === 'meus' ? 'Meus itens' : 'Loja']),
+        el('h1', {}, [tituloDaTela]),
         el('div', { class: 'in-topo__dir' }, [
           el('span', { class: 'in-saldo', role: 'status', 'aria-label': `${saldo ?? 0} Loft Coins` }, [moeda(false), saldo === null ? '…' : cel ? numero(saldo) : `${numero(saldo)} Loft Coins`]),
           evento !== null && aba === 'loja' ? el('span', { class: 'lj-saldo-flocos', 'aria-label': `${saldoDeFlocos()} flocos` }, [floco(18), numero(saldoDeFlocos())]) : false,
@@ -637,12 +695,19 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
           cel ? false : botao(['Como ganhar moedas'], 'in-btn--sec', comoGanhar),
         ].filter((x): x is HTMLElement => x !== false)),
       ]),
-      ...(aba === 'meus' ? meus() : [...doEvento(), ...destaque(), ...catalogo(), ...convites()]),
+      ...(aba === 'meus'
+        ? meus()
+        : verTipo !== null
+          ? tipoInteiro(verTipo)
+          : [...doEvento(), el('div', { class: 'lj-abre' }, [...destaque(), vitrine()]), ...prateleiras(), ...convites()]),
     );
     rolar.scrollTop = topo;
   }
 
   desenhar();
+  const relogio = window.setInterval(() => {
+    contador.textContent = `troca em ${faltaPraVirar()}`;
+  }, 1000);
   const pararPrivado = aoMudarPrivado(desenhar);
   // Item de insígnia: quem tem a insígnia recebe o item sozinho (sem botão). O carteiro confere.
   const jaPedidos = new Set<string>();
@@ -656,6 +721,7 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
     }
   });
   const parar = (): void => {
+    window.clearInterval(relogio);
     pararPrivado();
     pararInsignias();
   };

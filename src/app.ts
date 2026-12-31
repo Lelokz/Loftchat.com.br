@@ -2025,6 +2025,18 @@ export function mountApp(
       boasVindasEl ??= renderNoGroups({ onCreateGroup: handleCreateGroup, onJoinByCode: handleJoinByCode });
       return boasVindasEl;
     },
+    servidores: () => store.getState().groups.map((g) => ({ id: g.id, name: g.name, photo: g.photo, accentId: g.accentId })),
+    abrirServidor: (id) => {
+      setDrawer(null);
+      store.setView('group');
+      store.focusGroup(id);
+      store.mostrarPagina(true);
+    },
+    abrirConvidar: () => {
+      friendsTab = 'convidar';
+      setDrawer(null);
+      store.abrirTela('amigos');
+    },
     chips: () => {
       if (!isMobileLayout()) return null;
       const st = store.getState();

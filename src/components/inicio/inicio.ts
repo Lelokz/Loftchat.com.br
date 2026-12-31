@@ -1,5 +1,10 @@
 import listaDeNovidades from '../../../novidades.json';
-import { avatarEl, el } from '../../lib/dom';
+import { avatarEl, el, iconEl } from '../../lib/dom';
+import { alvoIcon, balaoIcon, casaIcon, controllerIcon, lojaIcon, monitorIcon, peopleIcon, pessoaMaisIcon, phoneIcon, sparkleIcon } from '../../lib/icons';
+import { meusConvites } from '../../lib/convites';
+import type { MeusConvites } from '../../lib/convites';
+import { loadGroupBanner } from '../../lib/group-profile';
+import { fotoDoServidor, fundoDaCapa } from '../servidor/capa';
 import { comPresenca, aoMudarPresenca, presencaDe } from '../../lib/presenca';
 import { aoMudarJogando, jogandoDe } from '../../lib/jogando';
 import { aoMudarFoguinho } from '../../lib/foguinho';
@@ -7,14 +12,15 @@ import { chaveDaCaixa, comecoDe, diaDoEvento } from '../../lib/eventos';
 import type { Evento } from '../../lib/eventos';
 import { agoraDoEvento, esperandoLancar, eventoChegando, eventoNoAr, hojeNoEvento, pedirLembrete } from '../../lib/eventos-app';
 import { deJogoDe, diaDeHoje, diariasDe, feitoDe, ondeJoga, pega } from '../../lib/missoes';
+import type { Missao, ProgressoDasMissoes } from '../../lib/missoes';
 import { aoMudarMissoes, progressoDasMissoes } from '../../lib/missoes-app';
 import { showToast } from '../toast/toast';
 import './loja.css';
-import { COSMETICOS } from '../../lib/cosmeticos';
+import './inicio-10.css';
 import type { Cosmetico } from '../../lib/cosmeticos';
-import { ORDEM_DAS_RARIDADES, RARIDADES } from '../../lib/insignias';
-import { amostra, botao, card, cenaDoNatal, linhaDeMissao, linkDoCard, moeda, NOME_DO_TIPO, numero } from './comum';
-import { abrirCaixinhaDoDia, peca } from './eventos';
+import { RARIDADES } from '../../lib/insignias';
+import { amostra, botao, card, cenaDoNatal, faltaPraVirar, linhaDeMissao, linkDoCard, moeda, NOME_DO_TIPO, numero, vitrineDeHoje } from './comum';
+import { abrirCaixinhaDoDia } from './eventos';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { aoMudarPrivado, dadosDoPrivado, mudarLembrete, recordesDosAmigos, recordesJaLidos } from './dados';
 
@@ -35,7 +41,8 @@ function haQuanto(iso: string): string {
   return `${Math.floor(h / 24)} d`;
 }
 
-const NOVIDADES = listaDeNovidades as Array<{ versao: string; itens: string[]; curto?: string[] }>;
+const NOVIDADES = listaDeNovidades as Array<{ versao: string; itens: string[]; curto?: string[]; destaques?: Array<{ imagem: string; titulo: string; texto: string }> }>;
+const FOTOS_DAS_NOVIDADES = import.meta.glob<string>('../../assets/novidades/*.webp', { eager: true, query: '?url', import: 'default' });
 
 export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
   const rolar = el('div', { class: 'in__rolar' });
@@ -141,57 +148,185 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
     );
   }
 
-  /* --------------------------------- os cartões --------------------------------- */
-  function online(): HTMLElement {
+  /* ------------------------------ 1.0: os dados de fora ------------------------------ */
+  // Os convites (o carteiro sabe quantos sobram) e as capas dos servidores: uma leitura cada.
+  let convites: MeusConvites | null = null;
+  void meusConvites()
+    .then((c) => {
+      convites = c;
+      desenhar();
+    })
+    .catch(() => undefined);
+  const capas = new Map<string, string | undefined>();
+  function capaDe(id: string): string | undefined {
+    if (!capas.has(id)) {
+      capas.set(id, undefined);
+      void loadGroupBanner(id)
+        .then((b) => {
+          if (b === undefined) return;
+          capas.set(id, b);
+          desenhar();
+        })
+        .catch(() => undefined);
+    }
+    return capas.get(id);
+  }
+
+  /* --------------------------------- 1.0: o topo --------------------------------- */
+  function quemOnline(): Array<{ uid: string; p: ReturnType<typeof presencaDe> }> {
     const ordem = { online: 0, ocupado: 1, naoPerturbe: 2, offline: 3 } as const;
-    const quem = ctx
+    return ctx
       .amigos()
       .map((uid) => ({ uid, p: presencaDe(uid) }))
       .filter((x) => x.p.estado !== 'offline')
       .sort((a, b) => ordem[a.p.estado] - ordem[b.p.estado] || (jogandoDe(b.uid) === null ? 0 : 1) - (jogandoDe(a.uid) === null ? 0 : 1));
+  }
+
+  function missoesDeHoje(): { lista: Missao[]; feitas: number; p: ProgressoDasMissoes } {
+    const p = progressoDasMissoes();
+    const lista = [...diariasDe(ctx.uid, diaDeHoje()), ...deJogoDe(ctx.uid, diaDeHoje()).slice(0, 1)];
+    return { lista, feitas: lista.filter((m) => pega(m, p)).length, p };
+  }
+
+  function cabecalho(): HTMLElement {
+    const h = new Date().getHours();
+    const ola = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+    const n = quemOnline().length;
+    const { lista, feitas } = missoesDeHoje();
+    const faltam = lista.length - feitas;
+    const partes = [n === 0 ? 'Nenhum amigo online agora' : n === 1 ? '1 amigo online agora' : `${n} amigos online agora`, faltam === 0 ? 'todas as missões de hoje feitas' : faltam === 1 ? '1 missão pra fazer hoje' : `${faltam} missões pra fazer hoje`];
+    return el('header', { class: 'in-ola' }, [el('h1', {}, [`${ola}, ${ctx.eu().displayName}`]), el('p', {}, [partes.join(' · ')])]);
+  }
+
+  /* ------------------------------- 1.0: a coluna larga ------------------------------- */
+  function titulo(icone: string, texto: string, extra: (string | HTMLElement | false)[] = []): (string | HTMLElement | false)[] {
+    return [iconEl(icone, 'icon in-card__ic'), texto, ...extra];
+  }
+
+  function online(): HTMLElement {
+    const quem = quemOnline();
     const linhas = quem.slice(0, 8).map(({ uid, p }) => {
       const perfil = ctx.perfil(uid);
       const jogo = jogandoDe(uid);
-      const sub = jogo !== null ? `🎮 Jogando ${jogo.nome}` : p.estado === 'naoPerturbe' ? 'Não perturbe' : p.estado === 'ocupado' ? 'Só importantes' : p.onde === 'celular' ? '📱 No celular' : '💻 No PC';
-      const podeLigar = p.estado === 'online';
-      const acao = el('button', { type: 'button' }, [podeLigar ? '📞 Chamar' : '💬 Mandar']);
-      acao.addEventListener('click', (ev) => {
+      const sub =
+        jogo !== null
+          ? [iconEl(controllerIcon(13)), `Jogando ${jogo.nome}`]
+          : p.estado === 'naoPerturbe'
+            ? ['Não perturbe']
+            : p.estado === 'ocupado'
+              ? ['Só importantes']
+              : p.onde === 'celular'
+                ? [iconEl(phoneIcon(13)), 'No celular']
+                : [iconEl(monitorIcon(13)), 'No PC'];
+      const nome = perfil?.displayName ?? 'Amigo';
+      const ligar = el('button', { class: 'in-amigo__b', type: 'button', 'aria-label': `Chamar ${nome}`, title: 'Chamar' }, [iconEl(phoneIcon(16))]);
+      ligar.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        if (podeLigar) ctx.ligar(uid);
-        else ctx.abrirDm(uid);
+        ctx.ligar(uid);
       });
-      const cartao = el('div', { class: 'in-online__p', 'data-amigo': uid }, [
+      if (p.estado !== 'online') ligar.setAttribute('disabled', '');
+      const falar = el('button', { class: 'in-amigo__b', type: 'button', 'aria-label': `Mandar mensagem para ${nome}`, title: 'Mensagem' }, [iconEl(balaoIcon(16))]);
+      falar.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        ctx.abrirDm(uid);
+      });
+      return el('div', { class: 'in-amigo', 'data-amigo': uid }, [
         comPresenca(avatarEl(perfil?.initials ?? '?', 'lg', '', perfil?.photo, uid), uid, 'md'),
-        el('b', {}, [perfil?.displayName ?? 'Amigo']),
-        el('small', { class: jogo !== null ? 'is-jogando' : '' }, [sub]),
-        acao,
+        el('span', { class: 'in-amigo__txt' }, [el('b', {}, [nome]), el('small', { class: jogo !== null ? 'is-jogando' : '' }, sub)]),
+        el('span', { class: 'in-amigo__acoes' }, [falar, ligar]),
       ]);
-      return cartao;
     });
     return card(
-      ['🟢 Online agora', quem.length > 0 ? ` · ${quem.length}` : '', linkDoCard('Ver todos os amigos', () => ctx.abrirTela('amigos'))],
-      [linhas.length === 0 ? el('p', { class: 'in-vazio' }, ['Ninguém online agora. Quando seus amigos abrirem o Loft, eles aparecem aqui.']) : el('div', { class: 'in-online' }, linhas)],
+      titulo(peopleIcon(18), 'Online agora', [quem.length > 0 && el('span', { class: 'in-card__n' }, [String(quem.length)]), linkDoCard('Ver todos os amigos', () => ctx.abrirTela('amigos'))]),
+      [
+        linhas.length === 0
+          ? el('div', { class: 'in-vazio in-vazio--online' }, [el('b', {}, ['Ninguém online agora']), el('span', {}, ['Quando seus amigos abrirem o Loft, eles aparecem aqui.'])])
+          : el('div', { class: 'in-amigos' }, linhas),
+      ],
+      'in-card--online',
     );
   }
 
-  function missoes(): HTMLElement {
-    const p = progressoDasMissoes();
-    const lista = [...diariasDe(ctx.uid, diaDeHoje()).slice(0, 2), deJogoDe(ctx.uid, diaDeHoje())[0]!];
-    return card(['🎯 Missões de hoje', linkDoCard('Ver todas', () => ctx.abrirTela('missoes'))], [el('div', { class: 'in-mis' }, lista.map((m) => linhaDeMissao(m, p, ondeJoga(m) !== null ? { nota: ondeJoga(m)! } : {})))]);
+  function servidores(lista = ctx.servidores()): HTMLElement | false {
+    if (lista.length === 0) return false;
+    return card(
+      titulo(casaIcon(18), 'Seus servidores', [el('span', { class: 'in-card__n' }, [String(lista.length)])]),
+      [
+        el(
+          'div',
+          { class: 'in-srvs' },
+          lista.slice(0, 6).map((g) => {
+            const b = el('button', { class: 'in-srv', type: 'button', 'data-servidor': g.id, 'aria-label': `Abrir ${g.name}` }, [
+              el('span', { class: 'in-srv__capa', style: `background-image:${fundoDaCapa(g, capaDe(g.id))}` }),
+              fotoDoServidor(g, 'in-srv__foto'),
+              el('b', { class: 'in-srv__nome' }, [g.name]),
+            ]);
+            b.addEventListener('click', () => ctx.abrirServidor(g.id));
+            return b;
+          }),
+        ),
+      ],
+      'in-card--servidores',
+    );
   }
 
-  /* Patch 9: "Na Loja agora" — os itens do evento (ou os mais raros), levando pra Loja. */
-  function itensDaVitrine(n: number): Cosmetico[] {
-    const ev = eventoNoAr() ?? eventoChegando();
-    const peso = (c: Cosmetico): number => ORDEM_DAS_RARIDADES.indexOf(c.raridade);
-    const lista = ev !== null ? COSMETICOS.filter((c) => c.colecao === ev.id && c.como.tipo === 'flocos') : COSMETICOS.filter((c) => c.colecao === undefined && c.como.tipo === 'loja');
-    return [...lista].sort((a, b) => peso(b) - peso(a)).slice(0, n);
+  function novidades(): HTMLElement | false {
+    const ultima = NOVIDADES[0];
+    if (ultima === undefined) return false;
+    const destaques = (ultima.destaques ?? []).filter((d) => FOTOS_DAS_NOVIDADES[`../../assets/novidades/${d.imagem}.webp`] !== undefined).slice(0, 3);
+    return card(
+      titulo(sparkleIcon(18), `Novidades da ${ultima.versao}`, [linkDoCard('Ver tudo o que mudou', () => ctx.abrirNovidades())]),
+      [
+        destaques.length === 0
+          ? el('ul', { class: 'in-nov__lista' }, (ultima.curto ?? ultima.itens.slice(0, 3)).map((t) => el('li', {}, [t])))
+          : el(
+              'div',
+              { class: 'in-nov' },
+              destaques.map((d) =>
+                el('figure', { class: 'in-nov__item' }, [
+                  el('img', { src: FOTOS_DAS_NOVIDADES[`../../assets/novidades/${d.imagem}.webp`] ?? '', alt: '', loading: 'lazy', decoding: 'async' }),
+                  el('figcaption', {}, [el('b', {}, [d.titulo]), el('span', {}, [d.texto])]),
+                ]),
+              ),
+            ),
+      ],
+      'in-card--novidades',
+    );
+  }
+
+  /* ------------------------------- 1.0: a coluna do lado ------------------------------- */
+  function missoes(): HTMLElement {
+    const { lista, feitas, p } = missoesDeHoje();
+    const pct = lista.length === 0 ? 0 : Math.round((feitas / lista.length) * 100);
+    const proximas = lista.filter((m) => !pega(m, p)).slice(0, 3);
+    return card(
+      titulo(alvoIcon(18), 'Missões de hoje', [linkDoCard('Ver todas', () => ctx.abrirTela('missoes'))]),
+      [
+        el('div', { class: 'in-mis-resumo' }, [
+          el('div', { class: 'in-anel', style: `--p:${pct}`, role: 'img', 'aria-label': `${feitas} de ${lista.length} feitas` }, [el('b', {}, [String(feitas)]), el('small', {}, [`de ${lista.length}`])]),
+          el('p', {}, [feitas === lista.length ? 'Tudo feito hoje. Amanhã tem missão nova!' : 'Cada missão paga Loft Coins. Elas trocam todo dia.']),
+        ]),
+        proximas.length > 0 && el('div', { class: 'in-mis' }, proximas.map((m) => linhaDeMissao(m, p, ondeJoga(m) !== null ? { nota: ondeJoga(m)! } : {}))),
+      ],
+      'in-card--missoes',
+    );
+  }
+
+  const contador = el('span', { class: 'in-vit__troca' });
+  function vitrine(): HTMLElement | false {
+    const itens = vitrineDeHoje(diaDeHoje(), (id) => dadosDoPrivado.tem(id), 4);
+    if (itens.length === 0) return false;
+    contador.textContent = `troca em ${faltaPraVirar()}`;
+    return card(
+      titulo(lojaIcon(18), 'Vitrine de hoje', [linkDoCard('Abrir a Loja', () => ctx.abrirTela('loja'))]),
+      [contador, el('div', { class: 'in-vitrine' }, itens.map(miniItem))],
+      'in-card--loja',
+    );
   }
 
   function miniItem(c: Cosmetico): HTMLElement {
     const r = RARIDADES[c.raridade];
-    const preco =
-      c.como.tipo === 'flocos' ? el('span', { class: 'in-preco' }, [peca('floco', 15), numero(c.como.preco)]) : c.como.tipo === 'loja' ? el('span', { class: 'in-preco' }, [moeda(), numero(c.como.preco)]) : false;
+    const preco = c.como.tipo === 'loja' ? el('span', { class: 'in-preco' }, [moeda(), numero(c.como.preco)]) : false;
     const b = el('button', { class: 'lj-it lj-it--mini', type: 'button', style: `--rar:${r.b}`, 'aria-label': `${c.nome}, ${NOME_DO_TIPO[c.tipo]}` }, [
       el('div', { class: 'lj-it__palco' }, [el('div', { class: 'lj-it__amostra' }, [amostra(c, ctx.eu(), 'md')])]),
       el('div', { class: 'lj-it__txt' }, [el('b', {}, [c.nome]), el('small', {}, [NOME_DO_TIPO[c.tipo]])]),
@@ -201,21 +336,20 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
     return b;
   }
 
-  function naLoja(): HTMLElement {
-    const ev = eventoNoAr() ?? eventoChegando();
+  function convidar(): HTMLElement | false {
+    if (convites === null) return false;
+    const sobram = convites.limite === null ? null : Math.max(0, convites.limite + convites.extras - convites.usados);
     return card(
-      [ev === null ? '🛍️ Na Loja agora' : `${ev.emoji} Na Loja: Natal ${ev.ano}`, linkDoCard('Abrir a Loja', () => ctx.abrirTela('loja'))],
-      [el('div', { class: 'in-vitrine' }, itensDaVitrine(4).map(miniItem))],
-      'in-card--loja',
+      titulo(pessoaMaisIcon(18), 'Convites'),
+      [
+        el('div', { class: 'in-cv' }, [
+          el('b', { class: 'in-cv__n' }, [sobram === null ? '∞' : String(sobram)]),
+          el('p', {}, [sobram === 1 ? 'convite pra chamar um amigo pro Loft.' : 'convites pra chamar amigos pro Loft.', el('small', {}, [`Quando ele usar o Loft em 3 dias diferentes, você ganha ${numero(convites.premio)} Loft Coins.`])]),
+        ]),
+        botao([iconEl(pessoaMaisIcon(16)), 'Convidar um amigo'], 'in-btn--largo', () => ctx.abrirConvidar()),
+      ],
+      'in-card--convites',
     );
-  }
-
-  function novidadesLinha(): HTMLElement | false {
-    const ultima = NOVIDADES[0];
-    if (ultima === undefined) return false;
-    const b = el('button', { class: 'in-cel-linha in-novidades-linha', type: 'button' }, [el('b', {}, [`✨ Novidades da ${ultima.versao}`]), el('span', { 'aria-hidden': 'true' }, ['›'])]);
-    b.addEventListener('click', () => ctx.abrirNovidades());
-    return b;
   }
 
   /* ------------------------------- o celular ------------------------------- */
@@ -291,6 +425,41 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
     return el('section', { class: 'in-cel-sec', 'aria-label': 'Missões de hoje' }, [b]);
   }
 
+  /** 1.0: os servidores numa fileira que rola de lado (a capa e o nome). */
+  function servidoresCelular(): HTMLElement | false {
+    const lista = ctx.servidores();
+    if (lista.length === 0) return false;
+    return el('section', { class: 'in-cel-sec', 'aria-label': 'Seus servidores' }, [
+      el('div', { class: 'in-cel-sec__topo' }, [el('h3', {}, ['Seus servidores'])]),
+      el(
+        'div',
+        { class: 'in-srvs in-srvs--cel' },
+        lista.map((g) => {
+          const b = el('button', { class: 'in-srv', type: 'button', 'data-servidor': g.id, 'aria-label': `Abrir ${g.name}` }, [
+            el('span', { class: 'in-srv__capa', style: `background-image:${fundoDaCapa(g, capaDe(g.id))}` }),
+            fotoDoServidor(g, 'in-srv__foto'),
+            el('b', { class: 'in-srv__nome' }, [g.name]),
+          ]);
+          b.addEventListener('click', () => ctx.abrirServidor(g.id));
+          return b;
+        }),
+      ),
+    ]);
+  }
+
+  function convitesCelular(): HTMLElement | false {
+    if (convites === null) return false;
+    const sobram = convites.limite === null ? null : Math.max(0, convites.limite + convites.extras - convites.usados);
+    const b = el('button', { class: 'in-cel-linha in-cel-linha--cv', type: 'button' }, [
+      iconEl(pessoaMaisIcon(18)),
+      el('b', {}, [sobram === null ? 'Convites sem limite' : sobram === 1 ? 'Você tem 1 convite' : `Você tem ${sobram} convites`]),
+      el('small', {}, ['Convidar']),
+      el('span', { 'aria-hidden': 'true' }, ['›']),
+    ]);
+    b.addEventListener('click', () => ctx.abrirConvidar());
+    return b;
+  }
+
   function novidadesCelular(): HTMLElement | false {
     const ultima = NOVIDADES[0];
     if (ultima === undefined) return false;
@@ -302,19 +471,21 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
   function desenhar(): void {
     const topo = rolar.scrollTop;
     // No celular, uma coluna só (a ordem da maquete: online, missões, conversas…).
+    // 1.0: a grade de duas colunas (in-painel) é só do PC.
+    grade.className = ctx.chips() === null ? 'in-grade in-painel' : 'in-grade';
     if (ctx.chips() !== null) {
       grade.replaceChildren(
-        el('div', { class: 'in-coluna in-coluna--celular' }, [onlineCelular(), banner, conversasCelular(), missoesCelular(), naLoja(), novidadesCelular()]),
+        el('div', { class: 'in-coluna in-coluna--celular' }, [onlineCelular(), banner, conversasCelular(), missoesCelular(), servidoresCelular(), vitrine(), convitesCelular(), novidadesCelular()]),
       );
     }
-    // Patch 9: no PC as conversas já estão na coluna da esquerda (sem repetir) e o "círculo" saiu.
-    else grade.replaceChildren(el('div', { class: 'in-linha-cheia' }, [online()]), el('div', { class: 'in-coluna' }, [missoes()]), el('div', { class: 'in-coluna' }, [naLoja()]), el('div', { class: 'in-linha-cheia' }, [novidadesLinha()]));
+    // 1.0: no PC, a coluna larga (amigos, servidores, novidades) e a do lado (missões, vitrine, convites).
+    else grade.replaceChildren(el('div', { class: 'in-painel__main' }, [online(), servidores(), novidades()]), el('aside', { class: 'in-painel__lado' }, [missoes(), vitrine(), convidar()]));
     // Conta nova, sem grupo: o convite de começar vem antes de tudo.
     const boasVindas = ctx.boasVindas();
     rolar.replaceChildren(
       ...(ctx.chips() === null ? [] : [ctx.chips()!]),
       ...(boasVindas === null ? [] : [el('section', { class: 'in-card in-boas-vindas', 'aria-label': 'Comece por aqui' }, [el('h3', {}, ['👋 Comece por aqui']), boasVindas])]),
-      ...(ctx.chips() === null ? [banner] : []),
+      ...(ctx.chips() === null ? [banner, cabecalho()] : []),
       grade,
     );
     rolar.scrollTop = topo;
@@ -322,6 +493,15 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
 
   desenharBanner();
   desenhar();
+  // A vitrine troca à meia-noite: o relógio dela anda sozinho (e redesenha na virada).
+  let diaDaVitrine = diaDeHoje();
+  const relogioDaVitrine = window.setInterval(() => {
+    contador.textContent = `troca em ${faltaPraVirar()}`;
+    if (diaDeHoje() !== diaDaVitrine) {
+      diaDaVitrine = diaDeHoje();
+      desenhar();
+    }
+  }, 1000);
   const paradas = [
     aoMudarPresenca(desenhar),
     aoMudarJogando(desenhar),
@@ -338,6 +518,7 @@ export function renderInicio(ctx: ContextoDoPrivado): TelaMontada {
     atualizar: desenhar,
     parar: () => {
       window.clearInterval(relogio);
+      window.clearInterval(relogioDaVitrine);
       for (const p of paradas) p();
     },
   };
