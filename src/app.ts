@@ -2,6 +2,10 @@ import { comoInsignia, doMembro, insigniasDoGrupoUmaVez, ouvirMinhasDosGrupos } 
 import type { Extras, InsigniaDoGrupo } from './lib/insignias-grupo';
 import { filaDoServidor } from './components/insignias-servidor/perfil';
 import { abrirPresente, souCriador } from './lib/especiais';
+import { abrirPresenteDoCriador, marcarAvisoVisto, ouvirAvisoDoLoft, ouvirBanimento } from './lib/poderes';
+import { mostrarAvisoDoLoft, mostrarContaBanida } from './components/criador/outros';
+import { ligarSemLimiteDeArquivo } from './lib/midia';
+import { ligarTelasSemLimite } from './lib/voice-engine';
 import { notarBrilho } from './lib/brilho';
 import { mostrarAbertura } from './components/insignias/presente';
 import { el, iconEl } from './lib/dom';
@@ -4829,6 +4833,22 @@ export function mountApp(
       });
   };
   root.addEventListener('click', onAbrirPresente);
+
+  /* 1.0: ABRIR O PRESENTE DO CRIADOR (Loft Coins, cosmético ou insígnia). O carteiro entrega; o cartão vira "aberto" sozinho. */
+  const onAbrirPresenteDoCriador = (event: MouseEvent): void => {
+    const botao = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-abrir-presente-criador]');
+    if (botao === null || botao === undefined || botao.disabled) return;
+    botao.disabled = true;
+    botao.textContent = 'Abrindo…';
+    void abrirPresenteDoCriador(botao.dataset['abrirPresenteCriador'] ?? '')
+      .then(() => showToast('Presente aberto!'))
+      .catch((e: unknown) => {
+        botao.disabled = false;
+        botao.textContent = 'Abrir presente';
+        showToast(e instanceof Error ? e.message : 'Não deu para abrir agora.');
+      });
+  };
+  root.addEventListener('click', onAbrirPresenteDoCriador);
   root.addEventListener('keydown', onProfileKey);
 
   // Android (etapa 10b): a notificação "Em chamada" enquanto há chamada aberta.
@@ -4978,6 +4998,14 @@ export function mountApp(
   const pararDadosDoPrivado = ligarDadosDoPrivado(user.uid);
   // 0.19.5: o que o criador lançou (o evento só começa assim) e o modo de teste (faixa + painel).
   const pararLancamentos = ligarLancamentos();
+  // 1.0 PODERES DO CRIADOR: sem os limites na conta dele; o aviso para todo mundo; a conta banida.
+  ligarSemLimiteDeArquivo(souCriador(username));
+  ligarTelasSemLimite(souCriador(username));
+  const pararAviso = ouvirAvisoDoLoft((a) => {
+    if (souCriador(me.username)) return marcarAvisoVisto(a.id);
+    mostrarAvisoDoLoft({ titulo: a.titulo, texto: a.texto, quando: new Date(a.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }, () => marcarAvisoVisto(a.id));
+  });
+  const pararBanimento = ouvirBanimento(user.uid, (banido) => mostrarContaBanida(banido, onSignOut));
   // 29/11: no Android, as sessões de jogo (histórico de uso) vão para as missões.
   const pararJogosDoCelular = ligarJogosDoCelular();
   const pararControleDoTeste = ligarControleDoTeste(
@@ -5176,6 +5204,9 @@ export function mountApp(
       pararMeusCosmeticos();
       pararDadosDoPrivado();
       pararLancamentos();
+      pararAviso();
+      pararBanimento();
+      mostrarContaBanida(false, onSignOut);
       pararJogosDoCelular();
       pararControleDoTeste();
       pararMenuPrivado();

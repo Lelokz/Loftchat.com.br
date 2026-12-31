@@ -159,6 +159,12 @@ service cloud.firestore {
       return signedIn() && request.auth.token.email_verified == true;
     }
 
+    // 1.0: banido do Loft inteiro (Poderes do Criador) — não manda mensagem,
+    // não pede amizade e não entra em servidor.
+    function banidoDoLoft() {
+      return exists(/databases/$(database)/documents/banidosDoLoft/$(uid()));
+    }
+
     /** Fui bloqueado por esta pessoa? A regra lê o que o cliente não pode. */
     function blockedBy(otherUid) {
       return exists(/databases/$(database)/documents/blocks/$(otherUid + '_' + uid()));
@@ -493,6 +499,7 @@ service cloud.firestore {
       allow list: if signedIn() && uid() in resource.data.members;
 
       allow create: if verified()
+        && !banidoDoLoft()
         && request.resource.data.from == uid()
         && request.resource.data.status == 'pending'
         && request.resource.data.members.hasOnly([
@@ -678,8 +685,10 @@ service cloud.firestore {
         && request.resource.data.authorId == uid()
         && unicaOk(request.resource.data)
         && enqueteOk(request.resource.data)
-        // 0.12.5: presente (insígnia especial) só o carteiro cria.
+        // 0.12.5: presente (insígnia especial) só o carteiro cria. 1.0: o do criador também.
         && !('presente' in request.resource.data)
+        && !('presenteCriador' in request.resource.data)
+        && !banidoDoLoft()
         && !blockedBy(otherInPair(request.resource.data.threadId))
         && !iBlocked(otherInPair(request.resource.data.threadId));
 
@@ -839,6 +848,7 @@ service cloud.firestore {
       // casos: estou criando o grupo agora (viro dono), ou tenho um convite
       // válido para ele (entro como membro).
       allow create: if signedIn()
+        && !banidoDoLoft()
         && request.resource.data.memberId == uid()
         && membershipId == request.resource.data.groupId + '_' + uid()
         && (
@@ -913,6 +923,20 @@ service cloud.firestore {
       allow read: if isMember(resource.data.groupId);
       allow create, update: if false;
       allow delete: if isOwner(resource.data.groupId);
+    }
+
+    /* ----------------------- 1.0 banidos do Loft ----------------------- */
+    // Poderes do Criador: `banidosDoLoft/{uid}`. A pessoa lê o dela (o app
+    // mostra a tela de conta banida); só o carteiro grava.
+
+    match /banidosDoLoft/{userId} {
+      allow get: if signedIn() && userId == uid();
+      allow list, write: if false;
+    }
+
+    // 1.0: as denúncias de mensagem — só o carteiro lê e grava.
+    match /denuncias/{denunciaId} {
+      allow read, write: if false;
     }
 
     /* ------------------------------ banidos ----------------------------- */
@@ -1409,7 +1433,8 @@ service cloud.firestore {
         // 0.10.5: visualização única pede "Mandar visualização única" no canal.
         && (!('unica' in request.resource.data)
             || podeNoCanal(request.resource.data.groupId, request.resource.data.channelId, 'visualizacao-unica'))
-        && lentoOk(request.resource.data.groupId, request.resource.data.channelId);
+        && lentoOk(request.resource.data.groupId, request.resource.data.channelId)
+        && !banidoDoLoft();
 
       /*
        * MODO LENTO (0.8.5): com `lento` (segundos) no canal, a mensagem vai

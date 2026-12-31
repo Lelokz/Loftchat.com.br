@@ -22,6 +22,15 @@ export const MAX_VIDEO = 50 * MB;
 export const MAX_ARQUIVO = 50 * MB;
 const LADO_MAXIMO = 2048;
 
+/** 1.0 PODERES DO CRIADOR: na conta dele, vídeos e arquivos vão até 99 MB (o carteiro confere de novo). */
+export const MAX_DO_CRIADOR = 99 * MB;
+let semLimiteDeArquivo = false;
+export function ligarSemLimiteDeArquivo(sim: boolean): void {
+  semLimiteDeArquivo = sim;
+}
+const maxVideo = (): number => (semLimiteDeArquivo ? MAX_DO_CRIADOR : MAX_VIDEO);
+const maxArquivo = (): number => (semLimiteDeArquivo ? MAX_DO_CRIADOR : MAX_ARQUIVO);
+
 export type TipoDoArquivo = 'imagem' | 'gif' | 'video' | 'figurinha' | 'figurinha-video' | 'capa' | 'audio' | 'unica' | 'arquivo' | 'reporte';
 
 export interface Preparado {
@@ -69,8 +78,8 @@ function tamanhoEmMb(bytes: number): string {
 }
 
 async function prepararVideo(arquivo: File): Promise<Preparado> {
-  if (arquivo.size > MAX_VIDEO) {
-    throw new ArquivoRecusado(`Esse vídeo tem ${tamanhoEmMb(arquivo.size)}. O limite é ${tamanhoEmMb(MAX_VIDEO)}.`);
+  if (arquivo.size > maxVideo()) {
+    throw new ArquivoRecusado(`Esse vídeo tem ${tamanhoEmMb(arquivo.size)}. O limite é ${tamanhoEmMb(maxVideo())}.`);
   }
   const video = document.createElement('video');
   video.muted = true;
@@ -250,8 +259,8 @@ export async function mandarArquivoQualquer(
   aoProgresso: (fracao: number) => void,
 ): Promise<{ kind: 'file'; attachment: Attachment }> {
   if (arquivo.size === 0) throw new ArquivoRecusado('Esse arquivo está vazio.');
-  if (arquivo.size > MAX_ARQUIVO) {
-    throw new ArquivoRecusado(`Esse arquivo tem ${tamanhoEmMb(arquivo.size)}. O limite é ${tamanhoEmMb(MAX_ARQUIVO)}.`);
+  if (arquivo.size > maxArquivo()) {
+    throw new ArquivoRecusado(`Esse arquivo tem ${tamanhoEmMb(arquivo.size)}. O limite é ${tamanhoEmMb(maxArquivo())}.`);
   }
   const formato = /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(arquivo.type.toLowerCase()) ? arquivo.type.toLowerCase() : 'application/octet-stream';
   const guardado = await subirArquivo(arquivo, formato, 'arquivo', aoProgresso, arquivo.name);

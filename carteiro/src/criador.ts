@@ -17,7 +17,7 @@ type Dados = Record<string, unknown>;
 const DIA = 86_400_000;
 
 /** Todos os documentos de uma coleção (só os campos pedidos), de página em página. */
-async function listar(env: Env, colecao: string, campos: string[]): Promise<Array<{ id: string; dados: Dados }>> {
+export async function listar(env: Env, colecao: string, campos: string[]): Promise<Array<{ id: string; dados: Dados }>> {
   const saida: Array<{ id: string; dados: Dados }> = [];
   const mascara = campos.map((c) => `mask.fieldPaths=${encodeURIComponent(c)}`).join('&');
   let pagina = '';

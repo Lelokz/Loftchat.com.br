@@ -21,6 +21,8 @@
  * recurso novo.
  */
 
+import { abrirDenuncia } from './components/criador/outros';
+import { denunciarMensagem } from './lib/poderes';
 import { openMenu } from './components/context-menu/context-menu';
 import type { MenuExtras, MenuItem } from './components/context-menu/context-menu';
 import { abrirSeletorDeReacao, dadosDaMensagem, podeReagir, reagir } from './components/reacoes/reacoes';
@@ -750,6 +752,15 @@ export function installContextMenus(actions: ContextMenuActions): () => void {
         const encaminhar = actions.forwardMessage.bind(actions);
         const i = items.findIndex((x) => x.label === 'Responder');
         items.splice(i + 1, 0, { label: 'Encaminhar', onSelect: () => encaminhar(d.id, d.tipo, kind === 'room-message') });
+      }
+      // 1.0: denunciar a mensagem de outra pessoa (vai para o criador do Loft).
+      const autorDaMensagem = target.dataset['authorId'] ?? '';
+      if (autorDaMensagem !== '' && autorDaMensagem !== actions.uid) {
+        const texto = target.querySelector('.message__text')?.textContent ?? '';
+        let deQuem: Element | null = target;
+        while (deQuem !== null && deQuem.querySelector('.message__author') === null) deQuem = deQuem.previousElementSibling;
+        const autor = deQuem?.querySelector('.message__author')?.textContent ?? '';
+        items.push({ label: 'Denunciar mensagem', danger: true, separatorBefore: true, onSelect: () => abrirDenuncia({ autor, texto, aoDenunciar: async (motivo, detalhe) => { await denunciarMensagem(kind === 'dm-message' ? 'pv' : 'grupo', d.id, motivo, detalhe); } }) });
       }
       extras = {
         folha: porToque,

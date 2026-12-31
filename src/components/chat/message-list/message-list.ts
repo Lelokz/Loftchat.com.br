@@ -1,4 +1,5 @@
 import { cartaoDoPresente } from "../../insignias/presente";
+import { cartaoDoPresenteDoCriador, lerPresenteDoCriador } from "../../criador/outros";
 import "./message-list.css";
 import "./chamada.css";
 
@@ -341,6 +342,8 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
       isBlockEnd ? "message--end" : "",
       // Figurinha: pequena e sem balão (0.5.0).
       message.kind === "sticker" ? "message--figurinha" : "",
+      // 1.0: o presente (do criador ou especial) já é o balão.
+      message.presente !== undefined || message.presenteCriador !== undefined ? "message--presente" : "",
       // 1.0: me chamaram: a mensagem fica amarela.
       !isMine && meMenciona(message.mencoes, currentMemberId, authors.get(currentMemberId)?.cargos ?? []) ? "message--me-chama" : "",
     ]
@@ -428,6 +431,7 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
                 })
               : renderContent(message, props.dataContext === "dm-message" ? "pv" : "grupo", (alvo) =>
                   alvo.startsWith("u:") ? authors.get(alvo.slice(2))?.displayName : alvo.startsWith("c:") ? props.nomesDosCargos?.get(alvo.slice(2)) : alvo,
+                  { eu: authors.get(currentMemberId), minha: isMine },
                 ),
           // Marca de editado, discreta e depois do texto.
           message.editedAt !== undefined &&
@@ -798,9 +802,27 @@ function cartaoDoYouTube(id: string, jeito: "grande" | "pequena" = "grande"): HT
 
 /** Um balão por `kind`. O alinhamento e a cor vêm do balão base, então uma imagem
  *  minha também sai à direita com fundo de destaque. */
-function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo", nomeDe: NomeDaMencao = () => undefined): HTMLElement {
+function renderContent(
+  message: MessageBase,
+  tipo: "pv" | "grupo" = "grupo",
+  nomeDe: NomeDaMencao = () => undefined,
+  quem: { eu?: Member | undefined; minha?: boolean } = {},
+): HTMLElement {
   // 0.12.5: o presente (insígnia especial) no privado.
   if (message.presente !== undefined) return cartaoDoPresente(message.presente, message.id);
+  // 1.0: o presente do criador (Loft Coins, cosmético ou insígnia).
+  const pc = message.presenteCriador === undefined ? null : lerPresenteDoCriador(message.presenteCriador);
+  if (pc !== null && message.presenteCriador !== undefined) {
+    const eu = quem.eu;
+    return cartaoDoPresenteDoCriador(
+      pc,
+      message.presenteCriador.bilhete,
+      message.presenteCriador.aberto,
+      { uid: eu?.id ?? "", initials: eu?.initials ?? "?", photo: eu?.photo, displayName: eu?.displayName ?? "" },
+      message.id,
+      quem.minha === true,
+    );
+  }
   // 0.9.5: registro de ligação no PV.
   if (message.chamada !== undefined) {
     const c = message.chamada;

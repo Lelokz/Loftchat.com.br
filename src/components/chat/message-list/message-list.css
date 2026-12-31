@@ -784,7 +784,8 @@
   max-height: 160px;
 }
 
-.message--figurinha .message__bubble {
+.message--figurinha .message__bubble,
+.message--presente .message__bubble {
   padding: 0;
   border-color: transparent;
   background: none;

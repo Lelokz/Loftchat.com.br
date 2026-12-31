@@ -33,6 +33,7 @@ import { contarLigacao, contarMensagem, rotaAmigosEmComum, rotaConquistas } from
 import { rotaConviteDeAmigo, rotaConvites } from './convites';
 import { rotaEspeciais } from './especiais';
 import { rotaCriador } from './criador';
+import { rotaPoderes } from './poderes';
 import { rotaReportes } from './reportes';
 import { rotaConvitePublico } from './convite-publico';
 import type { EnvJogos } from './jogos';
@@ -166,10 +167,42 @@ export async function quemChamou(req: Request, env: Env): Promise<string | null>
       );
       if (!ok) return null;
     }
+    // 1.0: banido do Loft inteiro = o carteiro não atende mais.
+    if (await estaBanido(env, d['sub'])) return null;
     return d['sub'];
   } catch {
     return null;
   }
+}
+
+/* ------------------- 1.0 banido do Loft (Poderes do Criador) ------------------- */
+
+const banimentos = new Map<string, { banido: boolean; ate: number }>();
+
+async function estaBanido(env: Env, uid: string): Promise<boolean> {
+  const g = banimentos.get(uid);
+  if (g !== undefined && g.ate > Date.now()) return g.banido;
+  let banido = false;
+  try {
+    banido = (await ler(env, `banidosDoLoft/${uid}`)) !== null;
+  } catch {
+    banido = false;
+  }
+  if (banimentos.size > 5000) banimentos.clear();
+  banimentos.set(uid, { banido, ate: Date.now() + 60_000 });
+  return banido;
+}
+
+/** Banir/desbanir vale na hora (neste carteiro; nos outros, em até 1 minuto). */
+export function esquecerBanimento(uid: string): void {
+  banimentos.delete(uid);
+}
+
+/** 1.0: a conta do criador (sem os limites por hora e com arquivos maiores). */
+export async function ehCriador(env: Env, uid: string): Promise<boolean> {
+  const perfil = await guardado(`users/${uid}`, 5 * 60_000, () => ler(env, `users/${uid}`));
+  const criador = (env.CRIADOR ?? 'lelokz').toLowerCase().replace(/^@/, '');
+  return String(perfil?.['username'] ?? '').toLowerCase() === criador;
 }
 
 /* ------------------------- acesso ao Google (conta de serviço) ------------------------- */
@@ -740,6 +773,8 @@ export default {
       // 0.12.5: as especiais que só o criador dá (ver especiais.ts).
       if (req.method === 'POST' && url.pathname === '/especiais') return await rotaEspeciais(req, env);
       if (req.method === 'POST' && url.pathname === '/criador') return await rotaCriador(req, env);
+      // 1.0: os Poderes do Criador (e o "Denunciar mensagem" de todo mundo).
+      if (req.method === 'POST' && url.pathname === '/poderes') return await rotaPoderes(req, env);
       // 0.13.0: reportar bug (ver reportes.ts).
       if (url.pathname === '/reportes' || url.pathname.startsWith('/reportes/')) return await rotaReportes(req, env, url.pathname);
       // 0.12.0: catálogo de jogos (ver jogos.ts).
@@ -761,7 +796,7 @@ export default {
         if (req.method === 'POST' && url.pathname === '/arquivo') {
           const uid = await quemChamou(req, env);
           if (uid === null) return json({ erro: 'sem login' }, 401);
-          return await receberArquivo(req, env.ARQUIVOS, uid);
+          return await receberArquivo(req, env.ARQUIVOS, uid, await ehCriador(env, uid));
         }
         if (req.method === 'GET') return await entregarArquivo(req, env.ARQUIVOS, url.pathname.slice('/arquivo/'.length));
       }

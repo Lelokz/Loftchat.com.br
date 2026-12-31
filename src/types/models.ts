@@ -423,6 +423,8 @@ export interface MessageBase {
   encaminhada?: boolean;
   /** 0.12.5: insígnia especial dada de presente (só o carteiro cria). */
   presente?: { insignia: 'confidente' | 'testador'; aberto: boolean; cancelado: boolean };
+  /** 1.0: presente do criador (Loft Coins, cosmético ou insígnia) — só o carteiro cria. */
+  presenteCriador?: { tipo: 'moedas' | 'cosmetico' | 'insignia'; valor: string | number; bilhete: string; aberto: boolean };
   /** 1.0: menções — o trecho do texto ("@Ana") → `u:uid`, `c:cargo`, `todos` ou `aqui`. Ver src/lib/mencoes.ts. */
   mencoes?: Record<string, string>;
   /** 0.18.5: enquete (o `body` é a pergunta). Ver src/lib/enquetes.ts. */

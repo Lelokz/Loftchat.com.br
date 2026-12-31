@@ -109,3 +109,44 @@ async function contar(env: Env, uid: string, c: Contagem): Promise<void> {
   }
 }
 
+
+/* ------------------------------ 1.0 PODERES DO CRIADOR ------------------------------ */
+
+/** As missões de hoje ou da semana de alguém, o documento delas e o que falta. */
+export async function situacaoDasMissoes(env: Env, uid: string, qual: 'hoje' | 'semana'): Promise<{ lista: Missao[]; caminho: string; chave: string; doc: Dados | null; faltam: Missao[] }> {
+  const dia = diaDeHoje();
+  const domingo = domingoDe(dia);
+  const deJogo = deJogoDe(uid, dia);
+  const lista = qual === 'hoje' ? [...diariasDe(uid, dia), ...deJogo.filter((m) => m.semanal !== true)] : [...semanaisDe(uid, domingo), ...deJogo.filter((m) => m.semanal === true)];
+  const caminho = `missoes/${qual === 'hoje' ? docDoDia(uid, dia) : docDaSemana(uid, domingo)}`;
+  const doc = await ler(env, caminho);
+  const pego = (doc?.['pego'] ?? {}) as Dados;
+  return { lista, caminho, chave: qual === 'hoje' ? dia : `s${domingo}`, doc, faltam: lista.filter((m) => pego[m.id] === undefined) };
+}
+
+/** Completa de verdade (o contador chega no alvo) e paga cada uma que faltava, uma vez só. */
+export async function completarMissoes(env: Env, uid: string, qual: 'hoje' | 'semana'): Promise<{ pagas: number; moedas: number }> {
+  const s = await situacaoDasMissoes(env, uid, qual);
+  if (s.faltam.length === 0) return { pagas: 0, moedas: 0 };
+  const definir: Dados = qual === 'hoje' ? { uid, dia: s.chave } : { uid, semana: s.chave.slice(1) };
+  for (const m of s.lista) {
+    const atual = valorDe(s.doc, m.conta);
+    const alvo = Math.max(atual, Number(definir[`n.${m.conta}`] ?? 0), m.alvo);
+    if (alvo > atual) definir[`n.${m.conta}`] = alvo;
+  }
+  await gravarTudo(env, [{ caminho: s.caminho, definir }]);
+  let pagas = 0;
+  let moedas = 0;
+  for (const m of s.faltam) {
+    const ok = await gravarTudo(env, [
+      { caminho: `marcasDeConquista/mis_${uid}_${s.chave}_${m.id}`, definir: { em: new Date().toISOString() }, soSeNaoExiste: true },
+      { caminho: s.caminho, definir: { [`pego.${m.id}`]: new Date().toISOString() } },
+      escritaDeMoedas(uid, m.moedas, `Missão: ${m.nome}`),
+    ]);
+    if (ok) {
+      pagas += 1;
+      moedas += m.moedas;
+    }
+  }
+  return { pagas, moedas };
+}

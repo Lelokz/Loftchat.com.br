@@ -112,8 +112,11 @@ function json(corpo: unknown, status = 200): Response {
   return new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json', ...CORS } });
 }
 
-/** Recebe um arquivo. `uid` já vem conferido pelo login. */
-export async function receberArquivo(req: Request, balde: Balde, uid: string): Promise<Response> {
+/** 1.0: arquivos e vídeos do criador vão até 99 MB (o teto de um pedido no Cloudflare grátis é 100 MB). */
+const MAXIMO_DO_CRIADOR = 99 * MB;
+
+/** Recebe um arquivo. `uid` já vem conferido pelo login; `semLimite` = a conta do criador. */
+export async function receberArquivo(req: Request, balde: Balde, uid: string, semLimite = false): Promise<Response> {
   const url = new URL(req.url);
   const tipo = url.searchParams.get('tipo') ?? '';
   const regra = TIPOS[tipo];
@@ -122,8 +125,9 @@ export async function receberArquivo(req: Request, balde: Balde, uid: string): P
   if (!regra.aceita.test(formato)) return json({ erro: 'formato não aceito' }, 415);
   const tamanho = Number(req.headers.get('content-length') ?? 'NaN');
   if (!Number.isFinite(tamanho) || tamanho <= 0) return json({ erro: 'sem tamanho' }, 411);
-  if (tamanho > regra.maximo) return json({ erro: 'arquivo grande demais', maximo: regra.maximo }, 413);
-  if (passouDoLimite(uid)) return json({ erro: 'muitos envios, espere um pouco' }, 429);
+  const maximo = semLimite && (tipo === 'arquivo' || tipo === 'video') ? MAXIMO_DO_CRIADOR : regra.maximo;
+  if (tamanho > maximo) return json({ erro: 'arquivo grande demais', maximo }, 413);
+  if (!semLimite && passouDoLimite(uid)) return json({ erro: 'muitos envios, espere um pouco' }, 429);
   // 0.19.0: figurinha de vídeo nunca some — no máximo 300 por pessoa (cabe no grátis).
   if (tipo === 'figurinha-video') {
     const minhas = await balde.list({ prefix: `figurinha-video/${uid}/`, limit: MAX_FIGURINHAS_VIDEO });

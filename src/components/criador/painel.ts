@@ -14,6 +14,7 @@ import { cartaoDoEvento, cartaoDoModoTeste } from '../modo-teste/ui';
 import { buscarPainel } from '../../lib/painel-criador';
 import type { PainelDoCriador } from '../../lib/painel-criador';
 import { abaEconomia, abaResumo } from './numeros';
+import { montarPoderes } from './poderes';
 
 /**
  * O PAINEL DO CRIADOR (0.12.5) — Configurações → Criador, só na conta do
@@ -261,8 +262,9 @@ export function renderPainelDoCriador(): HTMLElement[] {
   void carregar();
 
   /* Patch 10: o painel em abas — Resumo e Economia (os números, somados pelo carteiro), Eventos e testes, Insígnias especiais. */
-  type Aba = 'resumo' | 'economia' | 'eventos' | 'especiais';
+  type Aba = 'poderes' | 'resumo' | 'economia' | 'eventos' | 'especiais';
   const ABAS: Array<[Aba, string]> = [
+    ['poderes', 'Poderes'],
     ['resumo', 'Resumo'],
     ['economia', 'Economia'],
     ['eventos', 'Eventos e testes'],
@@ -271,6 +273,8 @@ export function renderPainelDoCriador(): HTMLElement[] {
   const guardada = sessionStorage.getItem('loft:criador-aba') as Aba | null;
   let aba: Aba = ABAS.some(([id]) => id === guardada) ? guardada! : 'resumo';
   let numeros: PainelDoCriador | null = null;
+  /** 1.0: os Poderes, montados uma vez (o que foi digitado fica ao trocar de aba). */
+  let poderes: HTMLElement | null = null;
   let erro: string | null = null;
   let buscando = false;
   const area = el('div', { class: 'cri-area', role: 'tabpanel' });
@@ -299,6 +303,10 @@ export function renderPainelDoCriador(): HTMLElement[] {
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', String(on));
     });
+    if (aba === 'poderes') {
+      poderes ??= montarPoderes();
+      return area.replaceChildren(poderes);
+    }
     if (aba === 'eventos') return area.replaceChildren(ferramentas);
     if (aba === 'especiais') return area.replaceChildren(corpo);
     if (numeros !== null) return area.replaceChildren(aba === 'resumo' ? abaResumo(numeros) : abaEconomia(numeros));

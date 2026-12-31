@@ -40,7 +40,7 @@ import {
 } from '../lib/voice-presence';
 import type { PresenceSession } from '../lib/voice-presence';
 import { clearMySignals, clearPairSignals } from '../lib/voice-signaling';
-import { MAX_CAMERAS, limiteDeTelas, startVoiceEngine } from '../lib/voice-engine';
+import { MAX_CAMERAS, limiteDeTelas, possoSempreCompartilhar, startVoiceEngine } from '../lib/voice-engine';
 import { loadCameraSettings } from '../lib/camera-settings';
 import { avisarCarteiro } from '../lib/avisos';
 import {
@@ -963,6 +963,8 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
    */
   function resolveSharingCollision(): void {
     if (!state.screenSharing || state.voice === null) return;
+    // 1.0 Poderes do Criador: a tela dele nunca para pelo limite.
+    if (possoSempreCompartilhar()) return;
     // 1.0: vale só logo depois de EU começar (a corrida do clique). Se alguém
     // sai da chamada e o limite cai, quem já estava transmitindo continua.
     if (Date.now() - comecouATransmitir > 15_000) return;
@@ -1851,7 +1853,7 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       const naSala = state.voiceParticipants.filter((p) => p.channelId === state.voice?.channelId);
       const outras = naSala.filter((p) => p.sharingScreen && p.uid !== user.uid).length;
       const limite = limiteDeTelas(Math.max(naSala.length, 1));
-      if (outras >= limite) {
+      if (outras >= limite && !possoSempreCompartilhar()) {
         return limite === 1
           ? 'Alguém já está transmitindo neste canal.'
           : `Já tem ${outras} telas sendo transmitidas. Com ${naSala.length} pessoas na chamada, o limite é ${limite}.`;

@@ -14,7 +14,7 @@
 
 import { contarTranscricao } from './insignias';
 import type { Balde } from './arquivos';
-import { firestore, json, ler, nomeCompleto, quemChamou, raiz } from './index';
+import { ehCriador, firestore, json, ler, nomeCompleto, quemChamou, raiz } from './index';
 import type { Env } from './index';
 import { podeVer } from './unica';
 import { podeNoCanal } from './cargos';
@@ -111,7 +111,7 @@ export async function transcrever(req: Request, env: Env, balde: Balde): Promise
   if (pronta !== undefined && typeof pronta['texto'] === 'string') {
     return json({ texto: pronta['texto'], idioma: pronta['idioma'] ?? '' });
   }
-  if (passouDoLimite(uid)) return json({ erro: 'muitos pedidos, espere um pouco' }, 429);
+  if (passouDoLimite(uid) && !(await ehCriador(env, uid))) return json({ erro: 'muitos pedidos, espere um pouco' }, 429);
 
   const anexo = (msg['attachment'] ?? {}) as Dados;
   const chave = String(anexo['chave'] ?? '');

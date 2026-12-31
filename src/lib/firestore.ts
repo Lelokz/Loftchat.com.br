@@ -256,6 +256,11 @@ function toMessageBase(id: string, data: DocumentData): MessageBase {
   if (typeof presente === 'object' && presente !== null && (presente.insignia === 'confidente' || presente.insignia === 'testador')) {
     Object.assign(message, { presente: { insignia: presente.insignia, aberto: presente.aberto === true, cancelado: presente.cancelado === true } });
   }
+  // 1.0: o presente do criador — só o carteiro cria.
+  const pc = data['presenteCriador'] as { tipo?: unknown; valor?: unknown; bilhete?: unknown; aberto?: unknown } | undefined;
+  if (typeof pc === 'object' && pc !== null && (pc.tipo === 'moedas' || pc.tipo === 'cosmetico' || pc.tipo === 'insignia') && (typeof pc.valor === 'string' || typeof pc.valor === 'number')) {
+    Object.assign(message, { presenteCriador: { tipo: pc.tipo, valor: pc.valor, bilhete: typeof pc.bilhete === 'string' ? pc.bilhete : '', aberto: pc.aberto === true } });
+  }
   // 0.18.5: enquete.
   const enquete = lerEnquete(data);
   if (enquete !== undefined) Object.assign(message, { enquete });

@@ -1193,6 +1193,8 @@ test("a chamada sobrevive à troca de SERVIDOR, e a faixa diz de onde ela é", a
     .click();
   await page.getByRole("menuitem", { name: "Criar servidor", exact: true }).click();
   const dialog = page.getByRole("dialog");
+  // 1.0: criar em 2 passos (primeiro o tipo).
+  await dialog.locator(".cs-tipo", { hasText: "Do zero" }).click();
   await dialog.getByLabel("Nome do servidor").fill("Servidor Dois");
   await dialog.getByRole("button", { name: "Criar servidor" }).click();
   await expect(page.locator(".channels__group-name")).toHaveText("Servidor Dois", {

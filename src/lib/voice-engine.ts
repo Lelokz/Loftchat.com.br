@@ -107,6 +107,15 @@ export function limiteDeTelas(pessoas: number): number {
   return pessoas <= 3 ? 1 : pessoas <= 5 ? 2 : 3;
 }
 
+/** 1.0 PODERES DO CRIADOR: na conta dele, compartilhar a tela vale sempre (mesmo com o limite cheio). */
+let telasSemLimite = false;
+export function ligarTelasSemLimite(sim: boolean): void {
+  telasSemLimite = sim;
+}
+export function possoSempreCompartilhar(): boolean {
+  return telasSemLimite;
+}
+
 /** Bits/s e redução de resolução da câmera para um par, pelo tamanho da sala. */
 export function qualidadeDaCamera(pares: number, viaRelay: boolean): { bitrate: number; reduzir: number } {
   const n = Math.max(1, pares);
