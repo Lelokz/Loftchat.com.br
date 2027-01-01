@@ -4681,3 +4681,19 @@ Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
 - Testes focados (sem bateria completa, o PC travou em 24/12): 12 ok. O
   `natal-0195` simula o dia 1 do Natal e não passa com o Natal real no ar:
   pula de 15/12 a 30/12.
+
+## 1.0 lançada (01/01/2027)
+
+- Regras e índices do banco e carteiro novo publicados antes (Poderes do Criador conferidos no
+  Loft do Léo com o carteiro de verdade).
+- Teste na tela do Léo (01/01, servidor "Teste do Claude" criado na conta dele) achou e consertou:
+  cabeçalho "Usuário" ao abrir um PV guardado, cor do servidor (nasce com `accentId`; sem cor
+  escolhida as Configurações não marcam nem forçam), "Cargo salvo.", registro com "canal #nome",
+  ícones no lugar de emojis nos cargos/comandos/insígnias do servidor, painel do Criador abrindo
+  nos Poderes e com os eventos mesmo sem o carteiro, vitrine igual no Início e na Loja (o sorteio
+  usa a lista inteira e só depois tira o que a pessoa tem e o destaque da semana).
+- Branch v1.0-servidores juntada no main (o main ficou igual a ela). Release `v2027.101.0`
+  (Loftchat 1.0.0) publicada; site publicado (novidades com "JANEIRO DE 2027 · 1.0").
+- Fica para depois (visual, pede foto): formulário de comando e editor de cargo com rótulos em
+  MAIÚSCULAS, selects nativos brancos, Configurações cobrindo os botões da janela com menos de
+  1100 px.
