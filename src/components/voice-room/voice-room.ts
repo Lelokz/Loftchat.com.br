@@ -62,10 +62,17 @@ export interface CameraView {
 }
 
 export interface ScreenShareView {
-  /** Nome de quem transmite, ou null quando ninguém transmite. */
-  sharerName: string | null;
+  /**
+   * 1.0: os OUTROS que estão transmitindo (até 3 telas por chamada, pelo
+   * tamanho dela — `limiteDeTelas`). Vazio = ninguém além de mim.
+   */
+  outras: Array<{ uid: string; nome: string }>;
   /** Sou eu quem transmite. */
   isMine: boolean;
+  /** 1.0: quantas telas esta chamada deixa transmitir agora. */
+  limite: number;
+  /** 1.0: a tela que fica grande no palco (uid, ou 'eu'); null = a primeira. */
+  emFoco: string | null;
   /** "Tela inteira", "Janela — Chrome"… para eu conferir o que compartilhei. */
   label: string | null;
   /** Pedi o som do sistema e o navegador não deu. */
@@ -90,7 +97,7 @@ export interface VoiceRoomParts {
    * a sala é reconstruída a cada mudança de estado e a imagem reiniciaria toda
    * vez que alguém entrasse ou apertasse mudo.
    */
-  stageSlot: HTMLElement | null;
+  stageSlots: Map<string, HTMLElement>;
   /** Onde entra a MINHA transmissão, para eu ver o que está indo. */
   previewSlot: HTMLElement | null;
   /**
@@ -133,6 +140,8 @@ export interface VoiceRoomProps {
   onOpenChannels: () => void;
   onOpenMembers: () => void;
   onToggleScreenShare: () => void;
+  /** 1.0: com mais de uma tela, clicar numa pequena deixa ela grande. */
+  onFocarTela: (id: string) => void;
   onToggleMaximize: () => void;
   onLeave: () => void;
   /** 0.9.5 */
@@ -158,7 +167,7 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
    * a tela inteira e canais e membros ficariam inalcançáveis. Somem por CSS
    * acima de 720px, como os do chat.
    */
-  const transmitindo = screen.sharerName !== null;
+  const transmitindo = screen.outras.length > 0 || screen.isMine;
   const camSlots = new Map<string, HTMLElement>();
   // 0.9.5: uma câmera em FOCO vai para o palco (clicar num bloco com câmera).
   const focado =
@@ -212,23 +221,33 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
 
   /* --- palco ---------------------------------------------------------------- */
 
-  let stageSlot: HTMLElement | null = null;
+  const stageSlots = new Map<string, HTMLElement>();
   let previewSlot: HTMLElement | null = null;
-  let stageInner: HTMLElement | null = null;
 
-  if (screen.sharerName !== null && !screen.isMine) {
+  /*
+   * 1.0: pode ter mais de uma tela (até 3). Uma fica GRANDE no palco (a que a
+   * pessoa clicou, ou a primeira); as outras viram blocos na fila, e clicar
+   * numa delas troca qual fica grande.
+   */
+  const idsDasTelas = [...screen.outras.map((o) => o.uid), ...(screen.isMine ? ['eu'] : [])];
+  const principal = screen.emFoco !== null && idsDasTelas.includes(screen.emFoco) ? screen.emFoco : (idsDasTelas[0] ?? null);
+
+  const telaDeOutro = (o: { uid: string; nome: string }): HTMLElement => {
     // Alguém transmitindo: o vídeo ocupa o palco.
-    stageSlot = el('div', { class: 'room__video-slot' });
-    stageInner = el('div', { class: 'room__screen room__screen--live' }, [
-      stageSlot,
+    const slot = el('div', { class: 'room__video-slot' });
+    stageSlots.set(o.uid, slot);
+    return el('div', { class: 'room__screen room__screen--live', 'data-tela': o.uid }, [
+      slot,
       // Como no desenho da sala (a-sala): quem transmite e o AO VIVO em cima.
       el('div', { class: 'room__live' }, [
-        el('p', { class: 'room__screen-caption' }, [`${screen.sharerName} está transmitindo`]),
+        el('p', { class: 'room__screen-caption' }, [`${o.nome} está transmitindo`]),
         el('span', { class: 'room__live-badge' }, ['AO VIVO']),
       ]),
-      maximizeButton(props),
+      o.uid === principal && maximizeButton(props),
     ]);
-  } else if (screen.isMine) {
+  };
+
+  const minhaTela = (): HTMLElement => {
     /*
      * EU transmitindo: a minha tela ao vivo, grande, no mesmo lugar em que os
      * outros a veem (pedido do Léo, 08/12). Embaixo, O QUE está indo e o Parar.
@@ -237,8 +256,7 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
     previewSlot = el('div', { class: 'room__video-slot room__preview-slot' });
     const stop = el('button', { class: 'room__preview-stop', type: 'button' }, ['Parar']);
     stop.addEventListener('click', props.onToggleScreenShare);
-
-    stageInner = el('div', { class: 'room__screen room__screen--mine' }, [
+    return el('div', { class: 'room__screen room__screen--mine', 'data-tela': 'eu' }, [
       el('div', { class: 'room__live' }, [
         el('p', { class: 'room__screen-caption' }, ['Você está transmitindo']),
         el('span', { class: 'room__live-badge' }, ['AO VIVO']),
@@ -251,19 +269,31 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
         ]),
       ]),
     ]);
-  }
+  };
+
+  const telas = new Map<string, HTMLElement>();
+  for (const o of screen.outras) telas.set(o.uid, telaDeOutro(o));
+  if (screen.isMine) telas.set('eu', minhaTela());
+  const stageInner = principal === null ? null : (telas.get(principal) ?? null);
+  const telasPequenas = [...telas.entries()].filter(([id]) => id !== principal);
+
   /*
-   * Clicar na própria tela troca grande ↔ do tamanho das outras (pedido do
-   * Léo, 10/12). É só a visão de quem clicou. Botões dentro dela não contam.
+   * Clicar na tela grande troca grande ↔ do tamanho das outras (pedido do
+   * Léo, 10/12). Clicar numa tela pequena deixa ELA grande. É só a visão de
+   * quem clicou. Botões dentro dela não contam.
    */
-  if (stageInner !== null && focado === undefined) {
-    stageInner.classList.add('is-clicavel');
-    stageInner.title = emGrade ? 'Clique para deixar grande' : 'Clique para diminuir';
-    stageInner.addEventListener('click', (e) => {
+  for (const [id, tela] of telas) {
+    if (focado !== undefined) continue;
+    const ehPrincipal = id === principal;
+    tela.classList.add('is-clicavel');
+    tela.title = emGrade || !ehPrincipal ? 'Clique para deixar grande' : 'Clique para diminuir';
+    tela.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('button') !== null) return;
-      props.onToggleLayout();
+      if (!ehPrincipal) props.onFocarTela(id);
+      if (ehPrincipal || emGrade) props.onToggleLayout();
     });
   }
+  const blocoDeTela = (tela: HTMLElement): HTMLElement => el('li', { class: 'room__tile-tela' }, [tela]);
   // Sem transmissão NÃO há palco: nada de caixa vazia "a tela aparece aqui" —
   // as pessoas ocupam a sala (etapa 8a).
 
@@ -320,7 +350,7 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
   const miolo: HTMLElement[] = [];
   if (focado !== undefined) {
     // Câmera em foco no palco; a tela (se houver) vira um bloco da fila.
-    const fila = stageInner === null ? pessoas : [el('li', { class: 'room__tile-tela' }, [stageInner]), ...pessoas];
+    const fila = [...[...telas.values()].map(blocoDeTela), ...pessoas];
     miolo.push(
       el('div', { class: 'room__stage' }, [palcoDaCamera(props, camSlots, focado)]),
       el('ul', { class: 'room__people room__people--fila', 'aria-label': 'Participantes' }, fila),
@@ -328,10 +358,13 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
   } else if (stageInner !== null && !emGrade) {
     miolo.push(
       el('div', { class: 'room__stage' }, [stageInner]),
-      el('ul', { class: 'room__people room__people--fila', 'aria-label': 'Participantes' }, pessoas),
+      el('ul', { class: 'room__people room__people--fila', 'aria-label': 'Participantes' }, [
+        ...telasPequenas.map(([, t]) => blocoDeTela(t)),
+        ...pessoas,
+      ]),
     );
   } else {
-    const blocos = stageInner === null ? pessoas : [el('li', { class: 'room__tile-tela' }, [stageInner]), ...pessoas];
+    const blocos = [...[...telas.values()].map(blocoDeTela), ...pessoas];
     miolo.push(
       el(
         'ul',
@@ -457,7 +490,7 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
     'section',
     {
       class: `room${screen.maximized ? ' is-maximized' : ''}${
-        screen.sharerName !== null && !screen.isMine ? ' has-video' : ''
+        screen.outras.length > 0 ? ' has-video' : ''
       }${emGrade ? ' room--grade' : ' room--palco'}`,
       'aria-label': `Sala de voz ${channelName}`,
       // Alvo do menu de contexto (hoje cai no menu mínimo: Copiar/Recarregar).
@@ -466,7 +499,7 @@ export function renderVoiceRoom(props: VoiceRoomProps): VoiceRoomParts {
     [header, ...notices, ...miolo, controls],
   );
 
-  return { element, stageSlot, previewSlot, camSlots };
+  return { element, stageSlots, previewSlot, camSlots };
 }
 
 /* --- câmera (0.9.5) ---------------------------------------------------------- */
@@ -622,11 +655,14 @@ function screenButton(props: VoiceRoomProps): HTMLElement {
     return controlButton(screenShareIcon(19), 'Conectando à sala…', true, null, false, props.onAviso);
   }
 
-  const takenByOther = screen.sharerName !== null && !screen.isMine;
+  // 1.0: travado só quando a chamada já tem todas as telas que ela deixa.
+  const takenByOther = !screen.isMine && screen.outras.length >= screen.limite;
   if (takenByOther) {
     return controlButton(
       screenShareIcon(19),
-      `${screen.sharerName} já está transmitindo`,
+      screen.limite === 1
+        ? `${screen.outras[0]?.nome ?? 'Alguém'} já está transmitindo`
+        : `Já tem ${screen.outras.length} telas transmitindo: é o limite com ${props.participants.length} pessoas na chamada`,
       true,
       null,
       false,

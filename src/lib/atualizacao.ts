@@ -22,10 +22,18 @@ import type { Lancamento } from './versao';
  * em Configurações → Sobre o Loftchat.
  */
 
+/** 1.0: um destaque com foto na janela "O Loft atualizou" (src/assets/novidades/<imagem>.webp). */
+export interface Destaque {
+  imagem: string;
+  titulo: string;
+  texto: string;
+}
+
 export interface Versao {
   versao: string;
   data: string;
   itens: string[];
+  destaques?: Destaque[];
 }
 
 /** As novidades de cada versão, até esta (novidades.json, vem junto no app). */
@@ -48,6 +56,8 @@ export interface EstadoDaAtualizacao {
   /** Dá para atualizar AGORA (PC: já baixou; Android: é só tocar). */
   pronta: boolean;
   procurando: boolean;
+  /** 1.0: achada AO ABRIR o programa — baixa e instala sozinha (tela "Atualizando o Loft"). */
+  aoAbrir: boolean;
   /** Última procura sem achar nada (para o "Você está na versão mais nova"). */
   conferido: boolean;
   erro: string | null;
@@ -75,6 +85,7 @@ let estado: EstadoDaAtualizacao = {
   progresso: null,
   pronta: false,
   procurando: false,
+  aoAbrir: false,
   conferido: false,
   erro: null,
 };
@@ -221,6 +232,18 @@ export function ligarAtualizacao(): void {
     // Já baixada antes de a página carregar (ex.: recarregou): oferece de novo.
     void desktop.atualizacaoPronta?.().then((versao) => {
       if (versao) novaAchada(versao, { pronta: true, conferido: false });
+    });
+    // 1.0: achada ao abrir → baixa e instala sozinha; null = falhou no meio.
+    const aoAbrir = (versao: string | null): void => {
+      if (versao !== null) {
+        novaAchada(versao, { pronta: true, conferido: false, aoAbrir: true, progresso: estado.progresso ?? 0 });
+      } else if (estado.aoAbrir) {
+        mudar({ aoAbrir: false, progresso: null, erro: 'Não deu para baixar a atualização agora. Dá para tentar de novo no Atualizar.' });
+      }
+    };
+    desktop.aoAtualizandoAoAbrir?.(aoAbrir);
+    void desktop.atualizandoAoAbrir?.().then((versao) => {
+      if (versao) aoAbrir(versao);
     });
     // O programa procura sozinho ao abrir e a cada 5 minutos (main.mjs).
     return;

@@ -34,7 +34,7 @@ test('voz: gravar, jogar fora, mandar e o outro ouvir', async ({ browser }) => {
   const pAna = await cAna.newPage();
   await pAna.goto('/');
   await signUpThroughUi(pAna, ana);
-  await createGroupThroughUi(pAna, 'Grupo da voz');
+  await createGroupThroughUi(pAna, 'Servidor da voz');
   const grupo = await activeGroupId(pAna);
 
   // Campo vazio: microfone. Com texto: Enviar.
@@ -143,7 +143,7 @@ test('voz no celular: gravação e balão cabem na tela', async ({ browser }) =>
   const page = await ctx.newPage();
   await page.goto('/');
   await signUpThroughUi(page, conta);
-  await createGroupThroughUi(page, 'Grupo voz cel');
+  await createGroupThroughUi(page, 'Servidor voz cel');
   await page.getByRole('button', { name: 'Gravar mensagem de voz' }).click();
   const barra = page.getByRole('status', { name: 'Gravando mensagem de voz' });
   await expect(barra.locator('.gravando-voz__tempo')).toHaveText('0:02', { timeout: 6000 });

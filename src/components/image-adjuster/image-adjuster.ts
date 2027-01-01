@@ -7,6 +7,8 @@ import { openModal } from '../modal/modal';
 
 export interface AdjusterOptions {
   kind: ImageKind;
+  /** O nome na janela, quando não é o do tipo (a capa de evento usa o formato do banner). */
+  nome?: string;
   /** A imagem a ajustar: um arquivo recém-escolhido ou uma já salva. */
   source: File | string;
   /** O recorte final, já codificado e dentro do teto. */
@@ -270,7 +272,7 @@ export async function openImageAdjuster(options: AdjusterOptions): Promise<void>
   ]);
 
   const modal = openModal({
-    title: `Ajustar ${spec.label.toLowerCase()}`,
+    title: `Ajustar ${(options.nome ?? spec.label).toLowerCase()}`,
     description: 'Arraste para mover. Use a rodinha do mouse, a barra ou dois dedos para aproximar.',
     body,
     confirmLabel: 'Aplicar',

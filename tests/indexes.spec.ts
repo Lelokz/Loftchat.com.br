@@ -76,7 +76,7 @@ function contaFixa(): TestAccount {
         'Crie UMA conta no Loft, confirme o e-mail dela, e escreva:\n' +
         '  { "email": "...", "password": "...", "displayName": "Índices" }\n' +
         'Ela precisa de e-mail confirmado: desde a etapa 14 as regras exigem ' +
-        'isso para criar grupo, e em produção não há API que confirme por você.',
+        'isso para criar servidor, e em produção não há API que confirme por você.',
     );
   }
   const dados = JSON.parse(readFileSync(caminho, 'utf-8')) as {
@@ -156,7 +156,7 @@ test('@indices as consultas compostas do produto têm índice no projeto real', 
 
   // Criar o grupo aciona a lista de grupos (memberships por memberId) e a de
   // canais (channels por groupId — a ordenação por position é feita no CLIENTE).
-  await createGroupThroughUi(page, 'Grupo Índices');
+  await createGroupThroughUi(page, 'Servidor Índices');
 
   // Abrir o canal de texto aciona a consulta que quebrou na etapa 4:
   // groupId + channelId + orderBy sentAt, com limitToLast.
@@ -211,12 +211,12 @@ test('@indices as consultas compostas do produto têm índice no projeto real', 
   });
   // SEM orderBy: `subscribeChannels` ordena no cliente. Ver o comentário em
   // `probeQuery` — sonda que não espelha a consulta real acusa falso positivo.
-  await sondar('canais do grupo', { collection: 'channels', equals: { groupId } });
-  await sondar('meus grupos', {
+  await sondar('canais do servidor', { collection: 'channels', equals: { groupId } });
+  await sondar('meus servidores', {
     collection: 'memberships',
     equals: { memberId: account.uid ?? '' },
   });
-  await sondar('membros do grupo', {
+  await sondar('membros do servidor', {
     collection: 'memberships',
     equals: { groupId },
   });

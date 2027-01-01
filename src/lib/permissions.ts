@@ -17,7 +17,7 @@
  * (transferir posse, papel de admin), muda aqui e o resto acompanha.
  */
 
-import { PERMISSOES_DO_TODOS, calcCanal, calcServidor, regrasQueValem } from './permissoes';
+import { PERMISSOES_DO_TODOS, SO_LER, calcCanal, calcServidor, regrasQueValem } from './permissoes';
 import type { Cargo, Channel, Group, Member, MemberId } from '../types/models';
 
 /** Dono do grupo. Único papel com poder, nesta etapa. */
@@ -41,7 +41,7 @@ export function canLeaveGroup(group: Group | null, uid: MemberId): boolean {
 
 /** Motivo de o dono não poder sair, para o `title` do item desabilitado. */
 export const OWNER_CANNOT_LEAVE =
-  'Você é o dono deste grupo. Para sair, apague o grupo.';
+  'Você é o dono deste servidor. Para sair, apague o servidor.';
 
 /* --- 0.8.5: CARGOS E PERMISSÕES ---------------------------------------------- */
 
@@ -55,7 +55,7 @@ export interface ContextoDePermissao {
 }
 
 /** O que alguém de castigo ainda pode: ver e ler. */
-const NO_CASTIGO = new Set(['ver-canal', 'ver-sala', 'ler-antigas', 'ver-chat-sala', 'ver-galeria']);
+const NO_CASTIGO = new Set(SO_LER);
 
 /* "Ver o grupo como este cargo": o dono vê o app como quem só tem aquele cargo. */
 let vendoComo: { groupId: string; cargoId: string } | null = null;
@@ -83,7 +83,7 @@ function regrasDoCanal(ctx: ContextoDePermissao, canalId: string): ReturnType<ty
 
 /**
  * As permissões que tenho (no servidor, ou num canal) — o MESMO caminho das
- * regras do banco: o que o carteiro calculou; sem cálculo, o @todos; canal
+ * regras do banco: o que o carteiro calculou; sem cálculo, o Membro; canal
  * com regra própria ainda sem cálculo = nada.
  */
 export function minhasPermissoes(ctx: ContextoDePermissao, uid: MemberId, canalId?: string): Set<string> {
@@ -91,8 +91,9 @@ export function minhasPermissoes(ctx: ContextoDePermissao, uid: MemberId, canalI
   if (g === null) return new Set();
   const comoCargo = vendoComoAgora(g.id);
   if (comoCargo !== null) {
-    const cargos = ctx.cargos.map((c) => ({ id: c.id, posicao: c.posicao, permissoes: c.permissoes, todos: c.todos }));
-    const meus = comoCargo === `${g.id}_todos` ? [] : [comoCargo];
+    const cargos = ctx.cargos.map((c) => ({ id: c.id, posicao: c.posicao, permissoes: c.permissoes, todos: c.todos, entrada: c.entrada }));
+    // Como na vida real: quem tem o cargo também é Membro.
+    const meus = [comoCargo, ...cargos.filter((c) => c.entrada === true).map((c) => c.id)];
     const s = calcServidor('ver-como', '', cargos, meus);
     const voz = ctx.channels.find((c) => c.id === canalId)?.kind === 'voice';
     return new Set(canalId === undefined ? s.perms : calcCanal('ver-como', s.perms, s.admin, meus, regrasDoCanal(ctx, canalId), voz));
@@ -101,7 +102,8 @@ export function minhasPermissoes(ctx: ContextoDePermissao, uid: MemberId, canalI
   if (g.ownerId === uid) return tudo();
   const eu = ctx.members.find((m) => m.id === uid);
   if (eu === undefined) return new Set();
-  const todos = ctx.cargos.find((c) => c.todos === true);
+  // Acabou de entrar e o carteiro ainda não passou: vale o que o Membro pode.
+  const todos = ctx.cargos.find((c) => c.todos === true || c.entrada === true);
   const servidor = eu.perms ?? todos?.permissoes ?? PERMISSOES_DO_TODOS;
   let lista: string[] = servidor;
   if (canalId !== undefined) {
@@ -129,7 +131,7 @@ export function meuTopo(ctx: ContextoDePermissao, uid: MemberId): number {
   if (ctx.group?.ownerId === uid && vendoComoAgora(ctx.group.id) === null) return -1;
   const eu = ctx.members.find((m) => m.id === uid);
   if (eu?.topo !== undefined) return eu.topo;
-  const meus = ctx.cargos.filter((c) => c.todos !== true && eu?.cargos?.includes(c.id));
+  const meus = ctx.cargos.filter((c) => c.todos !== true && c.entrada !== true && c.livre !== true && eu?.cargos?.includes(c.id));
   return meus.reduce((m, c) => Math.min(m, c.posicao), 99999);
 }
 

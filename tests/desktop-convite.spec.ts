@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 
-import { createGroupThroughUi, limparTudo, newAccount, signUpFromInviteUi, signUpThroughUi } from './helpers';
+import { irParaOChat, createGroupThroughUi, limparTudo, newAccount, signUpFromInviteUi, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { MEDIA_ARGS } from '../playwright.config';
 
@@ -55,14 +55,14 @@ test('site: a página do convite manda para o programa e mostra o código', asyn
   await servirSite(page);
   await page.goto('https://loftchat.com.br/convite/abcd2345');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Te chamaram');
-  await expect(page.getByRole('link', { name: 'Entrar no grupo' })).toHaveAttribute('href', 'loftchat://convite/ABCD2345');
+  await expect(page.getByRole('link', { name: 'Entrar no servidor' })).toHaveAttribute('href', 'loftchat://convite/ABCD2345');
   await expect(page.getByRole('link', { name: /Ainda não tenho o Loft/ })).toHaveAttribute('href', '/baixar/');
   await expect(page.locator('#codigo')).toHaveText('ABCD2345');
 
   // Código que não existe no alfabeto do convite (tem 0 e 1): avisa, sem botão de abrir.
   await page.goto('https://loftchat.com.br/convite/10000000');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('não parece certo');
-  await expect(page.getByRole('link', { name: 'Entrar no grupo' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Entrar no servidor' })).toHaveCount(0);
 });
 
 test.describe('programa', () => {
@@ -96,7 +96,7 @@ test.describe('programa', () => {
     return app;
   }
 
-  test('aberto pelo link: cai no convite, cadastra e entra no grupo; com ele aberto, outro link troca sem recarregar', async ({
+  test('aberto pelo link: cai no convite, cadastra e entra no servidor; com ele aberto, outro link troca sem recarregar', async ({
     browser,
   }) => {
     test.setTimeout(150_000);
@@ -108,8 +108,8 @@ test.describe('programa', () => {
     const navegador = await (await browser.newContext()).newPage();
     await navegador.goto('/');
     await signUpThroughUi(navegador, dono);
-    await createGroupThroughUi(navegador, 'Grupo do link');
-    await navegador.getByRole('button', { name: 'Opções do grupo' }).click();
+    await createGroupThroughUi(navegador, 'Servidor do link');
+    await navegador.getByRole('button', { name: 'Opções do servidor' }).click();
     await navegador.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
     const link = navegador.locator('.modal__link');
     await expect(link).toBeVisible({ timeout: 30_000 });
@@ -120,9 +120,10 @@ test.describe('programa', () => {
     const janela = await app.firstWindow();
     await expect.poll(() => janela.url(), { timeout: 30_000 }).toBe(`app://loftchat/convite/${codigo}`);
     await signUpFromInviteUi(janela, amigo);
-    await expect(janela.getByText('Grupo do link')).toBeVisible({ timeout: 30_000 });
-    await janela.getByRole('button', { name: 'Entrar no grupo' }).click();
-    await expect(janela.locator('.channels__group-name')).toHaveText('Grupo do link', { timeout: 30_000 });
+    await expect(janela.getByText('Servidor do link')).toBeVisible({ timeout: 30_000 });
+    await janela.getByRole('button', { name: 'Entrar no servidor' }).click();
+    await expect(janela.locator('.channels__group-name')).toHaveText('Servidor do link', { timeout: 30_000 });
+    await irParaOChat(janela);
 
     // Com o programa aberto, outro clique num link (o sistema chama a mesma
     // instância): abre o convite sem recarregar a página.
@@ -130,14 +131,14 @@ test.describe('programa', () => {
     await app.evaluate(({ app: eletron }, c) => {
       eletron.emit('second-instance', {}, ['loftchat', `loftchat://convite/${c}`], '/');
     }, codigo);
-    await expect(janela.getByRole('button', { name: 'Abrir o grupo' })).toBeVisible({ timeout: 30_000 });
+    await expect(janela.getByRole('button', { name: 'Abrir o servidor' })).toBeVisible({ timeout: 30_000 });
     expect(await janela.evaluate(() => (window as unknown as { __marca?: number }).__marca)).toBe(42);
 
     // Link torto não faz nada.
     await app.evaluate(({ app: eletron }) => {
       eletron.emit('second-instance', {}, ['loftchat', 'loftchat://convite/../../x'], '/');
     });
-    await expect(janela.getByRole('button', { name: 'Abrir o grupo' })).toBeVisible();
+    await expect(janela.getByRole('button', { name: 'Abrir o servidor' })).toBeVisible();
     await navegador.context().close();
   });
 });

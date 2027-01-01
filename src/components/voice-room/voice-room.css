@@ -515,6 +515,34 @@
   width: 150px;
 }
 
+/* 1.0: a tela pequena na fila tem a largura das pessoas (sem isso ela crescia
+   até ocupar tudo e espremia o palco). Só o nome e o Parar, pequenos. */
+.room__people--fila > .room__tile-tela {
+  width: 150px;
+}
+
+.room__people--fila .room__live {
+  top: 6px;
+  left: 6px;
+  right: 6px;
+}
+
+.room__people--fila .room__live .room__screen-caption {
+  padding: 2px var(--space-2);
+  font-size: var(--font-size-xs);
+}
+
+.room__people--fila .room__live-badge,
+.room__people--fila .room__preview-label {
+  display: none;
+}
+
+.room__people--fila .room__preview-barra {
+  left: 6px;
+  bottom: 6px;
+  padding: 2px var(--space-2);
+}
+
 .room__people--fila .room__person-avatar {
   width: var(--avatar-md);
   height: var(--avatar-md);

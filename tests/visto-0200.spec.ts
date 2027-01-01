@@ -118,9 +118,9 @@ test('PV: "Visto às" debaixo da minha mensagem; desligar esconde dos dois lados
 
 test('grupo: fotinha de quem viu e o cartão "Visto por / Ainda não viu"; regras', async ({ browser }) => {
   test.setTimeout(240_000);
-  const beto = newAccount('Beto grupo visto');
-  const ana = newAccount('Ana grupo visto');
-  const carla = newAccount('Carla grupo visto');
+  const beto = newAccount('Beto servidor visto');
+  const ana = newAccount('Ana servidor visto');
+  const carla = newAccount('Carla servidor visto');
   const davi = newAccount('Davi de fora');
   contas.push(beto, ana, carla, davi);
   const pBeto = await entrar(browser, beto);
@@ -172,5 +172,5 @@ test('grupo: fotinha de quem viu e o cartão "Visto por / Ainda não viu"; regra
     await status(carla, 'PATCH', `vistos/c_${geral.id}_${carla.uid}`, { uid: s(carla.uid!), canal: s(geral.id), g: s('outro-grupo'), ate: s(agora), em: s(agora) }),
   ).toBe(403);
   // E aí a Carla também aparece.
-  await expect(rostos).toHaveAttribute('aria-label', /Carla grupo visto/, { timeout: 15_000 });
+  await expect(rostos).toHaveAttribute('aria-label', /Carla servidor visto/, { timeout: 15_000 });
 });

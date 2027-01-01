@@ -43,7 +43,7 @@ export function filaDoServidor(opc: {
     fila.append(mais);
   }
   if (tem.length === 0 && opc.defs.length === 0) return null;
-  return el('div', { class: 'isv-perfil' }, [el('span', { class: 'isv-perfil__tit' }, ['Insígnias do grupo', el('em', {}, [`· ${opc.nomeDoGrupo}`])]), fila]);
+  return el('div', { class: 'isv-perfil' }, [el('span', { class: 'isv-perfil__tit' }, ['Insígnias do servidor', el('em', {}, [`· ${opc.nomeDoGrupo}`])]), fila]);
 }
 
 function abrirMenu(ancora: HTMLElement, opc: Parameters<typeof filaDoServidor>[0]): void {
@@ -138,7 +138,7 @@ export function abaDoServidor(defs: InsigniaDoGrupo[], dele: DoMembro, extras: E
   };
   if (defs.length === 0) return el('p', { class: 'pfc__vazio' }, [`${nomeDoGrupo} ainda não tem insígnias.`]);
   return el('div', { class: 'isv-pvs' }, [
-    el('div', { class: 'isv-pvs__topo' }, [el('b', {}, [String(tem.length)]), el('small', {}, [`de ${defs.length} deste grupo`])]),
+    el('div', { class: 'isv-pvs__topo' }, [el('b', {}, [String(tem.length)]), el('small', {}, [`de ${defs.length} deste servidor`])]),
     tem.length > 0 && el('h5', { class: 'isv-pvs__sec' }, [`Tem · ${tem.length}`]),
     tem.length > 0 && el('div', { class: 'isv-pvs__grade' }, tem.map((d) => cartao(d, true))),
     faltam.length > 0 && el('h5', { class: 'isv-pvs__sec' }, [`Faltam · ${faltam.length}`]),

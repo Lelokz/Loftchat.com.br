@@ -151,7 +151,7 @@ export async function signUpThroughUi(
 
   // O estado vazio é a confirmação de que a pessoa entrou mesmo no app.
   await expect(
-    page.getByRole("button", { name: "Criar meu primeiro grupo" }),
+    page.getByRole("button", { name: "Criar meu primeiro servidor" }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Seu nome de usuário" })).toHaveCount(0);
 }
@@ -227,13 +227,18 @@ export async function abrirPainelCelular(page: Page): Promise<void> {
  * o estado vazio ("Criar meu primeiro grupo"); com grupos, é o "+" da barra da
  * esquerda ("Criar grupo").
  */
-export async function openCreateGroupDialog(page: Page) {
+/**
+ * Abre "Criar servidor". 1.0: são dois passos — o tipo e depois foto e nome.
+ * Por padrão escolhe "Do zero" (os três canais de sempre) e devolve a janela
+ * já no passo do nome; `null` deixa no passo do tipo.
+ */
+export async function openCreateGroupDialog(page: Page, modelo: string | null = "Do zero") {
   const fromEmptyState = page.getByRole("button", {
-    name: "Criar meu primeiro grupo",
+    name: "Criar meu primeiro servidor",
   });
   // O "+" ao lado dos grupos abre um menu: Criar grupo / Entrar num grupo (16/11/2026).
   const fromRail = page.getByRole("button", {
-    name: "Criar ou entrar num grupo",
+    name: "Criar ou entrar num servidor",
     exact: true,
   });
 
@@ -243,11 +248,15 @@ export async function openCreateGroupDialog(page: Page) {
     // 0.20 celular: o "+" mora no painel (☰ / 💬).
     if (!(await fromRail.first().isVisible().catch(() => false))) await abrirPainelCelular(page);
     await fromRail.first().click();
-    await page.getByRole("menuitem", { name: "Criar grupo", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Criar servidor", exact: true }).click();
   }
 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible({ timeout: 15_000 });
+  if (modelo !== null) {
+    await dialog.locator(".cs-tipo", { hasText: modelo }).click();
+    await expect(dialog.getByLabel("Nome do servidor")).toBeVisible();
+  }
   return dialog;
 }
 
@@ -256,8 +265,8 @@ export async function createGroupThroughUi(
   name: string,
 ): Promise<void> {
   const dialog = await openCreateGroupDialog(page);
-  await dialog.getByLabel("Nome do grupo").fill(name);
-  await dialog.getByRole("button", { name: "Criar grupo" }).click();
+  await dialog.getByLabel("Nome do servidor").fill(name);
+  await dialog.getByRole("button", { name: "Criar servidor" }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   await expect(page.locator(".channels__group-name")).toHaveText(name, {
     timeout: 30_000,
@@ -829,7 +838,7 @@ export async function activeGroupId(page: Page): Promise<string> {
     .first()
     .getAttribute('data-group-id', { timeout: 15_000 })
     .catch(() => null);
-  expect(id, 'o grupo ativo precisa ter data-group-id no DOM').not.toBeNull();
+  expect(id, 'o servidor ativo precisa ter data-group-id no DOM').not.toBeNull();
   return id ?? '';
 }
 
@@ -1220,4 +1229,24 @@ export async function abrirAmigos(page: Page): Promise<void> {
     await ((await chip.count()) ? chip.first() : page.locator('[data-tela="amigos"]:visible').first()).click({ timeout: 3_000 });
     await expect(page.locator('.friends')).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
+}
+
+/** 1.0: quem acabou de entrar por convite cai na página do servidor. Vai para o primeiro canal. */
+export async function irParaOChat(page: Page): Promise<void> {
+  await expect(page.locator(".servidor-pagina")).toBeVisible({ timeout: 30_000 });
+  const canal = page.locator(".channels__body .channel").first();
+  // (No computador os canais podem ainda estar chegando: o clique espera.)
+  if (await page.locator(".servidor-pagina .chat__mobile-button--left").isVisible()) await abrirPainelCelular(page);
+  await canal.click();
+  await expect(page.locator(".composer__input")).toBeVisible({ timeout: 30_000 });
+}
+
+/** 1.0: Configurações do servidor — a parte (Servidor, Canais, Pessoas, Moderação) e a aba dentro dela. */
+export async function abrirSecao(tela: Locator, nome: string): Promise<void> {
+  const parte = ["Membros", "Cargos", "Insígnias"].includes(nome) ? "Pessoas" : ["Registro", "Banidos"].includes(nome) ? "Moderação" : nome === "Canais" ? "Canais" : "Servidor";
+  await tela.locator(".group-settings__parte", { has: tela.page().locator("b", { hasText: parte }) }).click();
+  // Enquanto carrega, as abas ainda não existem.
+  await tela.getByText("Carregando o servidor…").waitFor({ state: "hidden" });
+  const aba = tela.locator(".group-settings__aba", { hasText: nome });
+  if (nome !== "Canais" && (await tela.locator(".group-settings__abas").count()) > 0) await aba.click();
 }

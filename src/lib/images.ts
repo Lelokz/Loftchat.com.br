@@ -32,7 +32,7 @@ export const IMAGE_SPECS: Record<ImageKind, ImageSpec> = {
   banner: { label: 'Banner', width: 960, height: 280, maxChars: 300_000, round: false },
   fundo: { label: 'Fundo do cartão', width: 540, height: 720, maxChars: 300_000, round: false },
   // Etapa 3a: a foto do GRUPO é quadrada de cantos redondos (a aba e o cartão do grupo).
-  grupo: { label: 'Foto do grupo', width: 256, height: 256, maxChars: 90_000, round: false },
+  grupo: { label: 'Foto do servidor', width: 256, height: 256, maxChars: 90_000, round: false },
   // Etapa 5c: o fundo do chat (só na minha tela), em 16:9, cobrindo a coluna do chat.
   chat: { label: 'Fundo do chat', width: 1600, height: 900, maxChars: 400_000, round: false },
 };

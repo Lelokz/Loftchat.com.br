@@ -17,7 +17,7 @@ type Dados = Record<string, unknown>;
 const DIA = 86_400_000;
 
 /** Todos os documentos de uma coleção (só os campos pedidos), de página em página. */
-async function listar(env: Env, colecao: string, campos: string[]): Promise<Array<{ id: string; dados: Dados }>> {
+export async function listar(env: Env, colecao: string, campos: string[]): Promise<Array<{ id: string; dados: Dados }>> {
   const saida: Array<{ id: string; dados: Dados }> = [];
   const mascara = campos.map((c) => `mask.fieldPaths=${encodeURIComponent(c)}`).join('&');
   let pagina = '';
@@ -52,11 +52,14 @@ export async function rotaCriador(req: Request, env: Env): Promise<Response> {
   const corpo = ((await req.json().catch(() => null)) ?? {}) as Dados;
   if (corpo['acao'] !== 'painel') return json({ erro: 'pedido errado' }, 400);
 
-  const [users, aparelhos, moedas, [vendasDoc]] = await Promise.all([
+  const [users, aparelhos, moedas, [vendasDoc], convidados, convites] = await Promise.all([
     listar(env, 'users', ['createdAt']),
     listar(env, 'aparelhos', ['uid', 'sistema', 'jeito', 'versao', 'ultimaVez']),
     listar(env, 'moedas', ['saldo']),
     lerVarios(env, ['loja/vendas']),
+    // 1.0: convites pessoais.
+    listar(env, 'convidados', ['pago']),
+    listar(env, 'convites', ['extras', 'usados']),
   ]);
   const agora = Date.now();
 
@@ -116,7 +119,23 @@ export async function rotaCriador(req: Request, env: Env): Promise<Response> {
   }
   maisVendidos.sort((a, b) => b.vendas - a.vendas);
 
+  // 1.0: de onde vieram as contas — convite de amigo, cadastro direto, ou de antes dos convites.
+  const conviteSaiu = Date.parse('2026-12-31T00:00:00-03:00');
+  const antes = users.filter((u) => {
+    const t = Date.parse(String(u.dados['createdAt'] ?? ''));
+    return !Number.isNaN(t) && t < conviteSaiu;
+  }).length;
+  const peloConvite = convidados.length;
+  const origem = {
+    convite: peloConvite,
+    direto: Math.max(0, users.length - antes - peloConvite),
+    antes,
+    pagos: convidados.filter((c) => c.dados['pago'] === true).length,
+    comprados: convites.reduce((s, c) => s + Math.max(0, Number(c.dados['extras'] ?? 0)), 0),
+  };
+
   return json({
+    origem,
     pessoas: { total: users.length, hoje, semana, mes, novas },
     aparelhos: { pessoas: porPessoa.size, sistemas, jeitos },
     versoes: [...versoes.entries()].sort((a, b) => maisNova(a[0], b[0])).map(([versao, pessoas]) => ({ versao, pessoas })),

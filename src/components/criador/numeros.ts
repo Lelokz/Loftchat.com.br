@@ -89,6 +89,17 @@ export function abaResumo(d: PainelDoCriador): HTMLElement {
       cartao('Sistemas', `${num(a.pessoas)} pessoas com aparelho anotado`, [barras(sistemas, a.pessoas)]),
       cartao('Como usam', 'quem usa mais de um conta nos dois', [barras(jeitos, a.pessoas)]),
       cartao('Contas novas', 'últimas 8 semanas', [semanas(p.novas)]),
+      d.origem !== undefined &&
+        cartao('De onde vieram', `${num(d.origem.comprados)} convites comprados · ${num(d.origem.pagos)} prêmios pagos`, [
+          barras(
+            [
+              { nome: 'Convite de amigo', n: d.origem.convite, cor: '#b08aff' },
+              { nome: 'Cadastro direto', dica: 'site, loja de apps', n: d.origem.direto, cor: '#5b8cff' },
+              { nome: 'Antes dos convites', dica: 'até a 1.0', n: d.origem.antes, cor: '#6f6599' },
+            ],
+            p.total,
+          ),
+        ]),
       cartao('Versões', 'a última que cada um abriu', [
         el(
           'div',

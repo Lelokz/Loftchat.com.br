@@ -44,7 +44,7 @@ function bolinhaDoCanal(page: Page, nome: string) {
   return page.locator('.channel', { hasText: nome }).locator('.bolinha');
 }
 
-test('não lidas: canal, aba do grupo, privado, 9+ e sumir ao abrir', async ({ browser }) => {
+test('não lidas: canal, aba do servidor, privado, 9+ e sumir ao abrir', async ({ browser }) => {
   test.setTimeout(240_000);
   const beto = newAccount('Beto lidas');
   const ana = newAccount('Ana lidas');
@@ -56,7 +56,7 @@ test('não lidas: canal, aba do grupo, privado, 9+ e sumir ao abrir', async ({ b
   await signUpThroughUi(pBeto, beto);
   await createGroupThroughUi(pBeto, 'Turma lidas');
   const grupo = await activeGroupId(pBeto);
-  await createGroupThroughUi(pBeto, 'Outro grupo');
+  await createGroupThroughUi(pBeto, 'Outro servidor');
   await resolveTokens(beto);
   const canais = await canaisDoGrupo(grupo);
   const anuncios = canais.find((c) => c.nome === 'anúncios')!;
@@ -85,7 +85,7 @@ test('não lidas: canal, aba do grupo, privado, 9+ e sumir ao abrir', async ({ b
   await expect(pBeto.locator(`.group-bar__button[data-group-id="${grupo}"] .bolinha`)).toHaveCount(0);
 
   // Indo para outro grupo: a bolinha vai para a aba da Turma.
-  await clicarGrupo(pBeto, pBeto.locator('.group-bar__button', { hasText: 'Outro grupo' }));
+  await clicarGrupo(pBeto, pBeto.locator('.group-bar__button', { hasText: 'Outro servidor' }));
   await expect(pBeto.locator(`.group-bar__button[data-group-id="${grupo}"] .bolinha`)).toHaveText(/^2/, {
     timeout: 20_000,
   });

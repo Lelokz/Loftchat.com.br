@@ -80,7 +80,7 @@ test('as gavetas abrem por botão e fecham por toque fora; o chat ocupa a tela',
   const account = track('mob-gaveta');
   await page.goto('/');
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, 'Grupo Mobile');
+  await createGroupThroughUi(page, 'Servidor Mobile');
 
   const app = page.locator('.app');
   const channels = page.locator('.channels');
@@ -126,7 +126,7 @@ test('as gavetas abrem por botão e fecham por toque fora; o chat ocupa a tela',
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
-test('sem grupo nenhum, o painel (☰) leva ao Início (a casinha) e às Configurações (onde fica o sair)', async ({
+test('sem servidor nenhum, o painel (☰) leva ao Início (a casinha) e às Configurações (onde fica o sair)', async ({
   page,
 }) => {
   const account = track('mob-sem-grupo');
@@ -134,7 +134,7 @@ test('sem grupo nenhum, o painel (☰) leva ao Início (a casinha) e às Configu
   await signUpThroughUi(page, account);
 
   // 0.20: a casinha e o meu cartão moram no painel em tela cheia.
-  await expect(page.getByText('Nenhum grupo por aqui ainda')).toBeVisible();
+  await expect(page.getByText('Nenhum servidor por aqui ainda')).toBeVisible();
   await abrirPainelCelular(page);
   await page.getByRole('button', { name: 'Configurações', exact: true }).click();
   const configuracoes = page.getByRole('dialog', { name: 'Configurações' });
@@ -242,7 +242,7 @@ test('toque longo abre o menu na mensagem; arrastar cancela; no composer não ab
   const account = track('mob-toque');
   await page.goto('/');
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, 'Grupo Toque');
+  await createGroupThroughUi(page, 'Servidor Toque');
 
   await sendMessageThroughUi(page, 'mensagem para segurar');
   await expect(page.locator('.message')).toHaveCount(1, { timeout: 30_000 });
@@ -279,7 +279,7 @@ test('a faixa de chamada fica acima do composer no mobile', async ({ page }) => 
   const account = track('mob-faixa');
   await page.goto('/');
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, 'Grupo Faixa');
+  await createGroupThroughUi(page, 'Servidor Faixa');
 
   // Entra na voz pela gaveta.
   await page.getByRole('button', { name: 'Abrir canais' }).click();

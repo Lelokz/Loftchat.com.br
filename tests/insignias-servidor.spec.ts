@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { abrirSecao,
   activeGroupId,
   createAccountViaRest,
   createGroupThroughUi,
@@ -186,7 +186,7 @@ test('especiais: só o criador dá, o presente chega no privado e o nome brilha 
   await ctx.close();
 });
 
-test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar pelo +, perfil do grupo, aviso e regras', async ({ browser }) => {
+test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar pelo +, perfil do servidor, aviso e regras', async ({ browser }) => {
   test.setTimeout(400_000);
   const dono = newAccount('Dono');
   dono.displayName = 'Dono ins';
@@ -213,10 +213,10 @@ test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar p
   await chamar(dono, '/cargos', { grupo, acao: 'recalcular' });
 
   // CONFIGURAÇÕES DO GRUPO → INSÍGNIAS → Criar (pela tela).
-  await page.getByRole('button', { name: 'Opções do grupo' }).click();
-  await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const cfg = page.getByRole('dialog', { name: 'Configurações do grupo' });
-  await cfg.getByRole('button', { name: 'Insígnias' }).click();
+  await page.getByRole('button', { name: 'Opções do servidor' }).click();
+  await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const cfg = page.getByRole('dialog', { name: 'Configurações do servidor' });
+  await abrirSecao(cfg, 'Insígnias');
   await expect(cfg.getByText('Nenhuma insígnia ainda')).toBeVisible({ timeout: 20_000 });
   await cfg.getByRole('button', { name: '+ Criar insígnia' }).click();
   const ed = page.getByRole('dialog', { name: 'Criar insígnia' });
@@ -242,7 +242,7 @@ test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar p
   const linha = cfg.locator('.isv-linha', { hasText: 'Tagarela' });
   await expect(linha).toContainText('3 mensagens em #geral');
   // Vale para quem já cumpre: a Ana tinha 3 mensagens.
-  await expect(linha).toContainText('👤 1', { timeout: 30_000 });
+  await expect(linha.locator('.isv-qtd')).toHaveText('1', { timeout: 30_000 });
   await page.screenshot({ path: `${PASTA}/8-lista.png` });
   const tagarela = (await linha.getAttribute('data-insignia'))!;
 
@@ -282,7 +282,7 @@ test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar p
   await membros.getByRole('tab', { name: 'Membros' }).click();
   await membros.locator('.member', { hasText: 'Ana' }).first().click();
   const pop = page.locator('.person-popover');
-  await expect(pop.locator('.isv-perfil')).toContainText('Insígnias do grupo', { timeout: 20_000 });
+  await expect(pop.locator('.isv-perfil')).toContainText('Insígnias do servidor', { timeout: 20_000 });
   await expect(pop.locator(`[data-insignia="${tagarela}"]`)).toBeVisible();
   await pop.getByRole('button', { name: 'Dar ou tirar insígnia' }).click();
   const menu = page.getByRole('menu', { name: 'Dar ou tirar insígnia' });
@@ -317,9 +317,9 @@ test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar p
     .not.toContain(idBolo);
 
   // CELULAR: a tela de criar ocupa a tela toda.
-  await page.getByRole('button', { name: 'Opções do grupo' }).click();
-  await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  await cfg.getByRole('button', { name: 'Insígnias' }).click();
+  await page.getByRole('button', { name: 'Opções do servidor' }).click();
+  await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  await abrirSecao(cfg, 'Insígnias');
   await page.setViewportSize({ width: 390, height: 844 });
   await cfg.getByRole('button', { name: '+ Criar insígnia' }).click();
   const edCel = page.getByRole('dialog', { name: 'Criar insígnia' });
@@ -327,8 +327,8 @@ test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar p
   const caixa = await edCel.boundingBox();
   expect(caixa!.width).toBeGreaterThanOrEqual(388);
   // 05/12: a prévia muda NA HORA (nome, raridade — com a Mítica — e ícone).
-  await edCel.locator('#isv-nome').fill('Lenda do grupo');
-  await expect(edCel.locator('.isv-ed__previa')).toContainText('Lenda do grupo', { timeout: 1_000 });
+  await edCel.locator('#isv-nome').fill('Lenda do servidor');
+  await expect(edCel.locator('.isv-ed__previa')).toContainText('Lenda do servidor', { timeout: 1_000 });
   await edCel.getByRole('radio', { name: 'Mítica' }).click();
   await expect(edCel.locator('.isv-ed__previa .isv-ed__rar')).toHaveText('Mítica', { timeout: 1_000 });
   await expect(page.locator('.isv-fundo')).toHaveCount(0);

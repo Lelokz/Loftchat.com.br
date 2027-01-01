@@ -5,8 +5,9 @@
  * saber que existem inscrições para cancelar.
  */
 
+import { prefAparelho } from '../lib/pref-aparelho';
 import { firstTextChannel } from '../lib/channel-layout';
-import { comInsignias, ouvirCargos, ouvirComandos } from '../lib/cargos';
+import { comInsignias, ouvirCargos, ouvirComandos, recalcularDepois } from '../lib/cargos';
 import { emTeste } from '../lib/modo-teste';
 import type { ComandoDoGrupo } from '../lib/cargos';
 import type { ChannelCategory } from '../lib/channel-layout';
@@ -39,7 +40,7 @@ import {
 } from '../lib/voice-presence';
 import type { PresenceSession } from '../lib/voice-presence';
 import { clearMySignals, clearPairSignals } from '../lib/voice-signaling';
-import { MAX_CAMERAS, startVoiceEngine } from '../lib/voice-engine';
+import { MAX_CAMERAS, limiteDeTelas, possoSempreCompartilhar, startVoiceEngine } from '../lib/voice-engine';
 import { loadCameraSettings } from '../lib/camera-settings';
 import { avisarCarteiro } from '../lib/avisos';
 import {
@@ -184,9 +185,11 @@ export interface AppState {
    * aberta, `activeChannelId` continua apontando para o canal de texto — e é
    * exatamente por isso que voltar para o chat não desconecta.
    */
-  centerView: 'chat' | 'voice';
+  centerView: 'chat' | 'voice' | 'pagina';
   /** Meu microfone está mudo? Estado local, espelhado no documento de presença. */
   voiceMuted: boolean;
+  /** 1.0: parou de ouvir a sala (atalho). */
+  voiceSurdo: boolean;
   /** Entrei sem microfone: ouço, mas não falo. */
   voiceMicDenied: boolean;
   /** O navegador recusou tocar o áudio sozinho; a sala oferece um botão. */
@@ -242,7 +245,7 @@ export interface AppState {
 
   members: Member[];
   membersLoaded: boolean;
-  /** 0.8.5: os cargos do grupo aberto (o @todos junto), do mais alto ao mais baixo. */
+  /** 0.8.5: os cargos do grupo aberto (o Membro junto), do mais alto ao mais baixo. */
   cargos: Cargo[];
   /** 0.8.5: os comandos personalizados do grupo aberto (o "/" lista). */
   comandos: ComandoDoGrupo[];
@@ -301,6 +304,8 @@ export interface Store {
   /** Troca o grupo ativo. `channelId` força a seleção assim que os canais chegarem. */
   focusGroup(groupId: string, channelId?: string): void;
   setActiveChannel(channelId: string): void;
+  /** 1.0: abre (ou fecha, voltando ao chat) a página do servidor na coluna do meio. */
+  mostrarPagina(aberta: boolean): void;
   /** Carrega a página anterior do histórico. Idempotente e com teto. */
   loadOlderMessages(): void;
   /**
@@ -335,6 +340,8 @@ export interface Store {
   /** Volta para a sala da chamada, trocando de grupo se ela for de outro. */
   openVoiceRoom(): void;
   toggleMute(): void;
+  /** 1.0: parar de ouvir todo mundo (e voltar). Devolve o novo estado. */
+  toggleSurdo(): boolean;
   /** Depois de um gesto da pessoa, tenta tocar o áudio de novo. */
   retryVoiceAudio(): void;
   /** Estado das conexões, para o painel de diagnóstico. */
@@ -354,8 +361,8 @@ export interface Store {
     audioDoPc: () => Promise<ScreenAudioExtra | null>;
   }): Promise<string | null>;
   setScreenMaximized(maximized: boolean): void;
-  /** O elemento de vídeo de quem está transmitindo — ou null. */
-  screenVideoElement(): HTMLVideoElement | null;
+  /** 1.0: o elemento de vídeo da tela de quem está transmitindo (uid) — ou null. */
+  screenVideoElementOf(uid: string): HTMLVideoElement | null;
   /** Meu próprio vídeo, para a miniatura de conferência. */
   localScreenStream(): MediaStream | null;
   /**
@@ -426,6 +433,9 @@ function pickDefaultChannel(channels: Channel[], categories: ChannelCategory[] =
   return (firstText ?? channels[0])?.id ?? null;
 }
 
+/** Servidores em que já pedi o cargo Membro ao carteiro (ver watchGroup). */
+const membroPedido = new Set<string>();
+
 /**
  * 0.19.5 ONDE EU ESTAVA, nesta aba (sessionStorage): abrir o Loft (o programa,
  * o app, uma aba nova) cai no Início; recarregar a página (F5) volta para onde
@@ -458,8 +468,43 @@ function guardarOnde(o: Onde): void {
   }
 }
 
+/*
+ * 1.0 COMEÇAR EM (Configurações → Sistema): "Última conversa" abre o Loft na
+ * última conversa (grupo ou PV), guardada neste aparelho; "Início", no Início.
+ * Recarregar (F5) continua voltando para onde estava (acima).
+ */
+const ULTIMA = 'loft:ultima-conversa';
+interface Ultima {
+  grupo?: string;
+  pv?: string;
+}
+function lerUltima(): Ultima {
+  try {
+    const o = JSON.parse(localStorage.getItem(ULTIMA) ?? '{}') as Record<string, unknown>;
+    if (typeof o['pv'] === 'string') return { pv: o['pv'] };
+    if (typeof o['grupo'] === 'string') return { grupo: o['grupo'] };
+  } catch {
+    // estragado: Início
+  }
+  return {};
+}
+function guardarUltima(u: Ultima): void {
+  try {
+    localStorage.setItem(ULTIMA, JSON.stringify(u));
+  } catch {
+    // sem espaço: abre no Início
+  }
+}
+
 export function createStore(user: User, onListenerError: (error: unknown) => void): Store {
   const ondeEstava = lerOnde();
+  const criadoEm = Date.now();
+  /** O grupo que o próprio Loft escolheu ao abrir (não a pessoa). */
+  let grupoAutomatico: string | null = null;
+  // Abriu agora (não é F5): "Começar em".
+  const abriuAgora = sessionStorage.getItem(ONDE) === null;
+  const ultima: Ultima = abriuAgora && prefAparelho().comecarEm === 'ultima' ? lerUltima() : {};
+  if (ultima.grupo !== undefined) Object.assign(ondeEstava, { view: 'group', grupo: ultima.grupo });
   let state: AppState = {
     user,
     groups: [],
@@ -472,6 +517,7 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
     voiceParticipants: [],
     centerView: 'chat',
     voiceMuted: false,
+    voiceSurdo: false,
     voiceMicDenied: false,
     voiceAudioBlocked: false,
     // 0.19.5: o Loft abre no Início (antes abria no primeiro grupo — os amigos
@@ -534,10 +580,14 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
   const notify = (): void => {
     for (const listener of listeners) listener(state);
   };
-  /** Guarda onde a pessoa está (o F5 volta para cá). */
+  /** Guarda onde a pessoa está (F5 volta para cá; "Começar em" abre aqui). */
   const lembrarLugar = (antes: AppState): void => {
     if (antes.view !== state.view || antes.telaDoPrivado !== state.telaDoPrivado || antes.activeGroupId !== state.activeGroupId) {
       guardarOnde({ view: state.view, tela: state.telaDoPrivado, ...(state.activeGroupId === null ? {} : { grupo: state.activeGroupId }) });
+    }
+    if (antes.view !== state.view || antes.activeGroupId !== state.activeGroupId || antes.activeDmUid !== state.activeDmUid) {
+      if (state.view === 'home' && state.activeDmUid !== null) guardarUltima({ pv: state.activeDmUid });
+      else if (state.view === 'group' && state.activeGroupId !== null) guardarUltima({ grupo: state.activeGroupId });
     }
   };
   const patch = (next: Partial<AppState>): void => {
@@ -546,9 +596,6 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
     lembrarLugar(antes);
     notify();
   };
-  // Patch 9: a lista de grupos pode chegar aos pedaços; o grupo do F5 espera até 10 s por ela.
-  const criadoEm = Date.now();
-  let grupoAutomatico: string | null = null;
 
   let stopChannels: Unsubscribe | null = null;
   let stopMembers: Unsubscribe | null = null;
@@ -558,6 +605,8 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
   let membrosCrus: Member[] = [];
   let stopMessages: Unsubscribe | null = null;
   let stopVoiceRoster: Unsubscribe | null = null;
+  /** 1.0: quando EU comecei a transmitir (ms) — a corrida do limite de telas só vale logo depois. */
+  let comecouATransmitir = 0;
   let stopDmMessages: Unsubscribe | null = null;
   let stopPinnedMessages: Unsubscribe | null = null;
   let stopPinnedDmMessages: Unsubscribe | null = null;
@@ -830,6 +879,7 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       voice: { groupId: grupo, channelId: grupo, channelName: nomeDe(outro), pv: outro },
       centerView: 'voice',
       voiceMuted: false,
+      voiceSurdo: false,
       voiceMicDenied: false,
       voiceAudioBlocked: false,
       voiceFailedPeers: [],
@@ -913,11 +963,18 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
    */
   function resolveSharingCollision(): void {
     if (!state.screenSharing || state.voice === null) return;
-    const sharers = state.voiceParticipants.filter(
-      (p) => p.channelId === state.voice?.channelId && p.sharingScreen,
-    );
-    if (sharers.length < 2) return;
-    if (sharers.every((p) => p.uid >= user.uid)) return;
+    // 1.0 Poderes do Criador: a tela dele nunca para pelo limite.
+    if (possoSempreCompartilhar()) return;
+    // 1.0: vale só logo depois de EU começar (a corrida do clique). Se alguém
+    // sai da chamada e o limite cai, quem já estava transmitindo continua.
+    if (Date.now() - comecouATransmitir > 15_000) return;
+    const naSala = state.voiceParticipants.filter((p) => p.channelId === state.voice?.channelId);
+    const sharers = naSala.filter((p) => p.sharingScreen).sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
+    const limite = limiteDeTelas(naSala.length);
+    if (sharers.length <= limite) return;
+    // Passou do limite: os de uid MAIOR param (a mesma regra em todo aparelho).
+    const minhaVez = sharers.findIndex((p) => p.uid === user.uid);
+    if (minhaVez === -1 || minhaVez < limite) return;
 
     void engine?.stopScreenShare();
     patch({ screenSharing: false, screenLabel: null, screenMaximized: false });
@@ -1379,7 +1436,6 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
     //    olhando: sair para dar uma espiada em outro grupo não derruba ninguém
     //    da chamada. A coluna do meio volta para o chat, e a faixa no rodapé é o
     //    caminho de volta para a sala.
-    // Patch 9: trocar de grupo pelo clique também guarda o lugar (antes o F5 voltava pro grupo velho).
     const antesDaTroca = state;
     state = {
       ...state,
@@ -1456,7 +1512,14 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
     // 0.8.5: cargos — mudou um cargo, a cor/ícone de todo mundo acompanha.
     stopCargos = ouvirCargos(
       groupId,
-      (cargos) => patch({ cargos, members: comInsignias(membrosCrus, cargos, dono()) }),
+      (cargos) => {
+        patch({ cargos, members: comInsignias(membrosCrus, cargos, dono()) });
+        // 1.0: servidor novo, ou de antes do cargo Membro: o carteiro prepara (uma vez).
+        if (!membroPedido.has(groupId) && !cargos.some((c) => c.entrada === true)) {
+          membroPedido.add(groupId);
+          recalcularDepois(groupId);
+        }
+      },
       groupListenerError(groupId),
     );
     stopComandos = ouvirComandos(groupId, (comandos) => patch({ comandos }), groupListenerError(groupId));
@@ -1501,8 +1564,9 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       const activeStillThere =
         state.activeGroupId !== null && available.some((g) => g.id === state.activeGroupId);
       // 0.19.5: depois de recarregar, o grupo em que estava (se ainda existe).
-      // Patch 9: a lista pode chegar aos pedaços: se o grupo ainda não veio, espera
-      // um pouco por ele e troca quando chegar (se a pessoa não foi para outro).
+      // 1.0: a lista pode chegar aos pedaços (primeiro o que está guardado no
+      // aparelho): se o grupo ainda não veio, espera um pouco por ele e troca
+      // quando chegar — desde que a pessoa não tenha ido para outro.
       const queria = ondeEstava.grupo;
       const estava = queria !== undefined && available.some((g) => g.id === queria) ? queria : undefined;
       if (estava !== undefined || Date.now() - criadoEm > 10_000) delete ondeEstava.grupo;
@@ -1515,6 +1579,12 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
     },
     onListenerError,
   );
+
+  // Começar na última conversa de PV.
+  if (ultima.pv !== undefined) {
+    state = { ...state, activeDmUid: ultima.pv };
+    watchDmMessages(pairId(user.uid, ultima.pv));
+  }
 
   return {
     getState: () => state,
@@ -1592,6 +1662,11 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
     setView(view) {
       if (state.view === view) return;
       patch({ view });
+    },
+
+    mostrarPagina(aberta) {
+      if (aberta) patch({ view: 'group', centerView: 'pagina' });
+      else if (state.centerView === 'pagina') patch({ centerView: 'chat' });
     },
 
     setActiveChannel(channelId) {
@@ -1676,6 +1751,7 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
         voice: { groupId, channelId, channelName: channel.name },
         centerView: 'voice',
         voiceMuted: false,
+        voiceSurdo: false,
         voiceMicDenied: false,
         voiceAudioBlocked: false,
         voiceFailedPeers: [],
@@ -1696,7 +1772,7 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       void stopVoice();
       patch({
         voice: null,
-        centerView: 'chat',
+        centerView: state.centerView === 'pagina' ? 'pagina' : 'chat',
         voiceMicDenied: false,
         voiceAudioBlocked: false,
         voiceFailedPeers: [],
@@ -1733,6 +1809,13 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       patch({ view: 'group', centerView: 'voice' });
     },
 
+    toggleSurdo() {
+      const surdo = !state.voiceSurdo;
+      patch({ voiceSurdo: surdo });
+      engine?.setSurdo(surdo);
+      return surdo;
+    },
+
     toggleMute() {
       const muted = !state.voiceMuted;
       patch({ voiceMuted: muted });
@@ -1766,11 +1849,14 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
         return 'Este navegador não permite compartilhar tela. Use o Loftchat no computador.';
       }
 
-      const other = state.voiceParticipants.find(
-        (p) => p.channelId === state.voice?.channelId && p.sharingScreen && p.uid !== user.uid,
-      );
-      if (other !== undefined) {
-        return 'Alguém já está transmitindo neste canal.';
+      // 1.0: até 3 pessoas, 1 tela; 4–5, 2; 6 ou mais, 3 (limiteDeTelas).
+      const naSala = state.voiceParticipants.filter((p) => p.channelId === state.voice?.channelId);
+      const outras = naSala.filter((p) => p.sharingScreen && p.uid !== user.uid).length;
+      const limite = limiteDeTelas(Math.max(naSala.length, 1));
+      if (outras >= limite && !possoSempreCompartilhar()) {
+        return limite === 1
+          ? 'Alguém já está transmitindo neste canal.'
+          : `Já tem ${outras} telas sendo transmitidas. Com ${naSala.length} pessoas na chamada, o limite é ${limite}.`;
       }
 
       if (janela !== undefined && !(await janela.escolherFonte())) return null;
@@ -1788,6 +1874,7 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
       // Fechar o seletor é desistência, não falha: nada de erro na tela.
       if (capture === null) return null;
 
+      comecouATransmitir = Date.now();
       patch({
         screenSharing: true,
         screenLabel: describeSurface(capture.surface, capture.label),
@@ -1812,9 +1899,9 @@ export function createStore(user: User, onListenerError: (error: unknown) => voi
      * A faixa pode chegar depois do documento; quem cobre esse intervalo é
      * `voiceVideoPeers`, que re-renderiza a sala quando ela chega.
      */
-    screenVideoElement() {
+    screenVideoElementOf(uid) {
       const sharer = state.voiceParticipants.find(
-        (p) => p.channelId === state.voice?.channelId && p.sharingScreen && p.uid !== user.uid,
+        (p) => p.channelId === state.voice?.channelId && p.sharingScreen && p.uid === uid && p.uid !== user.uid,
       );
       if (sharer === undefined || engine === null) return null;
       return engine.videoElementOf(sharer.uid);

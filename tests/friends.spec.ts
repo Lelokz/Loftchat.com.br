@@ -234,7 +234,7 @@ test('bloquear desfaz a amizade e impede pedido novo', async ({ browser }) => {
 test('a tela inicial não derruba a chamada de voz', async ({ browser }) => {
   test.setTimeout(90_000);
   const a = await signedIn(browser, 'home-voz');
-  await createGroupThroughUi(a.page, 'Grupo Voz');
+  await createGroupThroughUi(a.page, 'Servidor Voz');
 
   await a.page
     .locator('.channels__body')

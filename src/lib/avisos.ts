@@ -1,3 +1,4 @@
+import { horaCurta } from './format';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { deleteField, doc, onSnapshot } from 'firebase/firestore';
 import { setDoc, updateDoc } from './escrita';
@@ -108,11 +109,18 @@ interface PluginAvisos {
   ligar(): Promise<{ token: string; permitido: boolean }>;
   conversa(opcoes: { id: string }): Promise<void>;
   limpar(): Promise<void>;
+  jeitoDoIcone(opcoes: { jeito: string }): Promise<void>;
   addListener(evento: 'abrir', ouvinte: (e: { abrir: string }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(evento: 'token', ouvinte: (e: { token: string }) => void): Promise<{ remove: () => Promise<void> }>;
 }
 
 const nativo = registerPlugin<PluginAvisos>('Avisos');
+
+/** 1.0 (Sistema → Aviso no ícone): o celular guarda o jeito para as notificações. */
+export function jeitoDoIconeNoCelular(jeito: 'numero' | 'bolinha' | 'nada'): void {
+  if (!Capacitor.isNativePlatform()) return;
+  void nativo.jeitoDoIcone({ jeito }).catch(() => {});
+}
 
 /* ------------------------------ a lista de aparelhos ------------------------------ */
 
@@ -156,7 +164,7 @@ function hora(iso: string | undefined): string {
   const data = new Date(iso ?? '');
   return Number.isNaN(data.getTime())
     ? ''
-    : data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    : horaCurta(data);
 }
 
 /**
@@ -219,7 +227,9 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
         if (olhando) return;
         let corpo = `${aviso.onde ?? ''} · ${hora(aviso.quando)}\n${aviso.texto ?? ''}`;
         let titulo = aviso.de ?? 'Loftchat';
-        if (aviso.tipo !== 'chamada' && aviso.conversa !== undefined) {
+        // 1.0: evento do servidor ("Começa em 15 minutos · Os de sempre").
+        if (aviso.tipo === 'evento') corpo = `${aviso.texto ?? ''} · ${aviso.onde ?? ''}`;
+        else if (aviso.tipo !== 'chamada' && aviso.conversa !== undefined) {
           const ehGrupo = !aviso.conversa.startsWith('pv:');
           const linha = ehGrupo ? `${aviso.de ?? ''}: ${aviso.texto ?? ''}` : (aviso.texto ?? '');
           const lista = [...(recentes.get(aviso.conversa) ?? []), linha].slice(-6);
@@ -231,7 +241,7 @@ export function ligarAvisos(uid: string, abrir: (rota: string) => void): Avisos 
             if (ehGrupo) titulo = aviso.onde ?? 'Loftchat';
           }
         }
-        if (aviso.tipo !== 'chamada' && aviso.conversa !== undefined && aviso.quando !== undefined) {
+        if (aviso.tipo !== 'chamada' && aviso.tipo !== 'evento' && aviso.conversa !== undefined && aviso.quando !== undefined) {
           mostrados.set(aviso.conversa, { rota: aviso.abrir ?? '', quando: aviso.quando });
         }
         void desktop.avisar?.({

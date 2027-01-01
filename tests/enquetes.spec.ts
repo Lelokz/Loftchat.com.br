@@ -79,7 +79,7 @@ test('enquete no grupo: criar, votar, mudar, ver votos, encerrar; o banco recusa
   await pa.goto('/');
   await signUpThroughUi(pa, ana);
   await resolveTokens(ana);
-  await createGroupThroughUi(pa, 'Grupo da enquete');
+  await createGroupThroughUi(pa, 'Servidor da enquete');
   const grupo = await activeGroupId(pa);
 
   const pb = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();

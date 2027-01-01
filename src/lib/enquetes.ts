@@ -1,3 +1,4 @@
+import { horaCurta } from './format';
 /**
  * ENQUETES (0.18.5, maquete aprovada em 29/11).
  *
@@ -98,7 +99,7 @@ export function textoDoPrazo(e: Enquete, agora = Date.now()): string {
     if (e.encerrada || e.fimMs === 0) return 'encerrada';
     const fim = new Date(e.fimMs);
     const dia = fim.toLocaleDateString('pt-BR', { weekday: 'long' });
-    return `encerrou ${dia} ${fim.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    return `encerrou ${dia} ${horaCurta(fim)}`;
   }
   if (e.fimMs === 0) return 'sem prazo';
   const falta = e.fimMs - agora;

@@ -30,7 +30,7 @@ test('editando, chega mensagem nova e o texto da edição fica; janela estreita'
   await pa.goto('/');
   await signUpThroughUi(pa, ana);
   await resolveTokens(ana);
-  await createGroupThroughUi(pa, 'Grupo da edição');
+  await createGroupThroughUi(pa, 'Servidor da edição');
   const grupo = await activeGroupId(pa);
 
   const pb = await (await browser.newContext()).newPage();

@@ -8,7 +8,7 @@ import type { Visual } from '../../lib/cosmeticos';
 import { ligarMissoes } from '../../lib/missoes-app';
 import type { UserProfile } from '../../types/models';
 import { aoMudarTeste, emTeste } from '../../lib/modo-teste';
-import { comecarTeste, itensDoTeste, lembreteNoTeste, meuEventoNoTeste, temNoTeste, visualDoTeste } from '../../lib/modo-teste-dados';
+import { comecarTeste, itensDoTeste, lembreteNoTeste, meuEventoNoTeste, saldoDoTeste, temNoTeste, visualDoTeste } from '../../lib/modo-teste-dados';
 
 /**
  * 0.19.5 O QUE AS TELAS DO PRIVADO OUVEM, num lugar só (ligado uma vez ao
@@ -49,7 +49,7 @@ export function aoMudarPrivado(f: () => void): () => void {
 
 /** No modo de teste as telas leem o Loft de mentira (moedas ∞, itens e evento na memória). */
 export const dadosDoPrivado = {
-  moedas: (): number | null => (emTeste() ? Number.POSITIVE_INFINITY : (moedas?.saldo ?? null)),
+  moedas: (): number | null => (emTeste() ? saldoDoTeste() : (moedas?.saldo ?? null)),
   ultimoGanho: (): MinhasMoedas['ultimo'] => (emTeste() ? null : (moedas?.ultimo ?? null)),
   tem: (id: string): boolean => (emTeste() ? temNoTeste(id) : tem.has(id)),
   todosQueTenho: (): ReadonlySet<string> => (emTeste() ? itensDoTeste() : tem),

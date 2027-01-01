@@ -78,7 +78,7 @@ for (const theme of ['light', 'dark'] as const) {
     // 6. menu do grupo aberto
     await page.locator('.callbar').getByRole('button', { name: 'Desconectar' }).click();
     await page.waitForTimeout(300);
-    await page.getByRole('button', { name: 'Opções do grupo' }).click();
+    await page.getByRole('button', { name: 'Opções do servidor' }).click();
     await page.waitForTimeout(200);
     await page.screenshot({ path: `screenshots/${theme}-6-menu.png` });
     await page.keyboard.press('Escape');
@@ -94,7 +94,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape');
 
     // 8. modal de convite com o link pronto
-    await page.getByRole('button', { name: 'Opções do grupo' }).click();
+    await page.getByRole('button', { name: 'Opções do servidor' }).click();
     await page.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
     await page.locator('.modal__link').waitFor({ timeout: 30_000 });
     await page.screenshot({ path: `screenshots/${theme}-8-convite.png` });

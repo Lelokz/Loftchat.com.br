@@ -1,7 +1,7 @@
 {
   "name": "loft-desktop",
   "productName": "Loftchat",
-  "version": "2026.1224.0",
+  "version": "2027.101.0",
   "private": true,
   "description": "Loftchat — chat, voz e tela com som, para Linux e Windows",
   "type": "module",
@@ -14,7 +14,8 @@
     "electron-builder": "26.18.0"
   },
   "dependencies": {
-    "electron-updater": "6.8.11"
+    "electron-updater": "6.8.11",
+    "uiohook-napi": "1.5.5"
   },
   "author": {
     "name": "Loftchat"
@@ -28,14 +29,18 @@
     "files": [
       "main.mjs",
       "jogos.mjs",
+      "atalhos.mjs",
       "preload.cjs",
       "icone.png",
-    "bandeja/*.png",
+      "bandeja/*.png",
       "app/**/*",
-      "!node_modules/@vencord/venmic/{addon,cmake,include,CMakeLists.txt,*.md,flake.lock,flake.nix}"
+      "!node_modules/@vencord/venmic/{addon,cmake,include,CMakeLists.txt,*.md,flake.lock,flake.nix}",
+      "!node_modules/uiohook-napi/{libuiohook,src,binding.gyp,*.md}",
+      "!node_modules/uiohook-napi/prebuilds/{darwin-*,linux-arm64,linux-loong64,win32-arm64}/**"
     ],
     "asarUnpack": [
-      "node_modules/@vencord/venmic/prebuilds/**"
+      "node_modules/@vencord/venmic/prebuilds/**",
+      "node_modules/uiohook-napi/prebuilds/**"
     ],
     "npmRebuild": false,
     "protocols": [

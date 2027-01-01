@@ -32,7 +32,7 @@ async function envios(): Promise<Record<string, string>[]> {
   return docs.map((d) => Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, v.stringValue])));
 }
 
-test('silenciar: canal, aviso no topo, carteiro calado, privado, grupo e celular', async ({ browser }) => {
+test('silenciar: canal, aviso no topo, carteiro calado, privado, servidor e celular', async ({ browser }) => {
   test.setTimeout(240_000);
   const ana = newAccount('Ana silencio');
   const beto = newAccount('Beto silencio');
@@ -42,8 +42,8 @@ test('silenciar: canal, aviso no topo, carteiro calado, privado, grupo e celular
   await page.goto('/');
   await signUpThroughUi(page, ana);
   await resolveTokens(ana);
-  await createGroupThroughUi(page, 'Grupo calado');
-  await createGroupThroughUi(page, 'Grupo barulhento');
+  await createGroupThroughUi(page, 'Servidor calado');
+  await createGroupThroughUi(page, 'Servidor barulhento');
   const grupo = await activeGroupId(page);
   const anuncios = (await canaisDoGrupo(grupo)).find((c) => c.nome === 'anúncios')!;
 
@@ -106,7 +106,7 @@ test('silenciar: canal, aviso no topo, carteiro calado, privado, grupo e celular
   // Grupo inteiro pela aba: "Silenciar grupo" › Até eu reativar.
   const aba = page.locator(`.group-bar__button[data-group-id="${grupo}"]`);
   await aba.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: /Silenciar grupo/ }).click();
+  await page.getByRole('menuitem', { name: /Silenciar servidor/ }).click();
   await page.getByRole('menuitem', { name: 'Até eu reativar' }).click();
   await expect(aba).toHaveClass(/is-silenciado/);
   await expect(page.locator('.silenciado-topo')).toContainText('Silenciado até você reativar');

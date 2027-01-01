@@ -2,7 +2,7 @@ import './insignias-servidor.css';
 
 import { ouvirCargos } from '../../lib/cargos';
 import { el, iconEl } from '../../lib/dom';
-import { closeIcon } from '../../lib/icons';
+import { closeIcon, peopleIcon } from '../../lib/icons';
 import { RARIDADES } from '../../lib/insignias';
 import { GATILHOS, LIMITE_POR_GRUPO, NOMES_DAS_MIDIAS, RARIDADES_DO_SERVIDOR, temAlvo, textoDoGatilho } from '../../lib/insignias-grupo';
 import type { Gatilho, InsigniaDoGrupo, MidiaDoGatilho, TipoDeGatilho } from '../../lib/insignias-grupo';
@@ -52,19 +52,19 @@ export function criarSecaoDeInsignias(opc: { grupo: Group; canais: Channel[]; po
   const criar = el('button', { class: 'cg-criar', type: 'button', hidden: !podeCriar }, ['+ Criar insígnia']);
   criar.addEventListener('click', () => {
     if (lista.length >= LIMITE_POR_GRUPO) {
-      showToast(`O grupo já tem ${LIMITE_POR_GRUPO} insígnias (o máximo).`);
+      showToast(`O servidor já tem ${LIMITE_POR_GRUPO} insígnias (o máximo).`);
       return;
     }
     abrirEditor(null);
   });
   const conta = el('div', { class: 'isv-conta' });
-  const tabela = el('div', { class: 'isv-tabela', role: 'list', 'aria-label': 'Insígnias do grupo' });
+  const tabela = el('div', { class: 'isv-tabela', role: 'list', 'aria-label': 'Insígnias do servidor' });
 
   raiz.append(
     el('header', { class: 'settings__header' }, [
       el('h2', { class: 'settings__title' }, ['Insígnias']),
       el('p', { class: 'settings__subtitle' }, [
-        'Insígnias só deste grupo. Aparecem no perfil de quem ganhou, quando alguém abre esse perfil aqui dentro. Quem cumpre o "como ganhar" recebe sozinho.',
+        'Insígnias só deste servidor. Aparecem no perfil de quem ganhou, quando alguém abre esse perfil aqui dentro. Quem cumpre o "como ganhar" recebe sozinho.',
       ]),
     ]),
     el('div', { class: 'cg-barra' }, [campoBusca, criar]),
@@ -87,7 +87,7 @@ export function criarSecaoDeInsignias(opc: { grupo: Group; canais: Channel[]; po
         el('div', { class: 'isv-vazio' }, [
           icone('medalha', 34),
           el('b', {}, ['Nenhuma insígnia ainda']),
-          el('span', {}, [podeCriar ? 'Crie a primeira: escolha o ícone, a raridade e como a galera ganha.' : 'Quem tem permissão pode criar as insígnias do grupo.']),
+          el('span', {}, [podeCriar ? 'Crie a primeira: escolha o ícone, a raridade e como a galera ganha.' : 'Quem tem permissão pode criar as insígnias do servidor.']),
         ]),
       );
       return;
@@ -144,7 +144,7 @@ export function criarSecaoDeInsignias(opc: { grupo: Group; canais: Channel[]; po
             ]),
           ]),
           el('span', { class: 'isv-rar', style: `color:${cor};border-color:${cor}55;background:${cor}14` }, [RARIDADES[i.raridade].nome]),
-          el('span', { class: 'isv-qtd' }, [`👤 ${i.quantos}`]),
+          el('span', { class: 'isv-qtd' }, [iconEl(peopleIcon(14)), String(i.quantos)]),
           el('span', { class: `isv-acoes${confirmando === i.id ? ' isv-acoes--confirma' : ''}` }, acoes),
         ]);
       }),
@@ -310,21 +310,21 @@ export function criarSecaoDeInsignias(opc: { grupo: Group; canais: Channel[]; po
         case 'seguidos':
           return el('div', { class: 'isv-ed__param' }, ['Ganha com', alvo('Quantos dias'), 'dias seguidos conversando']);
         case 'voz':
-          return el('div', { class: 'isv-ed__param' }, ['Ganha com', alvo('Quantas horas'), 'horas nas salas de voz do grupo']);
+          return el('div', { class: 'isv-ed__param' }, ['Ganha com', alvo('Quantas horas'), 'horas nas salas de voz do servidor']);
         case 'jogo': {
           const jogo = el('input', { class: 'isv-ed__in isv-ed__in--curto', placeholder: 'Ex.: Minecraft', value: g.jogo ?? '', maxlength: 60, 'aria-label': 'Qual jogo' }) as HTMLInputElement;
           jogo.addEventListener('input', () => {
             g.jogo = jogo.value;
             desenharPrevia();
           });
-          return el('div', { class: 'isv-ed__param' }, ['Ganha com', alvo('Quantas horas'), 'horas de', jogo, 'junto com alguém do grupo']);
+          return el('div', { class: 'isv-ed__param' }, ['Ganha com', alvo('Quantas horas'), 'horas de', jogo, 'junto com alguém do servidor']);
         }
         case 'membro':
           return el('div', { class: 'isv-ed__param' }, ['Ganha quem é membro há', alvo('Quantos dias'), 'dias']);
         case 'convites':
           return el('div', { class: 'isv-ed__param' }, ['Ganha quem convidou', alvo('Quantas pessoas'), 'pessoas que entraram']);
         case 'primeiros':
-          return el('div', { class: 'isv-ed__param' }, ['Ganham os', alvo('Quantos primeiros'), 'primeiros membros do grupo']);
+          return el('div', { class: 'isv-ed__param' }, ['Ganham os', alvo('Quantos primeiros'), 'primeiros membros do servidor']);
         case 'cargo':
           return el('div', { class: 'isv-ed__param' }, [
             'Ganha quem tem o cargo',

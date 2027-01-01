@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { abrirSecao,
   activeGroupId,
   createAccountViaRest,
   createGroupThroughUi,
@@ -56,7 +56,7 @@ test('canal privado, castigo, banir/desbanir, apelido, modo lento e registro', a
   await pDono.goto('/');
   await signUpThroughUi(pDono, dono);
   await resolveTokens(dono);
-  await createGroupThroughUi(pDono, 'Grupo da moderação');
+  await createGroupThroughUi(pDono, 'Servidor da moderação');
   const grupo = await activeGroupId(pDono);
   await comoDono(`users/${ana.uid}`, { uid: ana.uid!, displayName: 'Ana', initials: 'AN', username: `t${ana.uid!.slice(0, 10).toLowerCase()}` });
   await comoDono(`memberships/${grupo}_${ana.uid}`, { groupId: grupo, memberId: ana.uid!, role: 'member', joinedAt: new Date().toISOString() });
@@ -66,15 +66,18 @@ test('canal privado, castigo, banir/desbanir, apelido, modo lento e registro', a
   expect((await noCarteiro(dono, { grupo, acao: 'recalcular' })).status).toBe(200);
   await writeMessageAt(dono, { groupId: grupo, channelId: anuncios.id, body: 'segredo da staff', sentAt: new Date().toISOString() });
 
-  // CANAL PRIVADO pela tela do dono: botão direito → Permissões do canal → Canal privado.
+  // CANAL PRIVADO pela tela do dono (1.0): botão direito → Editar canal → Permissões → Canal privado.
   await pDono.locator('.channel', { hasText: anuncios.nome }).first().click({ button: 'right' });
-  await pDono.getByRole('menuitem', { name: 'Permissões do canal' }).click();
-  const perms = pDono.getByRole('dialog', { name: /Permissões/ });
+  await pDono.getByRole('menuitem', { name: 'Editar canal' }).click();
+  const perms = pDono.locator('dialog.ec[open]');
+  await perms.locator('.ec-nav__item', { hasText: 'Permissões' }).click();
   await perms.getByRole('switch', { name: 'Canal privado' }).click();
-  // A regra fica no @todos: "Ver canal" negado.
-  await expect(perms.getByRole('radio', { name: 'Negar: Ver canal' })).toHaveAttribute('aria-checked', 'true');
   await perms.getByRole('region', { name: 'Alterações não salvas' }).getByRole('button', { name: 'Salvar' }).click();
   await expect(perms.getByRole('region', { name: 'Alterações não salvas' })).toBeHidden({ timeout: 20_000 });
+  // A regra fica no @todos: "Ver canal" negado (a tela avançada mostra).
+  await perms.getByRole('button', { name: /Permissões avançadas/ }).click();
+  const avancada = pDono.getByRole('dialog', { name: /Permissões/ });
+  await expect(avancada.getByRole('radio', { name: 'Negar: Ver canal' })).toHaveAttribute('aria-checked', 'true', { timeout: 20_000 });
   await pDono.screenshot({ path: 'test-results/moderacao/permissoes-canal.png' });
   await pDono.keyboard.press('Escape');
 
@@ -115,11 +118,14 @@ test('canal privado, castigo, banir/desbanir, apelido, modo lento e registro', a
 
   // MODO LENTO de 30 s no #geral: depois de mandar, a caixa da Ana conta o tempo; o banco barra a segunda.
   await pDono.locator('.channel', { hasText: 'geral' }).first().click({ button: 'right' });
-  await pDono.getByRole('menuitem', { name: /Modo lento/ }).click();
-  const lento = pDono.getByRole('dialog', { name: /Modo lento/ });
-  await lento.getByRole('radio', { name: '30 s' }).click();
-  await lento.getByRole('button', { name: 'Salvar' }).click();
-  await expect(lento).toHaveCount(0, { timeout: 20_000 });
+  // 1.0: o modo lento mora no "Editar canal".
+  await pDono.getByRole('menuitem', { name: 'Editar canal' }).click();
+  const lento = pDono.locator('dialog.ec[open]');
+  await lento.locator('#ec-lento').selectOption({ label: '30 segundos' });
+  await lento.getByRole('region', { name: 'Alterações não salvas' }).getByRole('button', { name: 'Salvar' }).click();
+  await expect(lento.getByRole('region', { name: 'Alterações não salvas' })).toBeHidden({ timeout: 20_000 });
+  await pDono.keyboard.press('Escape');
+  await expect(lento).toHaveCount(0);
   await caixaAna.fill('primeira no lento');
   await caixaAna.press('Enter');
   await expect(pAna.locator('.message__text', { hasText: 'primeira no lento' })).toBeVisible({ timeout: 20_000 });
@@ -141,19 +147,19 @@ test('canal privado, castigo, banir/desbanir, apelido, modo lento e registro', a
   expect((await doGrupo('banidos', grupo)).some((b) => b.d['uid'] === ana.uid)).toBe(true);
   // Tentar entrar de novo (como no convite): o banco recusa.
   const convite = 'conviteteste' + Date.now().toString(36);
-  await comoDono(`invites/${convite}`, { groupId: grupo, groupName: 'Grupo da moderação', createdBy: dono.uid!, createdAt: new Date().toISOString() });
+  await comoDono(`invites/${convite}`, { groupId: grupo, groupName: 'Servidor da moderação', createdBy: dono.uid!, createdAt: new Date().toISOString() });
   expect(await joinGroupViaRest(ana, grupo, convite)).toBe(403);
 
   // Configurações → Banidos: desbanir. → Registro: as ações aparecem.
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
-  await pDono.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const tela = pDono.getByRole('dialog', { name: 'Configurações do grupo' });
-  await tela.getByRole('button', { name: 'Banidos' }).click();
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
+  await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const tela = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
+  await abrirSecao(tela, 'Banidos');
   const linhaBan = tela.locator('.rg-linha').first();
   await expect(linhaBan).toContainText('teste');
   await linhaBan.getByRole('button', { name: 'Desbanir' }).click();
   await expect(tela.getByText('Ninguém banido.')).toBeVisible({ timeout: 20_000 });
-  await tela.getByRole('button', { name: 'Registro' }).click();
+  await abrirSecao(tela, 'Registro');
   const registro = tela.locator('.rg-linha');
   await expect(registro.filter({ hasText: / baniu / })).toHaveCount(1, { timeout: 20_000 });
   await expect(registro.filter({ hasText: 'pôs de castigo' })).toHaveCount(1);

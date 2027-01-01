@@ -1,7 +1,12 @@
 import './composer.css';
 
-import { el, iconEl } from '../../../lib/dom';
+import { avatarEl, el, iconEl } from '../../../lib/dom';
+import { digitandoMencao, filtrar } from '../../../lib/mencoes';
+import type { Mencionavel } from '../../../lib/mencoes';
 import { textoDoErro } from '../../../lib/firestore-errors';
+import { paraCanonico, sinaisDe } from '../../../lib/sinais';
+import type { Estilo } from '../../../lib/sinais';
+import { aoMudarPrefMensagens, prefMensagens } from '../../../lib/pref-mensagens';
 import { attachIcon, enqueteIcon, fileIcon, imageIcon, micIcon, sendIcon, stickerIcon, trashIcon, unicaIcon } from '../../../lib/icons';
 import { enviosDe, ouvirEnvios } from '../../../lib/envios';
 import { comecarGravacao, MAX_VOZ_MS, relogio } from '../../../lib/gravador';
@@ -49,6 +54,8 @@ export interface ComposerProps {
   comandos?: () => { nome: string; desc: string; args: string }[];
   /** 0.8.5: as pessoas do grupo (o "@" dentro de um comando sugere). */
   pessoas?: () => string[];
+  /** 1.0: quem eu posso mencionar aqui (digitar "@" abre a lista). */
+  mencoes?: () => Mencionavel[];
   /** 0.18.5: abrir "Criar enquete" (o + → Enquete). */
   aoEnquete?: () => void;
 }
@@ -80,6 +87,17 @@ export function limitarComposer(composer: HTMLElement | null | undefined, l: Lim
   limitadores.get(composer)?.(l);
 }
 
+/** Uma linha da lista do "@": foto (ou ícone do cargo), nome e o detalhe à direita. */
+function linhaDaMencao(m: Mencionavel): HTMLElement[] {
+  const quadro = el('span', { class: 'cmd-menu__quadro', 'aria-hidden': 'true' }, [m.cargo?.icone ?? '@']);
+  if (m.cargo?.imagem !== undefined) quadro.replaceChildren(el('img', { src: m.cargo.imagem, alt: '', draggable: 'false' }));
+  return [
+    m.pessoa !== undefined ? avatarEl(m.pessoa.initials, 'sm', '', m.pessoa.photo, m.pessoa.id) : quadro,
+    el('span', { class: 'cmd-menu__nome' }, [m.alvo === 'todos' || m.alvo === 'aqui' ? `@${m.nome}` : m.nome]),
+    el('small', {}, [m.detalhe]),
+  ];
+}
+
 /** Teto de crescimento do campo antes de virar rolagem interna. */
 const MAX_HEIGHT_PX = 140;
 
@@ -102,6 +120,7 @@ export function renderComposer({
   aoVoz,
   comandos,
   pessoas,
+  mencoes,
   aoEnquete,
 }: ComposerProps): HTMLElement {
   const input = el('textarea', {
@@ -164,14 +183,16 @@ export function renderComposer({
    * campo vazio e desiste.
    */
   async function submit(): Promise<void> {
-    const body = input.value.trim();
+    const body = textoParaEnviar();
     // Campo vazio ou só espaços não envia — e não é erro, é ausência de ação.
     if (body === '') return;
 
     setError('');
 
     // Limpa otimista: a lista já mostra a mensagem por compensação de latência.
+    const digitado = input.value;
     input.value = '';
+    esquecerSinais();
     autoGrow();
 
     try {
@@ -185,7 +206,7 @@ export function renderComposer({
       // ainda não começou outra mensagem, senão eu apagaria o que ela digitou
       // enquanto esperava. Nesse caso resta o erro na tela.
       if (input.value === '') {
-        input.value = body;
+        input.value = digitado.trim();
         autoGrow();
         input.focus();
       }
@@ -193,13 +214,13 @@ export function renderComposer({
   }
 
   /* --- 0.8.5: a lista do "/" (e do "@" dentro do comando) ------------------- */
-  const menuCmd = el('div', { class: 'cmd-menu', role: 'listbox', 'aria-label': 'Comandos', hidden: true });
+  const menuCmd = el('div', { class: 'cmd-menu', role: 'listbox', 'aria-label': 'Comandos e menções', hidden: true });
   let opcoesCmd: { rotulo: HTMLElement[]; aplicar: () => void }[] = [];
   let selCmd = 0;
   /** O texto de quando a pessoa fechou a lista com Esc (não reabre até mudar). */
   let fechadoEm: string | null = null;
   function desenharMenuCmd(): void {
-    if (comandos === undefined) return;
+    if (comandos === undefined && mencoes === undefined) return;
     const v = input.value;
     if (fechadoEm !== null && fechadoEm === v) {
       menuCmd.hidden = true;
@@ -209,9 +230,10 @@ export function renderComposer({
     fechadoEm = null;
     opcoesCmd = [];
     let dica: HTMLElement | null = null;
-    const soNome = /^\/([a-z0-9-]*)$/i.exec(v);
+    const soNome = comandos === undefined ? null : /^\/([a-z0-9-]*)$/i.exec(v);
     const comArgs = /^\/([a-z0-9-]+)\s([\s\S]*)$/i.exec(v);
-    if (soNome !== null) {
+    const comando = comArgs === null ? undefined : comandos?.().find((x) => x.nome === comArgs[1]!.toLowerCase());
+    if (soNome !== null && comandos !== undefined) {
       const q = soNome[1]!.toLowerCase();
       for (const c of comandos().filter((x) => x.nome.startsWith(q) && !(x.args === '' && x.nome === q)).slice(0, 12)) {
         opcoesCmd.push({
@@ -224,28 +246,47 @@ export function renderComposer({
           },
         });
       }
-    } else if (comArgs !== null) {
-      const c = comandos().find((x) => x.nome === comArgs[1]!.toLowerCase());
-      if (c !== undefined) {
-        dica = el('div', { class: 'cmd-menu__dica' }, [el('b', {}, [`/${c.nome}`]), ' ', c.args, ' — ', c.desc]);
-        // "@" no fim: sugere as pessoas.
-        const arroba = /@([^@]*)$/.exec(comArgs[2]!);
-        if (arroba !== null && pessoas !== undefined && !/\s{2}/.test(arroba[1]!)) {
-          const q = arroba[1]!.toLowerCase();
-          for (const nome of pessoas().filter((n) => n.toLowerCase().startsWith(q)).slice(0, 8)) {
-            opcoesCmd.push({
-              rotulo: [el('b', {}, [`@${nome}`])],
-              aplicar: () => {
-                input.value = `${v.slice(0, v.length - arroba[0].length)}@${nome} `;
-                autoGrow();
-                desenharMenuCmd();
-                input.focus();
-              },
-            });
-          }
+    } else if (comArgs !== null && comando !== undefined) {
+      const c = comando;
+      dica = el('div', { class: 'cmd-menu__dica' }, [el('b', {}, [`/${c.nome}`]), ' ', c.args, ' — ', c.desc]);
+      // "@" no fim: sugere as pessoas.
+      const arroba = /@([^@]*)$/.exec(comArgs[2]!);
+      if (arroba !== null && pessoas !== undefined && !/\s{2}/.test(arroba[1]!)) {
+        const q = arroba[1]!.toLowerCase();
+        for (const nome of pessoas().filter((n) => n.toLowerCase().startsWith(q)).slice(0, 8)) {
+          opcoesCmd.push({
+            rotulo: [el('b', {}, [`@${nome}`])],
+            aplicar: () => {
+              input.value = `${v.slice(0, v.length - arroba[0].length)}@${nome} `;
+              autoGrow();
+              desenharMenuCmd();
+              input.focus();
+            },
+          });
         }
       }
     }
+    // 1.0 MENÇÕES: o "@" em qualquer lugar da mensagem (o do comando é o de cima).
+    const cursor = input.selectionStart ?? v.length;
+    const digitado = soNome !== null || comando !== undefined || mencoes === undefined ? null : digitandoMencao(v.slice(0, cursor));
+    if (digitado !== null && mencoes !== undefined) {
+      for (const m of filtrar(mencoes(), digitado)) {
+        opcoesCmd.push({
+          rotulo: linhaDaMencao(m),
+          aplicar: () => {
+            const inicio = `${v.slice(0, cursor - digitado.length)}${m.escreve} `;
+            input.value = inicio + v.slice(cursor).replace(/^ /, '');
+            input.setSelectionRange(inicio.length, inicio.length);
+            autoGrow();
+            // Já escolheu: "@Ana " não volta a sugerir "Ana Clara".
+            fechadoEm = input.value;
+            desenharMenuCmd();
+            input.focus();
+          },
+        });
+      }
+    }
+    menuCmd.classList.toggle('cmd-menu--mencoes', digitado !== null);
     selCmd = Math.min(selCmd, Math.max(0, opcoesCmd.length - 1));
     menuCmd.hidden = opcoesCmd.length === 0 && dica === null;
     menuCmd.replaceChildren(
@@ -257,6 +298,7 @@ export function renderComposer({
         return b;
       }),
     );
+    if (digitado !== null) menuCmd.querySelector('.is-on')?.scrollIntoView({ block: 'nearest' });
   }
   input.addEventListener(
     'keydown',
@@ -297,11 +339,131 @@ export function renderComposer({
   input.addEventListener('focus', () => desenharMenuCmd());
 
   input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' || event.shiftKey) return;
-    // IME em composição: Enter confirma o candidato, não envia.
-    if (event.isComposing) return;
+    if (event.key !== 'Enter' || event.isComposing) return;
+    // IME em composição (acima): Enter confirma o candidato, não envia.
+    // 1.0 (Mensagens → Tecla Enter, só no PC): "Pula linha · Ctrl+Enter envia".
+    const pulaLinha = prefMensagens().enter === 'pula' && !window.matchMedia('(max-width: 768px)').matches;
+    const envia = pulaLinha ? event.ctrlKey || event.metaKey : !event.shiftKey;
+    if (!envia) return;
     event.preventDefault();
     void submit();
+  });
+
+  /* --- 1.0 FORMATAR (Configurações → Mensagens; ver lib/formatacao.ts) ------- */
+
+  /** Onde estão os sinais que os botões/atalhos puseram (valem no "Sem sinais"). */
+  let dosBotoes = new Set<number>();
+  let valorAntes = '';
+  function esquecerSinais(): void {
+    dosBotoes = new Set();
+    valorAntes = input.value;
+  }
+  /** O texto mudou: os sinais anotados andam junto (o pedaço mudado some). */
+  input.addEventListener('input', () => {
+    const novo = input.value;
+    const velho = valorAntes;
+    valorAntes = novo;
+    if (dosBotoes.size === 0 || novo === velho) return;
+    let p = 0;
+    while (p < velho.length && p < novo.length && velho[p] === novo[p]) p++;
+    let fv = velho.length;
+    let fn = novo.length;
+    while (fv > p && fn > p && velho[fv - 1] === novo[fn - 1]) {
+      fv--;
+      fn--;
+    }
+    const nova = new Set<number>();
+    for (const i of dosBotoes) {
+      if (i < p) nova.add(i);
+      else if (i >= fv) nova.add(i + fn - fv);
+    }
+    dosBotoes = nova;
+  });
+
+  function textoParaEnviar(): string {
+    const v = input.value;
+    // Comando (/...) vai como foi escrito.
+    if (v.trimStart().startsWith('/')) return v.trim();
+    return paraCanonico(v, prefMensagens().formato, dosBotoes).trim();
+  }
+
+  function aplicarEstilo(estilo: Estilo): void {
+    const [a, b] = sinaisDe(estilo, prefMensagens().formato);
+    const v = input.value;
+    const ini = input.selectionStart ?? v.length;
+    const fim = input.selectionEnd ?? ini;
+    input.value = v.slice(0, ini) + a + v.slice(ini, fim) + b + v.slice(fim);
+    const nova = new Set<number>();
+    for (const i of dosBotoes) nova.add(i >= fim ? i + a.length + b.length : i >= ini ? i + a.length : i);
+    for (let k = 0; k < a.length; k++) nova.add(ini + k);
+    for (let k = 0; k < b.length; k++) nova.add(fim + a.length + k);
+    dosBotoes = nova;
+    valorAntes = input.value;
+    input.setSelectionRange(ini + a.length, fim + a.length);
+    autoGrow();
+    input.focus();
+    desenharBarra();
+  }
+
+  // Ctrl+B negrito · Ctrl+I itálico · Ctrl+U sublinhado (em qualquer jeito).
+  input.addEventListener('keydown', (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    const estilo = ({ b: 'negrito', i: 'italico', u: 'sublinhado' } as const)[event.key.toLowerCase() as 'b' | 'i' | 'u'];
+    if (estilo === undefined) return;
+    event.preventDefault();
+    aplicarEstilo(estilo);
+  });
+
+  const ESTILOS: [Estilo, string, string][] = [
+    ['negrito', 'B', 'Negrito'],
+    ['italico', 'I', 'Itálico'],
+    ['sublinhado', 'U', 'Sublinhado'],
+    ['riscado', 'S', 'Riscado'],
+    ['codigo', '</>', 'Código'],
+  ];
+  const barra = el(
+    'div',
+    { class: 'fmt-barra', role: 'toolbar', 'aria-label': 'Formatar o texto' },
+    ESTILOS.map(([estilo, letra, nome]) => {
+      const tag = ({ negrito: 'b', italico: 'i', sublinhado: 'u', riscado: 's', codigo: 'span' } as const)[estilo];
+      const b = el('button', { type: 'button', class: `fmt-barra__b fmt-barra__${estilo}`, title: nome, 'aria-label': nome }, [el(tag, {}, [letra])]);
+      // Não tira o foco da caixa (a seleção continua lá).
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => aplicarEstilo(estilo));
+      return b;
+    }),
+  );
+  barra.hidden = true;
+  let barraFixa = false;
+  const jeitoDaBarra = (): 'selecao' | 'botao' | 'teclado' => {
+    const j = prefMensagens().barra;
+    return j === 'teclado' && window.matchMedia('(max-width: 768px)').matches ? 'botao' : j;
+  };
+  function desenharBarra(): void {
+    const j = jeitoDaBarra();
+    const selecionou = document.activeElement === input && input.selectionStart !== input.selectionEnd;
+    barra.hidden = j === 'teclado' || (j === 'selecao' ? !selecionou : !barraFixa);
+    botaoAa.hidden = j !== 'botao';
+    botaoAa.setAttribute('aria-pressed', String(barraFixa));
+  }
+  const botaoAa = el('button', { class: 'composer__tool composer__aa', type: 'button', title: 'Formatar o texto', 'aria-pressed': 'false' }, [
+    el('span', { 'aria-hidden': 'true' }, ['Aa']),
+    el('span', { class: 'sr-only' }, ['Formatar o texto']),
+  ]);
+  botaoAa.addEventListener('mousedown', (e) => e.preventDefault());
+  botaoAa.addEventListener('click', () => {
+    barraFixa = !barraFixa;
+    desenharBarra();
+  });
+  for (const ev of ['select', 'keyup', 'mouseup', 'focus']) input.addEventListener(ev, desenharBarra);
+  input.addEventListener('blur', () =>
+    setTimeout(() => {
+      if (document.activeElement !== input && jeitoDaBarra() === 'selecao') barra.hidden = true;
+    }, 150),
+  );
+  const pararDeOuvirPref = aoMudarPrefMensagens(() => {
+    if (!input.isConnected && pararDeOuvirPref()) return;
+    desenharBarra();
   });
 
   input.addEventListener('input', () => {
@@ -385,7 +547,8 @@ export function renderComposer({
       setError('Você não pode mandar arquivos aqui.');
       return;
     }
-    const legenda = input.value.trim();
+    const legenda = textoParaEnviar();
+    esquecerSinais();
     input.value = '';
     autoGrow();
     aoDocumentos(lista, legenda);
@@ -407,7 +570,8 @@ export function renderComposer({
     const arquivos = limites.motivo === null ? todos.filter(pode) : [];
     if (arquivos.length < todos.length) setError('Você não pode mandar esse tipo de arquivo aqui.');
     if (arquivos.length === 0 || aoArquivos === undefined) return;
-    const legenda = input.value.trim();
+    const legenda = textoParaEnviar();
+    esquecerSinais();
     input.value = '';
     autoGrow();
     aoArquivos(arquivos, legenda);
@@ -442,7 +606,7 @@ export function renderComposer({
       abrirMandarUnica({
         para: `${hashPrefix ? '#' : ''}${channelName}`,
         arquivo,
-        legenda: input.value.trim(),
+        legenda: textoParaEnviar(),
         aoMandar: (vezes, legenda) => {
           input.value = '';
           autoGrow();
@@ -479,7 +643,8 @@ export function renderComposer({
     );
   }
 
-  const linha = el('div', { class: 'composer__row' }, [botaoAnexo ?? false, input, botaoPainel ?? false, sendButton]);
+  const linha = el('div', { class: 'composer__row' }, [botaoAnexo ?? false, input, botaoAa, botaoPainel ?? false, sendButton]);
+  desenharBarra();
   const pecasDaLinha = [...linha.children];
 
   async function comecarAGravar(): Promise<void> {
@@ -576,6 +741,7 @@ export function renderComposer({
 
   const element = el('div', { class: 'composer' }, [
     menuCmd,
+    barra,
     errorBox,
     fila,
     linha,

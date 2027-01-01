@@ -97,6 +97,25 @@ export const CAMERA_RELAY_BITRATE = 500_000;
 /** Câmeras ligadas ao mesmo tempo numa sala (malha: cada uma vai para cada pessoa). */
 export const MAX_CAMERAS = 8;
 
+/**
+ * 1.0 (pedido do Léo, 29/12/2026): quantas telas podem ser transmitidas ao
+ * mesmo tempo numa chamada, pelo tamanho dela. Até 3 pessoas, 1; com 4 ou 5,
+ * 2; com 6 ou mais, 3. Na malha cada tela vai de quem transmite para cada um,
+ * então mais que 3 pesaria a internet de quem assiste.
+ */
+export function limiteDeTelas(pessoas: number): number {
+  return pessoas <= 3 ? 1 : pessoas <= 5 ? 2 : 3;
+}
+
+/** 1.0 PODERES DO CRIADOR: na conta dele, compartilhar a tela vale sempre (mesmo com o limite cheio). */
+let telasSemLimite = false;
+export function ligarTelasSemLimite(sim: boolean): void {
+  telasSemLimite = sim;
+}
+export function possoSempreCompartilhar(): boolean {
+  return telasSemLimite;
+}
+
 /** Bits/s e redução de resolução da câmera para um par, pelo tamanho da sala. */
 export function qualidadeDaCamera(pares: number, viaRelay: boolean): { bitrate: number; reduzir: number } {
   const n = Math.max(1, pares);
@@ -227,6 +246,8 @@ export interface VoiceEngine {
   /** Reconcilia as conexões com quem está na sala. */
   syncPeers(uids: string[]): void;
   setMuted(muted: boolean): void;
+  /** 1.0 (atalho "Parar de ouvir todo mundo"): cala o som da sala aqui. */
+  setSurdo(surdo: boolean): void;
   /** Tenta tocar de novo, depois de um gesto da pessoa. */
   retryAudio(): Promise<void>;
   diagnostics(): Promise<PeerDiagnostic[]>;
@@ -469,6 +490,7 @@ export async function startVoiceEngine(options: VoiceEngineOptions): Promise<Voi
   const peers = new Map<string, Peer>();
   const failed = new Set<string>();
   let muted = false;
+  let surdo = false;
   let blockedReported = false;
   let destroyed = false;
 
@@ -627,6 +649,7 @@ export async function startVoiceEngine(options: VoiceEngineOptions): Promise<Voi
     const audio = document.createElement('audio');
     audio.autoplay = true;
     audio.dataset['uid'] = peerUid;
+    audio.muted = surdo;
     audioHost.append(audio);
     aplicarSaida(audio);
 
@@ -1515,6 +1538,11 @@ export async function startVoiceEngine(options: VoiceEngineOptions): Promise<Voi
 
     localCamera: () => cameraStream,
     cameraElementOf: (uid) => peers.get(uid)?.camVideo ?? null,
+
+    setSurdo(value) {
+      surdo = value;
+      for (const a of audioHost.querySelectorAll('audio')) a.muted = value;
+    },
 
     setMuted(value) {
       muted = value;

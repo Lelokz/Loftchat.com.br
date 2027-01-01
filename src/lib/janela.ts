@@ -2,6 +2,7 @@ import './janela.css';
 
 import { el, iconEl } from './dom';
 import { loftDesktop } from './desktop';
+import { aoMudarPrefAparelho, prefAparelho } from './pref-aparelho';
 
 /**
  * A JANELA DO PROGRAMA (0.7.0), só no PC: a barra de cima do chat vira a
@@ -15,12 +16,18 @@ export type EscolhasDaJanela = {
   cantos: 'redondos' | 'retos';
   bandeja: 'pb' | 'cor' | 'esconder';
   aoFechar: 'bandeja' | 'sair';
+  /** 1.0: Sistema → Quando o computador liga. */
+  abrirComPc: 'abre' | 'minimizado' | 'nao';
+  /** 1.0: Sistema → A janela abre. */
+  janelaAbre: 'como-estava' | 'maximizada' | 'padrao';
+  /** 1.0: Desempenho → Aceleração de vídeo (pede reiniciar). */
+  aceleracao: 'auto' | 'desligada';
 };
 
 export interface InfoDaJanela {
   escolhas: EscolhasDaJanela;
   /** Como a janela nasceu: barra e cantos só mudam ao reiniciar. */
-  nasceu: { barra: 'loftchat' | 'sistema'; transparente: boolean };
+  nasceu: { barra: 'loftchat' | 'sistema'; transparente: boolean; aceleracao?: 'auto' | 'desligada' };
   plataforma: string;
   maximizada: boolean;
 }
@@ -109,12 +116,53 @@ export function duploCliqueNaBarra(barra: HTMLElement): void {
   });
 }
 
+/*
+ * AVISO NO ÍCONE (1.0, Configurações → Sistema): a bolinha vermelha na
+ * bandeja e, no ícone do programa (barra de tarefas), o número ou só a
+ * bolinha. "Nada" não mostra nenhum.
+ */
 let pontoAvisado: boolean | null = null;
-/** Bolinha vermelha no ícone da bandeja: tem mensagem não lida? */
-export function avisarBandeja(tem: boolean): void {
-  if (pontoAvisado === tem) return;
-  pontoAvisado = tem;
-  loftDesktop()?.bandejaPonto?.(tem);
+let contadorAvisado: string | null = null;
+let ultimoTotal = 0;
+let ouvindoPref = false;
+
+/** O desenho do contador (círculo vermelho com o número), para a barra de tarefas do Windows. */
+function desenhoDoContador(texto: string): string {
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 32;
+  const g = c.getContext('2d');
+  if (g === null) return '';
+  g.fillStyle = '#e5484d';
+  g.beginPath();
+  g.arc(16, 16, 15, 0, Math.PI * 2);
+  g.fill();
+  if (texto !== '') {
+    g.fillStyle = '#fff';
+    g.font = `bold ${texto.length > 2 ? 13 : 18}px sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(texto, 16, 17);
+  }
+  return c.toDataURL('image/png');
+}
+
+export function avisarBandeja(total: number): void {
+  ultimoTotal = total;
+  if (!ouvindoPref) {
+    ouvindoPref = true;
+    aoMudarPrefAparelho(() => avisarBandeja(ultimoTotal));
+  }
+  const jeito = prefAparelho().avisoIcone;
+  const tem = total > 0 && jeito !== 'nada';
+  if (pontoAvisado !== tem) {
+    pontoAvisado = tem;
+    loftDesktop()?.bandejaPonto?.(tem);
+  }
+  const texto = !tem ? '' : jeito === 'numero' ? (total > 99 ? '99+' : String(total)) : '•';
+  if (contadorAvisado === texto) return;
+  contadorAvisado = texto;
+  loftDesktop()?.iconeContador?.(jeito === 'numero' && tem ? Math.min(total, 99) : tem ? -1 : 0, tem ? desenhoDoContador(texto === '•' ? '' : texto) : '');
 }
 
 /*

@@ -160,7 +160,7 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
     botao.addEventListener('click', () => props.onToggleFolder(pasta.id));
     const filhos: HTMLElement[] = [botao];
     if (aberta) {
-      const dentro = el('ul', { class: 'group-bar__folder-groups', 'aria-label': `Grupos da pasta ${pasta.name}` }, membros.map(abaDoGrupo));
+      const dentro = el('ul', { class: 'group-bar__folder-groups', 'aria-label': `Servidores da pasta ${pasta.name}` }, membros.map(abaDoGrupo));
       // Dentro da pasta aberta também dá para arrastar (muda a ordem lá dentro).
       enableDragSort({
         container: dentro,
@@ -183,8 +183,8 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
 
   const addButton = el(
     'button',
-    { class: 'group-bar__add', type: 'button', title: 'Criar ou entrar num grupo' },
-    [iconEl(plusIcon(18)), el('span', { class: 'sr-only' }, ['Criar ou entrar num grupo'])],
+    { class: 'group-bar__add', type: 'button', title: 'Criar ou entrar num servidor' },
+    [iconEl(plusIcon(18)), el('span', { class: 'sr-only' }, ['Criar ou entrar num servidor'])],
   );
   addButton.addEventListener('click', () => onCreateGroup(addButton));
 
@@ -195,8 +195,8 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
    */
   const procurar = el(
     'button',
-    { class: 'group-bar__add group-bar__procurar', type: 'button', title: 'Procurar grupo' },
-    [iconEl(searchIcon(17)), el('span', { class: 'sr-only' }, ['Procurar grupo'])],
+    { class: 'group-bar__add group-bar__procurar', type: 'button', title: 'Procurar servidor' },
+    [iconEl(searchIcon(17)), el('span', { class: 'sr-only' }, ['Procurar servidor'])],
   );
   procurar.addEventListener('click', () => abrirProcurarGrupo(procurar, groups, activeGroupId, onSelectGroup, props.naoLidas));
 
@@ -217,7 +217,7 @@ export function renderGroupBar(props: GroupBarProps): HTMLElement {
     onDrop: props.onReorder,
   });
 
-  return el('nav', { class: 'group-bar', 'aria-label': 'Grupos' }, [
+  return el('nav', { class: 'group-bar', 'aria-label': 'Servidores' }, [
     brand,
     lista,
     props.evento ?? null,
@@ -244,16 +244,16 @@ function abrirProcurarGrupo(
   naoLidas: GroupBarProps['naoLidas'],
 ): void {
   document.querySelector('.procurar-grupo')?.remove();
-  const busca = el('input', { class: 'procurar-grupo__busca', type: 'search', placeholder: 'Procurar grupo', 'aria-label': 'Procurar grupo' }) as HTMLInputElement;
-  const lista = el('ul', { class: 'procurar-grupo__lista', role: 'listbox', 'aria-label': 'Seus grupos' });
-  const caixa = el('div', { class: 'procurar-grupo', role: 'dialog', 'aria-label': 'Procurar grupo' }, [busca, lista]);
+  const busca = el('input', { class: 'procurar-grupo__busca', type: 'search', placeholder: 'Procurar servidor', 'aria-label': 'Procurar servidor' }) as HTMLInputElement;
+  const lista = el('ul', { class: 'procurar-grupo__lista', role: 'listbox', 'aria-label': 'Seus servidores' });
+  const caixa = el('div', { class: 'procurar-grupo', role: 'dialog', 'aria-label': 'Procurar servidor' }, [busca, lista]);
   const semAcento = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function desenhar(): void {
     const termo = semAcento(busca.value.trim());
     const achados = grupos.filter((g) => termo === '' || semAcento(g.name).includes(termo));
     lista.replaceChildren(
       ...(achados.length === 0
-        ? [el('li', { class: 'procurar-grupo__vazio' }, ['Nenhum grupo com esse nome.'])]
+        ? [el('li', { class: 'procurar-grupo__vazio' }, ['Nenhum servidor com esse nome.'])]
         : achados.map((g) => {
             const n = naoLidas?.grupo(g.id) ?? 0;
             const b = el('button', { class: `procurar-grupo__item${g.id === ativo ? ' is-ativo' : ''}`, type: 'button', role: 'option', 'aria-selected': String(g.id === ativo) }, [

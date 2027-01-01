@@ -3,7 +3,7 @@ import { setDoc, updateDoc, writeBatch } from './escrita';
 
 import type { ChannelCategory } from './channel-layout';
 import { welcomeProblem } from './welcome';
-import { MAX_CATEGORY_NAME, MAX_CHANNEL_NAME } from './channel-layout';
+import { MAX_CATEGORIES, MAX_CATEGORY_NAME, MAX_CHANNEL_NAME, newCategoryId } from './channel-layout';
 
 import { db } from './firebase';
 import { initials } from './format';
@@ -24,7 +24,8 @@ export interface GroupEdit {
   description: string;
   /** Etapa 3c. '' = sem boas-vindas. */
   welcome: string;
-  accentId: CardColorId;
+  /** null = nunca escolheu cor: o campo fica como está. */
+  accentId: CardColorId | null;
   /** Data URL já recortada; '' = sem imagem. */
   photo: string;
   banner: string;
@@ -48,8 +49,8 @@ export function watchGroupBanner(groupId: string, onBanner: (banner: string | un
 /** O problema do nome do grupo, ou null. O nome é OBRIGATÓRIO. */
 export function groupNameProblem(nome: string): string | null {
   const limpo = nome.trim();
-  if (limpo === '') return 'O grupo precisa de um nome.';
-  if (limpo.length > MAX_GROUP_NAME) return `O nome do grupo vai até ${MAX_GROUP_NAME} letras.`;
+  if (limpo === '') return 'O servidor precisa de um nome.';
+  if (limpo.length > MAX_GROUP_NAME) return `O nome do servidor vai até ${MAX_GROUP_NAME} letras.`;
   return null;
 }
 
@@ -70,7 +71,7 @@ export async function saveGroupProfile(groupId: string, edit: GroupEdit, bannerC
     initials: initials(name),
     description: description === '' ? deleteField() : description,
     welcome: edit.welcome.trim() === '' ? deleteField() : edit.welcome.trim(),
-    accentId: edit.accentId,
+    ...(edit.accentId === null ? {} : { accentId: edit.accentId }),
     photo: edit.photo === '' ? deleteField() : edit.photo,
   });
   if (bannerChanged) {
@@ -140,5 +141,39 @@ export async function saveChannelLayout(
       position: c.position,
     });
   }
+  await batch.commit();
+}
+
+/* -------------------------------------------------------------------------- */
+/* 1.0: categorias pelo botão direito / pelo "Criar categoria"                 */
+/* -------------------------------------------------------------------------- */
+
+/** Cria uma categoria no fim da lista e devolve o id. */
+export async function criarCategoria(groupId: string, categorias: ChannelCategory[], nome: string): Promise<string> {
+  const problema = categoryNameProblem(nome);
+  if (problema !== null) throw new Error(problema);
+  if (categorias.length >= MAX_CATEGORIES) throw new Error(`O servidor já tem ${MAX_CATEGORIES} categorias, o máximo.`);
+  const id = newCategoryId();
+  await updateDoc(doc(db, 'groups', groupId), {
+    categories: [...categorias.map((c) => ({ id: c.id, name: c.name })), { id, name: nome.trim() }],
+  });
+  return id;
+}
+
+export async function renomearCategoria(groupId: string, categorias: ChannelCategory[], id: string, nome: string): Promise<void> {
+  const problema = categoryNameProblem(nome);
+  if (problema !== null) throw new Error(problema);
+  await updateDoc(doc(db, 'groups', groupId), {
+    categories: categorias.map((c) => ({ id: c.id, name: c.id === id ? nome.trim() : c.name })),
+  });
+}
+
+/** Apaga a categoria; os canais dela ficam "sem categoria" (nada se perde). */
+export async function apagarCategoria(groupId: string, categorias: ChannelCategory[], id: string, canaisDela: string[]): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'groups', groupId), {
+    categories: categorias.filter((c) => c.id !== id).map((c) => ({ id: c.id, name: c.name })),
+  });
+  for (const canal of canaisDela) batch.update(doc(db, 'channels', canal), { categoryId: deleteField() });
   await batch.commit();
 }

@@ -13,8 +13,8 @@ import { db } from './firebase';
  * já lê esse documento para cada aviso, então o status vale até com o app
  * fechado, sem leitura a mais):
  *   - online       verde: tudo normal;
- *   - ocupado      amarela: SÓ o importante avisa (privado e ligação);
- *                  mensagem de grupo não toca;
+ *   - ocupado      amarela: SÓ o importante avisa (privado, ligação e menção);
+ *                  o resto do servidor não toca;
  *   - naoPerturbe  vermelha: nada avisa;
  *   - invisivel    cinza: recebe tudo, mas aparece offline para os outros.
  *
@@ -34,7 +34,7 @@ export const STATUS_ESCOLHIDOS: StatusEscolhido[] = ['online', 'ocupado', 'naoPe
 
 export const NOMES_DO_STATUS: Record<StatusEscolhido, { nome: string; desc: string }> = {
   online: { nome: 'Online', desc: 'Todo mundo vê que você está aqui. Tudo avisa.' },
-  ocupado: { nome: 'Só importantes', desc: 'Avisa só o privado e as ligações. Grupo não toca.' },
+  ocupado: { nome: 'Só importantes', desc: 'Avisa só o privado, as ligações e as menções a você.' },
   naoPerturbe: { nome: 'Não perturbe', desc: 'Nada avisa. As mensagens chegam em silêncio.' },
   invisivel: { nome: 'Invisível', desc: 'Você aparece offline, mas recebe tudo normal.' },
 };

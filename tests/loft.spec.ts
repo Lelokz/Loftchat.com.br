@@ -2,9 +2,9 @@ import { chromium, expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
 import { MEDIA_ARGS } from "../playwright.config";
-import { ligarCarteiroLocal } from "./carteiro-local";
+import { canaisDoGrupo, comoDono, ligarCarteiroLocal } from "./carteiro-local";
 
-import {
+import { irParaOChat,
   activeGroupId,
   blockFirestore,
   canReadGroupMessages,
@@ -62,7 +62,7 @@ test("a sala de voz abre na área central e a chamada sobrevive à troca de cana
   const account = track("voz");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Voz");
+  await createGroupThroughUi(page, "Servidor Voz");
 
   const room = page.locator(".room");
   const chatTitle = page.locator(".chat__title");
@@ -123,7 +123,7 @@ test("sozinho na sala, sou o único participante — e sou eu mesmo", async ({
   const account = track("sala-sozinho");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Sala");
+  await createGroupThroughUi(page, "Servidor Sala");
 
   // Os companheiros fictícios acabaram: quem aparece é quem está mesmo lá.
   await page.getByRole("button", { name: "Sala Principal" }).click();
@@ -147,7 +147,7 @@ test("o botão TEMP de chamada não existe mais", async ({ page }) => {
   const account = track("sem-temp");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Sem Temp");
+  await createGroupThroughUi(page, "Servidor Sem Temp");
 
   await expect(page.locator('[data-temp="true"]')).toHaveCount(0);
 });
@@ -158,7 +158,7 @@ test("a barra de composição fica na tela com e sem o painel de chamada", async
   const account = track("layout");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Layout");
+  await createGroupThroughUi(page, "Servidor Layout");
 
   const composer = page.locator(".composer");
   const viewportHeight = page.viewportSize()!.height;
@@ -202,7 +202,7 @@ test("a lista de mensagens é a única região que rola; a página não rola", a
   const account = track("scroll");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Scroll");
+  await createGroupThroughUi(page, "Servidor Scroll");
 
   const pageScrolls = await page.evaluate(
     () => document.documentElement.scrollHeight > window.innerHeight + 1,
@@ -249,7 +249,7 @@ test("sair da conta devolve para a tela de login", async ({ page }) => {
 /* Grupos, canais e estados vazios                                             */
 /* -------------------------------------------------------------------------- */
 
-test("usuário novo vê o estado vazio e cria o primeiro grupo com os três canais", async ({
+test("usuário novo vê o estado vazio e cria o primeiro servidor com os três canais", async ({
   page,
 }) => {
   const account = track("grupos");
@@ -257,9 +257,9 @@ test("usuário novo vê o estado vazio e cria o primeiro grupo com os três cana
   await signUpThroughUi(page, account);
 
   // Estado vazio (requisito 7).
-  await expect(page.getByText("Nenhum grupo por aqui ainda")).toBeVisible();
+  await expect(page.getByText("Nenhum servidor por aqui ainda")).toBeVisible();
 
-  await createGroupThroughUi(page, "Grupo Canais");
+  await createGroupThroughUi(page, "Servidor Canais");
 
   // Os três canais nascem juntos, no lote.
   await expect(page.getByRole("button", { name: "anúncios" })).toBeVisible();
@@ -285,7 +285,7 @@ test("canal criado numa aba aparece na outra SEM recarregar", async ({
   const pageA = await context.newPage();
   await pageA.goto("/");
   await signUpThroughUi(pageA, account);
-  await createGroupThroughUi(pageA, "Grupo Tempo Real");
+  await createGroupThroughUi(pageA, "Servidor Tempo Real");
 
   // Segunda aba, mesma sessão.
   const pageB = await context.newPage();
@@ -299,7 +299,7 @@ test("canal criado numa aba aparece na outra SEM recarregar", async ({
   await expect(pageB.getByRole("button", { name: novoCanal })).toBeHidden();
 
   // Cria na aba A...
-  await pageA.getByRole("button", { name: "Opções do grupo" }).click();
+  await pageA.getByRole("button", { name: "Opções do servidor" }).click();
   await pageA.getByRole("menuitem", { name: "Criar canal" }).click();
   await pageA.getByLabel("Nome do canal").fill(novoCanal);
   await pageA
@@ -314,10 +314,10 @@ test("canal criado numa aba aparece na outra SEM recarregar", async ({
   });
 
   // Rename também propaga (é o que os listeners por documento garantem).
-  await pageA.getByRole("button", { name: "Opções do grupo" }).click();
-  await pageA.getByRole("menuitem", { name: "Configurações do grupo" }).click();
-  const telaDoGrupo = pageA.getByRole("dialog", { name: "Configurações do grupo" });
-  await telaDoGrupo.getByLabel("Nome do grupo").fill("Renomeado ao Vivo");
+  await pageA.getByRole("button", { name: "Opções do servidor" }).click();
+  await pageA.getByRole("menuitem", { name: "Configurações do servidor" }).click();
+  const telaDoGrupo = pageA.getByRole("dialog", { name: "Configurações do servidor" });
+  await telaDoGrupo.getByLabel("Nome do servidor").fill("Renomeado ao Vivo");
   await telaDoGrupo
     .getByRole("region", { name: "Alterações não salvas" })
     .getByRole("button", { name: "Salvar" })
@@ -334,7 +334,7 @@ test("canal criado numa aba aparece na outra SEM recarregar", async ({
 /* Convite por link                                                            */
 /* -------------------------------------------------------------------------- */
 
-test("convite: B abre o link deslogado, autentica e entra no grupo de A", async ({
+test("convite: B abre o link deslogado, autentica e entra no servidor de A", async ({
   browser,
 }) => {
   const owner = track("dono");
@@ -344,9 +344,9 @@ test("convite: B abre o link deslogado, autentica e entra no grupo de A", async 
   const ownerPage = await ownerContext.newPage();
   await ownerPage.goto("/");
   await signUpThroughUi(ownerPage, owner);
-  await createGroupThroughUi(ownerPage, "Grupo Convite");
+  await createGroupThroughUi(ownerPage, "Servidor Convite");
 
-  await ownerPage.getByRole("button", { name: "Opções do grupo" }).click();
+  await ownerPage.getByRole("button", { name: "Opções do servidor" }).click();
   await ownerPage.getByRole("menuitem", { name: "Convidar pessoas" }).click();
 
   const linkInput = ownerPage.locator(".modal__link");
@@ -370,26 +370,24 @@ test("convite: B abre o link deslogado, autentica e entra no grupo de A", async 
   await signUpFromInviteUi(guestPage, guest);
 
   await expect(
-    guestPage.getByRole("button", { name: "Entrar no grupo" }),
+    guestPage.getByRole("button", { name: "Entrar no servidor" }),
   ).toBeVisible({
     timeout: 30_000,
   });
-  // O nome vem do CONVITE (congelado) e aparece como rótulo dentro da frase,
-  // não como título — o título é genérico.
   await expect(
-    guestPage.getByRole("heading", { name: "Convite para um grupo" }),
+    guestPage.getByRole("heading", { name: "Servidor Convite" }),
   ).toBeVisible();
-  await expect(guestPage.locator(".invite__group")).toHaveText("Grupo Convite");
 
-  await guestPage.getByRole("button", { name: "Entrar no grupo" }).click();
+  await guestPage.getByRole("button", { name: "Entrar no servidor" }).click();
 
   // Entrou: vê o grupo e seus canais.
   await expect(guestPage.locator(".channels__group-name")).toHaveText(
-    "Grupo Convite",
+    "Servidor Convite",
     {
       timeout: 30_000,
     },
   );
+  await irParaOChat(guestPage);
   await expect(guestPage.getByRole("button", { name: "geral" })).toBeVisible();
 
   // E o dono vê o novo membro chegar em tempo real, sem recarregar.
@@ -400,7 +398,7 @@ test("convite: B abre o link deslogado, autentica e entra no grupo de A", async 
   // Reabrir o mesmo convite não duplica a membership nem rebaixa ninguém.
   await guestPage.goto(invitePath);
   await expect(
-    guestPage.getByRole("button", { name: "Abrir o grupo" }),
+    guestPage.getByRole("button", { name: "Abrir o servidor" }),
   ).toBeVisible({
     timeout: 30_000,
   });
@@ -434,7 +432,7 @@ test("mensagem enviada aparece em outra aba SEM recarregar", async ({
   const pageA = await context.newPage();
   await pageA.goto("/");
   await signUpThroughUi(pageA, account);
-  await createGroupThroughUi(pageA, "Grupo Mensagens");
+  await createGroupThroughUi(pageA, "Servidor Mensagens");
   await expectMessagesUsable(pageA);
 
   const pageB = await context.newPage();
@@ -472,7 +470,7 @@ test("Enter envia, Shift+Enter quebra linha, só espaços não envia", async ({
   const account = track("composer");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Composer");
+  await createGroupThroughUi(page, "Servidor Composer");
   await expectMessagesUsable(page);
 
   const input = page.locator(".composer__input");
@@ -505,7 +503,7 @@ test("rolagem: acompanha se eu estou no fim, não me arranca se estou lendo acim
   const pageA = await context.newPage();
   await pageA.goto("/");
   await signUpThroughUi(pageA, account);
-  await createGroupThroughUi(pageA, "Grupo Rolagem");
+  await createGroupThroughUi(pageA, "Servidor Rolagem");
   await expectMessagesUsable(pageA);
 
   // Enche o canal para haver o que rolar.
@@ -566,7 +564,7 @@ test("rolagem: acompanha se eu estou no fim, não me arranca se estou lendo acim
 /* PARTE 3 — regras de segurança                                               */
 /* -------------------------------------------------------------------------- */
 
-test("quem NÃO é membro do grupo não lê as mensagens dele", async ({
+test("quem NÃO é membro do servidor não lê as mensagens dele", async ({
   browser,
 }) => {
   const owner = track("dono-msg");
@@ -576,7 +574,7 @@ test("quem NÃO é membro do grupo não lê as mensagens dele", async ({
   const ownerPage = await ownerContext.newPage();
   await ownerPage.goto("/");
   await signUpThroughUi(ownerPage, owner);
-  await createGroupThroughUi(ownerPage, "Grupo Privado");
+  await createGroupThroughUi(ownerPage, "Servidor Privado");
   await expectMessagesUsable(ownerPage);
 
   const segredo = `segredo ${Date.now().toString(36)}`;
@@ -603,7 +601,7 @@ test("quem NÃO é membro do grupo não lê as mensagens dele", async ({
 
   expect(
     byOutsider.readable,
-    `um não-membro leu as mensagens do grupo (HTTP ${byOutsider.status}) — ` +
+    `um não-membro leu as mensagens do servidor (HTTP ${byOutsider.status}) — ` +
       "a regra de messages não está valendo",
   ).toBe(false);
 
@@ -622,14 +620,14 @@ test("nome vazio mostra erro no modal e mantém o botão clicável", async ({
   await signUpThroughUi(page, account);
 
   const dialog = await openCreateGroupDialog(page);
-  const confirm = dialog.getByRole("button", { name: "Criar grupo" });
+  const confirm = dialog.getByRole("button", { name: "Criar servidor" });
   await confirm.click();
 
-  await expect(page.getByText("Dê um nome ao grupo.")).toBeVisible();
+  await expect(page.getByText("Dê um nome ao servidor.")).toBeVisible();
   await expect(confirm).toBeEnabled();
 });
 
-test("com o Firestore inacessível, criar grupo mostra erro na tela e reabilita o botão", async ({
+test("com o Firestore inacessível, criar servidor mostra erro na tela e reabilita o botão", async ({
   page,
 }) => {
   const account = track("erro-rede");
@@ -641,14 +639,14 @@ test("com o Firestore inacessível, criar grupo mostra erro na tela e reabilita 
   await blockFirestore(page);
 
   const dialog = await openCreateGroupDialog(page);
-  await dialog.getByLabel("Nome do grupo").fill("Grupo Sem Rede");
-  const confirm = dialog.getByRole("button", { name: "Criar grupo" });
+  await dialog.getByLabel("Nome do servidor").fill("Servidor Sem Rede");
+  const confirm = dialog.getByRole("button", { name: "Criar servidor" });
   await confirm.click();
 
   // A mensagem tem que aparecer NA TELA, não só no console.
   await expect(page.locator(".modal__error")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".modal__error")).toContainText(
-    "Não foi possível criar o grupo.",
+    "Não foi possível criar o servidor.",
   );
   await expect(confirm).toBeEnabled();
 });
@@ -717,7 +715,7 @@ async function groupWithMember(
 ): Promise<GroupWithMember> {
   const owner = track(`dono-${label}`);
   const guest = track(`membro-${label}`);
-  const groupName = `Grupo ${label}`;
+  const groupName = `Servidor ${label}`;
 
   const ownerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
@@ -725,7 +723,7 @@ async function groupWithMember(
   await signUpThroughUi(ownerPage, owner);
   await createGroupThroughUi(ownerPage, groupName);
 
-  await ownerPage.getByRole("button", { name: "Opções do grupo" }).click();
+  await ownerPage.getByRole("button", { name: "Opções do servidor" }).click();
   await ownerPage.getByRole("menuitem", { name: "Convidar pessoas" }).click();
   const link = ownerPage.locator(".modal__link");
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -739,7 +737,7 @@ async function groupWithMember(
   await signUpFromInviteUi(guestPage, guest);
 
   await guestPage
-    .getByRole("button", { name: "Entrar no grupo" })
+    .getByRole("button", { name: "Entrar no servidor" })
     .click({ timeout: 30_000 });
   await expect(guestPage.locator(".channels__group-name")).toHaveText(
     groupName,
@@ -747,6 +745,7 @@ async function groupWithMember(
       timeout: 30_000,
     },
   );
+  await irParaOChat(guestPage);
 
   // Do DOM, não por consulta REST: ver `activeGroupId` em helpers.ts — a query
   // de uma tentativa só derrubava 24 testes quando o índice atrasava.
@@ -772,18 +771,18 @@ test("membro comum não vê os itens de dono no menu, e o dono não pode sair", 
 
   // Membro comum: só "Sair do grupo". Nada de criar, convidar, renomear, apagar.
   await scene.guestPage
-    .getByRole("button", { name: "Opções do grupo" })
+    .getByRole("button", { name: "Opções do servidor" })
     .click();
   const guestMenu = scene.guestPage.locator(".context-menu");
   await expect(guestMenu).toBeVisible();
   await expect(
-    guestMenu.getByRole("menuitem", { name: "Sair do grupo" }),
+    guestMenu.getByRole("menuitem", { name: "Sair do servidor" }),
   ).toBeEnabled();
   for (const hidden of [
     "Criar canal",
     "Convidar pessoas",
-    "Configurações do grupo",
-    "Apagar grupo",
+    "Configurações do servidor",
+    "Apagar servidor",
   ]) {
     await expect(guestMenu.getByRole("menuitem", { name: hidden })).toHaveCount(
       0,
@@ -792,22 +791,22 @@ test("membro comum não vê os itens de dono no menu, e o dono não pode sair", 
 
   // Dono: vê tudo, mas "Sair do grupo" fica travado COM o motivo na tela.
   await scene.ownerPage
-    .getByRole("button", { name: "Opções do grupo" })
+    .getByRole("button", { name: "Opções do servidor" })
     .click();
   const ownerMenu = scene.ownerPage.locator(".context-menu");
   for (const shown of [
     "Criar canal",
     "Convidar pessoas",
-    "Configurações do grupo",
-    "Apagar grupo",
+    "Configurações do servidor",
+    "Apagar servidor",
   ]) {
     await expect(
       ownerMenu.getByRole("menuitem", { name: shown }),
     ).toBeVisible();
   }
-  const leave = ownerMenu.getByRole("menuitem", { name: "Sair do grupo" });
+  const leave = ownerMenu.getByRole("menuitem", { name: "Sair do servidor" });
   await expect(leave).toBeDisabled();
-  await expect(leave).toHaveAttribute("title", /dono deste grupo/);
+  await expect(leave).toHaveAttribute("title", /dono deste servidor/);
 
   await scene.ownerContext.close();
   await scene.guestContext.close();
@@ -826,7 +825,7 @@ test("as REGRAS recusam o membro comum que contorna a UI", async ({
   ).toBe(403);
 
   const channelIds = await groupChannelIds(scene.guest, scene.groupId);
-  expect(channelIds.length, "não achei os canais do grupo").toBeGreaterThan(0);
+  expect(channelIds.length, "não achei os canais do servidor").toBeGreaterThan(0);
   expect(
     await tryDeleteViaRest(scene.guest, "channels", channelIds[0] ?? ""),
     "membro comum apagou um canal",
@@ -836,7 +835,7 @@ test("as REGRAS recusam o membro comum que contorna a UI", async ({
   const ownerMembership = `${scene.groupId}_${scene.owner.uid ?? ""}`;
   expect(
     await tryDeleteViaRest(scene.guest, "memberships", ownerMembership),
-    "membro comum removeu o dono do grupo",
+    "membro comum removeu o dono do servidor",
   ).toBe(403);
 
   // Controle do experimento: o DONO consegue. Se isto falhar, a regra não está
@@ -862,19 +861,19 @@ test("sair do grupo: some da minha barra e da lista de membros do dono", async (
   );
 
   await scene.guestPage
-    .getByRole("button", { name: "Opções do grupo" })
+    .getByRole("button", { name: "Opções do servidor" })
     .click();
   await scene.guestPage
-    .getByRole("menuitem", { name: "Sair do grupo" })
+    .getByRole("menuitem", { name: "Sair do servidor" })
     .click();
   await scene.guestPage
-    .getByRole("button", { name: "Sair do grupo" })
+    .getByRole("button", { name: "Sair do servidor" })
     .last()
     .click();
 
   // Sem grupo nenhum, ele cai no estado vazio.
   await expect(
-    scene.guestPage.getByText("Nenhum grupo por aqui ainda"),
+    scene.guestPage.getByText("Nenhum servidor por aqui ainda"),
   ).toBeVisible({
     timeout: 30_000,
   });
@@ -895,29 +894,29 @@ test("sair do grupo: some da minha barra e da lista de membros do dono", async (
 /* ETAPA 5 — PARTE 4: apagar grupo                                             */
 /* -------------------------------------------------------------------------- */
 
-test("apagar grupo só libera o botão depois de digitar o nome certo", async ({
+test("apagar servidor só libera o botão depois de digitar o nome certo", async ({
   page,
 }) => {
   const account = track("confirmacao");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Barreira");
+  await createGroupThroughUi(page, "Servidor Barreira");
 
-  await page.getByRole("button", { name: "Opções do grupo" }).click();
-  await page.getByRole("menuitem", { name: "Apagar grupo" }).click();
+  await page.getByRole("button", { name: "Opções do servidor" }).click();
+  await page.getByRole("menuitem", { name: "Apagar servidor" }).click();
 
-  const confirm = page.getByRole("button", { name: "Apagar grupo" }).last();
+  const confirm = page.getByRole("button", { name: "Apagar servidor" }).last();
   await expect(confirm).toBeDisabled();
 
   const field = page.locator(".modal__input");
-  await field.fill("Grupo Errado");
+  await field.fill("Servidor Errado");
   await expect(confirm).toBeDisabled();
 
-  await field.fill("Grupo Barreira");
+  await field.fill("Servidor Barreira");
   await expect(confirm).toBeEnabled();
 });
 
-test("apagar grupo remove tudo e o grupo some da barra dos dois usuários", async ({
+test("apagar servidor remove tudo e o servidor some da barra dos dois usuários", async ({
   browser,
 }) => {
   // Duas sessões, convite, mensagens e a cascata inteira não cabem em 60s.
@@ -952,30 +951,30 @@ async function apagarGrupoCascata(browser: Browser): Promise<void> {
   });
 
   await scene.ownerPage
-    .getByRole("button", { name: "Opções do grupo" })
+    .getByRole("button", { name: "Opções do servidor" })
     .click();
-  await scene.ownerPage.getByRole("menuitem", { name: "Apagar grupo" }).click();
-  await scene.ownerPage.locator(".modal__input").fill("Grupo cascata");
+  await scene.ownerPage.getByRole("menuitem", { name: "Apagar servidor" }).click();
+  await scene.ownerPage.locator(".modal__input").fill("Servidor cascata");
   await scene.ownerPage
-    .getByRole("button", { name: "Apagar grupo" })
+    .getByRole("button", { name: "Apagar servidor" })
     .last()
     .click();
 
   // Os dois lados caem no estado vazio, sem recarregar.
   await expect(
-    scene.ownerPage.getByText("Nenhum grupo por aqui ainda"),
+    scene.ownerPage.getByText("Nenhum servidor por aqui ainda"),
   ).toBeVisible({
     timeout: 60_000,
   });
   await expect(
-    scene.guestPage.getByText("Nenhum grupo por aqui ainda"),
+    scene.guestPage.getByText("Nenhum servidor por aqui ainda"),
   ).toBeVisible({
     timeout: 60_000,
   });
 
   expect(
     guestErrors,
-    "perder acesso a um grupo não pode virar erro no console",
+    "perder acesso a um servidor não pode virar erro no console",
   ).toEqual([]);
 
   // O vínculo dos DOIS sumiu — passos 4 e 6 da cascata.
@@ -1004,7 +1003,7 @@ test("o menu de contexto abre no alvo certo e fecha do jeito certo", async ({
   const account = track("menu-ctx");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Menu");
+  await createGroupThroughUi(page, "Servidor Menu");
 
   const menu = page.locator(".context-menu");
 
@@ -1073,12 +1072,12 @@ test("membro comum não vê itens de dono no menu de contexto", async ({
     .click({ button: "right" });
   await expect(menu).toBeVisible();
   await expect(
-    menu.getByRole("menuitem", { name: "Sair do grupo" }),
+    menu.getByRole("menuitem", { name: "Sair do servidor" }),
   ).toBeEnabled();
   for (const hidden of [
-    "Copiar código do grupo",
-    "Configurações do grupo",
-    "Apagar grupo",
+    "Copiar código do servidor",
+    "Configurações do servidor",
+    "Apagar servidor",
   ]) {
     await expect(menu.getByRole("menuitem", { name: hidden })).toHaveCount(0);
   }
@@ -1102,7 +1101,7 @@ test("membro comum não vê itens de dono no menu de contexto", async ({
     menu.getByRole("menuitem", { name: "Copiar nome" }),
   ).toBeVisible();
   await expect(
-    menu.getByRole("menuitem", { name: "Remover do grupo" }),
+    menu.getByRole("menuitem", { name: "Remover do servidor" }),
   ).toHaveCount(0);
   await scene.guestPage.keyboard.press("Escape");
 
@@ -1113,10 +1112,10 @@ test("membro comum não vê itens de dono no menu de contexto", async ({
     .first()
     .click({ button: "right" });
   await expect(
-    ownerMenu.getByRole("menuitem", { name: "Copiar código do grupo" }),
+    ownerMenu.getByRole("menuitem", { name: "Copiar código do servidor" }),
   ).toBeVisible();
   await expect(
-    ownerMenu.getByRole("menuitem", { name: "Apagar grupo" }),
+    ownerMenu.getByRole("menuitem", { name: "Apagar servidor" }),
   ).toBeVisible();
 
   await scene.ownerContext.close();
@@ -1174,14 +1173,14 @@ test("apagar mensagem: some nas duas abas, e o dono apaga a do membro", async ({
   await scene.guestContext.close();
 });
 
-test("a chamada sobrevive à troca de GRUPO, e a faixa diz de onde ela é", async ({
+test("a chamada sobrevive à troca de SERVIDOR, e a faixa diz de onde ela é", async ({
   page,
 }) => {
   test.setTimeout(60_000);
   const account = track("voz-grupos");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Um");
+  await createGroupThroughUi(page, "Servidor Um");
 
   await page.getByRole("button", { name: "Sala Principal" }).click();
   await expect(page.locator(".room")).toBeVisible();
@@ -1189,14 +1188,16 @@ test("a chamada sobrevive à troca de GRUPO, e a faixa diz de onde ela é", asyn
   // Criar o segundo grupo troca o grupo ativo.
   // O "+" abre o menu Criar grupo / Entrar num grupo (16/11/2026).
   await page
-    .getByRole("button", { name: "Criar ou entrar num grupo", exact: true })
+    .getByRole("button", { name: "Criar ou entrar num servidor", exact: true })
     .first()
     .click();
-  await page.getByRole("menuitem", { name: "Criar grupo", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Criar servidor", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Nome do grupo").fill("Grupo Dois");
-  await dialog.getByRole("button", { name: "Criar grupo" }).click();
-  await expect(page.locator(".channels__group-name")).toHaveText("Grupo Dois", {
+  // 1.0: criar em 2 passos (primeiro o tipo).
+  await dialog.locator(".cs-tipo", { hasText: "Do zero" }).click();
+  await dialog.getByLabel("Nome do servidor").fill("Servidor Dois");
+  await dialog.getByRole("button", { name: "Criar servidor" }).click();
+  await expect(page.locator(".channels__group-name")).toHaveText("Servidor Dois", {
     timeout: 30_000,
   });
 
@@ -1204,22 +1205,22 @@ test("a chamada sobrevive à troca de GRUPO, e a faixa diz de onde ela é", asyn
   const callBar = page.locator(".callbar");
   await expect(
     callBar,
-    "trocar de grupo não pode derrubar a chamada",
+    "trocar de servidor não pode derrubar a chamada",
   ).toBeVisible();
   await expect(callBar).toContainText("Sala Principal");
-  await expect(callBar).toContainText("Grupo Um");
+  await expect(callBar).toContainText("Servidor Um");
 
   // Clicar na faixa devolve para o grupo da chamada, com a sala aberta.
   await callBar.locator(".callbar__back").click();
   await expect(page.locator(".room")).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator(".channels__group-name")).toHaveText("Grupo Um");
+  await expect(page.locator(".channels__group-name")).toHaveText("Servidor Um");
 });
 
 /* -------------------------------------------------------------------------- */
 /* ENTREGA 2 — entrar em grupo por link ou código                              */
 /* -------------------------------------------------------------------------- */
 
-test("entrar em grupo colando o link inteiro, ou só o código", async ({
+test("entrar em servidor colando o link inteiro, ou só o código", async ({
   browser,
 }) => {
   test.setTimeout(75_000);
@@ -1231,9 +1232,9 @@ test("entrar em grupo colando o link inteiro, ou só o código", async ({
   const ownerPage = await ownerContext.newPage();
   await ownerPage.goto("/");
   await signUpThroughUi(ownerPage, owner);
-  await createGroupThroughUi(ownerPage, "Grupo Colado");
+  await createGroupThroughUi(ownerPage, "Servidor Colado");
 
-  await ownerPage.getByRole("button", { name: "Opções do grupo" }).click();
+  await ownerPage.getByRole("button", { name: "Opções do servidor" }).click();
   await ownerPage.getByRole("menuitem", { name: "Convidar pessoas" }).click();
   const link = ownerPage.locator(".modal__link");
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -1255,14 +1256,15 @@ test("entrar em grupo colando o link inteiro, ou só o código", async ({
       .getByRole("button", { name: "Entrar", exact: true })
       .click();
     await guestPage
-      .getByRole("button", { name: "Entrar no grupo" })
+      .getByRole("button", { name: "Entrar no servidor" })
       .click({ timeout: 30_000 });
     await expect(guestPage.locator(".channels__group-name")).toHaveText(
-      "Grupo Colado",
+      "Servidor Colado",
       {
         timeout: 30_000,
       },
     );
+    await irParaOChat(guestPage);
     await context.close();
   }
 
@@ -1288,7 +1290,7 @@ test("código torto mostra erro no próprio campo, sem sair da tela", async ({
   await expect(error).toContainText("não parece um convite");
 
   // Continuo no estado vazio: nada de navegar para uma tela de convite quebrada.
-  await expect(page.getByText("Nenhum grupo por aqui ainda")).toBeVisible();
+  await expect(page.getByText("Nenhum servidor por aqui ainda")).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/");
 
   // Digitar de novo limpa o erro, que falava do texto anterior.
@@ -1701,6 +1703,75 @@ test.describe("compartilhar tela — chegada da faixa de vídeo", () => {
     }
   });
 
+  /*
+   * 1.0 (pedido do Léo, 29/12/2026): mais telas por chamada pelo tamanho dela
+   * — até 3 pessoas, 1; com 4 ou 5, 2; com 6 ou mais, 3. Duas pessoas de
+   * verdade + duas "de mentira" no roster (sem abrir 4 navegadores).
+   */
+  test("1.0: com 4 pessoas na chamada, duas transmitem ao mesmo tempo", async () => {
+    const browser = await freshBrowser();
+    try {
+      test.setTimeout(150_000);
+      const scene = await groupWithMember(browser, "telas");
+      await bothInVoice(scene);
+      const canal = (await canaisDoGrupo(scene.groupId)).find((c) => /principal/i.test(c.nome))!.id;
+      const daqui10min = new Date(Date.now() + 10 * 60_000).toISOString();
+      for (const uid of ["fantasmaTelaA", "fantasmaTelaB"]) {
+        await comoDono(`voiceParticipants/${canal}_${uid}`, {
+          channelId: canal, groupId: scene.groupId, uid, sessionId: "teste",
+          joinedAt: new Date().toISOString(), muted: true, sharingScreen: false, lastSeen: daqui10min,
+        });
+      }
+      await expect(scene.ownerPage.locator(".room__person")).toHaveCount(4, { timeout: 30_000 });
+      await expect(scene.guestPage.locator(".room__person")).toHaveCount(4, { timeout: 30_000 });
+
+      await scene.ownerPage.bringToFront();
+      await scene.ownerPage.getByRole("button", { name: "Compartilhar tela" }).click();
+      await expect(scene.ownerPage.locator(".room__screen--mine")).toBeVisible({ timeout: 30_000 });
+      await expect(scene.guestPage.locator(".room__screen--live")).toContainText(scene.owner.displayName, { timeout: 30_000 });
+
+      // Com 4 pessoas o limite é 2: o botão do outro continua livre.
+      await scene.guestPage.bringToFront();
+      await scene.guestPage.getByRole("button", { name: "Compartilhar tela" }).click();
+      await expect(scene.guestPage.locator(".room__screen--mine")).toBeVisible({ timeout: 30_000 });
+      for (const page of [scene.ownerPage, scene.guestPage]) {
+        await expect(page.locator(".room__screen")).toHaveCount(2, { timeout: 30_000 });
+      }
+      await expect(scene.ownerPage.locator(".room__screen--live")).toContainText(scene.guest.displayName, { timeout: 30_000 });
+      await expect
+        .poll(() => scene.ownerPage.evaluate(() => document.querySelector<HTMLVideoElement>(".room__screen--live .room__video-slot video")?.videoWidth ?? 0), { timeout: 60_000 })
+        .toBeGreaterThan(0);
+
+      // A tela do outro fica grande no palco; clicar na pequena (a minha) troca.
+      await expect(scene.guestPage.locator(".room__stage .room__screen--live")).toHaveCount(1);
+      // O palco é o grande; a tela pequena fica do tamanho das pessoas.
+      const palco = await scene.guestPage.locator(".room__stage").boundingBox();
+      const pequena = await scene.guestPage.locator(".room__people .room__tile-tela").boundingBox();
+      expect(palco!.height).toBeGreaterThan(pequena!.height * 2);
+      expect(pequena!.width).toBeLessThan(200);
+      await scene.guestPage.screenshot({ path: "test-results/telas-por-chamada-antes.png" });
+      await scene.guestPage.locator(".room__people .room__screen--mine").click({ position: { x: 12, y: 12 }, timeout: 15_000 });
+      await expect(scene.guestPage.locator(".room__stage .room__screen--mine")).toHaveCount(1);
+      await scene.guestPage.screenshot({ path: "test-results/telas-por-chamada.png" });
+
+      // Uma terceira tela passaria do limite: um fantasma "transmite" e o botão
+      // de quem parou fica travado com o motivo.
+      await scene.ownerPage.getByRole("button", { name: "Parar de transmitir" }).click();
+      await comoDono(`voiceParticipants/${canal}_fantasmaTelaA`, {
+        channelId: canal, groupId: scene.groupId, uid: "fantasmaTelaA", sessionId: "teste",
+        joinedAt: new Date().toISOString(), muted: true, sharingScreen: true, lastSeen: daqui10min,
+      });
+      await expect(
+        scene.ownerPage.getByRole("button", { name: /Já tem 2 telas transmitindo/ }),
+      ).toBeDisabled({ timeout: 30_000 });
+
+      await scene.ownerContext.close();
+      await scene.guestContext.close();
+    } finally {
+      await browser.close();
+    }
+  });
+
   test("quem entra no meio de uma transmissão já recebe o vídeo", async () => {
     const browser = await freshBrowser();
     try {
@@ -2052,7 +2123,7 @@ async function playRespondendo(page: Page, erro: "NotAllowedError" | "AbortError
   }, erro);
   await page.reload();
   // Quem entrou por convite volta para a tela do convite ("já faz parte").
-  const abrir = page.getByRole("button", { name: "Abrir o grupo" });
+  const abrir = page.getByRole("button", { name: "Abrir o servidor" });
   const grupo = page.locator(".channels__group-name");
   await expect(grupo.or(abrir)).toBeVisible({ timeout: 30_000 });
   if (await abrir.isVisible()) await abrir.click();
@@ -2280,7 +2351,7 @@ test("abrir e fechar gaveta não remonta o app nem derruba a chamada", async ({
   const account = track("gaveta-rota");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Gaveta");
+  await createGroupThroughUi(page, "Servidor Gaveta");
 
   await page.setViewportSize({ width: 390, height: 780 });
   await page.getByRole("button", { name: "Abrir canais" }).click();
@@ -2453,7 +2524,7 @@ test("separador de data agrupa por dia, com Hoje, Ontem, este ano e ano passado"
   const account = track("separador");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Separador");
+  await createGroupThroughUi(page, "Servidor Separador");
 
   const channelId =
     (await page
@@ -2554,7 +2625,7 @@ test("bloco do mesmo autor atravessando a meia-noite e partido pelo separador", 
   const account = track("meia-noite");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Meia-Noite");
+  await createGroupThroughUi(page, "Servidor Meia-Noite");
 
   const channelId =
     (await page
@@ -2658,7 +2729,7 @@ test("rolar ao topo carrega o histórico sem arrancar a posição de leitura", a
   const account = track("historico");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Histórico");
+  await createGroupThroughUi(page, "Servidor Histórico");
 
   const channelId =
     (await page.locator(".channel.is-active").getAttribute("data-channel-id")) ??
@@ -2770,7 +2841,7 @@ test("chegar ao começo do canal mostra o aviso e para de buscar", async ({
   const account = track("comeco");
   await page.goto("/");
   await signUpThroughUi(page, account);
-  await createGroupThroughUi(page, "Grupo Começo");
+  await createGroupThroughUi(page, "Servidor Começo");
 
   const channelId =
     (await page.locator(".channel.is-active").getAttribute("data-channel-id")) ??

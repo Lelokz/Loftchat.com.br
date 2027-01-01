@@ -1,3 +1,4 @@
+import { horaCurta } from './format';
 import { deleteField, doc, onSnapshot } from 'firebase/firestore';
 import { setDoc } from './escrita';
 import type { Unsubscribe } from 'firebase/firestore';
@@ -11,7 +12,7 @@ import { db } from './firebase';
  * Mora em `silencios/{uid}` → `mapa` (`c_<canal>`, `g_<grupo>`, `p_<amigo>`
  * → até quando, ISO, ou "sempre"). Na conta: vale em todos os aparelhos. O
  * CARTEIRO lê o mesmo documento e não manda notificação do que está
- * silenciado (vale com o app fechado). Aqui no app, as não lidas do que está
+ * silenciado, menos menção (vale com o app fechado). Aqui no app, as não lidas do que está
  * silenciado ficam cinza e não entram nas contas do grupo e do "Privado".
  */
 
@@ -92,7 +93,7 @@ export function estaSilenciado(alvo: Alvo): boolean {
 export function textoDoSilencio(ate: string): string {
   if (ate === 'sempre') return 'até você reativar';
   const d = new Date(ate);
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const hora = horaCurta(d);
   const hoje = new Date();
   if (d.toDateString() === hoje.toDateString()) return `até ${hora}`;
   const amanha = new Date(hoje.getTime() + 24 * 60 * 60_000);

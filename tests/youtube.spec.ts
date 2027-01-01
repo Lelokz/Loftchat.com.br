@@ -33,7 +33,7 @@ test('youtube: cartão com thumb, título e canal, nos formatos de link do dia a
   accounts.push(conta);
   await page.goto('/');
   await signUpThroughUi(page, conta);
-  await createGroupThroughUi(page, 'Grupo do YouTube');
+  await createGroupThroughUi(page, 'Servidor do YouTube');
 
   const casos: [string, string][] = [
     ['olha isso https://youtu.be/dQw4w9WgXcQ kkk', 'dQw4w9WgXcQ'],

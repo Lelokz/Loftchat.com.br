@@ -64,7 +64,7 @@ async function abrirApp(): Promise<Page> {
   return pagina;
 }
 
-test('app Android: cadastra, cria grupo, troca mensagem com o navegador, voltar fecha a gaveta, entra na sala', async ({
+test('app Android: cadastra, cria servidor, troca mensagem com o navegador, voltar fecha a gaveta, entra na sala', async ({
   browser,
 }) => {
   test.setTimeout(240_000);
@@ -77,7 +77,7 @@ test('app Android: cadastra, cria grupo, troca mensagem com o navegador, voltar 
   expect(await celular.evaluate(() => (window as unknown as { Capacitor?: { isNativePlatform(): boolean } }).Capacitor?.isNativePlatform())).toBe(true);
 
   await signUpThroughUi(celular, conta);
-  await createGroupThroughUi(celular, 'Grupo do celular');
+  await createGroupThroughUi(celular, 'Servidor do celular');
   await sendMessageThroughUi(celular, 'oi do celular');
   await expect(celular.getByText('oi do celular')).toBeVisible({ timeout: 30_000 });
 
@@ -92,7 +92,7 @@ test('app Android: cadastra, cria grupo, troca mensagem com o navegador, voltar 
   // Link de convite do app: o do site, nunca o https://localhost do app.
   // No celular as opções do grupo ficam na gaveta dos canais.
   await celular.getByRole('button', { name: 'Abrir canais' }).first().click();
-  await celular.getByRole('button', { name: 'Opções do grupo' }).click();
+  await celular.getByRole('button', { name: 'Opções do servidor' }).click();
   await celular.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   await expect(celular.locator('.modal__link')).toHaveValue(/^https:\/\/loftchat\.com\.br\/convite\//, { timeout: 30_000 });
   // VOLTAR do Android com a janela aberta: fecha a janela, o app continua.

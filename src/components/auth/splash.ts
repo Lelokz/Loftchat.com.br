@@ -12,7 +12,8 @@ import carregando from './carregando.html?raw';
  * a dica e as animações não recomeçam.
  */
 export function renderSplash(): HTMLElement {
-  const ja = document.querySelector<HTMLElement>('.carregando');
+  // A tela "Atualizando o Loft" usa o mesmo desenho, mas não é esta.
+  const ja = document.querySelector<HTMLElement>('.carregando:not(.carregando--atualizando)');
   if (ja !== null) return ja;
   const caixa = document.createElement('div');
   caixa.innerHTML = carregando.replace('__VERSAO__', versaoComPatch(ESTE));

@@ -33,5 +33,6 @@ export function renderGroupCard(data: GroupCardData, extra: HTMLElement[] = []):
     'person-card__avatar avatar--quadrado',
   );
   card.classList.add('group-card');
+  if (data.accentId === 'claro') card.classList.add('group-card--claro');
   return card;
 }

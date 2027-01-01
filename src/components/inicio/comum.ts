@@ -1,14 +1,15 @@
 import cenaNeve from '../natal/cenas/neve.png';
 import cenaTreno from '../natal/cenas/treno.png';
 import cenaVila from '../natal/cenas/vila.png';
+import moedaNovelo from './moeda-novelo.svg';
 import './inicio.css';
 import './natal-tela.css';
 
 import { avatarEl, el } from '../../lib/dom';
-import { COSMETICO_POR_ID } from '../../lib/cosmeticos';
+import { aVenda, COSMETICO_POR_ID, COSMETICOS } from '../../lib/cosmeticos';
 import type { Cosmetico } from '../../lib/cosmeticos';
 import { adesivoSolto, aplicarFundoEEfeito, comVisual } from '../../lib/cosmeticos-ui';
-import { RARIDADES } from '../../lib/insignias';
+import { ORDEM_DAS_RARIDADES, RARIDADES } from '../../lib/insignias';
 import type { Missao, ProgressoDasMissoes } from '../../lib/missoes';
 import { feitoDe, pega, textoDoProgresso } from '../../lib/missoes';
 
@@ -17,12 +18,12 @@ import { feitoDe, pega, textoDoProgresso } from '../../lib/missoes';
  */
 
 export function moeda(pequena = true): HTMLElement {
-  return el('span', { class: `in-moeda${pequena ? ' in-moeda--p' : ''}`, 'aria-hidden': 'true' }, ['L']);
+  return el('img', { class: `in-moeda${pequena ? ' in-moeda--p' : ''}`, src: moedaNovelo, alt: '', 'aria-hidden': 'true', draggable: 'false' });
 }
 
-/** A mesma Loft Coin, grande (prêmios): uma moeda só no Loft inteiro. */
+/** A mesma moeda, grande (prêmios): uma moeda só no Loft inteiro. */
 export function moedaGrande(px: number): HTMLElement {
-  return el('span', { class: 'in-moeda', 'aria-hidden': 'true', style: `width:${px}px;height:${px}px;font-size:${Math.round(px / 2)}px;box-shadow:inset 0 -${Math.max(2, Math.round(px / 14))}px 0 #9b6513` }, ['L']);
+  return el('img', { class: 'in-moeda', src: moedaNovelo, alt: '', 'aria-hidden': 'true', draggable: 'false', style: `width:${px}px;height:${px}px` });
 }
 
 /** "1.240" */
@@ -151,13 +152,70 @@ export function amostra(c: Cosmetico, eu: Eu, tamanho: 'md' | 'lg' | 'xl' = 'lg'
     case 'tema':
       return el('span', { class: 'in-amostra-tema' });
     case 'som':
-      return el('span', { class: 'in-amostra-som', 'aria-hidden': 'true' }, [c.id === 'som-sinos-2026' ? '🔔' : c.id === 'som-moeda' ? '🪙' : '🫧']);
+      return el('span', { class: 'in-amostra-som', 'aria-hidden': 'true' }, [c.id === 'som-sinos-2026' ? '🔔' : c.id === 'som-moeda' ? moedaGrande(44) : '🫧']);
     case 'efeito': {
       const nome = el('span', { class: 'in-amostra-efeito' }, [eu.displayName.slice(0, 10)]);
       aplicarFundoEEfeito(null, nome, { efeito: c.id });
       return nome;
     }
   }
+}
+
+/**
+ * 1.0 A VITRINE DE HOJE (Início e Loja): itens da Loja sorteados pelo dia —
+ * troca à meia-noite (Brasília), um de cada tipo primeiro. O que a pessoa já
+ * tem não entra (o que ela tem sai da Loja).
+ */
+export function vitrineDeHoje(hoje: string, tem: (id: string) => boolean, n = 4): Cosmetico[] {
+  // O sorteio usa a lista INTEIRA e só depois tira o que a pessoa tem e o destaque da semana:
+  // assim o Início e a Loja mostram os mesmos itens (tirar um antes mudava o sorteio todo).
+  const doDestaque = destaqueDaSemana(hoje, tem)?.id;
+  const lista = COSMETICOS.filter((c) => c.colecao === undefined && c.como.tipo === 'loja' && aVenda(c, hoje));
+  let semente = 0;
+  for (const ch of hoje) semente = (semente * 31 + ch.charCodeAt(0)) >>> 0;
+  const sorteio = (): number => {
+    semente = (semente * 1_664_525 + 1_013_904_223) >>> 0;
+    return semente / 2 ** 32;
+  };
+  const embaralhada = [...lista].sort((a, b) => a.id.localeCompare(b.id));
+  for (let i = embaralhada.length - 1; i > 0; i--) {
+    const j = Math.floor(sorteio() * (i + 1));
+    [embaralhada[i], embaralhada[j]] = [embaralhada[j]!, embaralhada[i]!];
+  }
+  const ordem = embaralhada.filter((c) => c.id !== doDestaque && !tem(c.id));
+  const escolhidos: Cosmetico[] = [];
+  const tipos = new Set<string>();
+  for (const c of ordem) {
+    if (escolhidos.length < n && !tipos.has(c.tipo)) {
+      escolhidos.push(c);
+      tipos.add(c.tipo);
+    }
+  }
+  for (const c of ordem) if (escolhidos.length < n && !escolhidos.includes(c)) escolhidos.push(c);
+  return escolhidos;
+}
+
+/** O número da semana (troca toda segunda): o destaque gira. */
+export function semanaAtual(): number {
+  const ms = Date.now() - 3 * 3600_000;
+  return Math.floor((ms / 86_400_000 + 3) / 7);
+}
+
+/** 1.0 O DESTAQUE DA SEMANA da Loja (fundo, moldura, aura ou efeito, de rara para cima) que a pessoa ainda não tem. */
+export function destaqueDaSemana(hoje: string, tem: (id: string) => boolean, teste = false): Cosmetico | undefined {
+  const lista = COSMETICOS.filter((c) => c.colecao === undefined && c.como.tipo === 'loja' && aVenda(c, hoje, teste) && !tem(c.id));
+  const bons = lista.filter(
+    (c) => (c.tipo === 'fundo' || c.tipo === 'moldura' || c.tipo === 'aura' || c.tipo === 'efeito') && ORDEM_DAS_RARIDADES.indexOf(c.raridade) >= ORDEM_DAS_RARIDADES.indexOf('rara'),
+  );
+  return bons[semanaAtual() % Math.max(1, bons.length)] ?? lista[0];
+}
+
+/** Quanto falta para a vitrine trocar (meia-noite de Brasília): "05:12:09". */
+export function faltaPraVirar(agora = Date.now()): string {
+  const brasilia = agora - 3 * 3_600_000;
+  const falta = 86_400_000 - (((brasilia % 86_400_000) + 86_400_000) % 86_400_000);
+  const s = Math.floor(falta / 1000);
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
 export function cosmetico(id: string): Cosmetico | undefined {

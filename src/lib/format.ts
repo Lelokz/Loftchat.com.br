@@ -13,12 +13,34 @@ export function initials(name: string): string {
   return (words[0]!.charAt(0) + words[1]!.charAt(0)).toUpperCase();
 }
 
-/** Horário curto, ex.: "14:32". */
+/*
+ * 1.0 (Configurações → Sistema → Hora e Data): o jeito escolhido neste
+ * aparelho. Quem escolhe é lib/pref-aparelho.ts, que avisa aqui.
+ */
+let jeitoDaHora: "24" | "12" = "24";
+let jeitoDaData: "numerica" | "curta" | "semana" = "numerica";
+export function usarJeitoDeHora(hora: "24" | "12", data: "numerica" | "curta" | "semana"): void {
+  jeitoDaHora = hora;
+  jeitoDaData = data;
+}
+
+/** "14:32" ou "2:32 PM". */
+export function horaCurta(date: Date): string {
+  if (jeitoDaHora === "12") return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** "10/12/2026", "10 de dez." ou "qui, 10/12". */
+export function dataNoJeito(date: Date): string {
+  const ddmm = date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  if (jeitoDaData === "curta") return `${date.getDate()} de ${date.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}.`;
+  if (jeitoDaData === "semana") return `${date.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")}, ${ddmm}`;
+  return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+/** Horário curto, ex.: "14:32" (ou "2:32 PM", conforme a escolha). */
 export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return horaCurta(new Date(iso));
 }
 
 /**
@@ -73,6 +95,8 @@ export function formatDayLabel(iso: string, now: number = Date.now()): string {
   if (key === keyOfDate(today)) return "Hoje";
   if (key === keyOfDate(yesterday)) return "Ontem";
 
+  // 1.0: com um jeito escolhido (não o padrão), ele vale no separador.
+  if (jeitoDaData !== "numerica") return dataNoJeito(date);
   // Dentro do ano corrente o ano é ruído; fora dele, é a informação principal.
   const sameYear = date.getFullYear() === today.getFullYear();
   return sameYear ? DAY_MONTH.format(date) : DAY_MONTH_YEAR.format(date);

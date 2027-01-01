@@ -153,23 +153,23 @@ test('jogando agora, jogos do perfil, cartão, perfil completo e Configurações
   // Insígnia no cartão que não tem: recusado.
   expect(await patchComo(lucas, `users/${lucas.uid}`, ['insigniasNoCartao'], { insigniasNoCartao: lista([s('criador')]) })).toBe(403);
 
-  // --- a lista de membros e a aba Agora -----------------------------------------------
+  // --- a lista de membros e a página do servidor -----------------------------------------------
   await page.reload();
   await clicarGrupo(page, grupo);
   await page.getByRole('tab', { name: 'Membros' }).click();
   const linha = page.locator('.member', { hasText: 'Lucas jogos' });
   await expect(linha.locator('.jg-jogando')).toContainText('Jogando Lethal Company');
-  await page.getByRole('tab', { name: 'Agora' }).click();
-  await expect(page.locator('.jg-ag')).toContainText('Jogando agora — 1');
-  await expect(page.locator('.jg-ag')).toContainText('Steam · há 23 min');
-  await page.screenshot({ path: `${PASTA}/1-aba-agora.png` });
+  await page.getByRole('button', { name: 'Página do servidor' }).click();
+  const jogandoAgora = page.getByRole('region', { name: 'Jogando agora' });
+  await expect(jogandoAgora).toContainText('Lethal Company · há 23 min');
+  await page.screenshot({ path: `${PASTA}/1-pagina-do-servidor.png` });
 
   // Parou de jogar: some.
   const apagar = await fetch(`${FS}/jogando/${lucas.uid}`, { method: 'DELETE', headers: { authorization: `Bearer ${lucas.idToken}` } });
   expect(apagar.ok).toBe(true);
-  await expect(page.locator('.jg-ag')).toHaveCount(0);
+  await expect(jogandoAgora).toHaveCount(0);
   expect(await gravarJogando(lucas, { nome: s('Lethal Company'), loja: s('Steam'), steamId: i(1966720), capa: CAPA(1966720), desde: i(Date.now() - 23 * 60_000) })).toBe(200);
-  await expect(page.locator('.jg-ag')).toBeVisible();
+  await expect(jogandoAgora).toBeVisible();
 
   // --- o cartão ----------------------------------------------------------------------
   await page.getByRole('tab', { name: 'Membros' }).click();

@@ -119,7 +119,7 @@ serie('Reações', 'reator', 'reator', ['Dedinho Ligeiro', 'Reator', 'Chuva de E
 serie('Reações', 'querido', 'querido', ['Gente Boa', 'Querido do Grupo', 'Ídolo'], 'reacoesRecebidas', [100, 1000, 10000], ['incomum', 'rara', 'epica'], (m) => `Recebeu ${m} reações.`);
 um('Reações', 'emojis', 'emojis', 'Paleta de emojis', 'Usou 100 emojis diferentes.', 'incomum', 'emojisDiferentes', 100);
 um('Reações', 'viral', 'viral', 'Viral', 'Uma mensagem com 10 reações.', 'rara', 'viral');
-um('Reações', 'unanimidade', 'unanimidade', 'Unanimidade', 'Todo mundo de um grupo de 5+ reagiu.', 'epica', 'unanimidade');
+um('Reações', 'unanimidade', 'unanimidade', 'Unanimidade', 'Todo mundo de um servidor de 5+ reagiu.', 'epica', 'unanimidade');
 
 /* --- Voz e vídeo (minutos) -------------------------------------------------- */
 um('Voz e vídeo', 'chamada', 'chamada', 'Primeira chamada', 'Entrou numa chamada.', 'comum', 'minutosVoz');
@@ -132,15 +132,15 @@ um('Voz e vídeo', 'salacheia', 'salacheia', 'Sala cheia', 'Chamada com 8 pessoa
 um('Voz e vídeo', 'callnoite', 'callnoite', 'Call da madrugada', 'Em chamada entre 3h e 5h.', 'incomum', 'callNoite');
 
 /* --- Amigos e grupos -------------------------------------------------------- */
-serie('Amigos e grupos', 'enturmado', 'enturmado', ['Primeiro Parça', 'Turminha', 'Enturmado', 'Popular'], 'amigos', [1, 5, 10, 25], ['comum', 'incomum', 'rara', 'epica'], (m) => `${m} ${m === '1' ? 'amigo' : 'amigos'}.`);
+serie('Amigos e servidores', 'enturmado', 'enturmado', ['Primeiro Parça', 'Turminha', 'Enturmado', 'Popular'], 'amigos', [1, 5, 10, 25], ['comum', 'incomum', 'rara', 'epica'], (m) => `${m} ${m === '1' ? 'amigo' : 'amigos'}.`);
 // 0.16.0: o foguinho de amizade (o maior que a pessoa já teve).
-serie('Amigos e grupos', 'foguinho', 'foguinho', ['Faísca', 'Chama Acesa', 'Fogueira', 'Fogo Eterno'], 'maiorFoguinho', [7, 30, 100, 365], ['incomum', 'rara', 'epica', 'mitica'], (m) => `Foguinho de ${m} dias com um amigo.`);
-um('Amigos e grupos', 'anfitriao', 'anfitriao', 'Anfitrião', 'Criou um grupo.', 'comum', 'gruposCriados');
-serie('Amigos e grupos', 'fundador', 'fundador', ['Fundador', 'Prefeito', 'Rei do Pedaço'], 'maiorGrupo', [5, 15, 50], ['incomum', 'rara', 'lendaria'], (m) => `Seu grupo chegou a ${m} pessoas.`);
+serie('Amigos e servidores', 'foguinho', 'foguinho', ['Faísca', 'Chama Acesa', 'Fogueira', 'Fogo Eterno'], 'maiorFoguinho', [7, 30, 100, 365], ['incomum', 'rara', 'epica', 'mitica'], (m) => `Foguinho de ${m} dias com um amigo.`);
+um('Amigos e servidores', 'anfitriao', 'anfitriao', 'Anfitrião', 'Criou um servidor.', 'comum', 'gruposCriados');
+serie('Amigos e servidores', 'fundador', 'fundador', ['Fundador', 'Prefeito', 'Rei do Pedaço'], 'maiorGrupo', [5, 15, 50], ['incomum', 'rara', 'lendaria'], (m) => `Seu servidor chegou a ${m} pessoas.`);
 // 0.20: até 5 (o limite de convites por conta que vem aí).
-ramo('Amigos e grupos', 'convidador', 'convidados', [['convidador_1', 'Porta Aberta', 1, 'comum'], ['convidador_3', 'Chamou a Galera', 3, 'incomum'], ['convidador', 'Convidador', 5, 'rara']], (m, n) => `${m} ${n === 1 ? 'pessoa entrou' : 'pessoas entraram'} pelo seu convite.`);
-um('Amigos e grupos', 'arquiteto', 'arquiteto', 'Arquiteto', 'Grupo com 10 canais.', 'incomum', 'maisCanais', 10);
-um('Amigos e grupos', 'moderador', 'moderador', 'Moderador', 'Tem um cargo que modera.', 'incomum', 'modera');
+ramo('Amigos e servidores', 'convidador', 'convidados', [['convidador_1', 'Porta Aberta', 1, 'comum'], ['convidador_3', 'Chamou a Galera', 3, 'incomum'], ['convidador', 'Convidador', 5, 'rara']], (m, n) => `${m} ${n === 1 ? 'pessoa entrou' : 'pessoas entraram'} pelo seu convite.`);
+um('Amigos e servidores', 'arquiteto', 'arquiteto', 'Arquiteto', 'Servidor com 10 canais.', 'incomum', 'maisCanais', 10);
+um('Amigos e servidores', 'moderador', 'moderador', 'Moderador', 'Tem um cargo que modera.', 'incomum', 'modera');
 
 /* --- Jogos (o PC vê; minutos) ----------------------------------------------- */
 um('Jogos', 'jogador', 'jogador', 'Jogador', 'Primeiro jogo que o PC viu.', 'comum', 'minutosJogo');
@@ -149,7 +149,7 @@ serie('Jogos', 'horas', 'horas', ['Aquecendo', 'Viciadinho', 'Sem Dormir', 'Mil 
 serie('Jogos', 'colecionador', 'colecionador', ['Estante Cheia', 'Colecionador', 'Acervo Infinito'], 'jogosDiferentes', [10, 50, 150], ['incomum', 'rara', 'epica'], (m) => `${m} jogos diferentes.`);
 serie('Jogos', 'maratona', 'maratona', ['Tarde Inteira', 'Madrugada Adentro', 'Sem Pausa'], 'maiorJogatinaMin', [4, 8, 12], ['incomum', 'rara', 'epica'], (m) => `${m} h seguidas no mesmo jogo.`, 60);
 ramo('Jogos', 'dupla', 'maiorDuplaMin', [['dupla_10h', 'Parceiro de Jogo', 10, 'incomum'], ['dupla', 'Dupla dinâmica', 50, 'rara'], ['dupla_200h', 'Inseparáveis', 200, 'epica']], (m) => `${m} h no mesmo jogo junto com um amigo.`, 60);
-um('Jogos', 'esquadrao', 'esquadrao', 'Esquadrão', '4 do grupo no mesmo jogo, juntos.', 'rara', 'esquadrao');
+um('Jogos', 'esquadrao', 'esquadrao', 'Esquadrão', '4 do servidor no mesmo jogo, juntos.', 'rara', 'esquadrao');
 ramo('Jogos', 'fiel', 'maiorJogoMin', [['fiel_10h', 'Gostou do Jogo', 10, 'comum'], ['fiel', 'Fiel', 100, 'rara'], ['fiel_500h', 'Devoto', 500, 'epica']], (m) => `${m} h num jogo só.`, 60);
 ramo('Jogos', 'naolarga', 'mesmoJogoDias', [['naolarga_7', 'Semana do Jogo', 7, 'incomum'], ['naolarga', 'Não larga', 30, 'rara'], ['naolarga_100', 'Casado com o Jogo', 100, 'epica']], (m) => `O mesmo jogo ${m} dias seguidos.`);
 um('Jogos', 'explorador', 'explorador', 'Explorador', 'Jogos de 4 lojas diferentes.', 'rara', 'lojas', 4);

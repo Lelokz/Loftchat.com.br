@@ -8,13 +8,17 @@
 
 import { normalizeInviteCode } from './invite-code';
 
-export type Route = { name: 'home' } | { name: 'invite'; code: string };
+export type Route = { name: 'home' } | { name: 'invite'; code: string } | { name: 'conviteAmigo'; codigo: string };
 
 /** Chave do convite pendente enquanto o visitante ainda não autenticou. */
 const PENDING_INVITE_KEY = 'loft:pending-invite';
 
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter((part) => part !== '');
+  // 1.0: convite de amigo (/convite/amigo/CÓDIGO).
+  if (parts.length === 3 && parts[0] === 'convite' && parts[1] === 'amigo') {
+    return { name: 'conviteAmigo', codigo: decodeURIComponent(parts[2]!).trim().toUpperCase() };
+  }
   if (parts.length === 2 && parts[0] === 'convite') {
     return { name: 'invite', code: normalizeInviteCode(decodeURIComponent(parts[1]!)) };
   }
@@ -103,7 +107,7 @@ const listeners = new Set<RouteListener>();
 let lastRouteKey: string | null = null;
 
 const routeKey = (route: Route): string =>
-  route.name === 'invite' ? `invite:${route.code}` : 'home';
+  route.name === 'invite' ? `invite:${route.code}` : route.name === 'conviteAmigo' ? `amigo:${route.codigo}` : 'home';
 
 function notify(): void {
   const route = currentRoute();

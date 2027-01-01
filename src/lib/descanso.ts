@@ -24,8 +24,11 @@ interface Movida {
 const movidas = new Map<Animation, Movida>();
 let relogio: ReturnType<typeof setInterval> | undefined;
 let antes = 0;
+let pulos = 0;
 
 function andar(): void {
+  // Com um jogo aberto e "Mais devagar": os enfeites andam a 10 quadros por segundo.
+  if (document.documentElement.classList.contains('mov-devagar') && ++pulos % 3 !== 0) return;
   const agora = performance.now();
   // Depois de uma travada, continua de onde parou (sem pulo).
   const passou = Math.min(agora - antes, 100);

@@ -128,7 +128,7 @@ const NOMES_DO_LADO: Record<GroupSide, string> = {
 
 /** Onde fica a coluna dos grupos no computador. A miniatura mostra o lugar. */
 function blocoDoLado(atual: Appearance, onChange: () => void): HTMLElement {
-  const grupo = el('div', { class: 'aparencia-temas aparencia-lado', role: 'radiogroup', 'aria-label': 'Lugar dos grupos' });
+  const grupo = el('div', { class: 'aparencia-temas aparencia-lado', role: 'radiogroup', 'aria-label': 'Lugar dos servidores' });
   for (const lado of GROUP_SIDES) {
     const mini = el('span', { class: 'aparencia-temas__mini aparencia-lado__mini', 'data-lado': lado, 'aria-hidden': 'true' }, [
       el('span', { class: 'aparencia-temas__trilho aparencia-lado__trilho' }, [el('i'), el('i'), el('i')]),
@@ -152,9 +152,9 @@ function blocoDoLado(atual: Appearance, onChange: () => void): HTMLElement {
   }
   // 0.20: só no computador — no celular não muda nada, então some (settings.css).
   return el('div', { class: 'settings__field aparencia-lado__campo' }, [
-    el('span', { class: 'settings__label' }, ['Lugar dos grupos ', el('span', { class: 'aparencia-lado__onde' }, ['· no computador'])]),
+    el('span', { class: 'settings__label' }, ['Lugar dos servidores ', el('span', { class: 'aparencia-lado__onde' }, ['· no computador'])]),
     grupo,
-    el('p', { class: 'settings__help' }, ['No celular os grupos ficam sempre na coluna da esquerda, dentro do painel.']),
+    el('p', { class: 'settings__help' }, ['No celular os servidores ficam sempre na coluna da esquerda, dentro do painel.']),
   ]);
 }
 
@@ -520,7 +520,7 @@ function blocoDasMensagens(atual: Appearance, onChange: () => void): HTMLElement
 
 /* --- painel da direita (etapa 5d) ---------------------------------------- */
 
-const NOMES_DAS_ABAS: Record<PanelTab, string> = { agora: 'Agora', membros: 'Membros', midia: 'Mídia', fixadas: 'Fixadas' };
+const NOMES_DAS_ABAS: Record<PanelTab, string> = { membros: 'Membros', midia: 'Mídia', fixadas: 'Fixadas' };
 
 function blocoDoPainel(atual: Appearance, onChange: () => void): HTMLElement {
   const bloco = el('div', { class: 'aparencia-mensagens' });
@@ -538,7 +538,7 @@ function blocoDoPainel(atual: Appearance, onChange: () => void): HTMLElement {
     );
 
     // Quais abas: pelo menos uma (a última marcada não desmarca).
-    const abas = el('div', { class: 'settings__fonts', role: 'group', 'aria-label': 'Abas do painel do grupo' });
+    const abas = el('div', { class: 'settings__fonts', role: 'group', 'aria-label': 'Abas do painel do servidor' });
     for (const aba of PANEL_TABS) {
       const marcada = atual.panelTabs.includes(aba);
       const unica = marcada && atual.panelTabs.length === 1;
@@ -585,7 +585,7 @@ function blocoDoPainel(atual: Appearance, onChange: () => void): HTMLElement {
           'No computador também dá para mostrar e esconder pelo botão ao lado do título do chat. No celular ele continua abrindo pelo botão de pessoas.',
         ]),
       ]),
-      el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Abas do painel do grupo']), abas]),
+      el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Abas do painel do servidor']), abas]),
       el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Abre primeiro em']), primeira]),
       el('div', { class: 'settings__field' }, [
         el('span', { class: 'settings__label' }, ['Chat da sala de voz']),
@@ -600,7 +600,7 @@ function blocoDoPainel(atual: Appearance, onChange: () => void): HTMLElement {
           },
         ),
         el('p', { class: 'settings__help' }, [
-          'Na sala de voz, o painel da direita abre no chat da própria sala. Desligado, ele mostra o painel do grupo de sempre.',
+          'Na sala de voz, o painel da direita abre no chat da própria sala. Desligado, ele mostra o painel do servidor de sempre.',
         ]),
       ]),
     );

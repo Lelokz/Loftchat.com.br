@@ -1,0 +1,237 @@
+/* 1.0: "O Loft atualizou" / "O Loft foi consertado" (só no PC). */
+
+.oqm {
+  width: min(860px, calc(100vw - var(--space-6)));
+  max-height: calc(100vh - var(--space-6));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-chat);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+.oqm[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.oqm--patch {
+  width: min(520px, calc(100vw - var(--space-6)));
+}
+
+.oqm::backdrop {
+  background-color: var(--backdrop);
+}
+
+.oqm__topo {
+  position: relative;
+  flex-shrink: 0;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 75%);
+  border-bottom: 1px solid var(--border);
+}
+
+.oqm__selo {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background-image: var(--accent-gradient);
+  color: var(--accent-on);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.oqm__titulo {
+  margin-top: var(--space-2);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+.oqm--patch .oqm__titulo {
+  font-size: var(--font-size-xl, 22px);
+}
+
+.oqm__x {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+}
+
+.oqm__x:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.oqm__corpo {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--space-5);
+}
+
+.oqm__destaques {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.oqm__destaque {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+}
+
+.oqm__destaque img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  object-fit: cover;
+  object-position: top left;
+  border-bottom: 1px solid var(--border);
+}
+
+.oqm__destaque figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+}
+
+.oqm__destaque b {
+  font-size: var(--font-size-md);
+  font-weight: 800;
+}
+
+.oqm__destaque span {
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.oqm__subtitulo {
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.oqm__itens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  list-style: disc;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+}
+
+.oqm__rodape {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.oqm__dica {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.oqm__fechar {
+  height: 38px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  background-color: var(--accent);
+  color: var(--accent-on);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.oqm__fechar:hover {
+  background-color: var(--accent-hover);
+}
+
+/* Janela baixa: os destaques viram uma fila que rola de lado, para a lista caber. */
+@media (max-height: 640px) {
+  .oqm__destaques {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(220px, 1fr);
+    overflow-x: auto;
+  }
+}
+
+/* --- Só um aviso no canto ------------------------------------------------- */
+
+.oqm-aviso {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100vw - var(--space-6));
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+}
+
+.oqm-aviso__texto {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--font-size-sm);
+}
+
+.oqm-aviso__texto span {
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.oqm-aviso__ver {
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--accent);
+  color: var(--accent-on);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.oqm-aviso__x {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+}
+
+.oqm-aviso__x:hover {
+  background-color: var(--surface-hover);
+}

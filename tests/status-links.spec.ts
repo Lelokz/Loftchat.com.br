@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { irParaOChat,
   createGroupThroughUi,
   limparTudo,
   newAccount,
@@ -34,8 +34,8 @@ test('status com emoji e prazo, links e cor do nome: a prévia mostra, salva, e 
   await pDono.goto('/');
   await signUpThroughUi(pDono, dono);
   await resolveTokens(dono);
-  await createGroupThroughUi(pDono, 'Grupo status');
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
+  await createGroupThroughUi(pDono, 'Servidor status');
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
   await pDono.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   const link = pDono.locator('.modal__link');
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -45,8 +45,9 @@ test('status com emoji e prazo, links e cor do nome: a prévia mostra, salva, e 
   const pAmigo = await (await browser.newContext()).newPage();
   await pAmigo.goto(convite);
   await signUpFromInviteUi(pAmigo, amigo);
-  await pAmigo.getByRole('button', { name: 'Entrar no grupo' }).click({ timeout: 30_000 });
-  await expect(pAmigo.locator('.channels__group-name')).toHaveText('Grupo status', { timeout: 30_000 });
+  await pAmigo.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
+  await expect(pAmigo.locator('.channels__group-name')).toHaveText('Servidor status', { timeout: 30_000 });
+  await irParaOChat(pAmigo);
 
   // --- Configurações do dono ---
   await pDono.getByRole('button', { name: 'Configurações', exact: true }).click();

@@ -17,19 +17,23 @@
  */
 
 import { rotaLoja } from './moedas';
+import { semSinais } from '../../src/lib/sinais';
+import { rotaPrevia } from './previa';
 import { avisarComecoDoEvento, rotaEventos } from './eventos';
 import { avisarFoguinhos, contarFoguinho, rotaFoguinho } from './foguinho';
 import { avisarAniversarios } from './aniversarios';
 import { conferirPromocoes } from './promocoes';
-import { lembrarEventosDoGrupo, rotaEventosDoGrupo } from './eventos-grupo';
+import { avancarEventosDaSemana, lembrarEventosDoGrupo, rotaEventosDoGrupo } from './eventos-grupo';
 import { entregarArquivo, limpar, receberArquivo } from './arquivos';
 import { quemVeOCanal, rotaCargos } from './cargos';
 import { abrirUnica } from './unica';
 import { transcrever } from './transcricao';
 import { buscarJogos } from './jogos';
 import { contarLigacao, contarMensagem, rotaAmigosEmComum, rotaConquistas } from './insignias';
+import { rotaConviteDeAmigo, rotaConvites } from './convites';
 import { rotaEspeciais } from './especiais';
 import { rotaCriador } from './criador';
+import { rotaPoderes } from './poderes';
 import { rotaReportes } from './reportes';
 import { rotaConvitePublico } from './convite-publico';
 import type { EnvJogos } from './jogos';
@@ -163,10 +167,42 @@ export async function quemChamou(req: Request, env: Env): Promise<string | null>
       );
       if (!ok) return null;
     }
+    // 1.0: banido do Loft inteiro = o carteiro não atende mais.
+    if (await estaBanido(env, d['sub'])) return null;
     return d['sub'];
   } catch {
     return null;
   }
+}
+
+/* ------------------- 1.0 banido do Loft (Poderes do Criador) ------------------- */
+
+const banimentos = new Map<string, { banido: boolean; ate: number }>();
+
+async function estaBanido(env: Env, uid: string): Promise<boolean> {
+  const g = banimentos.get(uid);
+  if (g !== undefined && g.ate > Date.now()) return g.banido;
+  let banido = false;
+  try {
+    banido = (await ler(env, `banidosDoLoft/${uid}`)) !== null;
+  } catch {
+    banido = false;
+  }
+  if (banimentos.size > 5000) banimentos.clear();
+  banimentos.set(uid, { banido, ate: Date.now() + 60_000 });
+  return banido;
+}
+
+/** Banir/desbanir vale na hora (neste carteiro; nos outros, em até 1 minuto). */
+export function esquecerBanimento(uid: string): void {
+  banimentos.delete(uid);
+}
+
+/** 1.0: a conta do criador (sem os limites por hora e com arquivos maiores). */
+export async function ehCriador(env: Env, uid: string): Promise<boolean> {
+  const perfil = await guardado(`users/${uid}`, 5 * 60_000, () => ler(env, `users/${uid}`));
+  const criador = (env.CRIADOR ?? 'lelokz').toLowerCase().replace(/^@/, '');
+  return String(perfil?.['username'] ?? '').toLowerCase() === criador;
 }
 
 /* ------------------------- acesso ao Google (conta de serviço) ------------------------- */
@@ -390,7 +426,8 @@ function textoDoAviso(msg: Dados): string {
   if (typeof msg['unica'] === 'object' && msg['unica'] !== null) {
     return msg['kind'] === 'video' ? '🎬 Vídeo de visualização única' : '📷 Foto de visualização única';
   }
-  const corpo = String(msg['body'] ?? '').trim();
+  // 1.0: sem os sinais de formatação (**negrito** vira negrito).
+  const corpo = semSinais(String(msg['body'] ?? '')).trim();
   // 0.18.5: enquete — a pergunta com o 📊.
   if (msg['kind'] === 'enquete') return cortar(`📊 Enquete: ${corpo}`);
   if (corpo !== '') return cortar(corpo);
@@ -492,6 +529,28 @@ async function avisar(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
   return json({ ok: true }, 202);
 }
 
+/** 1.0: destas pessoas, quem a mensagem menciona (pelo nome, pelo cargo, @todos, ou @aqui = online agora). */
+async function quemFoiMencionado(env: Env, grupo: string, mencoes: unknown, para: string[]): Promise<Set<string>> {
+  const alvos = typeof mencoes === 'object' && mencoes !== null ? Object.values(mencoes as Dados) : [];
+  if (alvos.includes('todos')) return new Set(para);
+  const saida = new Set(para.filter((p) => alvos.includes(`u:${p}`)));
+  if (alvos.some((a) => String(a).startsWith('c:'))) {
+    const membros = await lerVarios(env, para.map((p) => `memberships/${grupo}_${p}`));
+    para.forEach((p, i) => {
+      const cargos = membros[i]?.['cargos'];
+      if (Array.isArray(cargos) && cargos.some((c) => alvos.includes(`c:${String(c)}`))) saida.add(p);
+    });
+  }
+  if (alvos.includes('aqui')) {
+    const presencas = await lerVarios(env, para.map((p) => `presenca/${p}`));
+    para.forEach((p, i) => {
+      // O mesmo prazo do app (src/lib/presenca.ts): 12 min sem sinal = offline.
+      if (Date.now() - Date.parse(String(presencas[i]?.['visto'])) < 12 * 60_000) saida.add(p);
+    });
+  }
+  return saida;
+}
+
 async function entregar(env: Env, origem: string, tipo: 'grupo' | 'pv', id: string, uid: string, msg: Dados): Promise<void> {
   const perfil = await guardado(`users/${uid}`, 5 * 60_000, () => ler(env, `users/${uid}`));
   const nome = typeof perfil?.['displayName'] === 'string' ? perfil['displayName'] : 'Alguém';
@@ -513,7 +572,7 @@ async function entregar(env: Env, origem: string, tipo: 'grupo' | 'pv', id: stri
     const veem = new Set(await guardado(`veem/${canalId}`, 60_000, () => quemVeOCanal(env, grupoId, canalId, grupo, canal)));
     if (!membros.includes(uid)) return;
     para = membros.filter((m) => m !== uid && veem.has(m));
-    onde = `${String(grupo?.['name'] ?? 'Grupo')} · #${String(canal?.['name'] ?? 'canal')}`;
+    onde = `${String(grupo?.['name'] ?? 'Servidor')} · #${String(canal?.['name'] ?? 'canal')}`;
     conversa = `canal:${canalId}`;
     abrir = `grupo/${grupoId}/${canalId}`;
   } else {
@@ -538,6 +597,10 @@ async function entregar(env: Env, origem: string, tipo: 'grupo' | 'pv', id: stri
     foto: typeof foto === 'string' && foto.startsWith('data:image/') ? await enderecoDaFoto(env, origem, uid, foto) : '',
   };
 
+  // 1.0: quem foi mencionado vê "mencionou você" no aviso.
+  const mencionados = tipo === 'grupo' ? await quemFoiMencionado(env, String(msg['groupId']), msg['mencoes'], para) : new Set<string>();
+  const dadosDaMencao = { ...dados, texto: cortar(`mencionou você: ${dados['texto']}`) };
+
   // 0.11.0: os aparelhos E o que cada um silenciou, numa leitura só.
   const lidos = await lerVarios(env, [...para.map((p) => `aparelhos/${p}`), ...para.map((p) => `silencios/${p}`)]);
   const aparelhos = lidos.slice(0, para.length);
@@ -554,26 +617,30 @@ async function entregar(env: Env, origem: string, tipo: 'grupo' | 'pv', id: stri
   /*
    * 0.14.5 STATUS (mora no mesmo silencios/{uid}): "Não perturbe" não avisa
    * nada; "Só importantes" não avisa mensagem de grupo (o privado avisa).
+   * 1.0 (Léo, 07/12): a MENÇÃO passa pelo silenciado e pelo "Só importantes";
+   * só o "Não perturbe" segura.
    */
-  const statusNaoDeixa = (i: number): boolean => {
+  const naoAvisa = (i: number, mencionado: boolean): boolean => {
     const status = silencios[i]?.['status'];
-    return status === 'naoPerturbe' || (status === 'ocupado' && tipo === 'grupo');
+    if (status === 'naoPerturbe') return true;
+    return !mencionado && (silenciou(i) || (status === 'ocupado' && tipo === 'grupo'));
   };
   const envios: Promise<void>[] = [];
   para.forEach((pessoa, i) => {
-    // Silenciou esta conversa (canal, grupo ou o PV com quem mandou): não avisa.
-    if (silenciou(i) || statusNaoDeixa(i)) return;
+    const mencionado = mencionados.has(pessoa);
+    if (naoAvisa(i, mencionado)) return;
     const lista = (aparelhos[i]?.['lista'] ?? {}) as Record<string, Aparelho>;
+    const aviso = mencionado ? dadosDaMencao : dados;
     let temPc = false;
     for (const [aparelho, a] of Object.entries(lista)) {
       if (a.tipo === 'android' && typeof a.token === 'string' && a.token.length < 4096) {
-        envios.push(mandarPeloGoogle(env, pessoa, aparelho, a.token, dados));
+        envios.push(mandarPeloGoogle(env, pessoa, aparelho, a.token, aviso));
       } else if (a.tipo === 'pc') {
         temPc = true;
       }
     }
     if (temPc) {
-      envios.push(gravar(env, `avisos/${pessoa}`, { ultimo: { mapValue: { fields: camposDeTexto(dados) } } }));
+      envios.push(gravar(env, `avisos/${pessoa}`, { ultimo: { mapValue: { fields: camposDeTexto(aviso) } } }));
     }
   });
   await Promise.all(envios);
@@ -693,7 +760,12 @@ export default {
     try {
       // 0.20: a hora do servidor (o app acerta o relógio por ela; ver src/lib/relogio.ts).
       if (req.method === 'GET' && url.pathname === '/hora') return json({ agora: Date.now() });
-      if (req.method === 'GET' && url.pathname.startsWith('/convite/')) return await rotaConvitePublico(env, decodeURIComponent(url.pathname.slice(9)));
+      // 1.0: prévia de link (título, imagem e site).
+      if (req.method === 'GET' && url.pathname === '/previa') return await rotaPrevia(req, env);
+      // 1.0: convites pessoais ("Fulano te chamou pro Loft").
+      if (req.method === 'GET' && url.pathname.startsWith('/convite-amigo/')) return await rotaConviteDeAmigo(env, decodeURIComponent(url.pathname.slice(15)));
+      if (req.method === 'POST' && url.pathname === '/convites') return await rotaConvites(req, env);
+      if (req.method === 'GET' && url.pathname.startsWith('/convite/')) return await rotaConvitePublico(req, env, decodeURIComponent(url.pathname.slice(9)));
       if (req.method === 'POST' && url.pathname === '/avisar') return await avisar(req, env, ctx);
       // 0.12.0: insígnias e amigos em comum (ver insignias.ts).
       if (req.method === 'POST' && url.pathname === '/conquistas') return await rotaConquistas(req, env);
@@ -701,6 +773,8 @@ export default {
       // 0.12.5: as especiais que só o criador dá (ver especiais.ts).
       if (req.method === 'POST' && url.pathname === '/especiais') return await rotaEspeciais(req, env);
       if (req.method === 'POST' && url.pathname === '/criador') return await rotaCriador(req, env);
+      // 1.0: os Poderes do Criador (e o "Denunciar mensagem" de todo mundo).
+      if (req.method === 'POST' && url.pathname === '/poderes') return await rotaPoderes(req, env);
       // 0.13.0: reportar bug (ver reportes.ts).
       if (url.pathname === '/reportes' || url.pathname.startsWith('/reportes/')) return await rotaReportes(req, env, url.pathname);
       // 0.12.0: catálogo de jogos (ver jogos.ts).
@@ -709,7 +783,7 @@ export default {
       if (req.method === 'POST' && url.pathname === '/cargos') return await rotaCargos(req, env);
       // 0.15.0: a lojinha de cosméticos (moedas).
       if (req.method === 'POST' && url.pathname === '/loja') return await rotaLoja(req, env);
-      // 0.17.5: eventos de grupo (avisar o grupo do evento novo).
+      // 1.0: eventos do servidor (mudou a hora, cancelar).
       if (req.method === 'POST' && url.pathname === '/eventos-grupo') return await rotaEventosDoGrupo(req, env);
       // 0.16.0: reacender o foguinho.
       if (req.method === 'POST' && url.pathname === '/foguinho') return await rotaFoguinho(req, env);
@@ -722,7 +796,7 @@ export default {
         if (req.method === 'POST' && url.pathname === '/arquivo') {
           const uid = await quemChamou(req, env);
           if (uid === null) return json({ erro: 'sem login' }, 401);
-          return await receberArquivo(req, env.ARQUIVOS, uid);
+          return await receberArquivo(req, env.ARQUIVOS, uid, await ehCriador(env, uid));
         }
         if (req.method === 'GET') return await entregarArquivo(req, env.ARQUIVOS, url.pathname.slice('/arquivo/'.length));
       }
@@ -740,7 +814,7 @@ export default {
       // 0.16.0: só no teste — roda a tarefa do cron de uma hora (20 = foguinho, 9 = aniversários).
       if (env.EMULADOR !== undefined && req.method === 'POST' && url.pathname === '/teste/cron') {
         const hora = Number(url.searchParams.get('hora'));
-        const n = hora === 20 ? await avisarFoguinhos(env) : hora === 9 ? await avisarAniversarios(env) : hora === 10 ? await conferirPromocoes(env) : hora === -1 ? await lembrarEventosDoGrupo(env) : hora === -2 ? await avisarComecoDoEvento(env, true) : 0;
+        const n = hora === 20 ? await avisarFoguinhos(env) : hora === 9 ? await avisarAniversarios(env) : hora === 10 ? await conferirPromocoes(env) : hora === -1 ? await lembrarEventosDoGrupo(env, Number(url.searchParams.get('agora') ?? Date.now())) : hora === -3 ? await avancarEventosDaSemana(env, Number(url.searchParams.get('agora') ?? Date.now())) : hora === -2 ? await avisarComecoDoEvento(env, true) : 0;
         return json({ ok: true, avisos: n });
       }
       if (env.EMULADOR !== undefined && req.method === 'POST' && url.pathname === '/teste/limpar' && env.ARQUIVOS !== undefined) {
@@ -759,6 +833,11 @@ export default {
   async scheduled(evento: { cron?: string; scheduledTime?: number } | undefined, env: Env, ctx: ExecutionContext): Promise<void> {
     // 0.16.0: o cron roda de hora em hora; a hora (de Brasília) diz o que fazer.
     const quando = (evento as { scheduledTime?: number } | undefined)?.scheduledTime ?? Date.now();
+    // 1.0: o de 5 em 5 minutos é só dos lembretes dos eventos do servidor.
+    if (evento?.cron === '*/5 * * * *') {
+      ctx.waitUntil(lembrarEventosDoGrupo(env, quando).then((n) => (n > 0 ? console.log('eventos do servidor: lembretes', n) : undefined)));
+      return;
+    }
     const hora = new Date(quando - 3 * 3600_000).getUTCHours();
     // 20h: o foguinho que apaga hoje.
     if (hora === 20) ctx.waitUntil(avisarFoguinhos(env).then((n) => console.log('foguinho: avisos', n)));
@@ -768,8 +847,8 @@ export default {
     ctx.waitUntil(avisarComecoDoEvento(env).then((n) => (n > 0 ? console.log('evento: avisos', n) : undefined)));
     // 10h: promoções e lançamentos do "Quero jogar".
     if (hora === 10) ctx.waitUntil(conferirPromocoes(env).then((n) => console.log('promoções: avisos', n)));
-    // Toda hora: o lembrete dos eventos de grupo que começam na próxima hora.
-    ctx.waitUntil(lembrarEventosDoGrupo(env).then((n) => (n > 0 ? console.log('eventos de grupo: lembretes', n) : undefined)));
+    // Toda hora: o evento de toda semana que acabou vai para a próxima.
+    ctx.waitUntil(avancarEventosDaSemana(env).then((n) => (n > 0 ? console.log('eventos do servidor: próxima semana', n) : undefined)));
     // 3h: a limpeza dos arquivos vencidos (como antes).
     if (hora === 3 && env.ARQUIVOS !== undefined) ctx.waitUntil(limpar(env.ARQUIVOS).then((r) => console.log('limpeza', JSON.stringify(r))));
   },

@@ -21,10 +21,13 @@
  * recurso novo.
  */
 
+import { abrirDenuncia } from './components/criador/outros';
+import { denunciarMensagem } from './lib/poderes';
 import { openMenu } from './components/context-menu/context-menu';
 import type { MenuExtras, MenuItem } from './components/context-menu/context-menu';
-import { RAPIDAS_CELULAR, abrirSeletorDeReacao, dadosDaMensagem, podeReagir, reagir } from './components/reacoes/reacoes';
+import { abrirSeletorDeReacao, dadosDaMensagem, podeReagir, reagir } from './components/reacoes/reacoes';
 import { addReactionIcon } from './lib/icons';
+import { prefMensagens } from './lib/pref-mensagens';
 import { estaFixada, fixar, MAX_FIXADAS } from './lib/fixadas';
 import { DURACOES, reativar, silenciadoAte, silenciar, textoDoSilencio } from './lib/silencios';
 import type { Alvo } from './lib/silencios';
@@ -51,9 +54,12 @@ export interface ContextMenuActions {
   groupNickname(groupId: string): void;
   /** Etapa 5c: abre Configurações → Aparência apontando para o fundo deste canal. */
   channelBackground(channelId: string): void;
-  /** 0.8.5: permissões do canal e modo lento. */
-  channelPermissions(channelId: string): void;
-  channelSlowMode(channelId: string): void;
+  /** 1.0: a janela "Editar canal" (nome, emoji, categoria, modo lento/sala de espera, permissões). */
+  editChannel(channelId: string): void;
+  /** 1.0: menu da categoria (botão direito no título dela). */
+  createChannelIn?(categoryId: string): void;
+  editCategory?(categoryId: string): void;
+  deleteCategory?(categoryId: string): void;
   /** 0.8.5 moderação: apelido, castigo, banir, passar o grupo. */
   memberNickname(memberId: MemberId): void;
   memberTimeout(memberId: MemberId): void;
@@ -83,8 +89,6 @@ export interface ContextMenuActions {
   markRead?(conversa: string): void;
   /** 0.11.0: "Ver perfil" no menu da conversa do privado. */
   openProfile?(uid: string, anchor: HTMLElement): void;
-  /** 0.17.0: liga/desliga a sala de espera de um canal de voz. */
-  channelWaitingRoom?(channelId: string, ligar: boolean): void;
   /** 0.14.5: bloquear/desbloquear pelo grupo (as mensagens dela ficam escondidas). */
   bloquear?(uid: string): void;
   desbloquear?(uid: string): void;
@@ -438,18 +442,18 @@ function groupItems(
   const aberto = groupId === state.activeGroupId;
   const podeAqui = (p: string): boolean => (aberto ? pode(ctxDoMenu(state, group), actions.uid, p) : owner);
   if (PERMS_DAS_CONFIGURACOES.some(podeAqui)) {
-    items.push({ label: 'Configurações do grupo', onSelect: () => actions.groupSettings(groupId) });
+    items.push({ label: 'Configurações do servidor', onSelect: () => actions.groupSettings(groupId) });
   }
   if (podeAqui('criar-convites')) {
-    items.push({ label: 'Copiar código do grupo', onSelect: () => actions.copyInviteLink(groupId) });
+    items.push({ label: 'Copiar código do servidor', onSelect: () => actions.copyInviteLink(groupId) });
   }
 
-  items.push({ label: 'Apelido do grupo', onSelect: () => actions.groupNickname(groupId) });
+  items.push({ label: 'Apelido do servidor', onSelect: () => actions.groupNickname(groupId) });
   // 0.11.0: silenciar o grupo inteiro.
-  items.push(itemDeSilenciar(`g_${groupId}`, 'grupo', group.name));
+  items.push(itemDeSilenciar(`g_${groupId}`, 'servidor', group.name));
 
   items.push({
-    label: 'Sair do grupo',
+    label: 'Sair do servidor',
     separatorBefore: true,
     disabled: !canLeaveGroup(group, actions.uid),
     ...(owner ? { reason: OWNER_CANNOT_LEAVE } : {}),
@@ -458,7 +462,7 @@ function groupItems(
 
   if (owner) {
     items.push({
-      label: 'Apagar grupo',
+      label: 'Apagar servidor',
       danger: true,
       onSelect: () => actions.deleteGroup(groupId),
     });
@@ -493,15 +497,10 @@ function channelItems(
   if (channel.kind === 'text') {
     items.push({ label: 'Fundo deste canal', onSelect: () => actions.channelBackground(channelId) });
   }
-  if (pode(ctxDoMenu(state, group), actions.uid, 'permissoes-canais', channelId)) {
-    items.push({ label: 'Permissões do canal', onSelect: () => actions.channelPermissions(channelId) });
-  }
-  if (channel.kind === 'text' && pode(ctxDoMenu(state, group), actions.uid, 'editar-canais', channelId)) {
-    items.push({ label: channel.lento ? `Modo lento (${channel.lento} s)…` : 'Modo lento…', onSelect: () => actions.channelSlowMode(channelId) });
-  }
-  // 0.17.0: sala de espera (canal de voz).
-  if (channel.kind === 'voice' && actions.channelWaitingRoom !== undefined && pode(ctxDoMenu(state, group), actions.uid, 'editar-canais', channelId)) {
-    items.push({ label: channel.espera === true ? 'Desligar sala de espera' : 'Ligar sala de espera', onSelect: () => actions.channelWaitingRoom!(channelId, channel.espera !== true) });
+  // 1.0: tudo do canal numa janela só (antes: permissões, modo lento e sala
+  // de espera eram três itens soltos aqui).
+  if (['editar-canais', 'permissoes-canais'].some((p) => pode(ctxDoMenu(state, group), actions.uid, p, channelId))) {
+    items.push({ label: channel.kind === 'voice' ? 'Editar sala' : 'Editar canal', separatorBefore: true, onSelect: () => actions.editChannel(channelId) });
   }
 
   if (owner) {
@@ -516,11 +515,30 @@ function channelItems(
       danger: true,
       separatorBefore: true,
       disabled: isLastText,
-      ...(isLastText ? { reason: 'Este é o último canal de texto do grupo.' } : {}),
+      ...(isLastText ? { reason: 'Este é o último canal de texto do servidor.' } : {}),
       onSelect: () => actions.deleteChannel(channelId),
     });
   }
 
+  return items;
+}
+
+/** 1.0: botão direito no título de uma categoria da coluna de canais. */
+function categoryItems(target: HTMLElement, actions: ContextMenuActions, state: AppState): MenuItem[] {
+  const categoryId = target.dataset['categoria'] ?? '';
+  const group = state.groups.find((g) => g.id === state.activeGroupId) ?? null;
+  if (group === null || group.categories?.some((c) => c.id === categoryId) !== true) return [];
+  const ctx = ctxDoMenu(state, group);
+  const items: MenuItem[] = [];
+  if (actions.createChannelIn !== undefined && pode(ctx, actions.uid, 'criar-canais')) {
+    items.push({ label: 'Criar canal aqui', onSelect: () => actions.createChannelIn!(categoryId) });
+  }
+  if (actions.editCategory !== undefined && ['gerenciar-categorias', 'permissoes-canais', 'ordenar-canais'].some((p) => pode(ctx, actions.uid, p))) {
+    items.push({ label: 'Editar categoria', onSelect: () => actions.editCategory!(categoryId) });
+  }
+  if (actions.deleteCategory !== undefined && pode(ctx, actions.uid, 'gerenciar-categorias')) {
+    items.push({ label: 'Apagar categoria', danger: true, separatorBefore: items.length > 0, onSelect: () => actions.deleteCategory!(categoryId) });
+  }
   return items;
 }
 
@@ -561,7 +579,7 @@ function memberItems(
     items.push({ label: 'Banir…', danger: true, onSelect: () => actions.memberBan(memberId) });
   }
   if (memberId !== actions.uid && isOwner(group, actions.uid)) {
-    items.push({ label: `Passar o grupo para ${member.displayName}`, danger: true, separatorBefore: true, onSelect: () => actions.transferOwnership(memberId) });
+    items.push({ label: `Passar o servidor para ${member.displayName}`, danger: true, separatorBefore: true, onSelect: () => actions.transferOwnership(memberId) });
   }
 
   // 0.14.5: bloquear pelo grupo (as mensagens dela viram "pessoa bloqueada").
@@ -577,7 +595,7 @@ function memberItems(
   // dele no menu do grupo, com o texto certo.
   if (podeTirar && memberId !== actions.uid) {
     items.push({
-      label: 'Remover do grupo',
+      label: 'Remover do servidor',
       danger: true,
       separatorBefore: true,
       onSelect: () => actions.removeMember(memberId),
@@ -735,12 +753,22 @@ export function installContextMenus(actions: ContextMenuActions): () => void {
         const i = items.findIndex((x) => x.label === 'Responder');
         items.splice(i + 1, 0, { label: 'Encaminhar', onSelect: () => encaminhar(d.id, d.tipo, kind === 'room-message') });
       }
+      // 1.0: denunciar a mensagem de outra pessoa (vai para o criador do Loft).
+      const autorDaMensagem = target.dataset['authorId'] ?? '';
+      if (autorDaMensagem !== '' && autorDaMensagem !== actions.uid) {
+        const texto = target.querySelector('.message__text')?.textContent ?? '';
+        let deQuem: Element | null = target;
+        while (deQuem !== null && deQuem.querySelector('.message__author') === null) deQuem = deQuem.previousElementSibling;
+        const autor = deQuem?.querySelector('.message__author')?.textContent ?? '';
+        items.push({ label: 'Denunciar mensagem', danger: true, separatorBefore: true, onSelect: () => abrirDenuncia({ autor, texto, aoDenunciar: async (motivo, detalhe) => { await denunciarMensagem(kind === 'dm-message' ? 'pv' : 'grupo', d.id, motivo, detalhe); } }) });
+      }
       extras = {
         folha: porToque,
         ...(podeReagir(d.tipo, d.canal)
           ? {
               emojis: {
-                lista: RAPIDAS_CELULAR,
+                // 1.0: as 5 que a pessoa escolheu (Configurações → Mensagens).
+                lista: prefMensagens().reacoes,
                 minhas: d.minhas,
                 iconeMais: addReactionIcon(20),
                 aoEscolher: (e: string) => reagir(d.tipo, d.id, actions.uid, d.minhas, e),
@@ -777,6 +805,10 @@ export function installContextMenus(actions: ContextMenuActions): () => void {
         break;
       case 'member':
         items = memberItems(target, actions, state);
+        break;
+      case 'category':
+        items = categoryItems(target, actions, state);
+        extras = { toque: porToque };
         break;
       default:
         items = [];

@@ -22,11 +22,30 @@
   flex: none;
   position: relative; /* âncora de detalhe decorativo, não estrutura */
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--space-2);
-  height: var(--header-h);
-  padding: 0 var(--space-2) 0 var(--space-4);
-  border-bottom: 1px solid var(--border);
+  height: 136px;
+  padding: 0 var(--space-2) 12px var(--space-4);
+  /* 1.0: o banner (ou a cor) do servidor, sumindo na cor da coluna. */
+  background:
+    linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--surface-side) 91%, transparent) 88%, var(--surface-side)),
+    var(--capa-servidor, none) center 70% / cover;
+  /* Banner claro ou cheio de detalhe: o nome continua legível. */
+  text-shadow: 0 0 3px var(--surface-side), 0 1px 10px var(--surface-side), 0 0 18px var(--surface-side);
+}
+
+/* Tema claro: letra escura precisa de mais fundo claro atrás. */
+:root[data-tema='claro'] .channels__header {
+  background:
+    linear-gradient(180deg, transparent 12%, color-mix(in srgb, var(--surface-side) 90%, transparent) 54%, var(--surface-side)),
+    var(--capa-servidor, none) center 70% / cover;
+  text-shadow: none;
+}
+
+@media (max-height: 560px) {
+  .channels__header {
+    height: 84px;
+  }
 }
 
 /* Nome do grupo grande e, embaixo, quantos membros (proposta A). */
@@ -38,8 +57,11 @@
 }
 
 .channels__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--font-size-xs);
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .channels__empty {
@@ -61,6 +83,7 @@
 /* Botão sem ação nesta etapa — reservado para editar grupo / criar canal. */
 .channels__group-menu {
   flex: none;
+  color: var(--text-primary);
 }
 
 /* A única parte que cresce — o resto tem a altura do conteúdo. */
@@ -200,6 +223,13 @@
   text-overflow: ellipsis;
 }
 
+.channel__cadeado {
+  display: grid;
+  flex: none;
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
 /*
  * A lista indentada de quem está no canal de voz saiu nesta etapa: nenhuma
  * coleção do Firestore modela presença de voz ainda, e inventar nomes ali
@@ -242,4 +272,115 @@
   margin-left: auto;
   display: inline-flex;
   color: var(--text-muted);
+}
+
+/* --- 1.0: página do servidor e categorias que abrem e fecham --------------- */
+
+.channels__pagina {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  margin-bottom: var(--space-3);
+  padding: 0 10px;
+  border-radius: 12px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  text-align: left;
+}
+
+.channels__pagina:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.channels__pagina.is-active {
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.channels__categoria {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 24px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: inherit;
+}
+
+.channels__categoria:hover {
+  color: var(--text-primary);
+}
+
+.channels__categoria .icon {
+  flex: none;
+  margin-left: -4px;
+}
+
+.channels__categoria[aria-expanded='false'] .icon {
+  transform: rotate(-90deg);
+}
+
+.channels__titulo {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 1.0: o "+" da categoria — aparece ao passar o mouse (no celular, sempre). */
+.channels__mais {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm, 6px);
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.12s, color 0.12s, background 0.12s;
+}
+
+.channels__section:hover .channels__mais,
+.channels__mais:focus-visible {
+  opacity: 1;
+}
+
+.channels__mais:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover, rgb(255 255 255 / 0.06));
+}
+
+@media (hover: none), (max-width: 720px) {
+  .channels__mais {
+    width: 36px;
+    height: 36px;
+    margin-block: -6px;
+    opacity: 1;
+  }
+}
+
+.channels__categoria-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .channels__header {
+    height: 148px;
+  }
+
+  /* Área de toque grande sem abrir buraco entre as categorias. */
+  .channels__categoria {
+    min-height: 36px;
+    margin-block: -6px;
+  }
 }

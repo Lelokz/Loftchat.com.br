@@ -1,3 +1,4 @@
+import { horaCurta } from './format';
 /**
  * STATUS E LINKS DO PERFIL (proposta A, etapa 2d).
  *
@@ -85,7 +86,7 @@ export function activeStatus(status: CustomStatus | undefined, agora = Date.now(
 export function untilLabel(until: number, agora: Date = new Date()): string {
   if (until === 0) return 'sem prazo';
   const fim = new Date(until);
-  const hora = fim.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const hora = horaCurta(fim);
   const dias = Math.round(
     (new Date(fim).setHours(0, 0, 0, 0) - new Date(agora).setHours(0, 0, 0, 0)) / (24 * 60 * 60_000),
   );

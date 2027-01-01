@@ -74,7 +74,7 @@ test('0.16.5: promoção do Quero jogar e Mandar para o Loft', async ({ browser 
   await page.keyboard.press('Escape');
 
   // MANDAR PARA O LOFT: chega um link pelo Compartilhar → vai para o #geral.
-  await createGroupThroughUi(page, 'Grupo do compartilhar');
+  await createGroupThroughUi(page, 'Servidor do compartilhar');
   await page.evaluate(() => {
     (window as unknown as { __loftCompartilhar: (c: unknown) => void }).__loftCompartilhar({ texto: 'olha esse vídeo https://youtu.be/dQw4w9WgXcQ', destino: '', arquivos: [] });
   });

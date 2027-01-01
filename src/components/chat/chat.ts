@@ -4,6 +4,7 @@ import { el, iconEl } from '../../lib/dom';
 import { menuIcon, panelRightIcon, peopleIcon, pinIcon, speakerIcon } from '../../lib/icons';
 import { renderNoChannel } from '../empty-state/empty-state';
 import { dicaDaCaixa, renderComposer } from './composer/composer';
+import type { Mencionavel } from '../../lib/mencoes';
 import type { Channel } from '../../types/models';
 import type { Figurinha } from '../../lib/figurinhas';
 import type { Gravacao } from '../../lib/gravador';
@@ -26,6 +27,8 @@ export interface ChatProps {
   /** 0.8.5: comandos com "/" e as pessoas para o "@". */
   comandos?: () => { nome: string; desc: string; args: string }[];
   pessoas?: () => string[];
+  /** 1.0: quem eu posso mencionar aqui. */
+  mencoes?: () => Mencionavel[];
   /** Gavetas do mobile. Os botões existem sempre; o CSS os esconde no desktop. */
   onOpenChannels: () => void;
   onOpenMembers: () => void;
@@ -149,6 +152,7 @@ export function renderChat(props: ChatProps): ChatParts {
       ...(props.aoVoz === undefined ? {} : { aoVoz: props.aoVoz }),
         ...(props.comandos === undefined ? {} : { comandos: props.comandos }),
         ...(props.pessoas === undefined ? {} : { pessoas: props.pessoas }),
+        ...(props.mencoes === undefined ? {} : { mencoes: props.mencoes }),
       }),
     ]),
     messagesSlot,

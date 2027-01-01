@@ -37,7 +37,7 @@ test('sala: grade sem transmissão, palco + fila com transmissão, trocar para g
   await createGroupThroughUi(page, 'Voz');
   const groupId = await activeGroupId(page);
 
-  await page.getByRole('button', { name: 'Opções do grupo' }).click();
+  await page.getByRole('button', { name: 'Opções do servidor' }).click();
   await page.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   const link = page.locator('.modal__link');
   await expect(link).toBeVisible({ timeout: 30_000 });

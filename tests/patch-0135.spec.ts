@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createAccountViaRest, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { abrirSecao, createAccountViaRest, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 import { FS, comoDono, ligarCarteiroLocal } from './carteiro-local';
 
@@ -73,12 +73,12 @@ test('patch 0.13.5: amigos ao vivo, cartão com teclado, membro desde, ver como 
   await page.screenshot({ path: `${PASTA}/1-amigos-ao-vivo.png` });
 
   // Grupo: o cartão do dono (eu) no grupo.
-  await createGroupThroughUi(page, 'Grupo do patch');
+  await createGroupThroughUi(page, 'Servidor do patch');
   // Um cargo para o "+" ter o que dar.
-  await page.getByRole('button', { name: 'Opções do grupo' }).click();
-  await page.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const cfg = page.getByRole('dialog', { name: 'Configurações do grupo' });
-  await cfg.getByRole('button', { name: 'Cargos' }).click();
+  await page.getByRole('button', { name: 'Opções do servidor' }).click();
+  await page.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const cfg = page.getByRole('dialog', { name: 'Configurações do servidor' });
+  await abrirSecao(cfg, 'Cargos');
   await cfg.getByRole('button', { name: '+ Criar cargo' }).click();
   await expect(cfg.getByRole('tab', { name: 'Aparência' })).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
   await cfg.getByLabel('Nome do cargo').fill('Moderador');
@@ -94,7 +94,7 @@ test('patch 0.13.5: amigos ao vivo, cartão com teclado, membro desde, ver como 
   // MEMBRO DESDE do dono: a data + "criou o grupo".
   const ano = String(new Date().getFullYear());
   await expect(pop.locator('.perfil-servidor__desde').last()).toContainText(ano);
-  await expect(pop.locator('.perfil-servidor__desde').last()).toContainText('criou o grupo');
+  await expect(pop.locator('.perfil-servidor__desde').last()).toContainText('criou o servidor');
   // O "+" de cargos e a tela mudando SÓ de altura (o teclado do celular): o cartão fica.
   await pop.getByRole('button', { name: 'Dar cargo' }).click();
   await expect(page.getByRole('dialog', { name: 'Dar cargo' })).toBeVisible();

@@ -42,6 +42,13 @@ import java.util.Map;
  */
 public class ServicoDosAvisos extends FirebaseMessagingService {
     static final String CANAL = "mensagens";
+    /**
+     * 1.0 (Aviso no ícone = "Nada"): o mesmo canal, sem bolinha no ícone. O
+     * Android não deixa mudar um canal depois de criado, por isso é outro.
+     * Número ou só a bolinha: quem decide como desenha é o lançador do celular.
+     */
+    static final String CANAL_SEM_BOLINHA = "mensagens-sem-bolinha";
+    static final String PREFS = "loftchat";
     /** 0.9.5: ligação no PV tocando — canal próprio, com o toque de chamada. */
     static final String CANAL_CHAMADAS = "chamadas";
     /** Quanto tempo a notificação de chamada fica (a ligação toca 30 s). */
@@ -119,13 +126,14 @@ public class ServicoDosAvisos extends FirebaseMessagingService {
         estilo.setGroupConversation(grupo);
         if (grupo) estilo.setConversationTitle(valor(d, "onde", "Loftchat"));
 
-        NotificationCompat.Builder aviso = new NotificationCompat.Builder(this, CANAL)
+        String jeitoDoIcone = getSharedPreferences(PREFS, MODE_PRIVATE).getString("avisoIcone", "numero");
+        NotificationCompat.Builder aviso = new NotificationCompat.Builder(this, "nada".equals(jeitoDoIcone) ? CANAL_SEM_BOLINHA : CANAL)
             .setSmallIcon(R.drawable.loftchat_notificacao)
             .setContentTitle(grupo ? valor(d, "onde", de) : de)
             .setContentText(texto)
             .setSubText(valor(d, "onde", ""))
             .setStyle(estilo)
-            .setNumber(mensagens.size())
+            .setNumber("numero".equals(jeitoDoIcone) ? mensagens.size() : 0)
             .setWhen(quando(d.get("quando")))
             .setShowWhen(true)
             .setAutoCancel(true)
@@ -133,6 +141,13 @@ public class ServicoDosAvisos extends FirebaseMessagingService {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(aoTocar);
         if (foto != null) aviso.setLargeIcon(foto);
+        // 1.0: evento do servidor: o nome dele em cima e "Começa em 15 minutos · Os de sempre".
+        if ("evento".equals(d.get("tipo"))) {
+            String linha = texto + " · " + valor(d, "onde", "Loftchat");
+            aviso.setContentTitle(de).setContentText(linha).setSubText(null).setNumber(0)
+                .setCategory(NotificationCompat.CATEGORY_EVENT)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(linha));
+        }
 
         try {
             NotificationManagerCompat.from(this).notify(id, aviso.build());
@@ -194,10 +209,18 @@ public class ServicoDosAvisos extends FirebaseMessagingService {
     static void criarCanal(android.content.Context contexto) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager gerente = contexto.getSystemService(NotificationManager.class);
-        if (gerente.getNotificationChannel(CANAL) != null) return;
-        NotificationChannel canal = new NotificationChannel(CANAL, "Mensagens", NotificationManager.IMPORTANCE_HIGH);
-        canal.setDescription("Mensagens novas nos grupos e no privado.");
-        gerente.createNotificationChannel(canal);
+        if (gerente.getNotificationChannel(CANAL) == null) {
+            NotificationChannel canal = new NotificationChannel(CANAL, "Mensagens", NotificationManager.IMPORTANCE_HIGH);
+            canal.setDescription("Mensagens novas nos servidores e no privado.");
+            gerente.createNotificationChannel(canal);
+        }
+        String jeito = contexto.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString("avisoIcone", "numero");
+        if ("nada".equals(jeito) && gerente.getNotificationChannel(CANAL_SEM_BOLINHA) == null) {
+            NotificationChannel semBolinha = new NotificationChannel(CANAL_SEM_BOLINHA, "Mensagens (sem bolinha no ícone)", NotificationManager.IMPORTANCE_HIGH);
+            semBolinha.setDescription("Mensagens novas, sem o aviso no ícone do Loft.");
+            semBolinha.setShowBadge(false);
+            gerente.createNotificationChannel(semBolinha);
+        }
     }
 
     private static String valor(Map<String, String> d, String chave, String padrao) {

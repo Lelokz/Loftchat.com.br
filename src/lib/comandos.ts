@@ -23,20 +23,20 @@ export interface DefDeComando {
 export const COMANDOS_PRONTOS: DefDeComando[] = [
   { nome: 'dado', desc: 'Joga um dado (6 lados, ou quantos você disser).', args: '[lados]' },
   { nome: 'moeda', desc: 'Cara ou coroa.', args: '' },
-  { nome: 'sortear', desc: 'Sorteia alguém do grupo (ou "voz": de quem está na sala).', args: '[voz]' },
+  { nome: 'sortear', desc: 'Sorteia alguém do servidor (ou "voz": de quem está na sala).', args: '[voz]' },
   { nome: 'escolher', desc: 'Escolhe uma das opções, separadas por |.', args: 'pizza | hambúrguer | sushi' },
   { nome: 'spoiler', desc: 'Manda um texto escondido, que abre ao tocar.', args: 'texto' },
   { nome: 'shrug', desc: 'Põe ¯\\_(ツ)_/¯ no fim da mensagem.', args: '[texto]' },
   { nome: 'me', desc: 'Conta uma ação sua, em itálico.', args: 'texto' },
   { nome: 'enquete', desc: 'Cria uma enquete (abre a janela).', args: '[pergunta]', perm: 'mandar-enquetes' },
   { nome: 'castigo', desc: 'Deixa alguém sem escrever e sem falar por um tempo.', args: '@pessoa tempo [motivo]', perm: 'castigo' },
-  { nome: 'expulsar', desc: 'Tira alguém do grupo.', args: '@pessoa [motivo]', perm: 'expulsar' },
+  { nome: 'expulsar', desc: 'Tira alguém do servidor.', args: '@pessoa [motivo]', perm: 'expulsar' },
   { nome: 'banir', desc: 'Tira alguém e impede que volte.', args: '@pessoa [motivo]', perm: 'banir' },
   { nome: 'cargo', desc: 'Dá ou tira um cargo de alguém.', args: '@pessoa Cargo', perm: 'dar-cargos' },
-  { nome: 'apelido', desc: 'Muda o apelido de alguém neste grupo.', args: '@pessoa apelido', perm: 'apelido-outros' },
+  { nome: 'apelido', desc: 'Muda o apelido de alguém neste servidor.', args: '@pessoa apelido', perm: 'apelido-outros' },
   { nome: 'limpar', desc: 'Apaga as últimas mensagens do canal (até 100).', args: 'quantidade', perm: 'apagar-varias' },
   { nome: 'lento', desc: 'Liga o modo lento do canal (0 desliga).', args: 'segundos', perm: 'editar-canais' },
-  { nome: 'convite', desc: 'Copia um link de convite do grupo.', args: '', perm: 'criar-convites' },
+  { nome: 'convite', desc: 'Copia um link de convite do servidor.', args: '', perm: 'criar-convites' },
 ];
 
 /** "10m", "1h", "30s", "2d", "1sem" → segundos (ou null). */

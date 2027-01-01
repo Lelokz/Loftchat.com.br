@@ -22,9 +22,11 @@
  * serverTimestamp().
  */
 
+import { semSinais } from './formatacao';
 import { notarBrilho } from './brilho';
 import { agoraIso } from './relogio';
 import { collection, doc, getDoc, getDocs, limit, limitToLast, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { lerMencoes } from './mencoes';
 import { addDoc, deleteDoc, setDoc, updateDoc, writeBatch } from './escrita';
 import { Timestamp, arrayRemove, arrayUnion, deleteField, serverTimestamp } from 'firebase/firestore';
 import type { DocumentData, Unsubscribe } from 'firebase/firestore';
@@ -41,9 +43,12 @@ import { pairId } from './friends';
 import { initials } from './format';
 import { safeImage } from './images';
 import { parseStatus } from './profile-extras';
-import { parseCategories } from './channel-layout';
+import { newCategoryId, parseCategories } from './channel-layout';
+import { modeloPorId } from './modelos-de-servidor';
+import type { IdDoModelo } from './modelos-de-servidor';
 import { generateInviteCode } from './invite-code';
 import { lerRegras } from './permissoes';
+import { CARD_COLOR_IDS } from './person-theme';
 import type {
   Attachment,
   Channel,
@@ -242,12 +247,20 @@ function toMessageBase(id: string, data: DocumentData): MessageBase {
     });
   }
 
+  // 1.0: menções.
+  const mencoes = lerMencoes(data['mencoes']);
+  if (mencoes !== undefined) Object.assign(message, { mencoes });
   // 0.11.0: encaminhada.
   if (data['encaminhada'] === true) Object.assign(message, { encaminhada: true });
   // 0.12.5: o presente (insígnia especial) — só o carteiro cria.
   const presente = data['presente'] as { insignia?: unknown; aberto?: unknown; cancelado?: unknown } | undefined;
   if (typeof presente === 'object' && presente !== null && (presente.insignia === 'confidente' || presente.insignia === 'testador')) {
     Object.assign(message, { presente: { insignia: presente.insignia, aberto: presente.aberto === true, cancelado: presente.cancelado === true } });
+  }
+  // 1.0: o presente do criador — só o carteiro cria.
+  const pc = data['presenteCriador'] as { tipo?: unknown; valor?: unknown; bilhete?: unknown; aberto?: unknown } | undefined;
+  if (typeof pc === 'object' && pc !== null && (pc.tipo === 'moedas' || pc.tipo === 'cosmetico' || pc.tipo === 'insignia') && (typeof pc.valor === 'string' || typeof pc.valor === 'number')) {
+    Object.assign(message, { presenteCriador: { tipo: pc.tipo, valor: pc.valor, bilhete: typeof pc.bilhete === 'string' ? pc.bilhete : '', aberto: pc.aberto === true } });
   }
   // 0.18.5: enquete.
   const enquete = lerEnquete(data);
@@ -328,7 +341,7 @@ function toDmThread(id: string, data: DocumentData): DmThread {
       ? data['members'].filter((m): m is string => typeof m === 'string')
       : [],
     lastMessage: {
-      body: typeof lastMessage['body'] === 'string' ? lastMessage['body'] : '',
+      body: typeof lastMessage['body'] === 'string' ? semSinais(lastMessage['body']) : '',
       authorId: typeof lastMessage['authorId'] === 'string' ? lastMessage['authorId'] : '',
       sentAt: typeof lastMessage['sentAt'] === 'string' ? lastMessage['sentAt'] : '',
     },
@@ -381,6 +394,7 @@ function toMember(uid: MemberId, data: DocumentData | undefined): Member {
         : initials(displayName),
     // Presença de verdade é outra etapa; por ora todo membro aparece online.
     status: 'online',
+    ...(typeof data?.['username'] === 'string' && data['username'] !== '' ? { username: data['username'] as string } : {}),
     ...(photo === undefined ? {} : { photo }),
     ...(customStatus === undefined ? {} : { customStatus }),
     ...(nameColor === undefined ? {} : { nameColor }),
@@ -519,7 +533,7 @@ export function subscribeMyGroups(
                 emit();
                 return;
               }
-              onError(listenerError(`doc do grupo ${id}`, error));
+              onError(listenerError(`doc do servidor ${id}`, error));
             },
           ),
         );
@@ -579,7 +593,7 @@ export function subscribeGroupMembers(
   const userUnsubs = new Map<string, Unsubscribe>();
   const memberDocs = new Map<string, Member>();
   const resolved = new Set<string>();
-  const doVinculo = new Map<string, Pick<Member, 'cargos' | 'entrouEm' | 'convite' | 'perms' | 'topo' | 'canais' | 'castigoAte' | 'apelido'>>();
+  const doVinculo = new Map<string, Pick<Member, 'cargos' | 'entrouEm' | 'convite' | 'perms' | 'topo' | 'canais' | 'castigoAte' | 'apelido' | 'naLista' | 'naListaMinha'>>();
   let membershipsSeen = false;
 
   const emit = (): void => {
@@ -623,6 +637,8 @@ export function subscribeGroupMembers(
           ...(typeof canais === 'object' && canais !== null
             ? { canais: Object.fromEntries(Object.entries(canais as Record<string, unknown>).map(([k, v]) => [k, textos(v)])) }
             : {}),
+          ...(typeof membership.get('naLista') === 'string' ? { naLista: String(membership.get('naLista')) } : {}),
+          ...(typeof membership.get('naListaMinha') === 'string' ? { naListaMinha: String(membership.get('naListaMinha')) } : {}),
           ...(castigo instanceof Timestamp ? { castigoAte: castigo.toDate().toISOString() } : {}),
           ...(typeof membership.get('apelido') === 'string' && membership.get('apelido') !== '' ? { apelido: String(membership.get('apelido')).slice(0, 32) } : {}),
         });
@@ -813,9 +829,10 @@ export function ligarModoLento(precisa: (channelId: string) => boolean, mandou: 
   aoMandarNoCanal = mandou;
 }
 
-/** 0.17.0: liga/desliga a sala de espera de um canal de voz (permissão "Editar canais"). */
-export async function mudarSalaDeEspera(channelId: string, ligar: boolean): Promise<void> {
-  await withTimeout(updateDoc(doc(db, 'channels', channelId), { espera: ligar }));
+/* 1.0 MENÇÕES: o app diz quem foi mencionado num texto deste canal (ver src/lib/mencoes.ts). */
+let mencoesDoTexto: (groupId: string, channelId: string, body: string) => Record<string, string> = () => ({});
+export function ligarMencoes(achar: typeof mencoesDoTexto): void {
+  mencoesDoTexto = achar;
 }
 
 /** Liga/desliga o modo lento de um canal (permissão "Editar canais"). */
@@ -837,6 +854,8 @@ export async function sendMessage(
   if (body === '' && midia === undefined) return;
 
   const sentAt = nowIso();
+  // Encaminhar não chama ninguém de novo.
+  const mencoes = extra?.encaminhada === true || extra?.enquete !== undefined ? {} : mencoesDoTexto(groupId, channelId, body);
   const dados = {
     groupId,
     channelId,
@@ -852,6 +871,7 @@ export async function sendMessage(
     ...(extra?.comando === undefined ? {} : { comando: { nome: extra.comando } }),
     ...(extra?.spoiler === true ? { spoiler: true } : {}),
     ...(extra?.encaminhada === true ? { encaminhada: true } : {}),
+    ...(Object.keys(mencoes).length === 0 ? {} : { mencoes }),
   };
   let escrita: Promise<{ id: string }>;
   if (marcarLento(channelId)) {
@@ -902,6 +922,11 @@ export function buildReplyTo(message: MessageBase, authorName: string): ReplyTo 
   };
 }
 
+/** As menções antigas que continuam no texto editado (@todos e @aqui, só se a pessoa ainda pode). */
+function mantidas(antes: Record<string, string> | undefined, body: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(antes ?? {}).filter(([trecho, alvo]) => alvo !== 'todos' && alvo !== 'aqui' && body.includes(trecho)));
+}
+
 /** O que identifica a mensagem citada: a pergunta da enquete, a legenda, o nome do arquivo, a duração. */
 function resumoCitado(message: MessageBase): string {
   if (message.enquete !== undefined) return `📊 ${message.body}`;
@@ -932,14 +957,22 @@ function previaCitada(message: MessageBase): string | undefined {
  * não pode fazer a mensagem pular de lugar na conversa. A regra do Firestore
  * cobra isso independentemente daqui — ver `hasOnly` em firestore.rules.
  */
-export async function editMessage(messageId: string, rawBody: string): Promise<void> {
+export async function editMessage(message: Message, rawBody: string): Promise<void> {
+  const messageId = message.id;
   const body = rawBody.trim();
   // Texto vazio CANCELA em vez de apagar: apagar tem caminho próprio, e um
   // Enter distraído não pode virar exclusão silenciosa.
   if (body === '') return;
 
   await withTimeout(
-    updateDoc(doc(db, 'messages', messageId), { body, editedAt: nowIso() }),
+    updateDoc(doc(db, 'messages', messageId), {
+      body,
+      editedAt: nowIso(),
+      // 1.0: a menção escrita na edição fica destacada (e a que saiu do texto, sai).
+      ...(message.mencoes !== undefined || body.includes('@')
+        ? { mencoes: { ...mantidas(message.mencoes, body), ...mencoesDoTexto(message.groupId, message.channelId, body) } }
+        : {}),
+    }),
   );
   contarConquista({ evento: 'editar', tipo: 'grupo', id: messageId });
 }
@@ -954,10 +987,17 @@ export interface CreatedGroup {
  * Cria grupo + minha membership de dono + três canais numa operação em lote.
  * Ou tudo isso existe, ou nada existe — nunca um grupo órfão sem canais.
  */
-export async function createGroup(uid: MemberId, rawName: string): Promise<CreatedGroup> {
+export async function createGroup(
+  uid: MemberId,
+  rawName: string,
+  /** 1.0: o tipo (canais e categorias já arrumados) e a foto já recortada. */
+  opcoes: { modelo?: IdDoModelo; photo?: string } = {},
+): Promise<CreatedGroup> {
   const name = rawName.trim();
   const createdAt = nowIso();
   const batch = writeBatch(db);
+  const modelo = modeloPorId(opcoes.modelo ?? 'zero');
+  const categorias = modelo.categorias.map((nome) => ({ id: newCategoryId(), name: nome }));
 
   const groupRef = doc(collection(db, 'groups'));
   batch.set(groupRef, {
@@ -965,6 +1005,10 @@ export async function createGroup(uid: MemberId, rawName: string): Promise<Creat
     initials: initials(name),
     ownerId: uid,
     createdAt,
+    ...(categorias.length > 0 ? { categories: categorias } : {}),
+    // A cor já nasce escolhida (menos a clara): a aba, a capa e as configurações mostram a mesma.
+    accentId: CARD_COLOR_IDS[Math.floor(Math.random() * (CARD_COLOR_IDS.length - 1))],
+    ...(opcoes.photo !== undefined && opcoes.photo !== '' ? { photo: opcoes.photo } : {}),
   });
 
   batch.set(doc(db, 'memberships', membershipId(groupRef.id, uid)), {
@@ -974,41 +1018,36 @@ export async function createGroup(uid: MemberId, rawName: string): Promise<Creat
     joinedAt: createdAt,
   });
 
-  const announcements = doc(collection(db, 'channels'));
-  const general = doc(collection(db, 'channels'));
-  const voice = doc(collection(db, 'channels'));
-
-  // `geral` é position 0 de propósito, e isso NÃO é só ordem visual: quem cria o
-  // grupo cai em `geral` por causa do generalChannelId devolvido aqui, enquanto
-  // qualquer outra aba cai no primeiro canal de texto por posição. Se as duas
-  // regras discordarem, o mesmo grupo abre em canais diferentes dependendo de
-  // como você chegou nele. Mexer nestas posições exige rever pickDefaultChannel.
-  batch.set(general, {
-    groupId: groupRef.id,
-    name: 'geral',
-    kind: 'text',
-    position: 0,
-    createdAt,
-  });
-  batch.set(announcements, {
-    groupId: groupRef.id,
-    name: 'anúncios',
-    kind: 'text',
-    position: 1,
-    createdAt,
-  });
-  batch.set(voice, {
-    groupId: groupRef.id,
-    name: 'Sala Principal',
-    kind: 'voice',
-    position: 0,
-    createdAt,
-  });
+  // `geral` é o PRIMEIRO canal de texto na ordem da tela em todo modelo, e
+  // isso NÃO é só ordem visual: quem cria o grupo cai em `geral` por causa do
+  // generalChannelId devolvido aqui, enquanto qualquer outra aba cai no
+  // primeiro canal de texto (pickDefaultChannel). Se as duas regras
+  // discordarem, o mesmo grupo abre em canais diferentes dependendo de como
+  // você chegou nele. Mexer nesta ordem exige rever pickDefaultChannel.
+  let general = '';
+  const posicoes = new Map<string, number>();
+  for (const canal of modelo.canais) {
+    const ref = doc(collection(db, 'channels'));
+    const categoryId = canal.categoria === undefined ? undefined : categorias[canal.categoria]?.id;
+    const lista = `${categoryId ?? ''}/${canal.kind}`;
+    const position = posicoes.get(lista) ?? 0;
+    posicoes.set(lista, position + 1);
+    batch.set(ref, {
+      groupId: groupRef.id,
+      name: canal.name,
+      kind: canal.kind,
+      position,
+      createdAt,
+      ...(categoryId === undefined ? {} : { categoryId }),
+      ...(canal.emoji === undefined ? {} : { emoji: canal.emoji }),
+    });
+    if (general === '' && canal.kind === 'text') general = ref.id;
+  }
 
   await withTimeout(batch.commit());
   // 0.12.0: grupo novo vale a insígnia "Anfitrião".
   contarConquista({ evento: 'conferir' });
-  return { groupId: groupRef.id, generalChannelId: general.id };
+  return { groupId: groupRef.id, generalChannelId: general };
 }
 
 /**
@@ -1020,20 +1059,48 @@ export async function createChannel(
   rawName: string,
   kind: ChannelKind,
   existing: Channel[],
-): Promise<void> {
-  const sameKind = existing.filter((channel) => channel.kind === kind);
+  /** 1.0: o canal já nasce dentro da categoria (o "+" dela) e com emoji. */
+  extra: { categoryId?: string; emoji?: string } = {},
+): Promise<string> {
+  // A posição é a próxima da lista do MESMO tipo no MESMO bloco (categoria).
+  const sameKind = existing.filter((channel) => channel.kind === kind && (channel.categoryId ?? '') === (extra.categoryId ?? ''));
   const position =
     sameKind.length === 0 ? 0 : Math.max(...sameKind.map((channel) => channel.position)) + 1;
 
+  const ref = doc(collection(db, 'channels'));
   await withTimeout(
-    setDoc(doc(collection(db, 'channels')), {
+    setDoc(ref, {
       groupId,
       name: rawName.trim(),
       kind,
       position,
       createdAt: nowIso(),
+      ...(extra.categoryId !== undefined && extra.categoryId !== '' ? { categoryId: extra.categoryId } : {}),
+      ...(extra.emoji !== undefined && extra.emoji !== '' ? { emoji: extra.emoji } : {}),
     }),
   );
+  return ref.id;
+}
+
+/** 1.0 "Editar canal": nome, emoji, categoria, modo lento e sala de espera de uma vez (só o que mudou). */
+export async function editarCanal(
+  canal: Channel,
+  novo: { name: string; emoji: string; categoryId: string; lento: number; espera: boolean },
+  todos: Channel[],
+): Promise<void> {
+  const patch: Record<string, unknown> = {};
+  if (novo.name.trim() !== canal.name) patch['name'] = novo.name.trim();
+  if (novo.emoji !== (canal.emoji ?? '')) patch['emoji'] = novo.emoji === '' ? deleteField() : novo.emoji;
+  if (novo.categoryId !== (canal.categoryId ?? '')) {
+    patch['categoryId'] = novo.categoryId === '' ? deleteField() : novo.categoryId;
+    // Mudou de categoria: vai para o fim da lista do tipo dele lá.
+    const la = todos.filter((c) => c.id !== canal.id && c.kind === canal.kind && (c.categoryId ?? '') === novo.categoryId);
+    patch['position'] = la.length === 0 ? 0 : Math.min(999, Math.max(...la.map((c) => c.position)) + 1);
+  }
+  if (canal.kind === 'text' && novo.lento !== (canal.lento ?? 0)) patch['lento'] = Math.max(0, Math.min(21600, Math.round(novo.lento)));
+  if (canal.kind === 'voice' && novo.espera !== (canal.espera === true)) patch['espera'] = novo.espera;
+  if (Object.keys(patch).length === 0) return;
+  await withTimeout(updateDoc(doc(db, 'channels', canal.id), patch));
 }
 
 /**
@@ -1281,7 +1348,7 @@ export async function deleteGroupCascade(
     }
   }
   // 0.8.5: cargos, comandos, registro e banidos, junto com os convites na barra.
-  for (const colecao of ['cargos', 'comandos', 'registro', 'banidos']) {
+  for (const colecao of ['cargos', 'comandos', 'registro', 'banidos', 'capasDeEvento', 'eventosDoGrupo']) {
     for (;;) {
       const count = await deletePage(colecao, groupId, null);
       if (count === 0) break;

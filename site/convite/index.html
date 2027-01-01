@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Convite para o Loftchat</title>
-<meta name="description" content="Te chamaram pra um grupo do Loftchat.">
+<meta name="description" content="Te chamaram pra um servidor do Loftchat.">
 <meta name="theme-color" content="#0d0a1c">
 <meta name="robots" content="noindex">
 <link rel="preload" href="/fontes/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/estilo.css">
 <link rel="icon" type="image/png" href="/img/favicon.png">
 <meta property="og:title" content="Convite para o Loftchat">
-<meta property="og:description" content="Te chamaram pra um grupo do Loftchat.">
+<meta property="og:description" content="Te chamaram pra um servidor do Loftchat.">
 <meta property="og:image" content="https://loftchat.com.br/img/compartilhar.jpg">
 </head>
 <body>
@@ -30,12 +30,12 @@
 <section class="pagina-topo"><div class="largura"><h1 id="titulo">Te chamaram pro <em>Loft!</em></h1></div></section>
 <div class="largura"><div class="convite-caixa carregando-convite" id="caixa">
   <div class="foto-grupo" id="foto"><svg width="64" height="64"><use href="#casa"/></svg></div>
-  <h2 id="grupo">Um grupo</h2>
+  <h2 id="grupo">Um servidor</h2>
   <div class="quem" id="quem">Abrindo o convite…</div>
   <div class="rostos" id="rostos"></div>
-  <a class="btn btn--roxo" id="entrar" href="/baixar/">Entrar no grupo</a>
+  <a class="btn btn--roxo" id="entrar" href="/baixar/">Entrar no servidor</a>
   <a class="btn btn--vidro" href="/baixar/">Ainda não tenho o Loft — baixar</a>
-  <div class="codigo" id="codigo-linha">Com o Loft aberto, dá também pra colar o código em <b>Entrar num grupo</b>:<div><code id="codigo"></code><button class="btn btn--vidro btn--pequeno" type="button" id="copiar">Copiar</button></div></div>
+  <div class="codigo" id="codigo-linha">Com o Loft aberto, dá também pra colar o código em <b>Entrar num servidor</b>:<div><code id="codigo"></code><button class="btn btn--vidro btn--pequeno" type="button" id="copiar">Copiar</button></div></div>
 </div></div>
 </main>
 
@@ -55,6 +55,52 @@
   // O código vem do endereço: /convite/ABCD2345. Mesmo alfabeto do chat (src/lib/invite-code.ts).
   var CARTEIRO = 'https://loftchat-carteiro.bevonesileonardo.workers.dev';
   var $ = function (id) { return document.getElementById(id); };
+  /* 1.0: CONVITE DE AMIGO (/convite/amigo/CÓDIGO): "Fulano te chamou pro Loft".
+     Não tem servidor: baixa o Loft e, no cadastro, usa o código. */
+  var amigo = /\/convite\/amigo\/([^/?#]+)/.exec(location.pathname);
+  if (amigo) {
+    var cod = decodeURIComponent(amigo[1]).trim().toUpperCase();
+    var bom = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/.test(cod);
+    document.title = 'Te chamaram pro Loftchat';
+    $('caixa').classList.add('convite-amigo');
+    $('entrar').textContent = 'Baixar o Loft';
+    $('entrar').href = '/baixar/';
+    var ja = document.querySelector('#caixa .btn--vidro');
+    if (ja) { ja.textContent = 'Já tenho o Loft no PC — abrir'; ja.href = 'loftchat://convite/amigo/' + cod; }
+    var linha = $('codigo-linha'), caixinha = linha.querySelector('div');
+    while (linha.firstChild && linha.firstChild !== caixinha) linha.removeChild(linha.firstChild);
+    linha.insertBefore(document.createTextNode('Ao criar a sua conta, use este código de convite:'), caixinha);
+    $('codigo').textContent = cod;
+    $('copiar').addEventListener('click', function () {
+      navigator.clipboard.writeText(cod).then(function () { $('copiar').textContent = 'Copiado'; }, function () {});
+    });
+    var ruim = function (titulo, texto) {
+      $('titulo').innerHTML = titulo; $('grupo').textContent = 'Convite não encontrado'; $('quem').textContent = texto;
+      $('codigo-linha').remove(); if (ja) ja.remove(); $('caixa').classList.remove('carregando-convite');
+    };
+    if (!bom) { ruim('Esse convite <em>não parece certo.</em>', 'Confira se o link chegou inteiro. Dá pra baixar o Loft e criar a conta mesmo assim.'); return; }
+    $('grupo').textContent = 'Um amigo';
+    $('quem').textContent = 'Abrindo o convite…';
+    fetch(CARTEIRO + '/convite-amigo/' + cod)
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }, function () { return { ok: false, d: null }; }); })
+      .then(function (res) {
+        var d = res.d;
+        $('caixa').classList.remove('carregando-convite');
+        if (d && d.erro === 'sumiu') { ruim('Esse convite <em>não existe.</em>', 'Confira se o link chegou inteiro. Dá pra baixar o Loft e criar a conta mesmo assim.'); return; }
+        if (!res.ok || !d || typeof d.nome !== 'string') { $('quem').textContent = 'Baixe o Loft e use o código no cadastro.'; return; }
+        $('titulo').innerHTML = '';
+        $('titulo').appendChild(document.createTextNode(d.nome + ' te chamou pro '));
+        var em = document.createElement('em'); em.textContent = 'Loft!'; $('titulo').appendChild(em);
+        $('grupo').textContent = d.nome;
+        if (d.iniciais) $('foto').textContent = d.iniciais;
+        $('quem').textContent = d.restam
+          ? 'Baixe o Loft e, ao criar a conta, use o código abaixo. Assim vocês já se acham por lá.'
+          : 'Os convites de ' + d.nome + ' acabaram, mas dá pra baixar o Loft e criar a conta mesmo assim.';
+        if (!d.restam) $('codigo-linha').remove();
+      })
+      .catch(function () { $('caixa').classList.remove('carregando-convite'); $('quem').textContent = 'Baixe o Loft e use o código no cadastro.'; });
+    return;
+  }
   var bruto = decodeURIComponent(location.pathname.split('/convite/')[1] || '').split('/')[0].trim().toUpperCase();
   var certo = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}(?:[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{2})?$/.test(bruto);
   function invalido(titulo, texto) {
@@ -77,7 +123,7 @@
     .then(function (res) {
       var d = res.d;
       // Só o carteiro diz que o convite sumiu ({erro:'sumiu'}); qualquer outra falha só esconde os detalhes.
-      if (d && d.erro === 'sumiu') { invalido('Esse convite <em>expirou.</em>', 'O código foi trocado ou o grupo não existe mais. Peça um convite novo pra quem te chamou.'); return; }
+      if (d && d.erro === 'sumiu') { invalido('Esse convite <em>expirou.</em>', 'O código foi trocado ou o servidor não existe mais. Peça um convite novo pra quem te chamou.'); return; }
       if (!res.ok || !d || typeof d.grupo !== 'string') { semDetalhes(); return; }
       $('caixa').classList.remove('carregando-convite');
       $('grupo').textContent = d.grupo;
@@ -86,7 +132,7 @@
       var partes = [];
       if (d.chamou) partes.push(d.chamou + ' te convidou');
       if (d.pessoas) partes.push(d.pessoas + (d.pessoas === 1 ? ' pessoa' : ' pessoas'));
-      $('quem').textContent = partes.join(' · ') || 'Te chamaram pra esse grupo';
+      $('quem').textContent = partes.join(' · ') || 'Te chamaram pra esse servidor';
       (d.rostos || []).forEach(function (i) {
         var s = document.createElement('span');
         s.textContent = i;

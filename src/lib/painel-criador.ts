@@ -12,6 +12,8 @@ export type Sistema = 'windows' | 'linux' | 'macos' | 'android' | 'ios' | 'chrom
 export type Jeito = 'app' | 'programa' | 'site';
 
 export interface PainelDoCriador {
+  /** 1.0: de onde vieram as contas, e os convites comprados / prêmios pagos. (Carteiro antigo: não vem.) */
+  origem?: { convite: number; direto: number; antes: number; pagos: number; comprados: number };
   pessoas: {
     total: number;
     hoje: number;

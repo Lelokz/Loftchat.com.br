@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 
-import {
+import { irParaOChat,
   activeGroupId,
   createGroupThroughUi,
   limparTudo,
@@ -53,7 +53,7 @@ interface GroupScene {
 async function groupScene(browser: Browser, label: string): Promise<GroupScene> {
   const owner = track(`dono-${label}`);
   const guest = track(`membro-${label}`);
-  const groupName = `Grupo ${label}`;
+  const groupName = `Servidor ${label}`;
 
   const ownerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
@@ -61,7 +61,7 @@ async function groupScene(browser: Browser, label: string): Promise<GroupScene> 
   await signUpThroughUi(ownerPage, owner);
   await createGroupThroughUi(ownerPage, groupName);
 
-  await ownerPage.getByRole('button', { name: 'Opções do grupo' }).click();
+  await ownerPage.getByRole('button', { name: 'Opções do servidor' }).click();
   await ownerPage.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
   const link = ownerPage.locator('.modal__link');
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -72,10 +72,11 @@ async function groupScene(browser: Browser, label: string): Promise<GroupScene> 
   const guestPage = await guestContext.newPage();
   await guestPage.goto(invitePath);
   await signUpFromInviteUi(guestPage, guest);
-  await guestPage.getByRole('button', { name: 'Entrar no grupo' }).click({ timeout: 30_000 });
+  await guestPage.getByRole('button', { name: 'Entrar no servidor' }).click({ timeout: 30_000 });
   await expect(guestPage.locator('.channels__group-name')).toHaveText(groupName, {
     timeout: 30_000,
   });
+  await irParaOChat(guestPage);
 
   await resolveTokens(owner);
   await resolveTokens(guest);
@@ -142,7 +143,7 @@ async function pinDmThroughUi(page: Page, messageText: string): Promise<void> {
 
 /* -------------------------------------------------------------------------- */
 
-test('fixar no grupo aparece em tempo real na outra aba, e um membro comum não fixa por REST', async ({
+test('fixar no servidor aparece em tempo real na outra aba, e um membro comum não fixa por REST', async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -197,7 +198,7 @@ test('fixar no grupo aparece em tempo real na outra aba, e um membro comum não 
       pinnedAt: new Date().toISOString(),
       pinnedBy: scene.guest.uid ?? '',
     }),
-    'membro comum não fixa no grupo, nem contornando a tela',
+    'membro comum não fixa no servidor, nem contornando a tela',
   ).toBe(403);
 
   await scene.ownerContext.close();

@@ -1,0 +1,176 @@
+/* 1.0 A LOJA NOVA (30/12/2026): o destaque da semana ao lado da vitrine de
+   hoje, depois uma prateleira por tipo (uma fileira só, "Ver todos" abre o
+   tipo inteiro). Responde à largura da tela, não da janela. */
+
+.in--loja .in__rolar {
+  container: loja / inline-size;
+}
+
+.lj-abre {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: 18px;
+  align-items: stretch;
+  margin-top: 26px;
+}
+
+.lj-abre > .lj-hero {
+  margin-top: 0;
+  padding: 26px 30px;
+}
+
+.lj-abre .lj-hero__cartao,
+.lj-abre .lj-hero__cartao .in-previa__cartao {
+  width: 264px;
+}
+
+.lj-abre .lj-hero h2 {
+  font-size: 30px;
+}
+
+@container loja (max-width: 1180px) {
+  .lj-abre {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container loja (max-width: 620px) {
+  .lj-abre > .lj-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 22px;
+  }
+
+  .lj-abre .lj-hero__cartao {
+    justify-self: center;
+  }
+}
+
+/* ------------------------------ a vitrine de hoje ------------------------------ */
+.lj-vit {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--vidro-traco, var(--border));
+  background: var(--vidro, var(--surface-raised));
+}
+
+.lj-vit__topo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.lj-vit__topo h2 {
+  margin: 0;
+  font: 800 17px var(--font-sans);
+}
+
+.lj-vit__troca {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--vidro-claro, var(--surface-hover));
+  color: var(--text-muted);
+  font: 700 12px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.lj-vit__grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lj-vit__grade .lj-it__palco {
+  height: 96px;
+}
+
+.lj-vit__grade .lj-it__amostra {
+  padding: 10px 8px 6px;
+}
+
+.lj-vit__grade .lj-it__amostra .in-amostra-fundo {
+  height: 58px;
+}
+
+.lj-vit__grade .lj-it__txt {
+  padding: 9px 12px 2px;
+}
+
+@container loja (max-width: 1180px) {
+  .lj-vit__grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container loja (max-width: 620px) {
+  .lj-vit__grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ------------------------------ as prateleiras ------------------------------ */
+.lj-sec--prat {
+  margin: 30px 0 12px;
+  padding-top: 22px;
+  border-top: 1px solid var(--vidro-traco, var(--border));
+}
+
+/* Uma fileira só: o que não cabe fica para o "Ver todos" (quantos cabem depende da largura). */
+.lj-fila {
+  grid-template-rows: auto;
+  grid-auto-rows: 0;
+  row-gap: 0;
+  overflow: hidden;
+  /* Sem folga embaixo: a 2ª fileira (altura 0) não deixa nem a borda aparecer. */
+  padding: 2px 2px 0;
+  margin: -2px -2px 0;
+}
+
+.lj-sub {
+  margin: -8px 0 16px;
+  font: 600 14px var(--font-sans);
+  color: var(--text-muted);
+}
+
+/* No celular a prateleira rola de lado (o dedo acha natural). */
+@media (max-width: 720px) {
+  .lj-fila {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    margin: 0 -16px;
+    padding: 2px 16px 6px;
+    scrollbar-width: none;
+  }
+
+  .lj-fila > .lj-it {
+    flex: none;
+    width: 148px;
+  }
+
+  .lj-abre {
+    margin-top: 16px;
+  }
+
+  /* O destaque no celular: compacto, o cartão menor e sem o texto repetido. */
+  .lj-abre > .lj-hero {
+    gap: 14px;
+    padding: 20px;
+  }
+
+  .lj-abre .lj-hero h2 {
+    font-size: 26px;
+  }
+
+  .lj-abre .lj-hero p {
+    display: none;
+  }
+
+  .lj-abre .lj-hero__cartao,
+  .lj-abre .lj-hero__cartao .in-previa__cartao {
+    width: 220px;
+  }
+}

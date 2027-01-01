@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
+import { abrirSecao,
   activeGroupId,
   createAccountViaRest,
   createGroupThroughUi,
@@ -57,7 +57,7 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   await pDono.goto('/');
   await signUpThroughUi(pDono, dono);
   await resolveTokens(dono);
-  await createGroupThroughUi(pDono, 'Grupo das permissões');
+  await createGroupThroughUi(pDono, 'Servidor das permissões');
   const grupo = await activeGroupId(pDono);
   for (const [p, nome] of [[beto, 'Beto'], [ana, 'Ana']] as const) {
     await comoDono(`users/${p.uid}`, { uid: p.uid!, displayName: nome, initials: nome.slice(0, 2).toUpperCase(), username: `t${p.uid!.slice(0, 10).toLowerCase()}` });
@@ -65,7 +65,7 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   }
   const geral = (await canaisDoGrupo(grupo)).find((c) => c.nome === 'geral')!;
 
-  // O dono prepara: @todos + Administrador nascem; "Moderador" e "Novato".
+  // O dono prepara: Membro + Administrador nascem; "Moderador" e "Novato".
   expect((await noCarteiro(dono, { grupo, acao: 'recalcular' })).status).toBe(200);
   const mod = String((await noCarteiro(dono, { grupo, acao: 'criar' })).corpo['id']);
   const nov = String((await noCarteiro(dono, { grupo, acao: 'criar' })).corpo['id']);
@@ -112,15 +112,15 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   await expect(msgAna).toHaveCount(0, { timeout: 20_000 });
 
   // Menu do grupo: Configurações sim; Criar canal e Convidar não.
-  await pBeto.getByRole('button', { name: 'Opções do grupo' }).click();
-  await expect(pBeto.getByRole('menuitem', { name: 'Configurações do grupo' })).toBeVisible();
+  await pBeto.getByRole('button', { name: 'Opções do servidor' }).click();
+  await expect(pBeto.getByRole('menuitem', { name: 'Configurações do servidor' })).toBeVisible();
   await expect(pBeto.getByRole('menuitem', { name: 'Criar canal' })).toHaveCount(0);
   await expect(pBeto.getByRole('menuitem', { name: 'Convidar pessoas' })).toHaveCount(0);
-  await pBeto.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const tela = pBeto.getByRole('dialog', { name: 'Configurações do grupo' });
-  await expect(tela.getByRole('button', { name: 'Cargos', exact: true })).toBeVisible();
-  await expect(tela.getByRole('button', { name: 'Visão geral' })).toBeHidden();
-  await expect(tela.getByRole('button', { name: 'Canais' })).toBeHidden();
+  await pBeto.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const tela = pBeto.getByRole('dialog', { name: 'Configurações do servidor' });
+  await expect(tela.getByRole('tab', { name: 'Visão geral' })).toHaveCount(0);
+  await expect(tela.getByRole('button', { name: 'Canais' })).toHaveCount(0);
+  await abrirSecao(tela, 'Cargos');
   await expect(tela.locator('.cg-linha', { hasText: 'Administrador' })).toContainText('acima do seu', { timeout: 20_000 });
   // No editor do Novato, "Banir" (que ele não tem) fica travado.
   await tela.locator('.cg-linha', { hasText: 'Novato' }).click();
@@ -129,23 +129,23 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   await expect(tela.getByRole('switch', { name: 'Fixar mensagens', exact: true })).toBeEnabled();
   await pBeto.keyboard.press('Escape');
 
-  // O dono tira "Mandar mensagens" do @todos: a Ana não escreve mais (banco),
-  // e a caixa do Beto (que só tinha pelo @todos) trava com o motivo.
-  const todos = cargos.find((c) => c.d['todos'] === true)!;
+  // O dono tira "Mandar mensagens" do Membro: a Ana não escreve mais (banco),
+  // e a caixa do Beto (que só tinha pelo Membro) trava com o motivo.
+  const todos = cargos.find((c) => c.d['entrada'] === true)!;
   const semMandar = (todos.d['permissoes'] as string[]).filter((p) => p !== 'mandar-mensagens');
-  expect((await noCarteiro(dono, { grupo, acao: 'salvar', cargo: todos.id, campos: { ...campos('@todos', semMandar) } })).status).toBe(200);
+  expect((await noCarteiro(dono, { grupo, acao: 'salvar', cargo: todos.id, campos: { ...campos('Membro', semMandar) } })).status).toBe(200);
   expect(await writeMessageAt(ana, { groupId: grupo, channelId: geral.id, body: 'não pode', sentAt: new Date().toISOString() })).toBe(403);
   const caixa = pBeto.locator('main.chat .composer__input');
   await expect(caixa).toBeDisabled({ timeout: 20_000 });
   await expect(caixa).toHaveAttribute('placeholder', 'Você não tem permissão para escrever aqui.');
 
   // Ver o grupo como o Novato: faixa no topo, caixa travada; voltar ao normal.
-  await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
-  await pDono.getByRole('menuitem', { name: 'Configurações do grupo' }).click();
-  const telaDono = pDono.getByRole('dialog', { name: 'Configurações do grupo' });
-  await telaDono.getByRole('button', { name: 'Cargos', exact: true }).click();
+  await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
+  await pDono.getByRole('menuitem', { name: 'Configurações do servidor' }).click();
+  const telaDono = pDono.getByRole('dialog', { name: 'Configurações do servidor' });
+  await abrirSecao(telaDono, 'Cargos');
   await telaDono.locator('.cg-linha', { hasText: 'Novato' }).click();
-  await telaDono.getByRole('button', { name: /Ver o grupo como este cargo/ }).click();
+  await telaDono.getByRole('button', { name: /Ver o servidor como este cargo/ }).click();
   const faixa = pDono.locator('.ver-como');
   await expect(faixa).toContainText('Novato');
   await expect(pDono.locator('main.chat .composer__input')).toBeDisabled();
@@ -158,7 +158,7 @@ test('permissões: carteiro confere hierarquia, banco cobra, app esconde e trava
   const painel = pBeto.locator('.app > .members');
   await painel.getByRole('tab', { name: 'Membros' }).click();
   await painel.locator('.member', { hasText: 'Ana' }).click({ button: 'right' });
-  await pBeto.getByRole('menuitem', { name: 'Remover do grupo' }).click();
+  await pBeto.getByRole('menuitem', { name: 'Remover do servidor' }).click();
   await pBeto.getByRole('dialog').getByRole('button', { name: 'Remover' }).click();
   await expect(painel.locator('.member', { hasText: 'Ana' })).toHaveCount(0, { timeout: 20_000 });
   const registro = await doGrupo('registro', grupo);

@@ -62,7 +62,7 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
   // Conta nova: o Início com o convite de começar.
   await expect(page.locator('.in--inicio .in-boas-vindas')).toBeVisible();
   await expect.poll(async () => JSON.stringify(await lerComoDono(`insignias/${uid}`)), { timeout: 30_000 }).toContain('pioneiro');
-  await createGroupThroughUi(page, 'Grupo do Natal');
+  await createGroupThroughUi(page, 'Servidor do Natal');
   const grupo = await activeGroupId(page);
   const canal = (await canaisDoGrupo(grupo))[0]!;
   await page.waitForTimeout(1500);
@@ -70,7 +70,8 @@ test('0.19.5: Início, missões, Natal no Loft (caixinha, flocos, trilha, record
 
   // ------------------------------------------------ abre no Início (não no grupo)
   // Abrir o Loft de novo (sessão nova): cai no Início. Só recarregar volta para onde estava.
-  await page.evaluate(() => sessionStorage.clear());
+  // 1.0: sem a última conversa guardada, abrir do zero cai no Início.
+  await page.evaluate(() => { sessionStorage.clear(); localStorage.removeItem('loft:ultima-conversa'); });
   await page.reload();
   await expect(page.locator('.in--inicio')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.channels__group-name')).toHaveCount(0);

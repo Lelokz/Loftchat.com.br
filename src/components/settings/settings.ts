@@ -12,8 +12,11 @@ import type { User } from 'firebase/auth';
 
 import { auth, db } from '../../lib/firebase';
 import { avatarEl, el, iconEl } from '../../lib/dom';
-import { bugIcon, controllerIcon, medalIcon, sparkleIcon, arrowLeftIcon, bellIcon, closeIcon, faceIcon, logoIcon, logoutIcon, micIcon, paletteIcon, peopleIcon, shieldIcon, windowIcon } from '../../lib/icons';
-import { renderJanelaSection, temSecaoJanela } from './janela-section';
+import { bugIcon, controllerIcon, medalIcon, sparkleIcon, arrowLeftIcon, bellIcon, closeIcon, faceIcon, logoIcon, logoutIcon, micIcon, paletteIcon, peopleIcon, shieldIcon, balaoIcon, monitorIcon, raioIcon, tecladoIcon } from '../../lib/icons';
+import { renderSistemaSection } from './sistema-section';
+import { renderDesempenhoSection } from './desempenho-section';
+import { renderMensagensSection } from './mensagens-section';
+import { renderAtalhosSection, temAtalhos } from './atalhos-section';
 import { renderInsigniasSection } from './insignias-section';
 import type { SecaoDeInsignias } from './insignias-section';
 import { openConfirmDialog } from '../modal/dialogs';
@@ -110,7 +113,7 @@ export interface SettingsOptions {
   abrirLoja?: () => void;
 }
 
-export type Secao = 'criador' | 'perfil' | 'jogos' | 'insignias' | 'conta' | 'grupos' | 'aparencia' | 'voz' | 'notificacoes' | 'janela' | 'bug' | 'sobre';
+export type Secao = 'criador' | 'perfil' | 'jogos' | 'insignias' | 'conta' | 'grupos' | 'aparencia' | 'voz' | 'notificacoes' | 'mensagens' | 'atalhos' | 'desempenho' | 'sistema' | 'bug' | 'sobre';
 
 /** Os valores editáveis do Perfil — o "antes" e o "agora" da barra de salvar. */
 interface Rascunho {
@@ -320,13 +323,17 @@ export function openSettings(options: SettingsOptions): void {
     itemDoMenu('aparencia', 'Aparência', paletteIcon(18)),
     itemDoMenu('insignias', 'Insígnias', medalIcon(18)),
     itemDoMenu('jogos', 'Jogos', controllerIcon(18)),
-    itemDoMenu('grupos', 'Grupos', peopleIcon(18)),
+    itemDoMenu('grupos', 'Servidores', peopleIcon(18)),
     el('span', { class: 'settings__nav-label' }, ['Loftchat']),
     itemDoMenu('conta', 'Conta e segurança', shieldIcon(18)),
     itemDoMenu('notificacoes', 'Notificações', bellIcon(18)),
     itemDoMenu('voz', 'Voz e vídeo', micIcon(18)),
-    // Só no programa do PC (no celular não tem janela nem bandeja).
-    temSecaoJanela() && itemDoMenu('janela', 'Janela e bandeja', windowIcon(18)),
+    // 1.0 (fotos "Abas (2)"): "Janela e bandeja" virou parte de Sistema.
+    itemDoMenu('mensagens', 'Mensagens', balaoIcon(18)),
+    // Atalhos só no programa do PC.
+    temAtalhos() && itemDoMenu('atalhos', 'Atalhos', tecladoIcon(18)),
+    itemDoMenu('desempenho', 'Desempenho', raioIcon(18)),
+    itemDoMenu('sistema', 'Sistema', monitorIcon(18)),
     // 0.12.5: só na conta do criador (quem barra de verdade é o carteiro).
     options.criador === true && itemDoMenu('criador', 'Criador', sparkleIcon(18)),
     el('span', { class: 'settings__nav-label' }, ['Ajuda']),
@@ -1069,7 +1076,7 @@ export function openSettings(options: SettingsOptions): void {
       el('span', { class: 'settings__label' }, ['Privacidade']),
       botao,
       el('p', { class: 'settings__help' }, [
-        'Ligado: quem te mandou mensagem sabe que você já viu (no privado e nos grupos).',
+        'Ligado: quem te mandou mensagem sabe que você já viu (no privado e nos servidores).',
         el('br'),
         'Desligado: ninguém sabe quando você viu, e você também não vê quando os outros viram.',
       ]),
@@ -1147,8 +1154,14 @@ export function openSettings(options: SettingsOptions): void {
       conteudo.replaceChildren(...secaoDeVoz.elementos);
     } else if (secao === 'notificacoes') {
       conteudo.replaceChildren(...renderNotificacoesSection());
-    } else if (secao === 'janela') {
-      conteudo.replaceChildren(...renderJanelaSection());
+    } else if (secao === 'mensagens') {
+      conteudo.replaceChildren(...renderMensagensSection());
+    } else if (secao === 'atalhos') {
+      conteudo.replaceChildren(...renderAtalhosSection());
+    } else if (secao === 'desempenho') {
+      conteudo.replaceChildren(...renderDesempenhoSection());
+    } else if (secao === 'sistema') {
+      conteudo.replaceChildren(...renderSistemaSection());
     } else if (secao === 'bug') {
       secaoBug = renderReportarBug(user.uid);
       conteudo.replaceChildren(...secaoBug.elementos);
@@ -1237,7 +1250,7 @@ export function openSettings(options: SettingsOptions): void {
         mostrar('grupos');
       });
       return el('li', { class: 'settings-pastas__row' }, [
-        el('span', { class: 'settings-pastas__qtd' }, [`${p.groupIds.length} ${p.groupIds.length === 1 ? 'grupo' : 'grupos'}`]),
+        el('span', { class: 'settings-pastas__qtd' }, [`${p.groupIds.length} ${p.groupIds.length === 1 ? 'servidor' : 'servidores'}`]),
         nome,
         cores,
         apagar,
@@ -1256,7 +1269,7 @@ export function openSettings(options: SettingsOptions): void {
       el('span', { class: 'settings__label' }, ['Pastas']),
       linhas.length > 0 && el('ul', { class: 'settings-pastas' }, linhas),
       el('p', { class: 'settings__help' }, [
-        'Uma pasta junta vários grupos numa aba só. Escolha a pasta de cada grupo aqui embaixo. ',
+        'Uma pasta junta vários servidores numa aba só. Escolha a pasta de cada servidor aqui embaixo. ',
         'Na barra, clique na pasta para abrir e fechar.',
       ]),
       nova,
@@ -1267,10 +1280,10 @@ export function openSettings(options: SettingsOptions): void {
   function escolhaDoJeito(): HTMLElement {
     const opcoes: { id: TabMode; titulo: string; texto: string }[] = [
       { id: 'nomes', titulo: 'Todas com nome', texto: 'Ícone e nome em todas as abas.' },
-      { id: 'icones', titulo: 'Só ícones', texto: 'Mais grupos cabem. A aba aberta ganha uma marquinha.' },
+      { id: 'icones', titulo: 'Só ícones', texto: 'Mais servidores cabem. A aba aberta ganha uma marquinha.' },
       { id: 'aberto', titulo: 'Só a aberta com nome', texto: 'As outras ficam só com o ícone.' },
     ];
-    const grupo = el('div', { class: 'settings-abas', role: 'radiogroup', 'aria-label': 'Jeito das abas dos grupos' });
+    const grupo = el('div', { class: 'settings-abas', role: 'radiogroup', 'aria-label': 'Jeito das abas dos servidores' });
     for (const opcao of opcoes) {
       const mini = el('span', { class: 'settings-abas__mini', 'aria-hidden': 'true' }, [0, 1, 2].map((i) => {
         const aberta = i === 1;
@@ -1292,7 +1305,7 @@ export function openSettings(options: SettingsOptions): void {
       });
       grupo.append(botao);
     }
-    return el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Abas dos grupos']), grupo]);
+    return el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Abas dos servidores']), grupo]);
   }
 
   function secaoGrupos(): HTMLElement[] {
@@ -1308,7 +1321,7 @@ export function openSettings(options: SettingsOptions): void {
         'select',
         { class: 'settings__input settings__select', 'aria-label': `Como mostrar ${group.name} na aba` },
         [
-          el('option', { value: 'nome' }, ['Nome do grupo']),
+          el('option', { value: 'nome' }, ['Nome do servidor']),
           el('option', { value: 'apelido' }, ['Meu apelido']),
           el('option', { value: 'icone' }, ['Sem nome (só o ícone)']),
         ],
@@ -1388,22 +1401,22 @@ export function openSettings(options: SettingsOptions): void {
     });
     return [
       el('header', { class: 'settings__header' }, [
-        el('h2', { class: 'settings__title' }, ['Grupos']),
+        el('h2', { class: 'settings__title' }, ['Servidores']),
         el('p', { class: 'settings__subtitle' }, [
-          'Como os grupos aparecem na SUA barra de cima. Só você vê o apelido e a ordem.',
+          'Como os servidores aparecem na SUA barra de cima. Só você vê o apelido e a ordem.',
         ]),
       ]),
       escolhaDoJeito(),
       blocoDasPastas(),
-      el('h3', { class: 'settings__label settings-grupos__subtitle' }, ['Cada grupo']),
+      el('h3', { class: 'settings__label settings-grupos__subtitle' }, ['Cada servidor']),
       el('p', { class: 'settings__help', id: 'settings-grupos-dica' }, [
         'Arraste pela alça ⠿ para mudar a ordem das abas (no teclado: as setas na alça). No computador, dá para arrastar as próprias abas lá em cima.',
       ]),
       options.groups.length === 0
-        ? el('p', { class: 'settings__help' }, ['Você ainda não está em nenhum grupo.'])
+        ? el('p', { class: 'settings__help' }, ['Você ainda não está em nenhum servidor.'])
         : listaOrdenavel(linhas),
       el('p', { class: 'settings__help' }, [
-        'Apelido vazio vira "sem nome". Notificações por grupo e por canal chegam junto com as notificações do app.',
+        'Apelido vazio vira "sem nome". Notificações por servidor e por canal chegam junto com as notificações do app.',
       ]),
       erroGeral,
     ];

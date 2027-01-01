@@ -131,7 +131,7 @@ test('mensagem no PV chega em tempo real, e a conversa não nasce só de abrir',
   await b.context.close();
 });
 
-test('depois de falar no PV, a mensagem do GRUPO vai para o grupo (não para o PV)', async ({
+test('depois de falar no PV, a mensagem do SERVIDOR vai para o servidor (não para o PV)', async ({
   browser,
 }) => {
   // Bug de 24/11/2026: o PV continuava "guardado" ao ir para um grupo, e
@@ -139,7 +139,7 @@ test('depois de falar no PV, a mensagem do GRUPO vai para o grupo (não para o P
   test.setTimeout(120_000);
   const a = await signedIn(browser, 'dm-grupo-a');
   const b = await signedIn(browser, 'dm-grupo-b');
-  await createGroupThroughUi(a.page, 'Grupo depois do PV');
+  await createGroupThroughUi(a.page, 'Servidor depois do PV');
   const grupo = await activeGroupId(a.page);
   await becomeFriends(a, b);
 
@@ -148,17 +148,17 @@ test('depois de falar no PV, a mensagem do GRUPO vai para o grupo (não para o P
   await expect(a.page.getByText('isso vai no pv').first()).toBeVisible({ timeout: 15_000 });
 
   await a.page.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
-  await expect(a.page.locator('.channels__group-name')).toHaveText('Grupo depois do PV');
-  await sendMessageThroughUi(a.page, 'isso vai no grupo');
-  await expect(a.page.locator('.message', { hasText: 'isso vai no grupo' })).toBeVisible({ timeout: 15_000 });
+  await expect(a.page.locator('.channels__group-name')).toHaveText('Servidor depois do PV');
+  await sendMessageThroughUi(a.page, 'isso vai no servidor');
+  await expect(a.page.locator('.message', { hasText: 'isso vai no servidor' })).toBeVisible({ timeout: 15_000 });
 
   // No PV (dos dois lados) só a primeira.
   await openDmWith(a.page, b.account.displayName);
   await expect(a.page.getByText('isso vai no pv').first()).toBeVisible({ timeout: 15_000 });
-  await expect(a.page.getByText('isso vai no grupo')).toHaveCount(0);
+  await expect(a.page.getByText('isso vai no servidor')).toHaveCount(0);
   await openDmWith(b.page, a.account.displayName);
   await expect(b.page.getByText('isso vai no pv').first()).toBeVisible({ timeout: 15_000 });
-  await expect(b.page.getByText('isso vai no grupo')).toHaveCount(0);
+  await expect(b.page.getByText('isso vai no servidor')).toHaveCount(0);
 
   await a.context.close();
   await b.context.close();

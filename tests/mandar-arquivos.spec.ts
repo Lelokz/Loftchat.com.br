@@ -34,7 +34,7 @@ test('arquivos: mandar pelo +, cartão, aviso de programa, download seguro e car
   await pa.goto('/');
   await signUpThroughUi(pa, ana);
   await resolveTokens(ana);
-  await createGroupThroughUi(pa, 'Grupo dos arquivos');
+  await createGroupThroughUi(pa, 'Servidor dos arquivos');
   const grupo = await activeGroupId(pa);
 
   const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

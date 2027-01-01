@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
+import { irParaOChat, createGroupThroughUi, limparTudo, newAccount, resolveTokens, signUpThroughUi } from './helpers';
 import type { TestAccount } from './helpers';
 
 /**
@@ -13,7 +13,7 @@ import type { TestAccount } from './helpers';
 const accounts: TestAccount[] = [];
 
 test.afterAll(async () => {
-  await limparTudo(accounts, 'código do grupo — limpeza');
+  await limparTudo(accounts, 'código do servidor — limpeza');
 });
 
 test('código do grupo: fixo, entrar pelo +, trocar invalida o antigo', async ({ browser }) => {
@@ -31,9 +31,9 @@ test('código do grupo: fixo, entrar pelo +, trocar invalida o antigo', async ({
 
   // Convidar: o código em destaque, 6 letras/números, e o link com ele.
   const abrirConvite = async (): Promise<string> => {
-    await pDono.getByRole('button', { name: 'Opções do grupo' }).click();
+    await pDono.getByRole('button', { name: 'Opções do servidor' }).click();
     await pDono.getByRole('menuitem', { name: 'Convidar pessoas' }).click();
-    const codigo = pDono.getByLabel('Código do grupo');
+    const codigo = pDono.getByLabel('Código do servidor');
     await expect(codigo).toHaveText(/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/, { timeout: 30_000 });
     return (await codigo.textContent())!;
   };
@@ -50,11 +50,11 @@ test('código do grupo: fixo, entrar pelo +, trocar invalida o antigo', async ({
   const pAmiga = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await pAmiga.goto('/');
   await signUpThroughUi(pAmiga, amiga);
-  await createGroupThroughUi(pAmiga, 'Grupo da Amiga');
-  await pAmiga.getByRole('button', { name: 'Criar ou entrar num grupo' }).click();
-  await expect(pAmiga.getByRole('menuitem', { name: 'Criar grupo', exact: true })).toBeVisible();
-  await pAmiga.getByRole('menuitem', { name: 'Entrar num grupo' }).click();
-  const campo = pAmiga.getByRole('dialog').getByLabel('Código do grupo');
+  await createGroupThroughUi(pAmiga, 'Servidor da Amiga');
+  await pAmiga.getByRole('button', { name: 'Criar ou entrar num servidor' }).click();
+  await expect(pAmiga.getByRole('menuitem', { name: 'Criar servidor', exact: true })).toBeVisible();
+  await pAmiga.getByRole('menuitem', { name: 'Entrar num servidor' }).click();
+  const campo = pAmiga.getByRole('dialog').getByLabel('Código do servidor');
   // Código torto: avisa no próprio campo.
   await campo.fill('xyz');
   await pAmiga.getByRole('dialog').getByRole('button', { name: 'Continuar' }).click();
@@ -62,16 +62,17 @@ test('código do grupo: fixo, entrar pelo +, trocar invalida o antigo', async ({
   await campo.fill(`${codigo.slice(0, 3).toLowerCase()} ${codigo.slice(3).toLowerCase()}`);
   await pAmiga.getByRole('dialog').getByRole('button', { name: 'Continuar' }).click();
   await expect(pAmiga.getByText('Turma do Código')).toBeVisible({ timeout: 30_000 });
-  await pAmiga.getByRole('button', { name: 'Entrar no grupo' }).click();
+  await pAmiga.getByRole('button', { name: 'Entrar no servidor' }).click();
   await expect(pAmiga.locator('.channels__group-name')).toHaveText('Turma do Código', { timeout: 30_000 });
+  await irParaOChat(pAmiga);
 
   // O dono troca o código: confirma no lugar, sai outro, e o antigo para de valer.
   await abrirConvite();
   const trocar = pDono.getByRole('button', { name: 'Trocar código' });
   await trocar.click();
   await pDono.getByRole('button', { name: /Trocar mesmo/ }).click();
-  await expect(pDono.getByLabel('Código do grupo')).not.toHaveText(codigo, { timeout: 30_000 });
-  const novo = (await pDono.getByLabel('Código do grupo').textContent())!;
+  await expect(pDono.getByLabel('Código do servidor')).not.toHaveText(codigo, { timeout: 30_000 });
+  const novo = (await pDono.getByLabel('Código do servidor').textContent())!;
   expect(novo).toMatch(/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
   await pDono.keyboard.press('Escape');
 

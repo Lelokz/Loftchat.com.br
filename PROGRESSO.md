@@ -2,6 +2,34 @@
 
 Estado em 15/11/2026.
 
+## 1.0 (07/12/2026) — Servidores refeitos (branch v1.0-servidores)
+
+Maquete aprovada ("ficou tudo perfeito"), em Arquivo/Loft-desktop/maquete-servidores-10;
+fotos do app pronto em `real/`, roteiro scripts-de-teste/zz-fotos-servidores-10.spec.ts.
+
+- Na tela a palavra é **servidor** (o código e o banco continuam "grupo"; o site ainda não mudou).
+- **Capa** em cima dos canais (banner ou cor), categorias que fecham (`loft:categorias-fechadas`,
+  com as não lidas), bloco "offline" no fim dos membros. A aba Agora saiu.
+- **Página do servidor** (`components/servidor/pagina.ts`, `centerView: 'pagina'`): em call, jogando,
+  Meus cargos, Convidar. Só quem acabou de entrar cai nela.
+- **Configurações** em 4 partes com abas (Servidor, Canais, Pessoas, Moderação).
+- **Convite e entrada** (`entrada.ts`): cargos `livre` a pessoa pega sozinha (carteiro `/cargos`, ações
+  `livre` e `escolher`). Cargo com poder nunca é livre, e cargo livre não conta no `topo`.
+- **Cargo Membro** (07/12, maquete em maquete-cargos-10): o @todos não é mais cargo, só menção. O doc
+  `{grupo}_todos` vira o Membro (`entrada: true`; `prepararMembro` no carteiro, na primeira passada, com as
+  permissões que o @todos tinha). Quem entra recebe (`recebeuMembro` na membership: tirado, não volta
+  sozinho); sem cargo nenhum = `SO_LER`. Não se apaga e não conta no `topo`. Nas regras de canal, a chave
+  `todos` continua ("Todo mundo").
+- **Onde aparece na lista** (`cargoNaLista`): `naLista` (moderação) > cargo da moderação acima dos livres >
+  `naListaMinha` (a pessoa) > o mais alto.
+- **Predefinições** Usuário Normal / Administrador, "Ativar todas" por categoria, e `administrador` na tela
+  virou "Acesso total".
+- **Menções** (`src/lib/mencoes.ts`): o texto fica texto; `mencoes` = trecho → `u:`/`c:`/`todos`/`aqui`. O banco
+  cobra "Mencionar @todos e @aqui". O aviso diz "mencionou você"; a menção passa pelo silenciado e pelo
+  "Só importantes"; só o "Não perturbe" segura (Léo, 07/12).
+- PRECISA do carteiro novo no lançamento (sem ele: convite só com o nome, sem cargos livres).
+- Mensagem que chega depois do tempo limite: aviso e marca do canal vão quando ela chega (também na 0.20, 0ef7820).
+
 ## 0.19.5 (29/11/2026) — Início, Loja, Missões e o Natal no Loft refeito
 
 Plano: Arquivo/Loft-desktop/Plano do Loft - 0.19.5 Início e Natal (29-11-2026).md.
@@ -4549,6 +4577,17 @@ Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
 - Bateria completa: 208 ok, 4 puladas, 1 falha que era só do teste (o painel do
   celular ainda deslizando deixava dois "Amigos" visíveis); corrigido e ok.
 
+## 1.0: eventos do servidor (08/12/2026, sem publicar)
+
+- Cartão "Próximo evento" na página do servidor, lista, criar/editar, evento
+  aberto e cancelar (`components/eventos-grupo`). Permissão nova:
+  `criar-eventos`. A capa mora em `capasDeEvento/{id}`.
+- Só quem marcou "Eu vou" recebe aviso: 15 minutos antes, na hora, se a hora
+  mudar e se cancelar. O de toda semana mantém quem vai.
+- Um evento fica "acontecendo agora" por 3 horas (`lib/eventos-datas.ts`).
+- AO PUBLICAR: regras do Firestore e carteiro (cron novo, de 5 em 5 minutos).
+- Mensagem com quebra de linha aparece com a quebra (reporte do Lucas).
+
 ## Patch 8 lançado (10/12/2026)
 
 - Primeiro patch com o jeito novo: o patch tem nome próprio ("Patch 8") e não
@@ -4568,8 +4607,31 @@ Maquete aprovada pelo Léo em 05/12 ("as maquetes ficaram boas").
   ainda fechando); passa sozinho.
 - Regras e plano geral: PLANEJAMENTO.md. Histórico novo aprovado: HISTORICO-PROPOSTA.md (vai na 1.0).
 
-## Patch 9 lançado (11/12/2026)
+## 1.0: Configurações novas — Mensagens, Atalhos, Desempenho e Sistema (11/12/2026, sem publicar)
 
+- As 4 abas das fotos "Abas (2)", no lugar da antiga "Janela". Cada opção
+  escolhe o JEITO de usar, não liga/desliga.
+- Guardado em: `loft:pref-aparelho` (aparelho), `userPrivate/{uid}.mensagens`
+  + cópia em `loft:mensagens` (vai junto entre aparelhos), e no PC
+  `janela.json`/`atalhos.json` na pasta do app.
+- Mensagens: o texto guardado é sempre no jeito do Discord (`lib/sinais.ts`);
+  o jeito do WhatsApp converte ao enviar e "Sem sinais" protege o que foi
+  digitado (só os botões formatam). Barra B I U S </>, Enter, emoji grande,
+  reações rápidas (trocam de lugar), prévia de link (rota nova `/previa` do
+  carteiro) e vídeos/GIFs (clique, sozinhos, passar o mouse).
+- Atalhos (só PC): `desktop/atalhos.mjs` com uiohook-napi 1.5.5 (MIT). Padrão:
+  Ctrl+Shift+M microfone e Ctrl+Shift+D som; o resto começa sem tecla.
+  Backspace na captura tira a tecla. No Xvfb a tecla de verdade não chega
+  (bug do xserver), então o teste usa `LOFT_ATALHOS_TESTE=1`.
+- Desempenho: animações (`mov-*` no html), fotos e vídeos (Wi-Fi/ao tocar),
+  espaço usado + Guardar + Limpar (plugin Android novo "Espaco").
+- Sistema: abrir com o PC, como a janela abre, aceleração, começar em (última
+  conversa conserta também o `loft:onde` que não mudava ao trocar de grupo),
+  aviso no ícone (número/bolinha/nada, no Android pelo canal sem bolinha),
+  hora 24h/12h e data.
+- Testes: `tests/configuracoes-10.spec.ts` (2) e `tests/desktop.spec.ts`
+  (janela + atalhos). Android compila (`compileDebugJavaWithJavac`).
+- AO PUBLICAR: carteiro (rota `/previa` e aviso sem os sinais).
 - Loja numa página só (coleção do Natal em destaque, item no cartão da pessoa,
   categorias sem vazio, "Ver todos"); Início reorganizado (online em cima,
   missões e Loja lado a lado, novidades embaixo); Missões numa página só

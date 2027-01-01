@@ -1,3 +1,4 @@
+import { horaCurta } from '../../lib/format';
 import { avatarEl, el } from '../../lib/dom';
 import type { Member } from '../../types/models';
 
@@ -19,7 +20,7 @@ export function fecharCartaoDeVistos(): void {
 
 export function abrirCartaoDeVistos({ alvo, viram, naoViram }: CartaoDeVistos): void {
   fecharCartaoDeVistos();
-  const hora = (iso: string): string => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const hora = (iso: string): string => horaCurta(new Date(iso));
   const linha = (p: Member, extra: HTMLElement | false, classe = ''): HTMLElement =>
     el('li', classe === '' ? {} : { class: classe }, [avatarEl(p.initials, 'sm', '', p.photo, p.id), el('span', {}, [p.displayName]), extra]);
 

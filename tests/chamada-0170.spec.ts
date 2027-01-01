@@ -39,7 +39,7 @@ test('0.17.0: sala de espera, mesa de sons e filtro da câmera', async ({ browse
   await pa.goto('/');
   await signUpThroughUi(pa, ana);
   await resolveTokens(ana);
-  await createGroupThroughUi(pa, 'Grupo da call');
+  await createGroupThroughUi(pa, 'Servidor da call');
   const grupo = await activeGroupId(pa);
 
   const bctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['microphone', 'camera'] });
@@ -53,8 +53,13 @@ test('0.17.0: sala de espera, mesa de sons e filtro da câmera', async ({ browse
   // A Ana liga a sala de espera e entra.
   const salaDaAna = pa.locator('.channels__body').getByRole('button', { name: 'Sala Principal' });
   await salaDaAna.click({ button: 'right' });
-  await pa.getByRole('menuitem', { name: 'Ligar sala de espera' }).click();
-  await expect(pa.locator('.toast')).toContainText('Sala de espera ligada');
+  await pa.getByRole('menuitem', { name: 'Editar sala' }).click();
+  const editar = pa.locator('dialog.ec[open]');
+  await editar.getByRole('switch', { name: 'Sala de espera' }).click();
+  await editar.getByRole('region', { name: 'Alterações não salvas' }).getByRole('button', { name: 'Salvar' }).click();
+  await expect(pa.locator('.toast')).toContainText('Alterações salvas');
+  await pa.keyboard.press('Escape');
+  await expect(editar).toBeHidden();
   await salaDaAna.click();
   await expect(pa.locator('.room__person')).toHaveCount(1, { timeout: 30_000 });
 

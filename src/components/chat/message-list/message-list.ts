@@ -1,11 +1,17 @@
 import { cartaoDoPresente } from "../../insignias/presente";
+import { cartaoDoPresenteDoCriador, lerPresenteDoCriador } from "../../criador/outros";
 import "./message-list.css";
 import "./chamada.css";
 
 import { avatarEl, el, iconEl } from "../../../lib/dom";
 import { nameColorId } from "../../../lib/person-theme";
 import { iconeDoCargo, corDoCargo } from "../../../lib/dom";
-import { cameraIcon, encaminharIcon, phoneIcon } from "../../../lib/icons";
+import { cameraIcon, downloadIcon, encaminharIcon, phoneIcon } from "../../../lib/icons";
+import { baixaSozinho, nivelDeMovimento } from "../../../lib/pref-aparelho";
+import { prefMensagens } from "../../../lib/pref-mensagens";
+import { anotarBaixado } from "../../../lib/espaco";
+import { formatar, temSinal } from "../../../lib/formatacao";
+import { previaDoLink } from "../../../lib/previa-link";
 import "../../encaminhar/encaminhar.css";
 import { duracaoDaLigacao } from "../../../lib/chamadas";
 import {
@@ -33,6 +39,7 @@ import type {
   MessageBase,
   MessageId,
 } from "../../../types/models";
+import { meMenciona, separarMencoes } from "../../../lib/mencoes";
 import type { VistosDaLista } from "../../../lib/vistos";
 
 export interface MessageListProps {
@@ -77,6 +84,8 @@ export interface MessageListProps {
    * "Mensagem de pessoa bloqueada · Mostrar" (várias seguidas viram uma linha).
    */
   bloqueados?: ReadonlySet<MemberId>;
+  /** 1.0: o nome de agora dos cargos (id → nome), para as menções. */
+  nomesDosCargos?: ReadonlyMap<string, string>;
   /**
    * 0.20 "Visto": no PV, "Visto às 21:42" debaixo da minha mensagem que a
    * pessoa viu; no grupo, as fotinhas de quem viu debaixo da última que cada
@@ -333,6 +342,10 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
       isBlockEnd ? "message--end" : "",
       // Figurinha: pequena e sem balão (0.5.0).
       message.kind === "sticker" ? "message--figurinha" : "",
+      // 1.0: o presente (do criador ou especial) já é o balão.
+      message.presente !== undefined || message.presenteCriador !== undefined ? "message--presente" : "",
+      // 1.0: me chamaram: a mensagem fica amarela.
+      !isMine && meMenciona(message.mencoes, currentMemberId, authors.get(currentMemberId)?.cargos ?? []) ? "message--me-chama" : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -416,7 +429,10 @@ export function renderMessageList(props: MessageListProps): HTMLElement {
                   tipo: props.dataContext === "dm-message" ? "pv" : "grupo",
                   pessoas: authors,
                 })
-              : renderContent(message, props.dataContext === "dm-message" ? "pv" : "grupo"),
+              : renderContent(message, props.dataContext === "dm-message" ? "pv" : "grupo", (alvo) =>
+                  alvo.startsWith("u:") ? authors.get(alvo.slice(2))?.displayName : alvo.startsWith("c:") ? props.nomesDosCargos?.get(alvo.slice(2)) : alvo,
+                  { eu: authors.get(currentMemberId), minha: isMine },
+                ),
           // Marca de editado, discreta e depois do texto.
           message.editedAt !== undefined &&
             props.editingId !== message.id &&
@@ -683,6 +699,34 @@ function editor(message: MessageBase, props: MessageListProps): HTMLElement {
  */
 const ENDERECO = /\bhttps?:\/\/[^\s<>"']+/g;
 
+/** 1.0: as menções destacadas, com o nome de agora (quem saiu fica com o nome escrito). */
+type NomeDaMencao = (alvo: string) => string | undefined;
+
+function textoDaMensagem(message: MessageBase, nomeDe: NomeDaMencao): (string | HTMLElement)[] {
+  const folha = (t: string): (string | HTMLElement)[] =>
+    separarMencoes(t, message.mencoes).flatMap((p) => {
+      if (typeof p === "string") return textoComLinks(p);
+      const pessoa = p.alvo.startsWith("u:") ? p.alvo.slice(2) : undefined;
+      const nome = nomeDe(p.alvo);
+      // Na pessoa, o clique abre o perfil (o mesmo gancho do nome e da foto).
+      return [el("span", { class: "mencao", ...(pessoa === undefined || nome === undefined ? {} : { "data-profile-uid": pessoa }) }, [nome === undefined ? p.trecho : `@${nome}`])];
+    });
+  // 1.0: negrito, itálico, código... (lib/formatacao.ts).
+  if (!temSinal(message.body)) return folha(message.body);
+  return formatar(message.body, folha, (url) => el("a", { class: "message__link", href: url, target: "_blank", rel: "noopener noreferrer" }, [url]));
+}
+
+/** 1.0: só emoji (até 3) e emoji grande escolhido → o texto fica grande. */
+const SO_EMOJI = /^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*|\p{Regional_Indicator}{2}|\s)+$/u;
+function soEmoji(texto: string): boolean {
+  const t = texto.trim();
+  if (t === "" || !SO_EMOJI.test(t)) return false;
+  return [...new Intl.Segmenter("pt-BR", { granularity: "grapheme" }).segment(t.replace(/\s+/g, ""))].length <= 3;
+}
+function classeDoTexto(body: string): string {
+  return prefMensagens().emojiSozinho === "grande" && soEmoji(body) ? "message__text message__text--emoji" : "message__text";
+}
+
 function textoComLinks(texto: string): (string | HTMLElement)[] {
   const pedacos: (string | HTMLElement)[] = [];
   let desde = 0;
@@ -705,7 +749,40 @@ function textoComLinks(texto: string): (string | HTMLElement)[] {
  * O cartão do YouTube (0.5.0): thumb, título e canal; clicar abre o vídeo
  * fora do Loftchat. O título chega depois, sem segurar a lista.
  */
-function cartaoDoYouTube(id: string): HTMLElement {
+/** O primeiro endereço da mensagem (fora de código). */
+function primeiroLink(body: string): string | null {
+  const semCodigo = body.replace(/```[\s\S]*?```|`[^`\n]+`/g, " ");
+  const achado = /\bhttps?:\/\/[^\s<>"'|*~]+/.exec(semCodigo);
+  if (achado === null) return null;
+  let url = achado[0];
+  while (/[.,;:!?)\]_]$/.test(url)) url = url.slice(0, -1);
+  return url;
+}
+
+/** 1.0: a prévia de um link qualquer (só aparece se o site tiver título). */
+function cartaoDoLink(url: string, jeito: "grande" | "pequena"): HTMLElement {
+  const cartao = el("a", { class: `link-previa link-previa--${jeito}`, href: url, target: "_blank", rel: "noopener noreferrer" });
+  cartao.hidden = true;
+  void previaDoLink(url).then((p) => {
+    if (p === null) return;
+    const imagem = p.imagem === "" ? false : el("img", { class: "link-previa__img", src: p.imagem, alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+    if (imagem !== false) imagem.addEventListener("error", () => imagem.remove());
+    cartao.replaceChildren(
+      ...[
+        imagem,
+        el("span", { class: "link-previa__texto" }, [
+          el("small", {}, [p.site]),
+          el("b", {}, [p.titulo]),
+          p.descricao === "" ? false : el("small", { class: "link-previa__desc" }, [p.descricao]),
+        ]),
+      ].filter((x): x is HTMLElement => x !== false),
+    );
+    cartao.hidden = false;
+  });
+  return cartao;
+}
+
+function cartaoDoYouTube(id: string, jeito: "grande" | "pequena" = "grande"): HTMLElement {
   const titulo = el("span", { class: "youtube__titulo" }, ["Vídeo do YouTube"]);
   const canal = el("span", { class: "youtube__canal" });
   void dadosDoYouTube(id).then((dados) => {
@@ -715,7 +792,7 @@ function cartaoDoYouTube(id: string): HTMLElement {
   });
   return el(
     "a",
-    { class: "youtube", href: linkDoYouTube(id), target: "_blank", rel: "noopener noreferrer", "data-youtube": id },
+    { class: `youtube${jeito === "pequena" ? " youtube--pequena" : ""}`, href: linkDoYouTube(id), target: "_blank", rel: "noopener noreferrer", "data-youtube": id },
     [
       el("img", { class: "youtube__thumb", src: thumbDoYouTube(id), alt: "", loading: "lazy" }),
       el("span", { class: "youtube__texto" }, [el("span", { class: "youtube__fonte" }, ["YouTube"]), titulo, canal]),
@@ -725,9 +802,27 @@ function cartaoDoYouTube(id: string): HTMLElement {
 
 /** Um balão por `kind`. O alinhamento e a cor vêm do balão base, então uma imagem
  *  minha também sai à direita com fundo de destaque. */
-function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HTMLElement {
+function renderContent(
+  message: MessageBase,
+  tipo: "pv" | "grupo" = "grupo",
+  nomeDe: NomeDaMencao = () => undefined,
+  quem: { eu?: Member | undefined; minha?: boolean } = {},
+): HTMLElement {
   // 0.12.5: o presente (insígnia especial) no privado.
   if (message.presente !== undefined) return cartaoDoPresente(message.presente, message.id);
+  // 1.0: o presente do criador (Loft Coins, cosmético ou insígnia).
+  const pc = message.presenteCriador === undefined ? null : lerPresenteDoCriador(message.presenteCriador);
+  if (pc !== null && message.presenteCriador !== undefined) {
+    const eu = quem.eu;
+    return cartaoDoPresenteDoCriador(
+      pc,
+      message.presenteCriador.bilhete,
+      message.presenteCriador.aberto,
+      { uid: eu?.id ?? "", initials: eu?.initials ?? "?", photo: eu?.photo, displayName: eu?.displayName ?? "" },
+      message.id,
+      quem.minha === true,
+    );
+  }
   // 0.9.5: registro de ligação no PV.
   if (message.chamada !== undefined) {
     const c = message.chamada;
@@ -743,7 +838,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
   // 0.8.5: resultado de comando ("usou /dado" + cartão) e spoiler.
   if (message.comando !== undefined && message.kind === "text") {
     const nome = message.comando.nome;
-    const texto = el("p", { class: `message__text${nome === "me" ? " message__text--acao" : ""}` }, textoComLinks(message.body));
+    const texto = el("p", { class: `message__text${nome === "me" ? " message__text--acao" : ""}` }, textoDaMensagem(message, nomeDe));
     // /me: só a ação em itálico, sem o "usou".
     if (nome === "me") return el("div", { class: "message__content" }, [texto]);
     return el("div", { class: "message__content message__comando" }, [
@@ -752,7 +847,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
     ]);
   }
   if (message.spoiler === true && message.kind === "text") {
-    const texto = el("p", { class: "message__text message__spoiler", role: "button", tabindex: 0, title: "Spoiler: toque para ver" }, textoComLinks(message.body));
+    const texto = el("p", { class: "message__text message__spoiler", role: "button", tabindex: 0, title: "Spoiler: toque para ver" }, textoDaMensagem(message, nomeDe));
     const abrir = (): void => texto.classList.add("is-aberto");
     texto.addEventListener("click", abrir);
     texto.addEventListener("keydown", (e) => {
@@ -762,9 +857,14 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
   }
   switch (message.kind) {
     case "text": {
-      const texto = el("p", { class: "message__text" }, textoComLinks(message.body));
+      const texto = el("p", { class: classeDoTexto(message.body) }, textoDaMensagem(message, nomeDe));
+      // 1.0 (Mensagens → Links): prévia grande, pequena ou só o link.
+      const jeito = prefMensagens().links;
+      if (jeito === "link") return texto;
       const video = idDoYouTube(message.body);
-      return video === null ? texto : el("div", { class: "message__content" }, [texto, cartaoDoYouTube(video)]);
+      if (video !== null) return el("div", { class: "message__content" }, [texto, cartaoDoYouTube(video, jeito)]);
+      const link = primeiroLink(message.body);
+      return link === null ? texto : el("div", { class: "message__content" }, [texto, cartaoDoLink(link, jeito)]);
     }
 
     case "image":
@@ -774,7 +874,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
       return el("div", { class: "message__content" }, [
         message.attachment && renderMidia(message.kind, message.attachment, message.id),
         message.body !== "" &&
-          el("p", { class: "message__text" }, textoComLinks(message.body)),
+          el("p", { class: classeDoTexto(message.body) }, textoDaMensagem(message, nomeDe)),
       ]);
 
     case "file":
@@ -782,7 +882,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
         // 0.11.0: o cartão novo (etiqueta do tipo, nome, tamanho, baixar).
         message.attachment && renderArquivo(message.attachment),
         message.body !== "" &&
-          el("p", { class: "message__text" }, textoComLinks(message.body)),
+          el("p", { class: classeDoTexto(message.body) }, textoDaMensagem(message, nomeDe)),
       ]);
 
     case "audio": {
@@ -792,7 +892,7 @@ function renderContent(message: MessageBase, tipo: "pv" | "grupo" = "grupo"): HT
         voz,
         voz ? montarTranscricao(voz, message, tipo) : false,
         message.body !== "" &&
-          el("p", { class: "message__text" }, textoComLinks(message.body)),
+          el("p", { class: classeDoTexto(message.body) }, textoDaMensagem(message, nomeDe)),
       ]);
     }
   }
@@ -822,6 +922,11 @@ function renderMidia(kind: "image" | "gif" | "video" | "sticker", anexo: Attachm
 
   const caixa = el("figure", { class: `midia midia--${kind}`, "data-url": anexo.url, "data-mime": anexo.mimeType });
   if (proporcao !== undefined) caixa.style.aspectRatio = proporcao;
+  const tipo = kind === "video" ? "video" : "foto";
+  const anotar = (): void => anotarBaixado(anexo.url, tipo, anexo.sizeBytes);
+  // 1.0 (Desempenho → Baixar fotos/vídeos, Mensagens → Vídeos e GIFs).
+  const liberada = midiasLiberadas.has(anexo.url) || baixaSozinho(tipo);
+  const jeito = nivelDeMovimento() === "nada" ? "clique" : prefMensagens().videos === "mouse" && !podePairar() ? "clique" : prefMensagens().videos;
 
   if (kind === "video") {
     const capa = anexo.capaUrl === undefined ? false : el("img", { class: "midia__capa", src: anexo.capaUrl, alt: "", loading: "lazy" });
@@ -831,26 +936,111 @@ function renderMidia(kind: "image" | "gif" | "video" | "sticker", anexo: Attachm
     const play = el("button", { class: "midia__play", type: "button", title: "Assistir" }, [
       el("span", { class: "sr-only" }, ["Assistir o vídeo"]),
     ]);
-    caixa.append(...[capa, play, el("span", { class: "midia__rotulo" }, [rotulo])].filter((x): x is HTMLElement => x !== false));
-    // Só carrega o vídeo quando a pessoa toca.
-    play.addEventListener("click", () => {
+    const assistir = (): void => {
+      midiasLiberadas.add(anexo.url);
       const video = el("video", { class: "midia__video", src: anexo.url, controls: "", autoplay: "", playsinline: "" });
       video.addEventListener("error", () => expirou(caixa));
+      video.addEventListener("loadeddata", anotar, { once: true });
       caixa.replaceChildren(video);
-    });
+    };
     if (capa !== false) capa.addEventListener("error", () => capa.remove());
+    if (!liberada || jeito === "clique") {
+      caixa.append(...[capa, play, el("span", { class: "midia__rotulo" }, [rotulo])].filter((x): x is HTMLElement => x !== false));
+      // Só carrega o vídeo quando a pessoa toca.
+      play.addEventListener("click", assistir);
+      return caixa;
+    }
+    // Tocam sozinhos (mudos, em repetição, só quando aparecem) ou com o mouse em cima.
+    const previa = el("video", { class: "midia__video", src: anexo.url, muted: "", loop: "", playsinline: "", preload: jeito === "mouse" ? "metadata" : "auto", ...(anexo.capaUrl === undefined ? {} : { poster: anexo.capaUrl }) });
+    previa.muted = true;
+    previa.addEventListener("error", () => expirou(caixa));
+    previa.addEventListener("loadeddata", anotar, { once: true });
+    caixa.classList.add("midia--previa");
+    caixa.append(previa, play, el("span", { class: "midia__rotulo" }, [rotulo]));
+    play.addEventListener("click", assistir);
+    if (jeito === "mouse") {
+      caixa.addEventListener("mouseenter", () => void previa.play().catch(() => {}));
+      caixa.addEventListener("mouseleave", () => previa.pause());
+    } else tocarQuandoAparece(previa);
     return caixa;
   }
 
-  const img = el("img", { src: anexo.url, alt: anexo.fileName, loading: "lazy", decoding: "async" });
-  img.addEventListener("error", () => expirou(caixa));
-  caixa.append(img);
-  if (kind === "gif") caixa.append(el("span", { class: "midia__gif" }, ["GIF"]));
-  else {
+  const mostrarImagem = (): void => {
+    const img = el("img", { src: anexo.url, alt: anexo.fileName, loading: "lazy", decoding: "async" });
+    img.addEventListener("error", () => expirou(caixa));
+    img.addEventListener("load", anotar, { once: true });
+    caixa.replaceChildren(img);
+    if (kind === "gif") {
+      caixa.append(el("span", { class: "midia__gif" }, ["GIF"]));
+      if (jeito !== "sozinhos") gifParado(caixa, img, jeito);
+    }
+  };
+  if (!liberada) {
+    // Espera o toque: o tamanho e o botão de baixar no lugar da foto.
+    const baixar = el("button", { class: "midia__baixar", type: "button" }, [
+      iconEl(downloadIcon(22)),
+      el("span", {}, [anexo.sizeBytes > 0 ? formatBytes(anexo.sizeBytes) : "Baixar"]),
+    ]);
+    baixar.setAttribute("aria-label", kind === "gif" ? "Baixar o GIF" : "Baixar a foto");
+    baixar.addEventListener("click", (e) => {
+      e.stopPropagation();
+      midiasLiberadas.add(anexo.url);
+      caixa.classList.remove("midia--espera");
+      mostrarImagem();
+    });
+    caixa.classList.add("midia--espera");
+    caixa.append(baixar);
+  } else mostrarImagem();
+  if (kind !== "gif") {
     caixa.classList.add("midia--abre");
-    caixa.addEventListener("click", () => abrirVisualizador(anexo.url, anexo.fileName));
+    caixa.addEventListener("click", () => {
+      if (!caixa.classList.contains("midia--espera")) abrirVisualizador(anexo.url, anexo.fileName);
+    });
   }
   return caixa;
+}
+
+/** 1.0: mídias que a pessoa mandou baixar/tocar (a lista redesenha, a escolha fica). */
+const midiasLiberadas = new Set<string>();
+
+/** Tem mouse de verdade (no celular "com o mouse em cima" vira "ao tocar")? */
+const podePairar = (): boolean => window.matchMedia("(hover: hover)").matches;
+
+/** O vídeo mudo toca só enquanto está na tela (não gasta fora dela). */
+let observadorDeVideo: IntersectionObserver | null = null;
+function tocarQuandoAparece(video: HTMLVideoElement): void {
+  observadorDeVideo ??= new IntersectionObserver((itens) => {
+    for (const i of itens) {
+      const v = i.target as HTMLVideoElement;
+      if (i.isIntersecting) void v.play().catch(() => {});
+      else v.pause();
+    }
+  });
+  observadorDeVideo.observe(video);
+}
+
+/**
+ * GIF parado (com o mouse em cima / ao clicar): o primeiro quadro desenhado
+ * num canvas por cima; ele some enquanto toca.
+ */
+function gifParado(caixa: HTMLElement, img: HTMLImageElement, jeito: "mouse" | "clique"): void {
+  const quadro = el("canvas", { class: "midia__quadro", "aria-hidden": "true" });
+  const desenhar = (): void => {
+    quadro.width = img.naturalWidth;
+    quadro.height = img.naturalHeight;
+    quadro.getContext("2d")?.drawImage(img, 0, 0);
+    caixa.classList.add("midia--parada");
+  };
+  if (img.complete && img.naturalWidth > 0) desenhar();
+  else img.addEventListener("load", desenhar, { once: true });
+  caixa.append(quadro);
+  if (jeito === "mouse") {
+    caixa.addEventListener("mouseenter", () => caixa.classList.remove("midia--parada"));
+    caixa.addEventListener("mouseleave", () => caixa.classList.add("midia--parada"));
+  } else {
+    caixa.classList.add("midia--abre");
+    caixa.addEventListener("click", () => caixa.classList.toggle("midia--parada"));
+  }
 }
 
 

@@ -12,9 +12,9 @@ import { bolinhaDoCargo } from './chips';
 
 /**
  * PERMISSÕES DO CANAL / DA CATEGORIA (0.8.5, etapa 3) — igual ao Discord:
- * à esquerda @todos, os cargos e as pessoas com regra própria; à direita,
+ * à esquerda "Todo mundo", os cargos e as pessoas com regra própria; à direita,
  * cada permissão com ✗ negar / ／ seguir / ✓ permitir. "Canal privado" é o
- * atalho: o @todos não vê, e os cargos escolhidos veem. Grava pelo carteiro.
+ * atalho: todo mundo não vê, e os cargos escolhidos veem. Grava pelo carteiro.
  */
 
 export interface PermissoesDoCanalOpcoes {
@@ -60,14 +60,14 @@ export function abrirPermissoesDoCanal(op: PermissoesDoCanalOpcoes): void {
 
   let salvo = copia(op.regras);
   let atual = copia(op.regras);
-  // Quem aparece na esquerda: @todos sempre, e quem tem regra.
+  // Quem aparece na esquerda: "Todo mundo" sempre, e quem tem regra.
   let alvos = ['todos', ...Object.keys(atual).filter((a) => a !== 'todos')];
   let selecionado = 'todos';
   let salvando = false;
   let busca = '';
 
   const nomeDo = (alvo: string): string => {
-    if (alvo === 'todos') return '@todos';
+    if (alvo === 'todos') return 'Todo mundo';
     if (alvo.startsWith('u:')) return op.membros.find((m) => m.id === alvo.slice(2))?.displayName ?? 'Alguém';
     return op.cargos.find((c) => c.id === alvo)?.nome ?? 'cargo apagado';
   };
@@ -249,7 +249,7 @@ export function abrirPermissoesDoCanal(op: PermissoesDoCanalOpcoes): void {
       el('div', { class: 'cg-perm pc-privado' }, [
         el('span', { class: 'cg-perm__texto' }, [
           el('b', {}, [ehCategoria ? 'Categoria privada' : voz ? 'Sala privada' : 'Canal privado']),
-          el('small', {}, ['Só quem tem um cargo (ou é uma pessoa) com "', voz ? 'Ver a sala' : 'Ver canal', '" permitido aqui vê. Ligar nega isso para o @todos.']),
+          el('small', {}, ['Só quem tem um cargo (ou é uma pessoa) com "', voz ? 'Ver a sala' : 'Ver canal', '" permitido aqui vê. Ligar nega isso para todo mundo.']),
         ]),
         chavePrivado,
       ]),

@@ -25,129 +25,188 @@
   border-radius: 28%;
 }
 
-/* --- seção Canais (etapa 3b) — ver channels-editor.ts --------------------- */
+/* --- 1.0: seção Canais do jeito novo — ver channels-editor.ts ------------- */
 
-.gc-blocks {
+.gcl-topo {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.gc-block {
+.gcl-topo__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gcl-topo__botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gcl-topo__botao--principal {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-on, #fff);
+}
+
+.gcl-topo__botao--principal:hover:not(:disabled) {
+  background: var(--accent-hover, var(--accent));
+  filter: brightness(1.08);
+}
+
+/* A lista: parecida com a coluna de canais, num cartão. */
+.gcl {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
+  gap: 6px;
+  padding: 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background-color: var(--surface-raised);
 }
 
-.gc-head {
+.gcl-bloco {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  flex-direction: column;
 }
 
-.gc-title {
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
+.gcl-bloco + .gcl-bloco {
+  margin-top: 10px;
+}
+
+/* "Sem categoria" vazio some — volta só enquanto arrasta (para tirar da categoria). */
+.gcl-bloco--sem.is-vazio {
+  display: none;
+}
+
+.gcl[data-arrastando] .gcl-bloco--sem.is-vazio {
+  display: flex;
+}
+
+.gcl-bloco--sem.is-vazio + .gcl-bloco {
+  margin-top: 0;
+}
+
+.gcl-cat {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  padding: 0 4px 0 8px;
+}
+
+.gcl-cat__nome {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.gc-cat-name {
-  flex: 1;
-  min-width: 0;
-  padding-block: 8px;
-  font-weight: 800;
+.gcl-cat__nome span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.gc-head-actions {
-  display: flex;
+.gcl-cat__botao {
+  display: grid;
   flex: none;
-  gap: var(--space-3);
-}
-
-.gc-head-actions .settings__link:disabled {
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
   color: var(--text-muted);
-  opacity: 0.5;
-  cursor: default;
-  text-decoration: none;
+  cursor: pointer;
 }
 
-.gc-kind-block {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.gcl-cat__botao:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
 }
 
-.gc-kind-label {
+.gcl-vazio {
+  margin: 0;
+  padding: 4px 12px 6px 30px;
   color: var(--text-muted);
   font-size: var(--font-size-xs);
-  font-weight: 700;
 }
 
 .gc-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-height: 40px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* O aviso de lista vazia só aparece quando não há canal (também serve de alvo para soltar). */
+/* Lugar para soltar: só aparece enquanto arrasta um canal do mesmo tipo, e só onde não tem canal. */
 .gc-empty {
-  padding: 10px var(--space-3);
+  display: none;
+  margin: 2px 0;
+  padding: 8px 12px;
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-md);
   color: var(--text-muted);
   font-size: var(--font-size-xs);
 }
 
-.gc-list:has(.gc-row) .gc-empty {
+.gcl[data-arrastando='text'] .gc-list[data-kind='text']:not(:has(.gc-row)) .gc-empty,
+.gcl[data-arrastando='voice'] .gc-list[data-kind='voice']:not(:has(.gc-row)) .gc-empty {
+  display: block;
+}
+
+.gcl[data-arrastando] .gcl-vazio {
   display: none;
 }
 
 .gc-row {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 2px;
   border-radius: var(--radius-md);
 }
 
 .gc-row.is-dragging {
-  opacity: 0.85;
   outline: 2px solid var(--accent);
   background-color: var(--surface-hover);
-}
-
-.gc-row-main {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .gc-handle {
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 40px;
+  width: 24px;
+  height: 38px;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
   color: var(--text-muted);
-  font-size: 18px;
+  font-size: 16px;
+  opacity: 0.55;
   cursor: grab;
   touch-action: none; /* no celular, arrastar a alça não rola a página */
 }
 
+.gc-row:hover .gc-handle,
+.gc-handle:focus-visible {
+  opacity: 1;
+}
+
 .gc-handle:hover {
-  background-color: var(--surface-hover);
   color: var(--text-primary);
 }
 
@@ -160,48 +219,95 @@
   outline-offset: 1px;
 }
 
-.gc-emoji {
-  height: 40px;
-  width: 40px;
-}
-
-.gc-name {
-  flex: 1;
-  min-width: 0;
-  padding-block: 8px;
-}
-
-.gc-kind {
-  flex: none;
-  width: 22px;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.gc-cat {
-  max-width: 34%;
-  padding-block: 8px;
-}
-
-.gc-foot {
+.gcl-canal {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1;
   align-items: center;
-  gap: var(--space-3);
+  gap: 8px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
 }
 
-@media (max-width: 768px) {
-  .gc-row-main {
-    flex-wrap: wrap;
+.gcl-canal:hover:not(:disabled) {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.gcl-canal:disabled {
+  cursor: default;
+}
+
+.gcl-canal__tipo {
+  display: grid;
+  flex: none;
+  color: var(--text-muted);
+}
+
+.gcl-canal__emoji {
+  flex: none;
+}
+
+.gcl-canal__nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcl-canal__privado {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gcl-canal__editar {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  opacity: 0;
+}
+
+.gcl-canal:hover .gcl-canal__editar,
+.gcl-canal:focus-visible .gcl-canal__editar {
+  opacity: 1;
+}
+
+@media (hover: none), (max-width: 720px) {
+  .gc-handle {
+    width: 34px;
+    height: 44px;
+    opacity: 1;
   }
 
-  .gc-name {
-    flex-basis: calc(100% - 120px);
+  .gcl-canal {
+    min-height: 44px;
   }
 
-  .gc-cat {
-    max-width: none;
-    flex: 1;
+  .gcl-canal__editar {
+    opacity: 1;
+  }
+
+  .gcl-cat__botao {
+    width: 40px;
+    height: 40px;
   }
 }
 
@@ -211,17 +317,94 @@
   opacity: 0.55;
 }
 
-/* 0.8.5: botão das permissões de cada canal. */
-.gc-perms {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--vidro-traco);
-  border-radius: 10px;
-  background: var(--vidro-claro);
-  font-size: 14px;
+/* --- 1.0: quatro partes no menu e abas dentro ------------------------------ */
+
+.group-settings__parte {
+  padding: 12px;
 }
 
-.gc-perms:hover {
-  background: var(--surface-hover);
+.group-settings__parte-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-settings__parte-texto b {
+  display: block;
+  font-weight: 700;
+}
+
+.group-settings__parte-texto small {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.group-settings__seta {
+  display: none;
+  transform: rotate(-90deg);
+}
+
+.group-settings__abas {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+.group-settings__aba {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border-bottom: 3px solid transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.group-settings__aba:hover {
+  color: var(--text-primary);
+}
+
+.group-settings__aba[aria-selected='true'] {
+  border-color: var(--accent-text);
+  color: var(--text-primary);
+}
+
+.group-settings__aba:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -3px;
+}
+
+@media (max-width: 768px) {
+  .group-settings__seta {
+    display: block;
+  }
+}
+
+/* O começo da linha é sempre o mesmo: trocar de aba não empurra as abas para o lado. */
+@media (min-width: 769px) {
+  .group-settings:not(.group-settings--larga) .settings__content {
+    padding-left: 36px;
+    padding-right: max(36px, calc(100% - 796px));
+  }
+}
+
+/* No celular o menu é a tela inteira: nada fica "escolhido" nele. */
+@media (max-width: 768px) {
+  .group-settings__parte.is-active {
+    background: none;
+    color: var(--text-secondary);
+  }
+}
+
+/* A prévia usa a mesma cor forte da aba do servidor. */
+.group-card .person-card__avatar:not(:has(img)) {
+  background-color: var(--card-cor);
+  color: #fff;
+}
+
+.group-card--claro .person-card__avatar:not(:has(img)) {
+  color: #1a1230;
 }

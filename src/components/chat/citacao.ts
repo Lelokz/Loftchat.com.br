@@ -1,10 +1,11 @@
+import { semSinais } from '../../lib/formatacao';
 import { el } from '../../lib/dom';
 import { formatTime } from '../../lib/format';
 import type { ReplyTo } from '../../types/models';
 
 /** O texto da citação. O áudio leva a hora: dois áudios podem ter a mesma duração. */
 export function textoDaCitacao(reply: ReplyTo): string {
-  return reply.tipo === 'audio' && reply.sentAt !== '' ? `${reply.excerpt} · ${formatTime(reply.sentAt)}` : reply.excerpt;
+  return reply.tipo === 'audio' && reply.sentAt !== '' ? `${semSinais(reply.excerpt)} · ${formatTime(reply.sentAt)}` : semSinais(reply.excerpt);
 }
 
 /** A miniatura da foto, GIF, vídeo ou figurinha citada (some se o arquivo não existe mais). */

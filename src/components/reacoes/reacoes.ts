@@ -21,8 +21,6 @@ import type { Member, MemberId, MessageBase } from '../../types/models';
  * banco deixa cada um mexer só na sua.
  */
 
-export const RAPIDAS = ['👍', '❤️', '😂', '🔥'];
-export const RAPIDAS_CELULAR = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 
 export interface CtxReacoes {
   eu: MemberId;
@@ -108,7 +106,7 @@ export function renderReacoes(m: MessageBase, ctx: CtxReacoes): HTMLElement | fa
 
 let seletorAberto: (() => void) | null = null;
 
-export function abrirSeletorDeReacao(perto: DOMRect, aoEscolher: (emoji: string) => void): void {
+export function abrirSeletorDeReacao(perto: DOMRect, aoEscolher: (emoji: string) => void, dentro: HTMLElement = document.body): void {
   seletorAberto?.();
   const caixa = el('div', { class: 'painel reacoes__seletor', role: 'dialog', 'aria-label': 'Escolher reação' }, [
     montarEmojis((e) => {
@@ -116,7 +114,12 @@ export function abrirSeletorDeReacao(perto: DOMRect, aoEscolher: (emoji: string)
       aoEscolher(e);
     }),
   ]);
-  document.body.append(caixa);
+  dentro.append(caixa);
+  // Dentro de outra janela (Configurações): continua presa na tela, não no conteúdo.
+  if (dentro !== document.body) {
+    caixa.style.position = 'fixed';
+    caixa.style.width = 'min(380px, calc(100vw - 16px))';
+  }
   // Cabe na tela: em cima de onde clicou, senão embaixo; nunca para fora.
   const larg = caixa.offsetWidth;
   const alt = caixa.offsetHeight;

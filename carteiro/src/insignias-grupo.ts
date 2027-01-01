@@ -257,7 +257,7 @@ export async function acaoDeInsignia(
   if (!acao.startsWith('insignia-')) return null;
   const id = typeof corpo['insignia'] === 'string' && ID_DOC.test(corpo['insignia']) ? corpo['insignia'] : null;
   const velha = id === null ? null : await lerDoc(env, `insigniasDoGrupo/${id}`);
-  if (velha !== null && velha['groupId'] !== grupo) throw new Recusa('Essa insígnia não é deste grupo.', 404);
+  if (velha !== null && velha['groupId'] !== grupo) throw new Recusa('Essa insígnia não é deste servidor.', 404);
   const def = id === null || velha === null ? null : lerInsigniaDoGrupo(id, velha);
 
   switch (acao) {
@@ -290,7 +290,7 @@ export async function acaoDeInsignia(
       } else gatilho['alvo'] = 1;
       if (tipo === 'mensagens' && typeof g['canal'] === 'string' && g['canal'] !== '') {
         const canal = await lerDoc(env, `channels/${g['canal']}`);
-        if (canal === null || canal['groupId'] !== grupo) throw new Recusa('Esse canal não é deste grupo.', 400);
+        if (canal === null || canal['groupId'] !== grupo) throw new Recusa('Esse canal não é deste servidor.', 400);
         gatilho['canal'] = g['canal'];
       }
       if (tipo === 'midia') {
@@ -299,7 +299,7 @@ export async function acaoDeInsignia(
       }
       if (tipo === 'cargo') {
         const c = cargos.find((x) => x.id === g['cargo']);
-        if (c === undefined || c.todos) throw new Recusa('Escolha um cargo do grupo.', 400);
+        if (c === undefined || c.todos) throw new Recusa('Escolha um cargo do servidor.', 400);
         gatilho['cargo'] = c.id;
       }
       if (tipo === 'jogo') {
@@ -316,7 +316,7 @@ export async function acaoDeInsignia(
       if (limite === null) throw new Recusa('O limite de pessoas precisa ser um número.', 400);
       const ate = typeof d['ate'] === 'string' && (d['ate'] === '' || /^\d{4}-\d{2}-\d{2}$/.test(d['ate'])) ? d['ate'] : '';
       if (def === null && (await insigniasDoGrupo(env, grupo)).length >= LIMITE_POR_GRUPO) {
-        throw new Recusa(`O grupo já tem ${LIMITE_POR_GRUPO} insígnias (o máximo).`, 400);
+        throw new Recusa(`O servidor já tem ${LIMITE_POR_GRUPO} insígnias (o máximo).`, 400);
       }
       const novoId = def?.id ?? `${grupo}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       const agora = new Date().toISOString();
@@ -363,7 +363,7 @@ export async function acaoDeInsignia(
       if (def === null) throw new Recusa('Essa insígnia não existe mais.', 404);
       const alvo = String(corpo['membro'] ?? '');
       const dele = await lerDoc(env, `memberships/${grupo}_${alvo}`);
-      if (dele === null) throw new Recusa('Essa pessoa não está no grupo.', 404);
+      if (dele === null) throw new Recusa('Essa pessoa não está no servidor.', 404);
       if (alvo === dono && !q.dono && alvo !== q.uid) throw new Recusa('Só o dono mexe nas insígnias do dono.');
       const topoDele = calcServidor(alvo, dono, cargos, lista(dele['cargos'])).topo;
       if (!q.dono && alvo !== q.uid && !(topoDele > q.topo)) throw new Recusa('Essa pessoa está no seu nível ou acima.');

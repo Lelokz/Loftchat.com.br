@@ -4,7 +4,7 @@
  * Mesmo molde do `auth-errors.ts`: nenhum código cru chega à tela.
  *
  * A mensagem final combina O QUE falhou com POR QUE falhou, para a tela dizer
- * "Não foi possível criar o grupo. Sem conexão com o servidor." em vez de só
+ * "Não foi possível criar o grupo. Sem conexão com o Loftchat." em vez de só
  * "algo deu errado".
  *
  * `permission-denied` é o mais importante da lista: hoje as regras estão
@@ -18,8 +18,8 @@ import { authErrorMessage } from './auth-errors';
 const CAUSES: Record<string, string> = {
   'permission-denied': 'Você não tem permissão para isso.',
   'failed-precondition': 'O banco ainda não está pronto para esta consulta.',
-  unavailable: 'Sem conexão com o servidor. Tente de novo.',
-  'deadline-exceeded': 'O servidor demorou para responder. Tente de novo.',
+  unavailable: 'Sem conexão com o Loftchat. Tente de novo.',
+  'deadline-exceeded': 'O Loftchat demorou para responder. Tente de novo.',
   'not-found': 'Este item não existe mais.',
   'already-exists': 'Este item já existe.',
   'resource-exhausted': 'O limite de uso do projeto foi atingido.',
@@ -92,7 +92,7 @@ export function messagesErrorMessage(error: unknown): string {
     case 'permission-denied':
       return 'Você não tem acesso às mensagens deste canal.';
     case 'unavailable':
-      return 'Sem conexão com o servidor. As mensagens voltam quando a rede voltar.';
+      return 'Sem conexão com o Loftchat. As mensagens voltam quando a rede voltar.';
     case 'unauthenticated':
       return 'Sua sessão expirou. Entre de novo para ver as mensagens.';
     default:

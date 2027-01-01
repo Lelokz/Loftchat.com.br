@@ -8,6 +8,16 @@ import type { EscolhasDaJanela, InfoDaJanela } from './janela';
  * desktop/preload.cjs). No navegador ela não existe, e tudo segue como antes.
  */
 
+export type AcaoDeAtalho = 'mic' | 'falar' | 'surdo' | 'sons' | 'atender' | 'desligar';
+export interface TeclaDeAtalho {
+  nome: string;
+}
+export interface Atalhos {
+  quando: 'sempre' | 'loft';
+  soltar: '0' | '200' | '500';
+  teclas: Record<AcaoDeAtalho, TeclaDeAtalho | null>;
+}
+
 export interface FonteDeTela {
   id: string;
   nome: string;
@@ -58,6 +68,9 @@ export interface LoftDesktop {
   aoProgressoDaAtualizacao?(ouvinte: (pct: number) => void): void;
   /** Procura agora: a versão nova achada, ou null se esta é a última. */
   procurarAtualizacao?(): Promise<string | null>;
+  /** 1.0: a versão que está baixando sozinha AO ABRIR (null = nenhuma). */
+  atualizandoAoAbrir?(): Promise<string | null>;
+  aoAtualizandoAoAbrir?(ouvinte: (versao: string | null) => void): void;
   /** Etapa 9b: um link `loftchat://convite/…` chegou com o programa aberto. */
   aoAbrirConvite?(ouvinte: (codigo: string) => void): void;
   /** 0.4.0: mostra a notificação do sistema de uma mensagem nova. */
@@ -67,9 +80,19 @@ export interface LoftDesktop {
   janelaEscolhas?(): Promise<InfoDaJanela>;
   janelaEscolher?(chave: string, valor: string): Promise<EscolhasDaJanela | null>;
   janelaReiniciar?(): Promise<void>;
+  /** 1.0: Desempenho → Espaço (o cache do programa). */
+  espacoTamanho?(): Promise<number>;
+  espacoLimpar?(): Promise<void>;
+  /** 1.0: Atalhos (ver desktop/atalhos.mjs). */
+  atalhosVer?(): Promise<Atalhos | null>;
+  atalhosMudar?(chave: 'quando' | 'soltar', valor: string): Promise<Atalhos | null>;
+  atalhosCapturar?(acao: AcaoDeAtalho): Promise<Atalhos | null>;
+  aoAtalho?(ouvinte: (acao: string, fase: string) => void): void;
   janelaAcao?(acao: 'min' | 'max' | 'fechar'): void;
   aoEstadoDaJanela?(ouvinte: (estado: { maximizada: boolean }) => void): void;
   bandejaPonto?(tem: boolean): void;
+  /** 1.0: o aviso no ícone do programa. n > 0 = número, -1 = só a bolinha, 0 = nada; `desenho` = PNG do Windows. */
+  iconeContador?(n: number, desenho: string): void;
   janelaPuxar?(borda: string, x: number, y: number): void;
   janelaPuxando?(x: number, y: number): void;
   janelaSoltar?(): void;

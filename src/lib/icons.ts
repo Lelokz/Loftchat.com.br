@@ -282,3 +282,46 @@ export const medalIcon = (size?: number): string =>
 /** 0.13.0: Reportar bug. */
 export const bugIcon = (size?: number): string =>
   svg('<path d="M8 8.5V7a4 4 0 0 1 8 0v1.5"/><rect x="6.5" y="8.5" width="11" height="11.5" rx="5.5"/><path d="M12 12v8M3.5 13h3M17.5 13h3M4.5 8.5l2.3 1.6M19.5 8.5l-2.3 1.6M4.5 19l2.5-2M19.5 19 17 17"/>', size);
+
+/* 1.0: servidores. */
+export const casaIcon = (size?: number): string =>
+  svg('<path d="m4 11 8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/>', size);
+export const hashIcon = (size?: number): string => svg('<path d="m9.500 4-2 16M16.500 4l-2 16M4.500 9h16M3.500 15h16"/>', size);
+export const certoIcon = (size?: number): string => svg('<path d="M5 12.500l4.500 4.500L19 7.500" stroke-width="3"/>', size);
+export const calendarioIcon = (size?: number): string =>
+  svg('<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>', size);
+export const lugarIcon = (size?: number): string =>
+  svg('<path d="M12 21s7-6.300 7-11.500A7 7 0 0 0 5 9.500C5 14.700 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', size);
+export const repetirIcon = (size?: number): string =>
+  svg('<path d="M4 11a7 7 0 0 1 12-4.500L19 9M19 4.500V9h-4.500M20 13a7 7 0 0 1-12 4.500L5 15M5 19.500V15h4.500"/>', size);
+export const lapisIcon = (size?: number): string => svg('<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>', size);
+export const etiquetaIcon = (size?: number): string => svg('<path d="M4 4.500h7.500l8.500 8.500-7 7L4.500 11.500z"/><path d="M8.300 8.500h.010"/>', size);
+export const pessoaMaisIcon = (size?: number): string =>
+  svg('<circle cx="9.500" cy="8" r="3.500"/><path d="M3.500 19.500a6 6 0 0 1 12 0M18.500 8v6M15.500 11h6"/>', size);
+
+/** 1.0: ícones das abas novas das Configurações (Mensagens, Desempenho, Atalhos). */
+export const balaoIcon = (size?: number): string =>
+  svg('<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>', size);
+export const raioIcon = (size?: number): string => svg('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', size);
+export const tecladoIcon = (size?: number): string =>
+  svg('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17.5 10h.01M8 14h8"/>', size);
+
+/** Livro aberto (1.0): o modelo "Escola" de criar servidor. */
+export const livroIcon = (size?: number): string =>
+  svg('<path d="M12 6.5C10.5 5.2 8.3 4.5 5.5 4.5H3v13h2.5c2.8 0 5 .7 6.5 2 1.5-1.3 3.7-2 6.5-2H21v-13h-2.5c-2.8 0-5 .7-6.5 2z"/><path d="M12 6.5v13"/>', size);
+
+/** Pasta (1.0): categoria de canais. */
+export const pastaIcon = (size?: number): string =>
+  svg('<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.4l2 2h8.6A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>', size);
+
+/** Tubo de ensaio (1.0): o modo de teste do criador. */
+export const tuboIcon = (size?: number): string =>
+  svg('<path d="M9 3.5h6M10 3.5v6.2L5.2 17.6A2 2 0 0 0 6.9 20.5h10.2a2 2 0 0 0 1.7-2.9L14 9.7V3.5"/><path d="M7.4 14.5h9.2"/>', size);
+
+/** Moeda (1.0): Loft Coins no painel de teste. */
+export const moedaIcon = (size?: number): string =>
+  svg('<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.2c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2 0 2.8 5.4 1.5 5.4 4.3 0 1.2-1.2 2.1-2.8 2.1-1.2 0-2.2-.5-2.7-1.4M12 6.3v1.5M12 16.7v1.2"/>', size);
+
+/** Alvo (1.0): missões. */
+export const alvoIcon = (size?: number): string =>
+  svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', size);

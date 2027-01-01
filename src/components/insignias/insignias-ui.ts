@@ -10,6 +10,7 @@ import { closeIcon } from '../../lib/icons';
 import { CATEGORIAS, CROMOS, INSIGNIAS, POR_ID, RARIDADES, eEspecial, normaisGanhas, progresso } from '../../lib/insignias';
 import type { Insignia } from '../../lib/insignias';
 import { DESENHOS, ICONES_DO_SERVIDOR } from './desenhos';
+import { moeda } from '../inicio/comum';
 
 /**
  * AS INSÍGNIAS NA TELA (0.12.0): a medalha (escudo na cor da raridade com o
@@ -342,7 +343,7 @@ export function mostrarAvisoDeInsignia(ins: Insignia, opcoes: { mais?: number; o
           el('b', {}, [ins.nome]),
           el('p', {}, [ins.desc]),
           // 0.15.0: as moedas que a insígnia deu (as do servidor não dão).
-          opcoes.grupo === undefined && MOEDAS_POR_RARIDADE[ins.raridade] > 0 && el('p', { class: 'ins-aviso__moedas' }, [`+${MOEDAS_POR_RARIDADE[ins.raridade]} ${NOME_DA_MOEDA.varios} ${NOME_DA_MOEDA.simbolo}`]),
+          opcoes.grupo === undefined && MOEDAS_POR_RARIDADE[ins.raridade] > 0 && el('p', { class: 'ins-aviso__moedas' }, [`+${MOEDAS_POR_RARIDADE[ins.raridade]} ${NOME_DA_MOEDA.varios} `, moeda()]),
           (opcoes.mais ?? 0) > 0 && el('p', { class: 'ins-aviso__mais' }, [`e mais ${opcoes.mais} ${opcoes.mais === 1 ? 'insígnia' : 'insígnias'}`]),
           opcoes.onVer !== undefined && el('div', { class: 'ins-aviso__acoes' }, [ver]),
         ]),

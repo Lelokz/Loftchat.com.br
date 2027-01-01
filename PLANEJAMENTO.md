@@ -100,7 +100,7 @@ A **1.0** é quando o Loft sai da beta. Daí em diante existem só dois tipos de
 | Configurações novas (Mensagens, Desempenho, Sistema, Atalhos) | Construído (falta lançar) |
 | Cosméticos: 100 no mínimo, com arte de verdade | Falta pesquisa e fotos |
 | Início e Loja novos | Junto dos cosméticos; falta pesquisa e fotos |
-| Configurações inteiras revisadas: tudo que já existe nelas atualizado ou melhorado, junto das abas novas | Falta olhar aba por aba e mandar fotos |
+| Configurações inteiras revisadas: tudo que já existe nelas atualizado ou melhorado, junto das abas novas | Feito (janela nova por cima do app + abas Mensagens, Desempenho, Sistema e Atalhos) |
 | Tela "Sobre o Loft" melhor (onde aparecem as novidades e as informações) | Falta foto |
 | Insígnias com arte de verdade (estilo patentes) | Depois dos cosméticos |
 | Servidores reformulados (capa e categorias, página do servidor, configurações em 4 partes, entrada escolhendo cargos) | Construído em 07/12 (falta o Léo testar e lançar; precisa do carteiro novo) |

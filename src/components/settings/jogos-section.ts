@@ -99,7 +99,7 @@ export function renderJogosSection(
         el('span', {}, [
           desktop === null
             ? 'Quem vê o jogo aberto é o programa do Loftchat no PC. Ligue lá.'
-            : 'Quando o Loftchat do PC vê um jogo aberto, seus amigos e grupos veem "Jogando…" com o tempo.',
+            : 'Quando o Loftchat do PC vê um jogo aberto, seus amigos e servidores veem "Jogando…" com o tempo.',
         ]),
       ]),
       chave,

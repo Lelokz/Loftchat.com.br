@@ -11,7 +11,7 @@ import { lerComoDono, ligarCarteiroLocal } from './carteiro-local';
  *   - 3 jogos favoritos; jogos do Roblox na busca;
  *   - tema livre (a cor do fundo);
  *   - sons do Loft (pacotes);
- *   - eventos de grupo (marcar, responder, lembrete).
+ *   (os eventos do servidor têm teste próprio: eventos-servidor.spec.ts)
  */
 
 const PASTA = 'test-results/ideias-0175';
@@ -27,7 +27,7 @@ test.afterAll(async () => {
   await limparTudo(contas, 'ideias 0.17.5 — limpeza');
 });
 
-test('0.17.5: editar, procurar grupo, favoritos, Roblox, tema livre, sons e eventos de grupo', async ({ browser }) => {
+test('0.17.5: editar, procurar servidor, favoritos, Roblox, tema livre, sons e eventos de servidor', async ({ browser }) => {
   test.setTimeout(300_000);
   const ana = newAccount('Ana');
   ana.displayName = 'Ana';
@@ -38,7 +38,7 @@ test('0.17.5: editar, procurar grupo, favoritos, Roblox, tema livre, sons e even
   await page.goto('/');
   await signUpThroughUi(page, ana);
   await resolveTokens(ana);
-  await createGroupThroughUi(page, 'Primeiro grupo');
+  await createGroupThroughUi(page, 'Primeiro servidor');
   await createGroupThroughUi(page, 'Turma do Minecraft');
   const grupo = await activeGroupId(page);
 
@@ -57,18 +57,14 @@ test('0.17.5: editar, procurar grupo, favoritos, Roblox, tema livre, sons e even
   await expect(cartao).toHaveCount(0);
 
   // PROCURAR GRUPO.
-  await page.getByRole('button', { name: 'Procurar grupo' }).click();
-  const procurar = page.getByRole('dialog', { name: 'Procurar grupo' });
+  await page.getByRole('button', { name: 'Procurar servidor' }).click();
+  const procurar = page.getByRole('dialog', { name: 'Procurar servidor' });
   await procurar.getByRole('searchbox').fill('prim');
   await expect(procurar.locator('.procurar-grupo__item')).toHaveCount(1);
   await page.screenshot({ path: `${PASTA}/2-procurar-grupo.png` });
   await procurar.locator('.procurar-grupo__item').click();
-  await expect(page.locator('.channels__group-name')).toHaveText('Primeiro grupo');
+  await expect(page.locator('.channels__group-name')).toHaveText('Primeiro servidor');
   await page.locator(`.group-bar__button[data-group-id="${grupo}"]`).click();
-
-  // EVENTO DE GRUPO: escondido até a 1.0 (EVENTOS_DO_GRUPO_LIGADOS em app.ts,
-  // 0.20) — a faixa nem aparece. Quando voltar, o teste volta junto.
-  await expect(page.locator('.evg-faixa')).toHaveCount(0);
 
   // 3 FAVORITOS e ROBLOX (Configurações → Jogos).
   await page.getByRole('button', { name: 'Configurações', exact: true }).first().click();

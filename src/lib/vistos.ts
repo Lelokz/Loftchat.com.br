@@ -1,3 +1,4 @@
+import { horaCurta } from './format';
 import { collection, doc, getDocs, onSnapshot, query, where } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
 
@@ -109,7 +110,7 @@ export interface VistosDaLista {
 /** "Visto às 21:42" (hoje), "Visto ontem às 21:42" ou "Visto em 28/11". */
 export function textoDoVisto(em: string, agora = new Date()): string {
   const d = new Date(em);
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const hora = horaCurta(d);
   const dia = (x: Date): string => x.toDateString();
   if (dia(d) === dia(agora)) return `Visto às ${hora}`;
   const ontem = new Date(agora);

@@ -60,11 +60,12 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await signUpThroughUi(page, leo);
   await resolveTokens(leo);
   const uid = leo.uid!;
-  await createGroupThroughUi(page, 'Grupo do teste');
+  await createGroupThroughUi(page, 'Servidor do teste');
   await comoDono(`moedas/${uid}`, { saldo: 300, ganho: 300, inicial: true });
   // Vira o criador (o @ que o emulador e o carteiro de teste reconhecem).
   await mesclarComoDono(`users/${uid}`, { username: 'criadorteste' });
-  await page.evaluate(() => sessionStorage.clear());
+  // 1.0: sem a última conversa guardada, abrir do zero cai no Início.
+  await page.evaluate(() => { sessionStorage.clear(); localStorage.removeItem('loft:ultima-conversa'); });
   await page.reload();
   await expect(page.locator('.in--inicio')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.in-nav__item[data-tela="loja"] .in-nav__moedas')).toContainText('300');
@@ -74,7 +75,8 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await page.locator('dialog.settings .settings__nav-item', { hasText: 'Criador' }).click();
   await page.locator('.cri-aba', { hasText: 'Eventos e testes' }).click();
   const cartaoEvento = page.locator('[data-ferramenta="evento"]');
-  await expect(cartaoEvento).toContainText('começa em 15/12');
+  // Antes de 15/12 diz quando começa; depois, que está no ar (o teste roda em qualquer dia).
+  await expect(cartaoEvento).toContainText(/começa em 15\/12|no ar|acabou/);
   await page.locator('[data-ferramenta="modo-teste"]').getByRole('button', { name: 'Entrar no modo de teste' }).click();
   await expect(page.locator('dialog.settings[open]')).toHaveCount(0);
   await expect(page.locator('.mt-faixa')).toBeVisible();
@@ -84,9 +86,9 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await expect(page.locator('.in-nav__item[data-tela="loja"] .in-nav__moedas')).toContainText('∞');
 
   // ---------------------------------------- o Natal no dia 15 (hoje é antes da data, de verdade)
-  await painel.locator('.mt-dia[data-dia="antes"]').click();
+  await painel.locator('.mt-dias .mt-op[data-op="antes"]').click();
   await expect(page.locator('.in-cont')).toBeVisible();
-  await painel.locator('.mt-dia[data-dia="2026-12-15"]').click();
+  await painel.locator('.mt-dias .mt-op[data-op="2026-12-15"]').click();
   await expect(page.locator('.in-banner--durante')).toContainText('Dia 1 de 16');
   await page.locator('.in-nav__item[data-tela="eventos"]').click();
   await page.locator('.in-cx--hoje').click();
@@ -95,7 +97,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   // 30 da caixinha + 10 da missão "Abra uma caixinha" (paga sozinha).
   await expect(painel.locator('.mt-flocos')).toContainText('40');
   // A caixinha do dia 16 ainda não chegou; no dia 16, chega.
-  await painel.locator('.mt-dia[data-dia="2026-12-16"]').click();
+  await painel.locator('.mt-dias .mt-op[data-op="2026-12-16"]').click();
   await expect(page.locator('.in-cx--hoje')).toBeVisible();
   // +50 flocos: libera a Insígnia Natal I na trilha — ela só vem no clique em Resgatar (o aviso aparece, só no teste).
   await painel.getByRole('button', { name: '+50', exact: true }).click();
@@ -111,7 +113,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   await page.locator('.mt-faixa').getByRole('button', { name: 'Painel de teste' }).click();
   // A missão "Resgate um prêmio da trilha" só libera no dia 17: nada ainda.
   await expect(painel.locator('.mt-flocos')).toContainText('90');
-  await painel.locator('.mt-dia[data-dia="2026-12-17"]').click();
+  await painel.locator('.mt-dias .mt-op[data-op="2026-12-17"]').click();
   // No dia 17 ela libera e paga sozinha (+10).
   await expect(painel.locator('.mt-flocos')).toContainText('100');
 
@@ -161,14 +163,15 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
 
   // ---------------------------------------- Loja: comprar, pegar o do evento, usar
   await page.locator('.in-nav__item[data-tela="loja"]').click();
-  // Patch 9: a Loja é uma página só (tipos em botões; o Natal na mesma página).
-  await page.locator('.lj-chip', { hasText: 'Molduras' }).click();
+  // 1.0: prateleiras; "Ver todos" abre as molduras inteiras.
+  await page.locator('[data-prateleira="moldura"] .lj-sec__acao').click();
   await page.locator('.lj-it[data-item="aro-neon"]').click();
   // 12/12/2026: a prévia abre primeiro (Comprar nela) e depois a janela de compra.
   await page.locator('.in-previa').getByRole('button', { name: /Comprar/ }).click();
   await page.getByRole('dialog', { name: 'Comprar Neon roxo' }).getByRole('button', { name: /Comprar/ }).click();
   // Já é seu = sai da Loja (fica em Meus itens).
   await expect(page.locator('.lj-it[data-item="aro-neon"]')).toHaveCount(0);
+  await page.locator('.lj-voltar').click();
   await page.locator('.lj-it[data-item="ad-arvore-2026"]').click();
   await page.getByRole('button', { name: 'Experimentar no teste' }).click();
   await expect(page.locator('.lj-it[data-item="ad-arvore-2026"]')).toHaveCount(0);
@@ -176,7 +179,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
   // ---------------------------------------- missões pelo painel
   await page.locator('.mt-faixa').getByRole('button', { name: 'Painel de teste' }).click();
   await painel.getByRole('button', { name: 'Completar todas' }).click();
-  await expect(painel.locator('.mt-sec').nth(3)).toContainText('todas feitas');
+  await expect(painel.locator('.mt-sec').nth(2)).toContainText(/(\d+) de \1 feitas/);
   await page.locator('.in-nav__item[data-tela="missoes"]').click();
   await expect(page.locator('.in-m').first()).toContainText('✓ Pego');
 
@@ -211,7 +214,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
 
   // ---------------------------------------- resetar e sair
   await page.locator('.group-bar__home').click();
-  await painel.getByRole('button', { name: '↺ Resetar tudo' }).click();
+  await painel.getByRole('button', { name: 'Começar de novo' }).click();
   await painel.getByRole('button', { name: 'Zerar tudo' }).click();
   await expect(painel.locator('.mt-flocos')).toContainText('0');
   await page.locator('.mt-faixa').getByRole('button', { name: 'Sair do modo de teste' }).click();
@@ -230,6 +233,7 @@ test('modo de teste: moedas ∞, Natal no dia escolhido, jogo, Loja e missões �
 
 test('evento: começa sozinho na data; só o criador adianta, e dá para tirar do ar', async ({ browser }) => {
   test.setTimeout(150_000);
+  test.skip(new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10) > '2026-12-30', 'O Natal de 2026 já acabou.');
   const leo = newAccount('Lelokz');
   const outro = newAccount('Outro');
   contas.push(leo, outro);
@@ -244,14 +248,28 @@ test('evento: começa sozinho na data; só o criador adianta, e dá para tirar d
   await page.locator('dialog.settings .settings__nav-item', { hasText: 'Criador' }).click();
   await page.locator('.cri-aba', { hasText: 'Eventos e testes' }).click();
   const cartao = page.locator('[data-ferramenta="evento"]');
-  await cartao.getByRole('button', { name: /Começar agora|Voltar pro ar/ }).click();
-  await expect(cartao).toContainText('para todo mundo?');
-  await cartao.getByRole('button', { name: 'Começar', exact: true }).click();
-  await expect(cartao).toContainText('no ar', { timeout: 20_000 });
-  await expect.poll(async () => JSON.stringify(await lerComoDono('config/eventos'))).toMatch(/natal2026.*lancadoEm.*stringValue":"20/);
+  await expect(cartao).toBeVisible({ timeout: 20_000 });
+  // Nas datas o evento já liga sozinho (sem "Começar agora"); antes delas, o criador adianta.
+  if (!(await cartao.getByRole('button', { name: 'Tirar do ar' }).isVisible())) {
+    await cartao.getByRole('button', { name: /Começar agora|Voltar pro ar/ }).click();
+    await expect(cartao).toContainText('para todo mundo?');
+    await cartao.getByRole('button', { name: 'Começar', exact: true }).click();
+    await expect(cartao).toContainText('no ar', { timeout: 20_000 });
+    await expect.poll(async () => JSON.stringify(await lerComoDono('config/eventos'))).toMatch(/natal2026.*lancadoEm.*stringValue":"20/);
+  }
   await cartao.getByRole('button', { name: 'Tirar do ar' }).click();
   await cartao.getByRole('button', { name: 'Tirar do ar' }).last().click();
-  await expect(cartao).toContainText(/começa em|fora do ar/, { timeout: 20_000 });
+  const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+  if (hoje >= '2026-12-15') {
+    // 1.0 (Léo, 30/12): tirado no meio das datas = acabou de vez. Some o cartão e some o Natal do Início.
+    await expect(cartao).toHaveCount(0, { timeout: 20_000 });
+    await page.keyboard.press('Escape');
+    await page.locator('.in-nav__item[data-tela="inicio"]').first().click();
+    await expect(page.getByText(/natal no loft|começa em 15\/12|começa em breve/i)).toHaveCount(0);
+  } else {
+    // Antes das datas, tirar só desfaz o adiantamento: volta a esperar o dia.
+    await expect(cartao).toContainText('começa em', { timeout: 20_000 });
+  }
 
   // Quem não é o criador não lança.
   await page.context().close();

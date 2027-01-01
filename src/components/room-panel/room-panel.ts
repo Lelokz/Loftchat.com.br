@@ -2,6 +2,7 @@ import './room-panel.css';
 
 import { el } from '../../lib/dom';
 import { renderComposer } from '../chat/composer/composer';
+import type { Mencionavel } from '../../lib/mencoes';
 import type { Figurinha } from '../../lib/figurinhas';
 import type { Gravacao } from '../../lib/gravador';
 
@@ -27,6 +28,8 @@ export interface RoomPanelProps {
   /** 0.8.5: comandos com "/" e as pessoas para o "@". */
   comandos?: () => { nome: string; desc: string; args: string }[];
   pessoas?: () => string[];
+  /** 1.0: quem eu posso mencionar aqui. */
+  mencoes?: () => Mencionavel[];
 }
 
 export interface RoomPanelParts {
@@ -71,6 +74,7 @@ export function renderRoomPanel(props: RoomPanelProps): RoomPanelParts {
       ...(props.aoVoz === undefined ? {} : { aoVoz: props.aoVoz }),
       ...(props.comandos === undefined ? {} : { comandos: props.comandos }),
       ...(props.pessoas === undefined ? {} : { pessoas: props.pessoas }),
+        ...(props.mencoes === undefined ? {} : { mencoes: props.mencoes }),
     }),
   ]);
   const outroSlot = el('div', { class: 'members__body column-scroll scroll-area', role: 'tabpanel' });

@@ -23,15 +23,17 @@ import {
   net,
   Notification,
   protocol,
+  screen,
   session,
   shell,
   Tray,
 } from 'electron';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { createRequire } from 'node:module';
 import { join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { ligarAtalhos } from './atalhos.mjs';
 import { esquecerJogo, jogoAtual, jogosEscolhidos, ligarDeteccao, marcarJogo, programasAbertos } from './jogos.mjs';
 
 const require = createRequire(import.meta.url);
@@ -75,6 +77,13 @@ const CODIGO = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}(?:[23456789ABCDEFGHJKLMNP
 
 function conviteDosArgumentos(argv) {
   for (const arg of argv) {
+    // 1.0: convite de AMIGO (loftchat://convite/amigo/CÓDIGO) — passa "amigo/CÓDIGO".
+    const amigo = /^loftchat:\/\/convite\/amigo\/([^/?#]+)/i.exec(String(arg));
+    if (amigo !== null) {
+      const codigo = decodeURIComponent(amigo[1]).trim().toUpperCase();
+      if (/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/.test(codigo)) return `amigo/${codigo}`;
+      continue;
+    }
     const achado = /^loftchat:\/\/convite\/([^/?#]+)/i.exec(String(arg));
     if (achado === null) continue;
     const codigo = decodeURIComponent(achado[1]).trim().toUpperCase();
@@ -140,6 +149,7 @@ function ligarAtualizacao() {
   if (!app.isPackaged) {
     ipcMain.handle('loft:atualizacao-estado', () => null);
     ipcMain.handle('loft:procurar-atualizacao', () => null);
+    ipcMain.handle('loft:atualizando-ao-abrir', () => null);
     return;
   }
   const { autoUpdater } = require('electron-updater');
@@ -160,7 +170,29 @@ function ligarAtualizacao() {
   // Sem internet, GitHub fora do ar etc.: tenta de novo na próxima rodada.
   autoUpdater.on('error', (erro) => console.warn('[atualização]', erro?.message ?? erro));
   const procurar = () => autoUpdater.checkForUpdates().catch(() => null);
-  void procurar();
+  /*
+   * 1.0 (29/12/2026): AO ABRIR o programa, se já existe versão nova, ela baixa
+   * e instala sozinha, com a tela "Atualizando o Loft" (o chat mostra). Só na
+   * primeira procura e só se a resposta vier logo (até 20 s): depois disso a
+   * pessoa já está usando, e vale o jeito de sempre (faixa + clique).
+   */
+  let atualizandoAoAbrir = null; // a versão que está baixando ao abrir, ou null
+  const abriuEm = Date.now();
+  void procurar().then((achado) => {
+    const versao = achado?.updateInfo?.version;
+    if (!achado?.isUpdateAvailable || !versao || Date.now() - abriuEm > 20_000) return;
+    atualizandoAoAbrir = String(versao);
+    instalarAoBaixar = true;
+    avisar('loft:atualizando-ao-abrir', atualizandoAoAbrir);
+    autoUpdater.downloadUpdate().catch((erro) => {
+      // Não deu (internet caiu no meio): o Loft abre normal e oferece a faixa.
+      instalarAoBaixar = false;
+      atualizandoAoAbrir = null;
+      avisar('loft:atualizando-ao-abrir', null);
+      console.warn('[atualização]', erro?.message ?? erro);
+    });
+  });
+  ipcMain.handle('loft:atualizando-ao-abrir', () => atualizandoAoAbrir);
   setInterval(() => {
     // Já baixada e esperando reiniciar: não precisa ficar procurando.
     if (atualizacaoPronta === null && !instalarAoBaixar) void procurar();
@@ -364,17 +396,33 @@ function mostrarJanela() {
  *   bandeja:  'pb' (preto e branco) | 'cor' | 'esconder'
  *   aoFechar: 'bandeja' (continua avisando) | 'sair'
  * Barra e cantos só mudam ao reiniciar (a janela nasce com eles).
+ *
+ * 1.0 (Configurações → Sistema e Desempenho):
+ *   abrirComPc: 'abre' | 'minimizado' (só na bandeja) | 'nao'
+ *   janelaAbre: 'como-estava' (tamanho e lugar da última vez) | 'maximizada' | 'padrao'
+ *   aceleracao: 'auto' | 'desligada' (só se a tela piscar ou travar; pede reiniciar)
  */
 const ESCOLHAS_VALIDAS = {
   barra: ['loftchat', 'sistema'],
   cantos: ['redondos', 'retos'],
   bandeja: ['pb', 'cor', 'esconder'],
   aoFechar: ['bandeja', 'sair'],
+  abrirComPc: ['abre', 'minimizado', 'nao'],
+  janelaAbre: ['como-estava', 'maximizada', 'padrao'],
+  aceleracao: ['auto', 'desligada'],
 };
-const ESCOLHAS_PADRAO = { barra: 'loftchat', cantos: 'redondos', bandeja: 'pb', aoFechar: 'bandeja' };
+const ESCOLHAS_PADRAO = {
+  barra: 'loftchat',
+  cantos: 'redondos',
+  bandeja: 'pb',
+  aoFechar: 'bandeja',
+  abrirComPc: 'minimizado',
+  janelaAbre: 'como-estava',
+  aceleracao: 'auto',
+};
 let escolhas = { ...ESCOLHAS_PADRAO };
 /** Como a janela NASCEU (barra e cantos): mudar só vale depois de reiniciar. */
-let janelaNasceu = { barra: 'loftchat', transparente: false };
+let janelaNasceu = { barra: 'loftchat', transparente: false, aceleracao: 'auto' };
 const arquivoDasEscolhas = () => join(app.getPath('userData'), 'janela.json');
 
 function lerEscolhas() {
@@ -386,6 +434,69 @@ function lerEscolhas() {
   } catch {
     // Primeira vez (ou arquivo estragado): fica o padrão.
   }
+}
+
+/*
+ * ABRIR COM O COMPUTADOR (1.0). Windows: a lista de inicialização do próprio
+ * sistema. Linux: um atalho em ~/.config/autostart (o jeito do Linux). Só no
+ * programa instalado: em desenvolvimento e nos testes não mexe no sistema.
+ */
+function aplicarAbrirComPc() {
+  if (!app.isPackaged) return;
+  const liga = escolhas.abrirComPc !== 'nao';
+  const args = escolhas.abrirComPc === 'minimizado' ? ['--minimizado'] : [];
+  try {
+    if (process.platform === 'linux') {
+      const appimage = process.env.APPIMAGE;
+      if (!appimage) return;
+      const pasta = join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'autostart');
+      const arquivo = join(pasta, 'loftchat.desktop');
+      if (!liga) {
+        rmSync(arquivo, { force: true });
+        return;
+      }
+      mkdirSync(pasta, { recursive: true });
+      const aspas = (texto) => `"${texto.replace(/(["\\$`])/g, '\\$1')}"`;
+      writeFileSync(
+        arquivo,
+        ['[Desktop Entry]', 'Type=Application', 'Name=Loftchat', `Exec=${[aspas(appimage), ...args].join(' ')}`, 'Icon=loftchat', 'Terminal=false', 'X-GNOME-Autostart-enabled=true', ''].join('\n'),
+      );
+    } else {
+      app.setLoginItemSettings({ openAtLogin: liga, args });
+    }
+  } catch (erro) {
+    console.error('Não deu para mudar o abrir com o computador.', erro);
+  }
+}
+
+/* COMO A JANELA ABRE (1.0): o tamanho e o lugar da última vez ficam aqui. */
+const arquivoDaPosicao = () => join(app.getPath('userData'), 'janela-posicao.json');
+
+function posicaoSalva() {
+  try {
+    const p = JSON.parse(readFileSync(arquivoDaPosicao(), 'utf8'));
+    if (![p.x, p.y, p.width, p.height].every(Number.isFinite)) return null;
+    // A tela de antes pode não existir mais (monitor desligado): só se ainda couber numa.
+    const area = screen.getDisplayMatching(p).workArea;
+    const dentro = p.x < area.x + area.width && p.x + p.width > area.x && p.y < area.y + area.height && p.y + p.height > area.y;
+    return dentro ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+let guardarPosicaoDepois;
+function guardarPosicao() {
+  clearTimeout(guardarPosicaoDepois);
+  guardarPosicaoDepois = setTimeout(() => {
+    if (!janela || janela.isDestroyed() || janela.isMinimized()) return;
+    const b = janela.getNormalBounds();
+    try {
+      writeFileSync(arquivoDaPosicao(), JSON.stringify({ ...b, maximizada: janela.isMaximized() }));
+    } catch {
+      // Sem como gravar: abre no padrão da próxima vez.
+    }
+  }, 500);
 }
 
 let temNaoLida = false;
@@ -448,7 +559,13 @@ function ligarJanela() {
     escolhas[chave] = valor;
     writeFileSync(arquivoDasEscolhas(), JSON.stringify(escolhas, null, 1));
     if (chave === 'bandeja') atualizarBandeja();
+    if (chave === 'abrirComPc') aplicarAbrirComPc();
     return { ...escolhas };
+  });
+  // 1.0: Configurações → Desempenho → Espaço (o cache do Chromium guarda as fotos e vídeos baixados).
+  ipcMain.handle('loft:espaco-tamanho', (evento) => (daJanela(evento) ? session.defaultSession.getCacheSize() : 0));
+  ipcMain.handle('loft:espaco-limpar', async (evento) => {
+    if (daJanela(evento)) await session.defaultSession.clearCache();
   });
   ipcMain.handle('loft:janela-reiniciar', (evento) => {
     if (!daJanela(evento)) return;
@@ -470,6 +587,17 @@ function ligarJanela() {
   ipcMain.on('loft:proteger-tela', (evento, ligar) => {
     if (!daJanela(evento) || !janela) return;
     janela.setContentProtection(Boolean(ligar));
+  });
+  // 1.0: Aviso no ícone. Windows: o desenhinho por cima do ícone na barra de
+  // tarefas. Linux: o número no lançador (KDE, Ubuntu); a bolinha fica na bandeja.
+  ipcMain.on('loft:icone-contador', (evento, n, desenho) => {
+    if (!daJanela(evento) || janela === null || janela.isDestroyed()) return;
+    if (process.platform === 'win32') {
+      const imagem = n !== 0 && String(desenho).startsWith('data:image/png;base64,') ? nativeImage.createFromDataURL(String(desenho)) : null;
+      janela.setOverlayIcon(imagem, n > 0 ? `${n} mensagens não lidas` : n < 0 ? 'Mensagens não lidas' : '');
+    } else {
+      app.setBadgeCount(n > 0 ? n : 0);
+    }
   });
   ipcMain.on('loft:bandeja-ponto', (evento, tem) => {
     if (!daJanela(evento) || Boolean(tem) === temNaoLida) return;
@@ -600,10 +728,10 @@ function criarJanela() {
   // Cantos redondos no Linux = janela transparente com o chat arredondado
   // por CSS. No Windows 11 o próprio sistema arredonda a janela sem barra.
   const transparente = propria && process.platform === 'linux' && escolhas.cantos === 'redondos';
-  janelaNasceu = { barra: escolhas.barra, transparente };
+  janelaNasceu = { barra: escolhas.barra, transparente, aceleracao: escolhas.aceleracao };
+  const salva = escolhas.janelaAbre === 'como-estava' ? posicaoSalva() : null;
   janela = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    ...(salva === null ? { width: 1280, height: 800 } : { x: salva.x, y: salva.y, width: salva.width, height: salva.height }),
     minWidth: 400,
     minHeight: 500,
     title: 'Loftchat',
@@ -625,7 +753,14 @@ function criarJanela() {
     },
   });
 
-  janela.once('ready-to-show', () => janela.show());
+  if (escolhas.janelaAbre === 'maximizada' || salva?.maximizada === true) janela.maximize();
+  for (const ev of ['resize', 'move', 'maximize', 'unmaximize']) janela.on(ev, guardarPosicao);
+
+  // Aberto com o computador em "Abre minimizado": fica só na bandeja.
+  const escondido = process.argv.includes('--minimizado') && escolhas.bandeja !== 'esconder';
+  janela.once('ready-to-show', () => {
+    if (!escondido) janela.show();
+  });
 
   // A barra de cima do chat precisa saber se a janela está maximizada (o
   // botão do meio muda, e os cantos somem encostados na borda).
@@ -665,6 +800,26 @@ function criarJanela() {
   janela.loadURL(convite === null ? endereco : new URL(`/convite/${convite}`, endereco).toString());
 }
 
+/* ATALHOS (1.0): ver atalhos.mjs. */
+let atalhos = null;
+function ligarOsAtalhos() {
+  atalhos = ligarAtalhos({
+    pasta: app.getPath('userData'),
+    mandar: (acao, fase) => {
+      if (janela !== null && !janela.isDestroyed()) janela.webContents.send('loft:atalho', acao, fase);
+    },
+    naFrente: () => janela !== null && !janela.isDestroyed() && janela.isFocused(),
+  });
+  const daJanela = (evento) => evento.sender === janela?.webContents;
+  ipcMain.handle('loft:atalhos-ver', (evento) => (daJanela(evento) ? (atalhos?.ver() ?? null) : null));
+  ipcMain.handle('loft:atalhos-mudar', (evento, chave, valor) => (daJanela(evento) ? (atalhos?.mudar(String(chave), String(valor)) ?? null) : null));
+  ipcMain.handle('loft:atalhos-capturar', (evento, acao) => (daJanela(evento) ? (atalhos?.capturar(String(acao)) ?? null) : null));
+}
+
+// A aceleração de vídeo só pode ser desligada antes de o programa ficar pronto.
+lerEscolhas();
+if (escolhas.aceleracao === 'desligada') app.disableHardwareAcceleration();
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -702,8 +857,9 @@ if (!app.requestSingleInstanceLock()) {
     ligarCompartilhamentoDeTela();
     ligarAvisos();
     ligarJogos();
-    lerEscolhas();
+    ligarOsAtalhos();
     ligarJanela();
+    aplicarAbrirComPc();
     criarJanela();
     ligarBandeja();
     ligarAtualizacao();
@@ -715,5 +871,8 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', () => patchBay?.unlink());
+  app.on('will-quit', () => {
+    patchBay?.unlink();
+    atalhos?.parar();
+  });
 }

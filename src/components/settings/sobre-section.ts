@@ -2,7 +2,6 @@ import { ESTE, nomeDoLancamento, versaoNoLoft } from '../../lib/versao';
 import { el, iconEl } from '../../lib/dom';
 import { logoIcon } from '../../lib/icons';
 import {
-  NOVIDADES,
   aoMudarAtualizacao,
   estadoDaAtualizacao,
   instalarAtualizacao,
@@ -11,6 +10,9 @@ import {
 import type { EstadoDaAtualizacao } from '../../lib/atualizacao';
 import { mandarInfoDaTela } from '../../lib/info-da-tela';
 import { textoDoErro } from '../../lib/firestore-errors';
+import { atualizacoes, patches } from '../../lib/historico';
+import type { Entrada } from '../../lib/historico';
+import { segmentos } from './linhas';
 
 /**
  * CONFIGURAÇÕES → SOBRE O LOFTCHAT (17/11/2026).
@@ -18,6 +20,10 @@ import { textoDoErro } from '../../lib/firestore-errors';
  * A versão que está rodando, se tem atualização (e o botão de instalar — é
  * aqui que ela fica depois de um "Depois" na faixa), e as novidades de cada
  * versão. Acompanha ao vivo: achar, baixar e instalar mudam a tela na hora.
+ *
+ * 1.0 (29/12/2026): "O que mudou" em duas abas, Atualizações e Patches. O que
+ * veio da 1.0 em diante fica em cima; a beta inteira fica embaixo, mais
+ * apagada, depois de uma linha que separa as duas fases.
  */
 export interface SobreSection {
   elementos: HTMLElement[];
@@ -29,11 +35,27 @@ function dataBonita(iso: string): string {
   return `${d}/${m}/${a}`;
 }
 
-function blocoDeVersao(titulo: string, itens: string[], extra?: string): HTMLElement {
-  return el('section', { class: 'sobre__versao' }, [
+function blocoDeVersao(titulo: string, itens: string[], extra?: string, classe = ''): HTMLElement {
+  return el('section', { class: `sobre__versao${classe}` }, [
     el('h3', { class: 'sobre__versao-titulo' }, [titulo, extra !== undefined && el('span', { class: 'sobre__versao-data' }, [extra])]),
     el('ul', { class: 'sobre__itens' }, itens.map((item) => el('li', {}, [item]))),
   ]);
+}
+
+function blocoDaEntrada(e: Entrada): HTMLElement {
+  const sua = e.versao !== undefined ? e.versao === ESTE.versao : e.patch === ESTE.patch;
+  const data = sua && e.oficial ? `${dataBonita(e.data)} · a sua` : dataBonita(e.data);
+  if (!e.marco) return blocoDeVersao(e.titulo, e.itens, data, e.oficial ? '' : ' sobre__versao--beta');
+  return el('section', { class: 'sobre__versao sobre__versao--marco' }, [
+    el('span', { class: 'sobre__selo' }, ['Lançamento oficial']),
+    el('h3', { class: 'sobre__versao-titulo' }, [e.titulo, el('span', { class: 'sobre__versao-data' }, [data])]),
+    el('ul', { class: 'sobre__itens' }, e.itens.map((item) => el('li', {}, [item]))),
+    el('p', { class: 'sobre__ritmo' }, ['Daqui pra frente: 1 atualização por mês, com patches no meio.']),
+  ]);
+}
+
+function divisaoDaBeta(): HTMLElement {
+  return el('div', { class: 'sobre__beta', role: 'separator' }, [el('span', {}, ['Beta · setembro a dezembro de 2026'])]);
 }
 
 /**
@@ -118,20 +140,41 @@ export function renderSobreSection(nome: () => string = () => ''): SobreSection 
     desenharNovidades(e);
   };
 
+  const listaA = atualizacoes();
+  const listaP = patches();
+  let aba: 'atualizacoes' | 'patches' = 'atualizacoes';
+  let ultimo: EstadoDaAtualizacao | null = null;
   const novidades = el('div', { class: 'sobre__novidades' });
   const desenharNovidades = (e: EstadoDaAtualizacao): void => {
+    ultimo = e;
     const blocos: HTMLElement[] = [];
-    // Patch não entra nas novidades (10/12/2026): só a versão nova.
-    if (e.novaE !== null && e.novaE.patch === null && e.notas !== null && e.notas.length > 0) {
+    const lista = aba === 'atualizacoes' ? listaA : listaP;
+    const novaDaAba = e.novaE !== null && (aba === 'atualizacoes' ? e.novaE.patch === null : e.novaE.patch !== null);
+    if (novaDaAba && e.novaE !== null && e.notas !== null && e.notas.length > 0) {
       blocos.push(blocoDeVersao(nomeDoLancamento(e.novaE), e.notas, 'nova · ainda não instalada'));
     }
-    for (const v of NOVIDADES) {
-      blocos.push(
-        blocoDeVersao(`Versão ${v.versao}`, v.itens, v.versao === ESTE.versao ? `${dataBonita(v.data)} · a sua` : dataBonita(v.data)),
-      );
+    const oficiais = lista.filter((x) => x.oficial);
+    if (oficiais.length === 0 && aba === 'patches') {
+      blocos.push(el('p', { class: 'sobre__vazio' }, ['Nenhum patch desde a 1.0.']));
     }
+    blocos.push(...oficiais.map(blocoDaEntrada));
+    const beta = lista.filter((x) => !x.oficial);
+    if (beta.length > 0) blocos.push(divisaoDaBeta(), ...beta.map(blocoDaEntrada));
     novidades.replaceChildren(...blocos);
   };
+  const abas = segmentos(
+    'O que mudou',
+    [
+      { id: 'atualizacoes' as const, nome: `Atualizações · ${listaA.length}`, ajuda: 'Coisas novas no Loft' },
+      { id: 'patches' as const, nome: `Patches · ${listaP.length}`, ajuda: 'Consertos entre uma atualização e outra' },
+    ],
+    aba,
+    (id) => {
+      aba = id;
+      if (ultimo !== null) desenharNovidades(ultimo);
+    },
+  );
+  abas.classList.add('sobre__abas');
 
   const estado = estadoDaAtualizacao();
   const parar = aoMudarAtualizacao(desenhar);
@@ -151,7 +194,7 @@ export function renderSobreSection(nome: () => string = () => ''): SobreSection 
     ]),
     el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Atualizações']), caixa]),
     blocoDaTela(nome),
-    el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['Novidades']), novidades]),
+    el('div', { class: 'settings__field' }, [el('span', { class: 'settings__label' }, ['O que mudou']), abas, novidades]),
   ];
 
   return { elementos, parar: () => void parar() };
