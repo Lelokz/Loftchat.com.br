@@ -25,7 +25,7 @@ export interface Entrada {
 }
 
 /** O dia em que o Loft saiu da beta. */
-export const DIA_DA_1_0 = NOVIDADES.find((v) => v.versao === '1.0.0')?.data ?? '2026-12-31';
+export const DIA_DA_1_0 = NOVIDADES.find((v) => v.versao === '1.0.0')?.data ?? '2027-01-01';
 
 const ehOficial = (versao: string): boolean => !versao.startsWith('0.');
 
