@@ -1,7 +1,7 @@
 import './cargos.css';
 
 import { avatarEl, corDoCargo, el, iconEl, iconeDoCargo } from '../../lib/dom';
-import { alertIcon, chevronDownIcon, lapisIcon, logoutIcon, shieldIcon } from '../../lib/icons';
+import { alertIcon, chevronDownIcon, eyeIcon, lapisIcon, lockIcon, logoutIcon, peopleIcon, shieldIcon, trashIcon } from '../../lib/icons';
 import { openModal } from '../modal/modal';
 import type { ModalController } from '../modal/modal';
 import { enableDragSort } from '../../lib/drag-sort';
@@ -288,9 +288,9 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
       el('span', { class: 'cg-nome' }, [
         el('span', { class: 'cg-esc', style: 'background:#c2761f' }, ['👑']),
         el('span', { class: 'cg-nome__texto' }, ['Dono']),
-        el('span', { class: 'cg-tranca' }, ['🔒 fixo']),
+        el('span', { class: 'cg-tranca' }, [iconEl(lockIcon(12)), 'fixo']),
       ]),
-      el('span', { class: 'cg-qtd' }, ['👤 1']),
+      el('span', { class: 'cg-qtd' }, [iconEl(peopleIcon(14)), '1']),
       el('span', { class: 'cg-acoes' }),
     ]);
     if (q === '' || 'dono'.includes(q)) linhas.append(dono);
@@ -300,12 +300,12 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
       if (c.imagem !== undefined) esc.replaceChildren(el('img', { src: c.imagem, alt: '', draggable: 'false' }));
       const nome = el('span', { class: 'cg-nome__texto' }, [c.nome]);
       if (c.cor !== null) corDoCargo(nome, { insignia: { cor: c.cor, bloco: null, blocoPosicao: 0, cargos: [], dono: false } });
-      const editar = el('button', { class: 'cg-acao', type: 'button', title: `Editar ${c.nome}`, 'aria-label': `Editar ${c.nome}` }, ['✎']);
+      const editar = el('button', { class: 'cg-acao', type: 'button', title: `Editar ${c.nome}`, 'aria-label': `Editar ${c.nome}` }, [iconEl(lapisIcon(15))]);
       editar.addEventListener('click', (e) => {
         e.stopPropagation();
         irPara({ tipo: 'editar', id: c.id, aba: 'aparencia' });
       });
-      const apagar = el('button', { class: 'cg-acao', type: 'button', title: `Apagar ${c.nome}`, 'aria-label': `Apagar ${c.nome}` }, ['🗑']);
+      const apagar = el('button', { class: 'cg-acao', type: 'button', title: `Apagar ${c.nome}`, 'aria-label': `Apagar ${c.nome}` }, [iconEl(trashIcon(15))]);
       apagar.addEventListener('click', (e) => {
         e.stopPropagation();
         apagando = c.id;
@@ -313,7 +313,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
       });
       const travada = !podeGerenciar() || acima(c);
       const acoes = travada
-        ? el('span', { class: 'cg-acoes' }, [el('span', { class: 'cg-trava' }, [acima(c) ? '🔒 acima do seu' : ''])])
+        ? el('span', { class: 'cg-acoes' }, [el('span', { class: 'cg-trava' }, acima(c) ? [iconEl(lockIcon(12)), 'acima do seu'] : [])])
         : apagando === c.id
           ? (() => {
               const sim = el('button', { class: 'cg-confirma cg-confirma--sim', type: 'button' }, ['Apagar']);
@@ -340,7 +340,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
       const linha = el('li', { class: 'cg-linha', 'data-sort-id': c.id, tabindex: 0 }, [
         el('span', { class: 'cg-pega', title: travada ? '' : 'Arraste para mudar a ordem', 'aria-hidden': 'true' }, [travada ? '' : '⋮⋮']),
         el('span', { class: 'cg-nome' }, [esc, nome, c.entrada === true ? el('span', { class: 'cg-tranca', title: 'Quem entra no servidor recebe este cargo' }, ['ao entrar']) : null]),
-        el('span', { class: 'cg-qtd' }, [`👤 ${contagem(c.id)}`]),
+        el('span', { class: 'cg-qtd' }, [iconEl(peopleIcon(14)), String(contagem(c.id))]),
         acoes,
       ]);
       linha.addEventListener('click', () => irPara({ tipo: 'editar', id: c.id, aba: 'aparencia' }));
@@ -421,7 +421,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
       el('div', { class: 'cg-lado__item cg-lado__item--dono', 'aria-disabled': 'true' }, [
         el('span', { class: 'cg-bola', style: 'background:#c2761f' }),
         'Dono',
-        el('span', { class: 'cg-lado__cad', 'aria-hidden': 'true' }, ['🔒']),
+        el('span', { class: 'cg-lado__cad', 'aria-hidden': 'true' }, [iconEl(lockIcon(12))]),
       ]),
       ...normais().map((c) => {
         const b = el('button', { class: `cg-lado__item${c.id === atual ? ' is-on' : ''}`, type: 'button', 'aria-current': c.id === atual ? 'true' : undefined }, [
@@ -455,7 +455,7 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     const nomeNoTopo = rascunho.nome.trim() || 'cargo';
     const voltarCel = el('button', { class: 'cg-dir__voltar', type: 'button' }, ['‹ Cargos']);
     voltarCel.addEventListener('click', () => irPara({ tipo: 'lista' }));
-    const verComoBotao = el('button', { class: 'cg-ver', type: 'button', hidden: !podeGerenciar() }, ['👁  Ver o servidor como este cargo']);
+    const verComoBotao = el('button', { class: 'cg-ver', type: 'button', hidden: !podeGerenciar() }, [iconEl(eyeIcon(16)), 'Ver o servidor como este cargo']);
     verComoBotao.addEventListener('click', () => {
       if (sujo()) {
         op.piscar();
@@ -1150,9 +1150,9 @@ export function criarSecaoCargos(op: SecaoCargosOpcoes): SecaoCargos {
     };
 
     const itens = (listaDeComandos ?? []).map((c) => {
-      const editar = el('button', { class: 'cg-acao', type: 'button', title: `Editar /${c.nome}`, 'aria-label': `Editar /${c.nome}`, hidden: !podeMexer(c) }, ['✎']);
+      const editar = el('button', { class: 'cg-acao', type: 'button', title: `Editar /${c.nome}`, 'aria-label': `Editar /${c.nome}`, hidden: !podeMexer(c) }, [iconEl(lapisIcon(15))]);
       editar.addEventListener('click', () => abrir(c));
-      const apagar = el('button', { class: 'cg-acao', type: 'button', title: `Apagar /${c.nome}`, 'aria-label': `Apagar /${c.nome}`, hidden: !podeMexer(c) }, ['🗑']);
+      const apagar = el('button', { class: 'cg-acao', type: 'button', title: `Apagar /${c.nome}`, 'aria-label': `Apagar /${c.nome}`, hidden: !podeMexer(c) }, [iconEl(trashIcon(15))]);
       apagar.addEventListener('click', () => {
         apagar.disabled = true;
         void apagarComando(op.groupId, c.id)

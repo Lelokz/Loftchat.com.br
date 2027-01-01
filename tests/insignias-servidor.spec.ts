@@ -242,7 +242,7 @@ test('servidor: criar pela tela, vale para quem já cumpre, frase secreta, dar p
   const linha = cfg.locator('.isv-linha', { hasText: 'Tagarela' });
   await expect(linha).toContainText('3 mensagens em #geral');
   // Vale para quem já cumpre: a Ana tinha 3 mensagens.
-  await expect(linha).toContainText('👤 1', { timeout: 30_000 });
+  await expect(linha.locator('.isv-qtd')).toHaveText('1', { timeout: 30_000 });
   await page.screenshot({ path: `${PASTA}/8-lista.png` });
   const tagarela = (await linha.getAttribute('data-insignia'))!;
 

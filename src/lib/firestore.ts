@@ -48,6 +48,7 @@ import { modeloPorId } from './modelos-de-servidor';
 import type { IdDoModelo } from './modelos-de-servidor';
 import { generateInviteCode } from './invite-code';
 import { lerRegras } from './permissoes';
+import { CARD_COLOR_IDS } from './person-theme';
 import type {
   Attachment,
   Channel,
@@ -1005,6 +1006,8 @@ export async function createGroup(
     ownerId: uid,
     createdAt,
     ...(categorias.length > 0 ? { categories: categorias } : {}),
+    // A cor já nasce escolhida (menos a clara): a aba, a capa e as configurações mostram a mesma.
+    accentId: CARD_COLOR_IDS[Math.floor(Math.random() * (CARD_COLOR_IDS.length - 1))],
     ...(opcoes.photo !== undefined && opcoes.photo !== '' ? { photo: opcoes.photo } : {}),
   });
 

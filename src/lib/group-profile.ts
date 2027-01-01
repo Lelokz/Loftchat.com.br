@@ -24,7 +24,8 @@ export interface GroupEdit {
   description: string;
   /** Etapa 3c. '' = sem boas-vindas. */
   welcome: string;
-  accentId: CardColorId;
+  /** null = nunca escolheu cor: o campo fica como está. */
+  accentId: CardColorId | null;
   /** Data URL já recortada; '' = sem imagem. */
   photo: string;
   banner: string;
@@ -70,7 +71,7 @@ export async function saveGroupProfile(groupId: string, edit: GroupEdit, bannerC
     initials: initials(name),
     description: description === '' ? deleteField() : description,
     welcome: edit.welcome.trim() === '' ? deleteField() : edit.welcome.trim(),
-    accentId: edit.accentId,
+    ...(edit.accentId === null ? {} : { accentId: edit.accentId }),
     photo: edit.photo === '' ? deleteField() : edit.photo,
   });
   if (bannerChanged) {

@@ -2,7 +2,7 @@ import './insignias-servidor.css';
 
 import { ouvirCargos } from '../../lib/cargos';
 import { el, iconEl } from '../../lib/dom';
-import { closeIcon } from '../../lib/icons';
+import { closeIcon, peopleIcon } from '../../lib/icons';
 import { RARIDADES } from '../../lib/insignias';
 import { GATILHOS, LIMITE_POR_GRUPO, NOMES_DAS_MIDIAS, RARIDADES_DO_SERVIDOR, temAlvo, textoDoGatilho } from '../../lib/insignias-grupo';
 import type { Gatilho, InsigniaDoGrupo, MidiaDoGatilho, TipoDeGatilho } from '../../lib/insignias-grupo';
@@ -144,7 +144,7 @@ export function criarSecaoDeInsignias(opc: { grupo: Group; canais: Channel[]; po
             ]),
           ]),
           el('span', { class: 'isv-rar', style: `color:${cor};border-color:${cor}55;background:${cor}14` }, [RARIDADES[i.raridade].nome]),
-          el('span', { class: 'isv-qtd' }, [`👤 ${i.quantos}`]),
+          el('span', { class: 'isv-qtd' }, [iconEl(peopleIcon(14)), String(i.quantos)]),
           el('span', { class: `isv-acoes${confirmando === i.id ? ' isv-acoes--confirma' : ''}` }, acoes),
         ]);
       }),

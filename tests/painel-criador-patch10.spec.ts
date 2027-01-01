@@ -67,7 +67,9 @@ test('painel do criador: só o criador vê, só totais, e o navegador não conta
   await page.reload();
   await page.getByRole('button', { name: 'Configurações' }).first().click();
   await page.locator('dialog.settings .settings__nav-item', { hasText: 'Criador' }).click();
-  await expect(page.locator('.cri-aba.is-on')).toHaveText('Resumo');
+  // 1.0: o painel abre nos Poderes.
+  await expect(page.locator('.cri-aba.is-on')).toHaveText('Poderes');
+  await page.locator('.cri-aba', { hasText: 'Resumo' }).click();
   await expect(page.locator('.crn-num').first()).toContainText('Pessoas no Loft');
   await expect(page.locator('.crn-c', { hasText: 'Como usam' })).toContainText('Programa do PC');
   await expect(page.locator('.crn-c', { hasText: 'Como usam' })).not.toContainText('Site');

@@ -271,7 +271,7 @@ export function renderPainelDoCriador(): HTMLElement[] {
     ['especiais', 'Insígnias especiais'],
   ];
   const guardada = sessionStorage.getItem('loft:criador-aba') as Aba | null;
-  let aba: Aba = ABAS.some(([id]) => id === guardada) ? guardada! : 'resumo';
+  let aba: Aba = ABAS.some(([id]) => id === guardada) ? guardada! : 'poderes';
   let numeros: PainelDoCriador | null = null;
   /** 1.0: os Poderes, montados uma vez (o que foi digitado fica ao trocar de aba). */
   let poderes: HTMLElement | null = null;

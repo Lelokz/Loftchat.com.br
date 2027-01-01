@@ -64,7 +64,8 @@ interface Rascunho {
   name: string;
   description: string;
   welcome: string;
-  accentId: CardColorId;
+  /** null = o servidor nunca escolheu cor (usa a cor que sai do id): nenhuma bolinha marcada. */
+  accentId: CardColorId | null;
   photo: string;
   banner: string;
 }
@@ -114,7 +115,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
     name: group.name,
     description: group.description ?? '',
     welcome: group.welcome ?? '',
-    accentId: cardColorId(group.accentId),
+    accentId: group.accentId === undefined ? null : cardColorId(group.accentId),
     photo: group.photo ?? '',
     banner: '',
   };
@@ -254,7 +255,7 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
       renderGroupCard({
         name: atual.name.trim() === '' ? 'Nome do servidor' : atual.name.trim(),
         description: atual.description,
-        accentId: atual.accentId,
+        accentId: atual.accentId ?? undefined,
         photo: atual.photo,
         banner: atual.banner,
         memberCount,
@@ -530,12 +531,14 @@ export function openGroupSettings(options: GroupSettingsOptions): void {
     atualizarBarra();
     mostrarErro(null);
     try {
-      if (cargosSecao.sujo()) await cargosSecao.salvar();
-      if (!iguais(atual, salvo)) await saveGroupProfile(group.id, atual, atual.banner !== salvo.banner);
+      const cargosSujos = cargosSecao.sujo();
+      const servidorSujo = !iguais(atual, salvo);
+      if (cargosSujos) await cargosSecao.salvar();
+      if (servidorSujo) await saveGroupProfile(group.id, atual, atual.banner !== salvo.banner);
       salvo = { ...atual, name: atual.name.trim(), description: atual.description.trim(), welcome: atual.welcome.trim() };
       atual = { ...salvo };
       nomeNoMenu.textContent = salvo.name;
-      showToast('Servidor salvo.');
+      showToast(cargosSujos && !servidorSujo ? 'Cargo salvo.' : cargosSujos ? 'Alterações salvas.' : 'Servidor salvo.');
       salvando = false;
       desenhar();
     } catch (error) {

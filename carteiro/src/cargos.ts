@@ -524,9 +524,12 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         const regras = lerRegras(corpo['regras']);
         if (Object.keys(regras).length > 60) throw new Recusa('Regras demais.', 400);
         let antes: RegrasDoCanal = {};
+        // O registro mostra o nome ("#geral"), não só "canal".
+        let nomeDoAlvo = '';
         if (canalId !== null) {
           const canal = await lerDoc(env, `channels/${canalId}`);
           if (canal === null || canal['groupId'] !== grupo) throw new Recusa('Esse canal não existe.', 404);
+          nomeDoAlvo = typeof canal['name'] === 'string' ? `canal #${canal['name']}` : 'canal';
           antes = lerRegras(canal['permissoes']);
           // Quem mexe precisa de "Gerenciar permissões dos canais" NAQUELE canal.
           if (!q.dono && !q.perms.has('administrador')) {
@@ -539,6 +542,9 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         } else {
           precisa(q, 'permissoes-canais');
           antes = lerRegras(((g['permsCategorias'] ?? {}) as Dados)[catId!]);
+          const cats = Array.isArray(g['categories']) ? (g['categories'] as Dados[]) : [];
+          const cat = cats.find((c) => c['id'] === catId);
+          nomeDoAlvo = typeof cat?.['name'] === 'string' ? `categoria ${cat['name']}` : 'categoria';
         }
         if (!q.dono && !q.perms.has('administrador')) {
           for (const [alvo, r] of Object.entries(regras)) {
@@ -555,7 +561,7 @@ export async function rotaCargos(req: Request, env: Env): Promise<Response> {
         }
         if (canalId !== null) escritas.push({ atualizar: `channels/${canalId}`, dados: { permissoes: regras } });
         else escritas.push({ atualizar: `groups/${grupo}`, dados: { [`permsCategorias.${catId}`]: regras } });
-        escritas.push(await registrar(env, grupo, uid, 'mudou as permissões', canalId ?? catId!, canalId !== null ? 'canal' : 'categoria'));
+        escritas.push(await registrar(env, grupo, uid, 'mudou as permissões', canalId ?? catId!, nomeDoAlvo));
         break;
       }
       case 'castigo':

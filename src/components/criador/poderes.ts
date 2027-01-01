@@ -186,6 +186,8 @@ export function montarPoderes(): HTMLElement {
             desenhar();
             carregar();
           }),
+          // Os eventos não dependem do carteiro: continuam à mão mesmo se os números não vierem.
+          grupo('O Loft inteiro', 'eventos', [(cartaoDoEvento = cartaoEventos())]),
         );
       }
       raiz.replaceChildren(...filhos);

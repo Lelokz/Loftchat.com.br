@@ -163,12 +163,18 @@
 }
 
 .cg-tranca {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
 }
 
 .cg-qtd {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--text-secondary);
   font-size: 14px;
 }
@@ -1315,6 +1321,9 @@
 }
 
 .cg-trava {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;

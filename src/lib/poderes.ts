@@ -56,6 +56,8 @@ async function chamar(corpo: Record<string, unknown>): Promise<Record<string, un
     body: JSON.stringify(corpo),
   });
   const d = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+  // Carteiro antigo (sem a rota /poderes) responde 404 "não existe".
+  if (r.status === 404 && d['erro'] === 'não existe') throw new Error('Os Poderes ainda não chegaram no servidor do Loft.');
   if (!r.ok) throw new Error(typeof d['erro'] === 'string' ? d['erro'] : 'Não deu certo. Tente de novo.');
   return d;
 }

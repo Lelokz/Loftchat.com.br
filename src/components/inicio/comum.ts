@@ -9,7 +9,7 @@ import { avatarEl, el } from '../../lib/dom';
 import { aVenda, COSMETICO_POR_ID, COSMETICOS } from '../../lib/cosmeticos';
 import type { Cosmetico } from '../../lib/cosmeticos';
 import { adesivoSolto, aplicarFundoEEfeito, comVisual } from '../../lib/cosmeticos-ui';
-import { RARIDADES } from '../../lib/insignias';
+import { ORDEM_DAS_RARIDADES, RARIDADES } from '../../lib/insignias';
 import type { Missao, ProgressoDasMissoes } from '../../lib/missoes';
 import { feitoDe, pega, textoDoProgresso } from '../../lib/missoes';
 
@@ -167,18 +167,22 @@ export function amostra(c: Cosmetico, eu: Eu, tamanho: 'md' | 'lg' | 'xl' = 'lg'
  * tem não entra (o que ela tem sai da Loja).
  */
 export function vitrineDeHoje(hoje: string, tem: (id: string) => boolean, n = 4): Cosmetico[] {
-  const lista = COSMETICOS.filter((c) => c.colecao === undefined && c.como.tipo === 'loja' && aVenda(c, hoje) && !tem(c.id));
+  // O sorteio usa a lista INTEIRA e só depois tira o que a pessoa tem e o destaque da semana:
+  // assim o Início e a Loja mostram os mesmos itens (tirar um antes mudava o sorteio todo).
+  const doDestaque = destaqueDaSemana(hoje, tem)?.id;
+  const lista = COSMETICOS.filter((c) => c.colecao === undefined && c.como.tipo === 'loja' && aVenda(c, hoje));
   let semente = 0;
   for (const ch of hoje) semente = (semente * 31 + ch.charCodeAt(0)) >>> 0;
   const sorteio = (): number => {
     semente = (semente * 1_664_525 + 1_013_904_223) >>> 0;
     return semente / 2 ** 32;
   };
-  const ordem = [...lista].sort((a, b) => a.id.localeCompare(b.id));
-  for (let i = ordem.length - 1; i > 0; i--) {
+  const embaralhada = [...lista].sort((a, b) => a.id.localeCompare(b.id));
+  for (let i = embaralhada.length - 1; i > 0; i--) {
     const j = Math.floor(sorteio() * (i + 1));
-    [ordem[i], ordem[j]] = [ordem[j]!, ordem[i]!];
+    [embaralhada[i], embaralhada[j]] = [embaralhada[j]!, embaralhada[i]!];
   }
+  const ordem = embaralhada.filter((c) => c.id !== doDestaque && !tem(c.id));
   const escolhidos: Cosmetico[] = [];
   const tipos = new Set<string>();
   for (const c of ordem) {
@@ -189,6 +193,21 @@ export function vitrineDeHoje(hoje: string, tem: (id: string) => boolean, n = 4)
   }
   for (const c of ordem) if (escolhidos.length < n && !escolhidos.includes(c)) escolhidos.push(c);
   return escolhidos;
+}
+
+/** O número da semana (troca toda segunda): o destaque gira. */
+export function semanaAtual(): number {
+  const ms = Date.now() - 3 * 3600_000;
+  return Math.floor((ms / 86_400_000 + 3) / 7);
+}
+
+/** 1.0 O DESTAQUE DA SEMANA da Loja (fundo, moldura, aura ou efeito, de rara para cima) que a pessoa ainda não tem. */
+export function destaqueDaSemana(hoje: string, tem: (id: string) => boolean, teste = false): Cosmetico | undefined {
+  const lista = COSMETICOS.filter((c) => c.colecao === undefined && c.como.tipo === 'loja' && aVenda(c, hoje, teste) && !tem(c.id));
+  const bons = lista.filter(
+    (c) => (c.tipo === 'fundo' || c.tipo === 'moldura' || c.tipo === 'aura' || c.tipo === 'efeito') && ORDEM_DAS_RARIDADES.indexOf(c.raridade) >= ORDEM_DAS_RARIDADES.indexOf('rara'),
+  );
+  return bons[semanaAtual() % Math.max(1, bons.length)] ?? lista[0];
 }
 
 /** Quanto falta para a vitrine trocar (meia-noite de Brasília): "05:12:09". */

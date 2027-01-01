@@ -388,6 +388,8 @@ export function mountApp(
   /** Casca do PV — mesma ideia de `chat`/`chatChannelId`, uma por PESSOA. */
   let dmChat: DmChatParts | null = null;
   let dmChatFriendUid: string | null = null;
+  /** O PV foi montado antes do perfil da pessoa chegar ("Usuário" no cabeçalho): monta de novo quando chegar. */
+  let dmChatSemPerfil = false;
   /** O painel flutuante de fixadas do grupo, enquanto aberto — `null` quando fechado. */
   let pinsPanel: PinnedPanel | null = null;
   /** Aba do painel da direita do grupo (Agora, Membros, Fixadas). */
@@ -3831,7 +3833,8 @@ export function mountApp(
 
       if (state.activeDmUid !== null) {
         const friendUid = state.activeDmUid;
-        const dmChanged = centerMode !== 'dm' || dmChat === null || dmChatFriendUid !== friendUid;
+        const dmChanged =
+          centerMode !== 'dm' || dmChat === null || dmChatFriendUid !== friendUid || (dmChatSemPerfil && state.friendProfiles.has(friendUid));
 
         let parts: DmChatParts;
         if (dmChanged) {
@@ -3848,6 +3851,7 @@ export function mountApp(
           centerEl = swapCenter(centerEl, parts.element);
           dmChat = parts;
           dmChatFriendUid = friendUid;
+          dmChatSemPerfil = !state.friendProfiles.has(friendUid);
           centerMode = 'dm';
           chat = null;
           chatChannelId = null;

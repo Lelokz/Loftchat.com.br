@@ -114,7 +114,7 @@ test('cargos: criar, editar, ordenar, dar, aparecer no chat/lista/perfil, e só 
   await page.mouse.move(de.x + de.width / 2, alvo.y + 4, { steps: 8 });
   await page.mouse.up();
   await expect(linhas.nth(1)).toContainText('Moderador');
-  await expect(linhas.nth(1)).toContainText('👤 1');
+  await expect(linhas.nth(1).locator('.cg-qtd')).toHaveText('1');
 
   // Seção Membros: o Beto com a etiqueta.
   await abrirSecao(tela, 'Membros');

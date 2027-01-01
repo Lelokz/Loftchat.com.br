@@ -105,6 +105,9 @@
 }
 
 .isv-qtd {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--text-secondary);
   font: 700 13px var(--font-sans);
 }

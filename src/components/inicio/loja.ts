@@ -19,7 +19,7 @@ import { medalha, ouvirInsignias } from '../insignias/insignias-ui';
 import type { DadosDeInsignias } from '../insignias/insignias-ui';
 import './loja.css';
 import './loja-10.css';
-import { cenaDoNatal, abrirJanela, amostra, barra, botao, faltaPraVirar, moeda, NOME_DO_TIPO, numero, raridade, vitrineDeHoje } from './comum';
+import { cenaDoNatal, abrirJanela, amostra, barra, botao, destaqueDaSemana as destaqueDeComum, faltaPraVirar, moeda, NOME_DO_TIPO, numero, raridade, vitrineDeHoje } from './comum';
 import type { ContextoDoPrivado, TelaMontada } from './contexto';
 import { peca } from './eventos';
 import { emTeste } from '../../lib/modo-teste';
@@ -45,12 +45,6 @@ const TIPOS: Array<{ id: TipoDeCosmetico; nome: string }> = [
   { id: 'efeito', nome: 'Efeitos' },
   { id: 'som', nome: 'Sons' },
 ];
-
-/** O número da semana (troca toda segunda): o destaque e a vitrine giram. */
-function semana(): number {
-  const ms = Date.now() - 3 * 3600_000;
-  return Math.floor((ms / 86_400_000 + 3) / 7);
-}
 
 let minhasInsignias: DadosDeInsignias | null = null;
 
@@ -139,7 +133,6 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   const saldoDeFlocos = (): number => dadosDoPrivado.meuEvento().flocos - dadosDoPrivado.meuEvento().gastos;
   const floco = (px = 17): HTMLElement => peca('floco', px);
   const compravel = (c: Cosmetico): boolean => c.como.tipo === 'flocos' ? eventoNoAr() !== null && aVenda(c, hoje(), true) : aVenda(c, hoje(), testeDeEvento());
-  const vendaveis = (): Cosmetico[] => COSMETICOS.filter((c) => aVenda(c, hoje(), testeDeEvento()) && (c.colecao === undefined || evento?.id === c.colecao));
 
   /* ------------------------------- comprar ------------------------------- */
   function janelaDeCompra(c: Cosmetico): void {
@@ -472,12 +465,8 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   }
 
   /* ------------------------- 2. o destaque da semana ------------------------- */
-  function destaqueDaSemana(): Cosmetico | undefined {
-    const lista = vendaveis().filter((c) => c.colecao === undefined && c.como.tipo === 'loja' && !dadosDoPrivado.tem(c.id));
-    // Fundo, moldura e aura aparecem bem no cartão; adesivo e som não seguram um destaque.
-    const bons = lista.filter((c) => (c.tipo === 'fundo' || c.tipo === 'moldura' || c.tipo === 'aura' || c.tipo === 'efeito') && peso(c) >= ORDEM_DAS_RARIDADES.indexOf('rara'));
-    return bons[semana() % Math.max(1, bons.length)] ?? lista[0];
-  }
+  // Fundo, moldura e aura aparecem bem no cartão; adesivo e som não seguram um destaque (comum.ts).
+  const destaqueDaSemana = (): Cosmetico | undefined => destaqueDeComum(hoje(), (id) => dadosDoPrivado.tem(id), testeDeEvento());
 
   function destaque(): HTMLElement[] {
     const d = destaqueDaSemana();
@@ -505,9 +494,8 @@ export function renderLoja(ctx: ContextoDoPrivado): TelaMontada {
   /* --------------------- 3. a vitrine de hoje (1.0, ao lado do destaque) --------------------- */
   const contador = el('span', { class: 'lj-vit__troca' });
   function vitrine(): HTMLElement | false {
-    // O destaque da semana já está do lado: não repete na vitrine.
-    const doDestaque = destaqueDaSemana()?.id;
-    const itens = vitrineDeHoje(hoje(), (id) => id === doDestaque || dadosDoPrivado.tem(id), 4);
+    // O destaque da semana já está do lado: a vitrine (a mesma do Início) não repete ele.
+    const itens = vitrineDeHoje(hoje(), (id) => dadosDoPrivado.tem(id), 4);
     if (itens.length === 0) return false;
     contador.textContent = `troca em ${faltaPraVirar()}`;
     return el('section', { class: 'lj-vit', 'aria-label': 'Vitrine de hoje' }, [
